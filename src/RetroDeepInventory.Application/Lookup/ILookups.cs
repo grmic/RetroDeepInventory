@@ -37,6 +37,9 @@ public enum LookupProblem
     Unreachable,
     TooManyRequests,
     UnexpectedAnswer,
+
+    /// <summary>Le fichier du modèle est absent, abîmé ou trop grand pour la mémoire.</summary>
+    UnusableModel,
 }
 
 public sealed class LookupException(LookupProblem problem, Exception? inner = null) : Exception(problem.ToString(), inner)

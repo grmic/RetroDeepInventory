@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Exchange.Tables;
@@ -42,6 +43,7 @@ public sealed partial class MainViewModel(
     IAiLookup ai,
     IChatService chat,
     INaturalSearch search,
+    ModelLibrary library,
     AppSettings settings,
     IReleaseSource releases,
     IPlatformServices platform,
@@ -128,7 +130,7 @@ public sealed partial class MainViewModel(
         },
     };
 
-    public SettingsViewModel Settings { get; } = new(settings, ai, logger);
+    public SettingsViewModel Settings { get; } = new(settings, ai, library, platform, logger);
 
     public AboutViewModel About { get; } = new(releases, platform, logger);
 

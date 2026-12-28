@@ -2,6 +2,8 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
+using RetroDeepInventory.Application;
+using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Domain.Hardware;
@@ -214,6 +216,27 @@ public class LookupTests
         Assert.Equal("http://localhost:1234/v1/models", handler.Requests[0].Address.AbsoluteUri);
     }
 
+    [Fact]
+    public async Task A_model_is_downloaded_only_from_its_trusted_servers()
+    {
+        var model = ModelLibrary.Catalog[0];
+        using var handler = new Handler(_ => "GGUF");
+        using var services = Create(handler);
+        await using (var content = await services.GetRequiredService<IModelSource>().OpenAsync(model, 0, None))
+        {
+            using var reader = new StreamReader(content);
+            Assert.Equal("GGUF", await reader.ReadToEndAsync(None));
+        }
+
+        foreach (var (next, requests) in new[] { ("https://exemple.test/x", 1), ("http://cdn.hf.co/x", 1), ("https://faux-hf.co/x", 1), ("https://us.aws.cdn.hf.co/x", 4) })
+        {
+            using var redirecting = new Handler(_ => string.Empty) { Status = HttpStatusCode.Found, Next = new Uri(next) };
+            using var redirected = Create(redirecting);
+            await Assert.ThrowsAsync<LookupException>(() => redirected.GetRequiredService<IModelSource>().OpenAsync(model, 10, None));
+            Assert.Equal(requests, redirecting.Requests.Count);
+        }
+    }
+
     private static string Search(string[] titles) => JsonSerializer.Serialize(
         new { query = new { search = titles.Select(title => new { title }) } });
 
@@ -222,18 +245,22 @@ public class LookupTests
     private static string Chat(string content) => JsonSerializer.Serialize(new { choices = new[] { new { message = new { content } } } });
 
     private static ServiceProvider Create(HttpMessageHandler handler) =>
-        new ServiceCollection().AddOnlineModule(handler).BuildServiceProvider();
+        new ServiceCollection().AddApplicationModule().AddOnlineModule(handler).BuildServiceProvider();
 
     private sealed class Handler(Func<HttpRequestMessage, string> answer) : HttpMessageHandler
     {
         public HttpStatusCode Status { get; init; } = HttpStatusCode.OK;
+
+        public Uri? Next { get; init; }
 
         public List<(Uri Address, string? Body)> Requests { get; } = [];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Requests.Add((request.RequestUri!, request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken)));
-            return new HttpResponseMessage(Status) { Content = new StringContent(answer(request)) };
+            var response = new HttpResponseMessage(Status) { Content = new StringContent(answer(request)) };
+            response.Headers.Location = Next;
+            return response;
         }
     }
 }

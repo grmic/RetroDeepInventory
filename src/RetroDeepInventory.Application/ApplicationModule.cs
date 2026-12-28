@@ -1,8 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
+using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Application.Storage;
@@ -19,6 +21,9 @@ public static class ApplicationModule
         .AddReferenceList(name => new Condition(name))
         .AddReferenceList(name => new Location(name))
         .AddSingleton<AppSettings>()
+        .AddSingleton<IAiChat, AiChat>()
+        .AddSingleton<IAiLookup, AiLookup>()
+        .AddSingleton<ModelLibrary>()
         .AddSingleton<IChatService, ChatService>()
         .AddSingleton<INaturalSearch, NaturalSearch>()
         .AddSingleton<ICollectionImport, CollectionImport>()

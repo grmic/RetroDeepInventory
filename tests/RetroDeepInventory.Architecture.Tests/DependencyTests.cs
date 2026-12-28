@@ -2,6 +2,7 @@ using System.Reflection;
 using RetroDeepInventory.Application;
 using RetroDeepInventory.Data.Sqlite;
 using RetroDeepInventory.Domain;
+using RetroDeepInventory.EmbeddedAi;
 using RetroDeepInventory.Files;
 using RetroDeepInventory.Online;
 using RetroDeepInventory.UI;
@@ -41,7 +42,8 @@ public class DependencyTests
     public void Only_the_online_module_uses_the_network()
     {
         Assert.Empty(Modules(typeof(OnlineModule).Assembly).Except([Prefix + "Application", Prefix + "Domain"]));
-        Assembly[] offline = [typeof(Family).Assembly, typeof(ApplicationModule).Assembly, typeof(SqliteDataModule).Assembly, typeof(FilesModule).Assembly, typeof(UiModule).Assembly];
+        Assert.Empty(Modules(typeof(EmbeddedAiModule).Assembly).Except([Prefix + "Application", Prefix + "Domain"]));
+        Assembly[] offline = [typeof(EmbeddedAiModule).Assembly, typeof(Family).Assembly, typeof(ApplicationModule).Assembly, typeof(SqliteDataModule).Assembly, typeof(FilesModule).Assembly, typeof(UiModule).Assembly];
         Assert.DoesNotContain(offline.SelectMany(References), name => name.StartsWith("System.Net", StringComparison.Ordinal));
     }
 

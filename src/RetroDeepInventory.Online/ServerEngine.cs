@@ -3,52 +3,47 @@ using System.Net.Http.Json;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Lookup;
 
 namespace RetroDeepInventory.Online;
 
-/// <summary>Dialogue avec LM Studio, Ollama ou un serveur du même type. La réponse arrive mot à mot.</summary>
-internal sealed class AiChat(HttpClient client) : IAiChat
+/// <summary>Fait travailler LM Studio, Ollama ou un autre serveur qui parle le même langage (API de type OpenAI).</summary>
+internal sealed class ServerEngine(HttpClient client) : IAiEngine
 {
-    private const string SummaryName = "resume";
-    private const string ChoiceName = "choix";
     private const string LinePrefix = "data:";
     private static readonly TimeSpan MaxSilence = TimeSpan.FromMinutes(5);
 
-    public async Task<string?> ChooseAsync(
-        AiServer server, IReadOnlyList<ChatTurn> turns, IReadOnlyList<string> choices, CancellationToken cancellationToken)
+    public bool Runs(Uri address) => address.Scheme is "http" or "https";
+
+    public async Task<IReadOnlyList<string>> ListModelsAsync(Uri address, CancellationToken cancellationToken)
     {
-        // Résumer avant de choisir aide beaucoup les petits modèles.
-        var found = await AskAsync(server, turns, [(SummaryName, null), (ChoiceName, choices)], cancellationToken);
-        return found.TryGetValue(ChoiceName, out var chosen)
-            ? choices.FirstOrDefault(choice => string.Equals(choice, chosen, StringComparison.OrdinalIgnoreCase))
-            : null;
+        using var request = new HttpRequestMessage(HttpMethod.Get, At(address, "models"));
+        return AiAnswer.Read(await client.ReadAsync(request, cancellationToken), root => root.GetProperty("data").ValueKind == JsonValueKind.Null
+            ? []
+            : root.GetProperty("data").EnumerateArray().Select(model => model.GetProperty("id").GetString()!)
+                .Order(StringComparer.OrdinalIgnoreCase).ToList());
     }
 
-    public Task<IReadOnlyDictionary<string, string>> ExtractAsync(
-        AiServer server, IReadOnlyList<ChatTurn> turns, IReadOnlyList<AiField> fields, CancellationToken cancellationToken) => AskAsync(
-            server, turns, [.. fields.Select(field => (field.Name, field.Choices?.Prepend(string.Empty)))], cancellationToken);
-
-    /// <summary>Le serveur oblige le modèle à répondre par ces champs, et par ces valeurs quand elles sont limitées.</summary>
-    private async Task<IReadOnlyDictionary<string, string>> AskAsync(
-        AiServer server, IReadOnlyList<ChatTurn> turns, IReadOnlyList<(string Name, IEnumerable<string>? Values)> fields, CancellationToken cancellationToken)
+    public async Task<string> FillAsync(
+        AiServer server, IReadOnlyList<ChatTurn> turns, IReadOnlyList<AiField> fields, int maxTokens, CancellationToken cancellationToken)
     {
         var properties = new JsonObject();
-        foreach (var (name, values) in fields)
+        foreach (var field in fields)
         {
             var property = new JsonObject { ["type"] = "string" };
-            if (values is not null)
+            if (field.Choices is { } choices)
             {
-                property["enum"] = new JsonArray([.. values.Distinct().Select(value => JsonValue.Create(value))]);
+                property["enum"] = new JsonArray([.. choices.Select(choice => JsonValue.Create(choice))]);
             }
 
-            properties[name] = property;
+            properties[field.Name] = property;
         }
 
         var body = Body(server, turns);
         body["temperature"] = 0;
-        body["max_tokens"] = 2000;
+        body["max_tokens"] = maxTokens;
         body["response_format"] = new JsonObject
         {
             ["type"] = "json_schema",
@@ -66,17 +61,9 @@ internal sealed class AiChat(HttpClient client) : IAiChat
             },
         };
         using var request = Post(server, body);
-        var answer = AiAnswer.Content(await client.ReadAsync(request, cancellationToken));
-
-        // Un modèle qui réfléchit écrit parfois du texte, et même des accolades, avant sa réponse.
-        var start = answer.LastIndexOf('{');
-        var end = answer.LastIndexOf('}');
-        return start < 0 || end < start
-            ? new Dictionary<string, string>()
-            : AiAnswer.Read(answer[start..(end + 1)], root => fields
-                .Select(field => (field.Name, Value: root.TryGetProperty(field.Name, out var value) ? value.ToString().Trim() : string.Empty))
-                .Where(field => field.Value.Length > 0)
-                .ToDictionary(field => field.Name, field => field.Value));
+        return AiAnswer.Read(
+            await client.ReadAsync(request, cancellationToken),
+            root => root.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString() ?? string.Empty);
     }
 
     public async IAsyncEnumerable<string> AnswerAsync(
@@ -166,5 +153,7 @@ internal sealed class AiChat(HttpClient client) : IAiChat
     };
 
     private static HttpRequestMessage Post(AiServer server, JsonObject body) =>
-        new(HttpMethod.Post, AiAnswer.At(server.Address, "chat/completions")) { Content = JsonContent.Create(body) };
+        new(HttpMethod.Post, At(server.Address, "chat/completions")) { Content = JsonContent.Create(body) };
+
+    private static Uri At(Uri address, string path) => new($"{address.AbsoluteUri.TrimEnd('/')}/{path}");
 }

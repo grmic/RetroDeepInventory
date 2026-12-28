@@ -289,6 +289,7 @@ public sealed partial class FillViewModel(
     internal static string MessageFor(LookupProblem? problem, bool isAi) => problem switch
     {
         LookupProblem.TooManyRequests => "Fill_TooManyRequests",
+        LookupProblem.UnusableModel => "Ai_UnusableModel",
         LookupProblem.Unreachable => isAi ? "Ai_Unreachable" : "Fill_Unreachable",
         _ => isAi ? "Ai_BadAnswer" : "Fill_BadAnswer",
     };

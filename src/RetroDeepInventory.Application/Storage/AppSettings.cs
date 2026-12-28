@@ -8,6 +8,10 @@ public sealed class AppSettings(IPreferences preferences)
     private const string InternetKey = "internet";
     private const string AddressKey = "ia.adresse";
     private const string ModelKey = "ia.modele";
+    private const string ModelFolderKey = "ia.dossier";
+
+    /// <summary>IA intégrée au logiciel. Cette adresse ne mène à aucun réseau.</summary>
+    public static Uri EmbeddedAddress { get; } = new("integree:modele");
 
     public static Uri LmStudioAddress { get; } = new("http://localhost:1234/v1");
 
@@ -22,7 +26,7 @@ public sealed class AppSettings(IPreferences preferences)
 
     public Uri AiAddress
     {
-        get => ParseAddress(preferences.Find(AddressKey)) ?? LmStudioAddress;
+        get => ParseAddress(preferences.Find(AddressKey)) ?? EmbeddedAddress;
         set => preferences.Save(AddressKey, value.AbsoluteUri);
     }
 
@@ -30,6 +34,13 @@ public sealed class AppSettings(IPreferences preferences)
     {
         get => preferences.Find(ModelKey) is { Length: > 0 } model ? model : null;
         set => preferences.Save(ModelKey, value ?? string.Empty);
+    }
+
+    /// <summary>Dossier des modèles de l'IA intégrée, ou <see langword="null"/> pour celui de l'application.</summary>
+    public string? ModelFolder
+    {
+        get => preferences.Find(ModelFolderKey) is { } folder && Path.IsPathFullyQualified(folder) ? folder : null;
+        set => preferences.Save(ModelFolderKey, value ?? string.Empty);
     }
 
     public AiServer? Ai => AiModel is { } model ? new AiServer(AiAddress, model) : null;

@@ -14,7 +14,8 @@
       <TextBox Text="{Binding OtherAddress}" PlaceholderText="{l:Tr Ai_AddressExample}" />
     </HeaderedContentControl>
     <TextBlock Classes="note" Text="{l:Tr Ai_AddressNote}" IsVisible="{Binding HasOtherAddress}" />
-    <Button Name="FindModelsButton" Content="{l:Tr Ai_FindModels}" Command="{Binding FindModelsCommand}" Margin="0,0,0,12" />
+    <vm:ModelsView Name="Embedded" DataContext="{Binding Embedded}" IsVisible="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).IsEmbedded}" Margin="0,0,0,12" />
+    <Button Name="FindModelsButton" IsVisible="{Binding !IsEmbedded}" Content="{l:Tr Ai_FindModels}" Command="{Binding FindModelsCommand}" Margin="0,0,0,12" />
     <HeaderedContentControl Classes="field" Header="{l:Tr Ai_Model}" Width="420" HorizontalAlignment="Left">
       <ComboBox Name="ModelBox" ItemsSource="{Binding Models}" SelectedItem="{Binding Model}" />
     </HeaderedContentControl>

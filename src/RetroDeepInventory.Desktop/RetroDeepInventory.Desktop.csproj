@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../build/EmbeddedAi.props" />
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <AssemblyName>RetroDeepInventory</AssemblyName>
@@ -7,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../RetroDeepInventory.Data.Sqlite/RetroDeepInventory.Data.Sqlite.csproj" />
+    <ProjectReference Include="../RetroDeepInventory.EmbeddedAi/RetroDeepInventory.EmbeddedAi.csproj" />
     <ProjectReference Include="../RetroDeepInventory.Files/RetroDeepInventory.Files.csproj" />
     <ProjectReference Include="../RetroDeepInventory.Online/RetroDeepInventory.Online.csproj" />
     <ProjectReference Include="../RetroDeepInventory.UI/RetroDeepInventory.UI.csproj" />

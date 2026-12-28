@@ -1078,7 +1078,7 @@
     <value>Modèle utilisé</value>
   </data>
   <data name="Ai_Hint" xml:space="preserve">
-    <value>Démarre LM Studio ou Ollama, puis cherche les modèles installés. Dans LM Studio, active le serveur local dans la partie Développeur. Pour remplir des fiches, prends un modèle de 7 milliards de paramètres ou plus : les plus petits inventent souvent.</value>
+    <value>L’IA intégrée fonctionne seule. Avec LM Studio ou Ollama, démarre d’abord ce logiciel, puis cherche ses modèles. Dans LM Studio, active le serveur local dans la partie Développeur. Pour remplir des fiches, prends un modèle de 7 milliards de paramètres ou plus : les plus petits inventent souvent.</value>
   </data>
   <data name="Ai_Server" xml:space="preserve">
     <value>Logiciel qui fait tourner l’IA</value>
@@ -1129,7 +1129,7 @@
     <value>Autoriser et chercher</value>
   </data>
   <data name="Fill_AskAi" xml:space="preserve">
-    <value>Choisis d’abord un modèle de LM Studio ou d’Ollama dans Configuration.</value>
+    <value>Choisis d’abord un modèle d’IA dans Configuration.</value>
   </data>
   <data name="Fill_OpenAiSettings" xml:space="preserve">
     <value>Choisir un modèle</value>
@@ -1328,5 +1328,65 @@
   </data>
   <data name="Search_Words" xml:space="preserve">
     <value>Mots : {0}</value>
+  </data>
+  <data name="Ai_Embedded" xml:space="preserve">
+    <value>Intégrée au logiciel</value>
+  </data>
+  <data name="Ai_UnusableModel" xml:space="preserve">
+    <value>Ce modèle est introuvable ou illisible, ou la mémoire ne suffit pas. Choisis-en un autre dans Configuration.</value>
+  </data>
+  <data name="Models_Folder" xml:space="preserve">
+    <value>Dossier des modèles</value>
+  </data>
+  <data name="Models_ChooseFolder" xml:space="preserve">
+    <value>Choisir un dossier…</value>
+  </data>
+  <data name="Models_FolderNote" xml:space="preserve">
+    <value>Les fichiers GGUF déjà présents dans ce dossier sont reconnus. Changer de dossier ne déplace pas les modèles existants.</value>
+  </data>
+  <data name="Models_Advice" xml:space="preserve">
+    <value>Cet ordinateur a {0} Go de mémoire. Modèle conseillé : {1}.</value>
+  </data>
+  <data name="Models_LowMemory" xml:space="preserve">
+    <value>Cet ordinateur a {0} Go de mémoire. C’est peu pour l’IA intégrée : elle risque d’être très lente.</value>
+  </data>
+  <data name="Models_Label" xml:space="preserve">
+    <value>{0} : {1:0.0} Go à télécharger, pour {2} Go de mémoire ou plus</value>
+  </data>
+  <data name="Models_Recommended" xml:space="preserve">
+    <value>Conseillé pour cet ordinateur</value>
+  </data>
+  <data name="Models_Page" xml:space="preserve">
+    <value>Voir la page</value>
+  </data>
+  <data name="Models_Download" xml:space="preserve">
+    <value>Télécharger</value>
+  </data>
+  <data name="Models_Installed" xml:space="preserve">
+    <value>Installé</value>
+  </data>
+  <data name="Models_Downloading" xml:space="preserve">
+    <value>Téléchargement de {0} depuis Hugging Face. Tu peux l’arrêter et le reprendre plus tard.</value>
+  </data>
+  <data name="Models_Ready" xml:space="preserve">
+    <value>{0} est vérifié et prêt.</value>
+  </data>
+  <data name="Models_Stopped" xml:space="preserve">
+    <value>Téléchargement arrêté. Clique de nouveau sur Télécharger pour le reprendre.</value>
+  </data>
+  <data name="Models_InternetClosed" xml:space="preserve">
+    <value>Autorise d’abord Internet dans Configuration, partie Général.</value>
+  </data>
+  <data name="Models_NotEnoughSpace" xml:space="preserve">
+    <value>Il n’y a pas assez de place sur ce disque. Choisis un autre dossier.</value>
+  </data>
+  <data name="Models_Corrupted" xml:space="preserve">
+    <value>Le fichier reçu n’est pas celui attendu. Il a été effacé.</value>
+  </data>
+  <data name="Models_FolderUnusable" xml:space="preserve">
+    <value>Impossible d’écrire dans ce dossier. Vérifie que le disque est branché, ou choisis un autre dossier.</value>
+  </data>
+  <data name="Models_Interrupted" xml:space="preserve">
+    <value>Le téléchargement s’est interrompu. Vérifie ta connexion, puis clique de nouveau sur Télécharger.</value>
   </data>
 </root>

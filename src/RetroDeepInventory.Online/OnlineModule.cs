@@ -1,5 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
-using RetroDeepInventory.Application.Chat;
+using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.Updates;
 
@@ -32,9 +32,8 @@ public static class OnlineModule
             return new GitHubReleaseSource(client);
         })
         .AddSingleton<IWebLookup>(_ => new WikipediaLookup(CreateClient(handler, TimeSpan.FromSeconds(20))))
-
-        .AddSingleton<IAiLookup>(_ => new AiLookup(CreateClient(handler, AiTimeout)))
-        .AddSingleton<IAiChat>(_ => new AiChat(CreateClient(handler, AiTimeout)));
+        .AddSingleton<IAiEngine>(_ => new ServerEngine(CreateClient(handler, AiTimeout)))
+        .AddSingleton<IModelSource>(_ => new HuggingFaceSource(CreateClient(handler, AiTimeout)));
 
     private static HttpClient CreateClient(HttpMessageHandler handler, TimeSpan timeout)
     {

@@ -12,6 +12,7 @@ using Avalonia.VisualTree;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using RetroDeepInventory.Application;
+using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Exchange.Tables;
@@ -22,6 +23,7 @@ using RetroDeepInventory.Application.Updates;
 using RetroDeepInventory.Data.Sqlite;
 using RetroDeepInventory.Domain.Hardware;
 using RetroDeepInventory.Files;
+using RetroDeepInventory.UI.Configuration;
 using RetroDeepInventory.UI.Exchange;
 using RetroDeepInventory.UI.Hardware;
 using RetroDeepInventory.UI.Localization;
@@ -38,6 +40,7 @@ public sealed class HardwarePageTests : IDisposable
     private readonly FakeWeb _web = new();
     private readonly FakeAi _ai = new();
     private readonly FakeChat _chat = new();
+    private readonly FakeModelFiles _models = new();
     private readonly ServiceProvider _services;
 
     public HardwarePageTests() => _services = new ServiceCollection()
@@ -47,6 +50,8 @@ public sealed class HardwarePageTests : IDisposable
         .AddFilesModule(_folder)
         .AddSingleton<IReleaseSource>(new FakeReleases())
         .AddSingleton<IWebLookup>(_web)
+        .AddSingleton<IModelFiles>(_models)
+        .AddSingleton<IModelSource>(new NoModelSource())
         .AddSingleton<IAiLookup>(_ai)
         .AddSingleton<IAiChat>(_chat)
         .AddUiModule()
@@ -514,6 +519,7 @@ public sealed class HardwarePageTests : IDisposable
         await page.Fill.FillFromAiCommand.ExecuteAsync(null);
         Assert.True(page.Fill.AsksForAi);
         page.Fill.ShowAiSettingsCommand.Execute(null);
+        main.Settings.Server = SettingsViewModel.Servers.First(server => server.Value == AppSettings.LmStudioAddress);
         await main.Settings.FindModelsCommand.ExecuteAsync(null);
         window.UpdateLayout();
         main.Settings.Model = "qwen";
@@ -972,6 +978,39 @@ public sealed class HardwarePageTests : IDisposable
         window.UpdateLayout();
         Screenshot.Save(window, "machine-bas.png");
         Assert.False(page.HasUnsavedChanges);
+    }
+
+    [AvaloniaFact]
+    public async Task User_downloads_a_model_for_the_embedded_ai()
+    {
+        var (window, _) = await OpenAsync();
+        var main = (MainViewModel)window.DataContext!;
+        var settings = _services.GetRequiredService<AppSettings>();
+        (main.SelectedTab, main.SelectedSettings) = (4, 1);
+        window.UpdateLayout();
+        var models = main.Settings.Embedded;
+        Assert.True(main.Settings.IsEmbedded);
+        Assert.Null(settings.Ai);
+        Screenshot.Save(window, "ia-integree.png");
+
+        await models.DownloadCommand.ExecuteAsync(models.Rows[0]);
+        Assert.Equal(Texts.Get("Models_InternetClosed"), models.Message);
+
+        settings.AllowsInternet = true;
+        _models.Failure = new ModelException(ModelProblem.NotEnoughSpace);
+        await models.DownloadCommand.ExecuteAsync(models.Rows[0]);
+        Assert.Equal(Texts.Get("Models_NotEnoughSpace"), models.Message);
+        _models.Failure = null;
+        await models.DownloadCommand.ExecuteAsync(models.Rows[0]);
+        Assert.Equal((true, false), (models.Rows[0].IsInstalled, models.Rows[1].IsInstalled));
+        Assert.Equal(new AiServer(AppSettings.EmbeddedAddress, models.Rows[0].Model.FileName), settings.Ai);
+
+        // Un dossier vide n'a plus de modèle à utiliser.
+        _models.Names.Clear();
+        _platform.PathToPick = Path.GetTempPath();
+        await models.ChooseFolderCommand.ExecuteAsync(null);
+        Assert.Equal(Path.GetTempPath(), settings.ModelFolder);
+        Assert.Null(settings.Ai);
     }
 
     [AvaloniaFact]

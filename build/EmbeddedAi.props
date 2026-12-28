@@ -1,0 +1,19 @@
+<Project>
+  <!-- Bibliothèques de llama.cpp pour un seul système. Le paquet les copierait toutes, soit 180 Mo. -->
+  <PropertyGroup>
+    <NativeAiRuntime>$(RuntimeIdentifier)</NativeAiRuntime>
+    <NativeAiRuntime Condition="'$(NativeAiRuntime)' == ''">$(NETCoreSdkPortableRuntimeIdentifier)</NativeAiRuntime>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="LLamaSharp.Backend.Cpu" ExcludeAssets="all" GeneratePathProperty="true" />
+  </ItemGroup>
+  <Target Name="AddNativeAi" BeforeTargets="AssignTargetPaths">
+    <Error Condition="!Exists('$(PkgLLamaSharp_Backend_Cpu)/LLamaSharpRuntimes/$(NativeAiRuntime)')"
+           Text="LLamaSharp.Backend.Cpu ne contient pas $(NativeAiRuntime)." />
+    <ItemGroup>
+      <NativeAi Include="$(PkgLLamaSharp_Backend_Cpu)/LLamaSharpRuntimes/$(NativeAiRuntime)/**" />
+      <None Include="@(NativeAi)" Link="runtimes/$(NativeAiRuntime)/%(RecursiveDir)%(Filename)%(Extension)"
+            CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+</Project>

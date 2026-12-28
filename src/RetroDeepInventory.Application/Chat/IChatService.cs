@@ -76,10 +76,10 @@ public enum ChatTurnRole
 public sealed record ChatTurn(ChatTurnRole Role, string Text);
 
 /// <param name="Name">Nom du champ, lu par le modèle.</param>
-/// <param name="Choices">Valeurs possibles, ou <see langword="null"/> pour un texte libre. Une valeur vide est toujours permise.</param>
+/// <param name="Choices">Valeurs possibles, ou <see langword="null"/> pour un texte libre.</param>
 public sealed record AiField(string Name, IReadOnlyList<string>? Choices = null);
 
-/// <summary>Échange avec un modèle d'IA. Implémenté par le module réseau, plus tard aussi par l'IA embarquée.</summary>
+/// <summary>Échange avec un modèle d'IA. Le moteur dépend du choix de l'utilisateur.</summary>
 public interface IAiChat
 {
     /// <returns>Un des choix, ou <see langword="null"/> si la réponse du modèle est inutilisable.</returns>

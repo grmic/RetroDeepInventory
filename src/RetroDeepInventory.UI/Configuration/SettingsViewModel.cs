@@ -2,10 +2,12 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.UI.Localization;
 using RetroDeepInventory.UI.Lookup;
+using RetroDeepInventory.UI.Platform;
 
 namespace RetroDeepInventory.UI.Configuration;
 
@@ -22,7 +24,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>LM Studio, Ollama, ou <see langword="null"/> pour une autre adresse.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasOtherAddress))]
+    [NotifyPropertyChangedFor(nameof(HasOtherAddress), nameof(IsEmbedded))]
     private Choice<Uri?> _server;
 
     [ObservableProperty]
@@ -34,7 +36,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private string? _message;
 
-    public SettingsViewModel(AppSettings settings, IAiLookup ai, ILogger logger)
+    public SettingsViewModel(AppSettings settings, IAiLookup ai, ModelLibrary library, IPlatformServices platform, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(settings);
         _settings = settings;
@@ -48,10 +50,17 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             Models.Add(_model);
         }
+
+        Embedded = new ModelsViewModel(library, platform, logger) { Show = (found, chosen) => ShowModels(found, chosen ?? Model) };
+        if (IsEmbedded)
+        {
+            Embedded.Refresh();
+        }
     }
 
     public static IReadOnlyList<Choice<Uri?>> Servers { get; } =
     [
+        new(AppSettings.EmbeddedAddress, Texts.Get("Ai_Embedded")),
         new(AppSettings.LmStudioAddress, "LM Studio"),
         new(AppSettings.OllamaAddress, "Ollama"),
         new(null, Texts.Get("Ai_OtherServer")),
@@ -60,6 +69,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     public static IReadOnlyList<string> Languages { get; } = [Texts.Get("Settings_French")];
 
     public ObservableCollection<string> Models { get; } = [];
+
+    public ModelsViewModel Embedded { get; }
+
+    public bool IsEmbedded => Server.Value == AppSettings.EmbeddedAddress;
 
     public bool HasOtherAddress => Server.Value is null;
 
@@ -74,6 +87,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (value.Value is { } address)
         {
             _settings.AiAddress = address;
+        }
+
+        if (IsEmbedded)
+        {
+            Embedded.Refresh();
         }
     }
 
@@ -95,6 +113,20 @@ public sealed partial class SettingsViewModel : ObservableObject
         Models.Clear();
     }
 
+    private void ShowModels(IReadOnlyList<string> found, string? chosen)
+    {
+        _isListing = true;
+        Models.Clear();
+        foreach (var model in found)
+        {
+            Models.Add(model);
+        }
+
+        _isListing = false;
+        Model = found.FirstOrDefault(model => model == chosen);
+        _settings.AiModel = Model;
+    }
+
     [RelayCommand]
     private async Task FindModelsAsync()
     {
@@ -109,16 +141,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             var found = await _ai.ListModelsAsync(address);
             _settings.AiAddress = address;
-            var chosen = Model;
-            _isListing = true;
-            Models.Clear();
-            foreach (var model in found)
-            {
-                Models.Add(model);
-            }
-
-            _isListing = false;
-            Model = found.FirstOrDefault(model => model == chosen);
+            ShowModels(found, Model);
             Message = found.Count == 0 ? Texts.Get("Ai_NoModel") : Texts.Format("Ai_Connected", found.Count);
         }
 #pragma warning disable CA1031 // Un serveur éteint ne doit pas fermer l'application.

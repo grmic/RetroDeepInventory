@@ -9,7 +9,16 @@ Le projet débute. Cette version enregistre les machines, périphériques et log
 Deux boutons cherchent les valeurs d'une fiche (année, processeur, mémoire, etc.). L'utilisateur coche celles qu'il accepte, et une valeur déjà saisie n'est remplacée que s'il le demande.
 
 - **Remplir via Internet :** lit l'encadré d'un article de Wikipédia, en anglais ou en français. Internet est désactivé au départ.
-- **Remplir avec l'IA :** interroge [LM Studio](https://lmstudio.ai) ou [Ollama](https://ollama.com). Si Internet est autorisé, l'IA lit d'abord l'article de Wikipédia. Sinon, elle répond de mémoire et se trompe plus souvent, surtout avec un petit modèle.
+- **Remplir avec l'IA :** interroge le modèle choisi dans la page « Configuration ». Si Internet est autorisé, l'IA lit d'abord l'article de Wikipédia. Sinon, elle répond de mémoire et se trompe plus souvent, surtout avec un petit modèle.
+
+## Choisir une IA
+
+La page « Configuration », partie « IA », propose trois moteurs :
+
+- **Intégrée au logiciel :** aucun autre logiciel à installer. La page conseille un modèle selon la mémoire de l'ordinateur, le télécharge depuis Hugging Face et vérifie son empreinte SHA-256. Un fichier GGUF déjà présent dans le dossier des modèles est reconnu.
+- **[LM Studio](https://lmstudio.ai) ou [Ollama](https://ollama.com) :** le logiciel utilise leurs modèles.
+
+L'IA intégrée utilise la carte graphique d'un Mac Silicon. Sous Windows et Linux, elle utilise seulement le processeur et répond plus lentement : LM Studio ou Ollama sont plus rapides avec une carte graphique. Le modèle quitte la mémoire après cinq minutes sans question.
 
 ## Discuter avec l'IA
 
@@ -82,8 +91,9 @@ Wikipédia reçoit seulement le nom et le fabricant de l'objet. Pour remplir une
 | `Domain` | Règles de la collection | rien |
 | `Application` | Cas d'usage, interfaces des modules | `Domain` |
 | `Data.Sqlite` | Base de données | `Application` |
-| `Files` | Photos et documents | `Application` |
-| `Online` | Mise à jour, Wikipédia, LM Studio et Ollama | `Application` |
+| `Files` | Photos, documents et fichiers de modèles | `Application` |
+| `Online` | Mise à jour, Wikipédia, LM Studio, Ollama et téléchargement des modèles | `Application` |
+| `EmbeddedAi` | IA intégrée, avec LLamaSharp et llama.cpp | `Application` |
 | `UI` | Écrans Avalonia, partagés avec la future version Web | `Application` |
 | `Desktop` | Assemble les modules, lance l'application | tous |
 
@@ -98,6 +108,7 @@ dotnet test
 - **Textes :** aucun texte dans les écrans. Tout est dans `src/RetroDeepInventory.UI/Localization/Strings.resx`. Une langue s'ajoute avec un fichier `Strings.xx.resx`, et les tests signalent les traductions manquantes.
 - **Base :** après un changement du modèle, `dotnet tool restore` puis `dotnet ef migrations add NomDuChangement --project src/RetroDeepInventory.Data.Sqlite`.
 - **Paquets :** les versions sont dans `Directory.Packages.props` et figées par les fichiers `packages.lock.json`. Une vulnérabilité connue fait échouer la compilation.
+- **IA intégrée :** `RETRODEEPINVENTORY_MODELE=/chemin/modele.gguf dotnet test tests/RetroDeepInventory.EmbeddedAi.Tests` ajoute un essai avec un vrai modèle.
 - **Télémétrie :** les outils de compilation d'Avalonia envoient des statistiques d'usage. `AVALONIA_TELEMETRY_OPTOUT=1` les désactive. L'application n'envoie aucune statistique.
 
 ## Publier une release

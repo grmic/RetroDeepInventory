@@ -1,19 +1,14 @@
 using System.Text.Json;
 using RetroDeepInventory.Application.Lookup;
 
-namespace RetroDeepInventory.Online;
+namespace RetroDeepInventory.Application.Ai;
 
-/// <summary>Lecture prudente des réponses d'un serveur d'IA.</summary>
-internal static class AiAnswer
+/// <summary>Lecture prudente des réponses d'une IA.</summary>
+public static class AiAnswer
 {
-    public static Uri At(Uri address, string path) => new($"{address.AbsoluteUri.TrimEnd('/')}/{path}");
-
-    /// <returns>Texte du premier message de la réponse.</returns>
-    public static string Content(string body) => Read(
-        body, root => root.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString() ?? string.Empty);
-
     public static T Read<T>(string text, Func<JsonElement, T> read)
     {
+        ArgumentNullException.ThrowIfNull(read);
         try
         {
             using var answer = JsonDocument.Parse(text);

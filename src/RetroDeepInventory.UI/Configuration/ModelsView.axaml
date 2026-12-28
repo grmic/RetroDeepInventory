@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:RetroDeepInventory.UI.Localization"
+             xmlns:vm="using:RetroDeepInventory.UI.Configuration"
+             x:Class="RetroDeepInventory.UI.Configuration.ModelsView"
+             x:DataType="vm:ModelsViewModel">
+  <StackPanel>
+    <HeaderedContentControl Classes="field" Header="{l:Tr Models_Folder}">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <TextBox Name="ModelFolderBox" Text="{Binding Folder, Mode=OneWay}" IsReadOnly="True" />
+        <Button Grid.Column="1" Content="{l:Tr Models_ChooseFolder}" Command="{Binding ChooseFolderCommand}" />
+      </Grid>
+    </HeaderedContentControl>
+    <TextBlock Classes="note" Text="{l:Tr Models_FolderNote}" />
+    <TextBlock Name="ModelAdvice" Text="{Binding Advice}" TextWrapping="Wrap" Margin="0,0,0,8" />
+    <ItemsControl Name="CatalogList" ItemsSource="{Binding Rows}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:CatalogRow">
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8">
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+              <TextBlock Text="{l:Tr Models_Recommended}" FontWeight="SemiBold" IsVisible="{Binding IsRecommended}" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="{l:Tr Models_Page}"
+                    Command="{Binding $parent[ItemsControl].((vm:ModelsViewModel)DataContext).OpenPageCommand}" CommandParameter="{Binding}" />
+            <Panel Grid.Column="2" Width="120">
+              <Button Content="{l:Tr Models_Download}" IsVisible="{Binding !IsInstalled}" HorizontalAlignment="Stretch"
+                      Command="{Binding $parent[ItemsControl].((vm:ModelsViewModel)DataContext).DownloadCommand}" CommandParameter="{Binding}" />
+              <TextBlock Text="{l:Tr Models_Installed}" IsVisible="{Binding IsInstalled}" VerticalAlignment="Center" HorizontalAlignment="Center" />
+            </Panel>
+          </Grid>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding IsBusy}">
+      <ProgressBar Value="{Binding Progress}" Maximum="100" ShowProgressText="True" />
+      <Button Grid.Column="1" Content="{l:Tr Common_Cancel}" Command="{Binding StopCommand}" />
+    </Grid>
+    <TextBlock Name="ModelsMessage" Text="{Binding Message}" TextWrapping="Wrap" Margin="0,8,0,0"
+               IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+  </StackPanel>
+</UserControl>

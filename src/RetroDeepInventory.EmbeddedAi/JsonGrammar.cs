@@ -1,0 +1,45 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using RetroDeepInventory.Application.Chat;
+
+namespace RetroDeepInventory.EmbeddedAi;
+
+/// <summary>Règles (GBNF) qui obligent le modèle à écrire un objet JSON avec ces champs, et leurs seules valeurs permises.</summary>
+internal static class JsonGrammar
+{
+    public const string Root = "root";
+    private const int MaxTextLength = 400;
+    private static readonly JsonSerializerOptions Readable = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    public static string For(IReadOnlyList<AiField> fields)
+    {
+        var grammar = new StringBuilder(Root).Append(" ::= \"{\"");
+        for (var index = 0; index < fields.Count; index++)
+        {
+            grammar.Append(CultureInfo.InvariantCulture, $" {Literal((index > 0 ? "," : string.Empty) + Json(fields[index].Name) + ":")} ")
+                .Append(fields[index].Choices is null ? "text" : string.Create(CultureInfo.InvariantCulture, $"f{index}"));
+        }
+
+        grammar.Append(" \"}\"\n");
+        for (var index = 0; index < fields.Count; index++)
+        {
+            if (fields[index].Choices is { } choices)
+            {
+                grammar.Append(CultureInfo.InvariantCulture, $"f{index} ::= {string.Join(" | ", choices.Select(choice => Literal(Json(choice))))}\n");
+            }
+        }
+
+        return grammar
+            .Append(CultureInfo.InvariantCulture, $$"""text ::= "\"" ([^"\\\x00-\x1F] | "\\" ["\\/bfnrt]){0,{{MaxTextLength}}} "\"" """)
+            .Append('\n')
+            .ToString();
+    }
+
+    private static string Json(string text) => JsonSerializer.Serialize(text, Readable);
+
+    // Le JSON a déjà remplacé les retours à la ligne et les caractères de contrôle.
+    private static string Literal(string text) =>
+        $"\"{text.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal)}\"";
+}

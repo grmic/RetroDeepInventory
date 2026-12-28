@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Avalonia.Headless;
 using Avalonia.Media.Imaging;
+using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Exchange;
@@ -245,6 +246,35 @@ internal sealed class NoSearch : INaturalSearch
 {
     public Task<HardwareFilter> UnderstandAsync(
         HardwareKind kind, string sentence, AiServer server, CancellationToken cancellationToken) => throw new NotSupportedException();
+}
+
+internal sealed class FakeModelFiles : IModelFiles
+{
+    public Exception? Failure { get; set; }
+
+    public List<string> Names { get; } = [];
+
+    public string DefaultFolder => "/modeles";
+
+    public IReadOnlyList<string> List(string folder) => [.. Names];
+
+    public string? Find(string folder, string name) => Names.Contains(name) ? name : null;
+
+    public Task SaveAsync(string folder, CatalogModel model, IModelSource source, IProgress<double>? progress, CancellationToken cancellationToken)
+    {
+        if (Failure is not null)
+        {
+            return Task.FromException(Failure);
+        }
+
+        Names.Add(model.FileName);
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class NoModelSource : IModelSource
+{
+    public Task<Stream> OpenAsync(CatalogModel model, long offset, CancellationToken cancellationToken) => throw new NotSupportedException();
 }
 
 internal sealed class NoExport : ICollectionExport

@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using RetroDeepInventory.Application;
 using RetroDeepInventory.Data.Sqlite;
+using RetroDeepInventory.EmbeddedAi;
 using RetroDeepInventory.Files;
 using RetroDeepInventory.Online;
 using RetroDeepInventory.UI;
@@ -25,6 +26,7 @@ internal static class Program
             .AddSqliteDataModule()
             .AddFilesModule(DataFolder.Resolve())
             .AddOnlineModule()
+            .AddEmbeddedAiModule()
             .AddUiModule()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 

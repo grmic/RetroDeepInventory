@@ -4,6 +4,7 @@
     <Project Path="src/RetroDeepInventory.Data.Sqlite/RetroDeepInventory.Data.Sqlite.csproj" />
     <Project Path="src/RetroDeepInventory.Desktop/RetroDeepInventory.Desktop.csproj" />
     <Project Path="src/RetroDeepInventory.Domain/RetroDeepInventory.Domain.csproj" />
+    <Project Path="src/RetroDeepInventory.EmbeddedAi/RetroDeepInventory.EmbeddedAi.csproj" />
     <Project Path="src/RetroDeepInventory.Files/RetroDeepInventory.Files.csproj" />
     <Project Path="src/RetroDeepInventory.Online/RetroDeepInventory.Online.csproj" />
     <Project Path="src/RetroDeepInventory.UI/RetroDeepInventory.UI.csproj" />
@@ -12,6 +13,7 @@
     <Project Path="tests/RetroDeepInventory.Architecture.Tests/RetroDeepInventory.Architecture.Tests.csproj" />
     <Project Path="tests/RetroDeepInventory.Core.Tests/RetroDeepInventory.Core.Tests.csproj" />
     <Project Path="tests/RetroDeepInventory.Data.Tests/RetroDeepInventory.Data.Tests.csproj" />
+    <Project Path="tests/RetroDeepInventory.EmbeddedAi.Tests/RetroDeepInventory.EmbeddedAi.Tests.csproj" />
     <Project Path="tests/RetroDeepInventory.Files.Tests/RetroDeepInventory.Files.Tests.csproj" />
     <Project Path="tests/RetroDeepInventory.Online.Tests/RetroDeepInventory.Online.Tests.csproj" />
     <Project Path="tests/RetroDeepInventory.UI.Tests/RetroDeepInventory.UI.Tests.csproj" />
