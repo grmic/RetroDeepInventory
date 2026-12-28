@@ -17,6 +17,9 @@ public sealed class HardwareItem
 
     public HardwareModel? Model { get; set; }
 
+    /// <summary>Disposition du clavier de cet exemplaire : AZERTY, QWERTY, QWERTZ. Vide sans clavier.</summary>
+    public string? KeyboardLayout { get; set; }
+
     public string? SerialNumber { get; set; }
 
     public WorkingState Working { get; set; }
@@ -48,6 +51,13 @@ public sealed class HardwareItem
 
     public string? Notes { get; set; }
 
+    public List<Fault> Faults { get; init; } = [];
+
+    public List<Loan> Loans { get; init; } = [];
+
+    /// <summary>Vide tant que l'exemplaire fait partie de la collection.</summary>
+    public Sale? Sale { get; set; }
+
     public List<Accessory> Accessories { get; init; } = [];
 
     public List<Estimate> Estimates { get; init; } = [];
@@ -73,6 +83,15 @@ public sealed class Accessory
     public Guid? ConditionId { get; init; }
 
     public Condition? Condition { get; init; }
+
+    /// <summary>À quoi il sert, par exemple « Image et son vers un téléviseur ».</summary>
+    public string? Function { get; init; }
+
+    /// <summary>Connecteurs, longueur, tension.</summary>
+    public string? Characteristics { get; init; }
+
+    /// <summary>Appareil avec lequel il est utilisé. Gardé par son nom, car il peut être absent de la collection.</summary>
+    public string? UsedWith { get; init; }
 
     public string? Note { get; init; }
 }

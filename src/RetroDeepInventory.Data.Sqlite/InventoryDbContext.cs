@@ -37,6 +37,24 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
                 .HasForeignKey(row => row.ConditionId).OnDelete(DeleteBehavior.Restrict);
         });
         modelBuilder.Entity<ModelSpec>().ToTable("ModelSpecs").Property(row => row.Id).ValueGeneratedNever();
+        modelBuilder.Entity<Compatibility>(compatibility =>
+        {
+            compatibility.ToTable("Compatibilities").Property(row => row.Id).ValueGeneratedNever();
+            compatibility.HasIndex(row => row.NormalizedMachineName);
+            compatibility.HasOne(row => row.Family).WithMany()
+                .HasForeignKey(row => row.FamilyId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<Loan>(loan =>
+        {
+            loan.ToTable("Loans").Property(row => row.Id).ValueGeneratedNever();
+            loan.HasOne(row => row.ConditionBefore).WithMany()
+                .HasForeignKey(row => row.ConditionBeforeId).OnDelete(DeleteBehavior.Restrict);
+            loan.HasOne(row => row.ConditionAfter).WithMany()
+                .HasForeignKey(row => row.ConditionAfterId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<Sale>().ToTable("Sales").HasKey(row => row.ItemId);
+        modelBuilder.Entity<Sale>().Property(row => row.ItemId).ValueGeneratedNever();
+        modelBuilder.Entity<Fault>().ToTable("Faults").Property(row => row.Id).ValueGeneratedNever();
         modelBuilder.Entity<Estimate>().ToTable("Estimates").Property(row => row.Id).ValueGeneratedNever();
         modelBuilder.Entity<Attachment>().ToTable("Attachments").Property(row => row.Id).ValueGeneratedNever();
     }
@@ -48,6 +66,7 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
         model.HasIndex(row => new { row.Kind, row.NormalizedKey }).IsUnique();
         model.HasOne(row => row.Family).WithMany().HasForeignKey(row => row.FamilyId).OnDelete(DeleteBehavior.Restrict);
         model.HasOne(row => row.Category).WithMany().HasForeignKey(row => row.CategoryId).OnDelete(DeleteBehavior.Restrict);
+        model.HasMany(row => row.Compatibilities).WithOne().HasForeignKey(row => row.ModelId).OnDelete(DeleteBehavior.Cascade);
         model.HasMany(row => row.Specs).WithOne().HasForeignKey(row => row.ModelId).OnDelete(DeleteBehavior.Cascade);
     }
 
@@ -58,6 +77,9 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
         item.HasOne(row => row.Condition).WithMany().HasForeignKey(row => row.ConditionId).OnDelete(DeleteBehavior.Restrict);
         item.HasOne(row => row.BoxCondition).WithMany().HasForeignKey(row => row.BoxConditionId).OnDelete(DeleteBehavior.Restrict);
         item.HasOne(row => row.Location).WithMany().HasForeignKey(row => row.LocationId).OnDelete(DeleteBehavior.Restrict);
+        item.HasMany(row => row.Loans).WithOne().HasForeignKey(row => row.ItemId).OnDelete(DeleteBehavior.Cascade);
+        item.HasOne(row => row.Sale).WithOne().HasForeignKey<Sale>(row => row.ItemId).OnDelete(DeleteBehavior.Cascade);
+        item.HasMany(row => row.Faults).WithOne().HasForeignKey(row => row.ItemId).OnDelete(DeleteBehavior.Cascade);
         item.HasMany(row => row.Accessories).WithOne().HasForeignKey(row => row.ItemId).OnDelete(DeleteBehavior.Cascade);
         item.HasMany(row => row.Estimates).WithOne().HasForeignKey(row => row.ItemId).OnDelete(DeleteBehavior.Cascade);
         item.HasMany(row => row.Attachments).WithOne().HasForeignKey(row => row.ItemId).OnDelete(DeleteBehavior.Cascade);

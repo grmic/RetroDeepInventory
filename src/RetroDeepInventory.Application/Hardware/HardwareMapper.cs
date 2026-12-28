@@ -1,4 +1,5 @@
 using RetroDeepInventory.Application.Attachments;
+using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Application.Hardware;
@@ -15,6 +16,7 @@ internal static class HardwareMapper
         Family = model.Family?.Name,
         Category = model.Category?.Name,
         PeripheralType = model.PeripheralType,
+        Connector = model.Connector,
         Processor = model.Processor,
         Memory = model.Memory,
         Display = model.Display,
@@ -22,11 +24,14 @@ internal static class HardwareMapper
         Ports = model.Ports,
         BuiltInLanguage = model.BuiltInLanguage,
         Specs = [.. model.Specs.OrderBy(spec => spec.Order).Select(spec => new SpecDraft(spec.Name, spec.Value))],
+        Compatibilities = [.. model.Compatibilities.OrderBy(row => row.Order)
+            .Select(row => new CompatibilityDraft(row.Family?.Name, row.MachineName, row.Note))],
     };
 
     public static HardwareDraft ToDraft(HardwareItem item) => ToTemplate(item.Model!) with
     {
         Id = item.Id,
+        KeyboardLayout = item.KeyboardLayout,
         SerialNumber = item.SerialNumber,
         Working = item.Working,
         ConditionId = item.ConditionId,
@@ -39,8 +44,27 @@ internal static class HardwareMapper
         PurchaseDate = item.PurchaseDate,
         Seller = item.Seller,
         Notes = item.Notes,
+        Faults = [.. item.Faults.OrderBy(fault => fault.Order)
+            .Select(fault => new FaultDraft(fault.Date, fault.Problem, fault.Attempts, fault.Solution, fault.IsResolved))],
+        Loans = [.. item.Loans.OrderBy(loan => loan.Order).Select(loan => new LoanDraft
+        {
+            Borrower = loan.Borrower,
+            Contact = loan.Contact,
+            Purpose = loan.Purpose,
+            Place = loan.Place,
+            LentOn = loan.LentOn,
+            DueOn = loan.DueOn,
+            ReturnedOn = loan.ReturnedOn,
+            ConditionBeforeId = loan.ConditionBeforeId,
+            ConditionAfterId = loan.ConditionAfterId,
+            Note = loan.Note,
+        })],
+        Sale = item.Sale is { } sale
+            ? new SaleDraft(sale.SoldOn, sale.Price, sale.Fees, sale.Currency, sale.Buyer, sale.Contact, sale.Note)
+            : null,
         Accessories = [.. item.Accessories.OrderBy(accessory => accessory.Order).Select(accessory => new AccessoryDraft(
-            accessory.Name, accessory.Quantity, accessory.IsPresent, accessory.ConditionId, accessory.Note))],
+            accessory.Name, accessory.Quantity, accessory.IsPresent, accessory.ConditionId, accessory.Note,
+            accessory.Function, accessory.Characteristics, accessory.UsedWith))],
         Estimates = [.. item.Estimates.OrderByDescending(estimate => estimate.Date).ThenByDescending(estimate => estimate.Id)
             .Select(estimate => new EstimateDraft(
                 estimate.Date, estimate.Low, estimate.High, estimate.Currency, estimate.Country, estimate.Source, estimate.Note))],
@@ -48,17 +72,19 @@ internal static class HardwareMapper
             attachment.Id, attachment.Kind, attachment.FileName, attachment.IsMain, attachment.Caption))],
     };
 
-    public static void Apply(HardwareDraft draft, HardwareModel model, Guid? familyId, Guid? categoryId)
+    public static void Apply(
+        HardwareDraft draft, HardwareModel model, Func<string?, Guid?> findFamily, Guid? categoryId)
     {
         model.Name = draft.Name!.Trim();
         model.Manufacturer = Clean(draft.Manufacturer);
         model.NormalizedKey = HardwareModel.KeyOf(draft.Manufacturer, draft.Name);
         model.Year = draft.Year;
         model.Family = null;
-        model.FamilyId = familyId;
+        model.FamilyId = findFamily(draft.Family);
         model.Category = null;
         model.CategoryId = categoryId;
         model.PeripheralType = draft.Kind == HardwareKind.Peripheral ? Clean(draft.PeripheralType) : null;
+        model.Connector = draft.Kind == HardwareKind.Peripheral ? Clean(draft.Connector) : null;
         model.Processor = Clean(draft.Processor);
         model.Memory = Clean(draft.Memory);
         model.Display = Clean(draft.Display);
@@ -73,6 +99,19 @@ internal static class HardwareMapper
             Name = spec.Name!.Trim(),
             Value = spec.Value!.Trim(),
         }));
+        model.Compatibilities.Clear();
+        if (draft.Kind == HardwareKind.Peripheral)
+        {
+            model.Compatibilities.AddRange(draft.Compatibilities.Select((row, index) => new Compatibility
+            {
+                ModelId = model.Id,
+                Order = index,
+                FamilyId = findFamily(row.Family),
+                MachineName = Clean(row.Machine),
+                NormalizedMachineName = Clean(row.Machine) is { } machine ? ReferenceEntry.Normalize(machine) : null,
+                Note = Clean(row.Note),
+            }));
+        }
     }
 
     public static HardwareItem ToItem(
@@ -86,6 +125,7 @@ internal static class HardwareMapper
         {
             Id = existing?.Id ?? Guid.CreateVersion7(),
             ModelId = modelId,
+            KeyboardLayout = Clean(draft.KeyboardLayout),
             SerialNumber = Clean(draft.SerialNumber),
             Working = draft.Working,
             ConditionId = draft.ConditionId,
@@ -99,6 +139,44 @@ internal static class HardwareMapper
             Seller = Clean(draft.Seller),
             Notes = Clean(draft.Notes),
         };
+        item.Faults.AddRange(draft.Faults.Select((fault, index) => new Fault
+        {
+            ItemId = item.Id,
+            Order = index,
+            Date = fault.Date,
+            Problem = fault.Problem!.Trim(),
+            Attempts = Clean(fault.Attempts),
+            Solution = Clean(fault.Solution),
+            IsResolved = fault.IsResolved,
+        }));
+        item.Loans.AddRange(draft.Loans.Select((loan, index) => new Loan
+        {
+            ItemId = item.Id,
+            Order = index,
+            Borrower = loan.Borrower!.Trim(),
+            Contact = Clean(loan.Contact),
+            Purpose = Clean(loan.Purpose),
+            Place = Clean(loan.Place),
+            LentOn = loan.LentOn,
+            DueOn = loan.DueOn,
+            ReturnedOn = loan.ReturnedOn,
+            ConditionBeforeId = loan.ConditionBeforeId,
+            ConditionAfterId = loan.ReturnedOn is null ? null : loan.ConditionAfterId,
+            Note = Clean(loan.Note),
+        }));
+        item.Sale = draft.Sale is { } sale
+            ? new Sale
+            {
+                ItemId = item.Id,
+                SoldOn = sale.SoldOn,
+                Price = sale.Price,
+                Fees = sale.Fees,
+                Currency = sale is { Price: null, Fees: null } ? null : Code(sale.Currency),
+                Buyer = Clean(sale.Buyer),
+                Contact = Clean(sale.Contact),
+                Note = Clean(sale.Note),
+            }
+            : null;
         item.Accessories.AddRange(draft.Accessories.Select((accessory, index) => new Accessory
         {
             ItemId = item.Id,
@@ -107,6 +185,9 @@ internal static class HardwareMapper
             Quantity = accessory.Quantity,
             IsPresent = accessory.IsPresent,
             ConditionId = accessory.IsPresent ? accessory.ConditionId : null,
+            Function = Clean(accessory.Function),
+            Characteristics = Clean(accessory.Characteristics),
+            UsedWith = Clean(accessory.UsedWith),
             Note = Clean(accessory.Note),
         }));
         item.Estimates.AddRange(draft.Estimates.Select(estimate => new Estimate

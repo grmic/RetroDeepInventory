@@ -133,6 +133,124 @@ public sealed class HardwarePageTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Compatibility_is_entered_on_the_peripheral_and_shown_on_the_machine()
+    {
+        var (window, page) = await OpenAsync();
+        var main = (MainViewModel)window.DataContext!;
+        await AddAsync(page, editor =>
+        {
+            editor.Name = "Amiga 500";
+            editor.Family = "Commodore";
+        });
+        main.SelectedTab = 1;
+        await AddAsync(main.Peripherals, editor =>
+        {
+            editor.Name = "A1010";
+            editor.Manufacturer = "Commodore";
+            editor.PeripheralType = "Lecteur de disquettes";
+            editor.Connector = "DB-23";
+            editor.AddCompatibilityCommand.Execute(null);
+            editor.Compatibilities[0].Machine = "amiga 500";
+            Assert.Equal("Commodore", editor.Compatibilities[0].Family);
+            editor.AddCompatibilityCommand.Execute(null);
+            editor.Compatibilities[1].Family = "Commodore";
+            editor.Compatibilities[1].Machine = "Amiga 2000";
+        });
+        window.UpdateLayout();
+        Screenshot.Save(window, "peripherique.png");
+        Assert.False(main.Peripherals.HasUnsavedChanges);
+
+        main.SelectedTab = 0;
+        await WaitUntilAsync(() => page.Editor!.HasCompatiblePeripherals);
+        Assert.Equal(["Commodore A1010"], page.Editor!.CompatiblePeripherals);
+    }
+
+    [AvaloniaFact]
+    public async Task A_broken_machine_shows_its_fault_sheet()
+    {
+        var (window, page) = await OpenAsync();
+        await AddAsync(page, editor =>
+        {
+            editor.Name = "Commodore 64";
+            Assert.False(editor.ShowsFaults);
+            editor.Working = HardwareEditorViewModel.WorkingStates.Single(state => state.Value == WorkingState.NotWorking);
+            Assert.True(editor.ShowsFaults);
+            editor.AddFaultCommand.Execute(null);
+            editor.Faults[0].Problem = "Écran noir au démarrage, le voyant s'allume.";
+            editor.Faults[0].Attempts = "Alimentation testée : 5 V corrects.";
+        });
+
+        // Une fois réparée, la panne reste dans l'historique.
+        page.Editor!.Working = HardwareEditorViewModel.WorkingStates.Single(state => state.Value == WorkingState.Working);
+        page.Editor.Faults[0].Solution = "Puce PLA remplacée.";
+        page.Editor.Faults[0].IsResolved = true;
+        await page.SaveCommand.ExecuteAsync(null);
+        Assert.True(page.Editor.ShowsFaults);
+        Assert.True(page.Editor.Faults[0].IsResolved);
+        page.SearchText = "pla";
+        await WaitUntilAsync(() => page.Items.Count == 1);
+
+        window.UpdateLayout();
+        window.GetVisualDescendants().OfType<HardwareEditorView>().First()
+            .GetVisualDescendants().OfType<ScrollViewer>().First().Offset = new Vector(0, 860);
+        window.UpdateLayout();
+        Screenshot.Save(window, "panne.png");
+    }
+
+    [AvaloniaFact]
+    public async Task A_loan_starts_with_the_current_condition_and_shows_in_the_list()
+    {
+        var (window, page) = await OpenAsync();
+        await AddAsync(page, editor =>
+        {
+            editor.Name = "Amiga 500";
+            editor.Condition = editor.Conditions[3];
+            editor.AddLoanCommand.Execute(null);
+            Assert.Equal(editor.Condition, editor.Loans[0].ConditionBefore);
+            editor.Loans[0].Borrower = "Club rétro";
+            editor.Loans[0].Purpose = "Exposition";
+        });
+        Assert.StartsWith(Texts.Format("Hardware_LentTo", "Club rétro"), page.Items[0].Details, StringComparison.Ordinal);
+
+        window.UpdateLayout();
+        window.GetVisualDescendants().OfType<HardwareEditorView>().First()
+            .GetVisualDescendants().OfType<ScrollViewer>().First().Offset = new Vector(0, 960);
+        window.UpdateLayout();
+        Screenshot.Save(window, "pret.png");
+
+        page.Editor!.Loans[0].ReturnedOn = DateTime.Today;
+        page.Editor.Loans[0].ConditionAfter = page.Editor.Conditions[5];
+        await page.SaveCommand.ExecuteAsync(null);
+        Assert.Equal(page.Editor.Conditions[5], page.Editor.Loans[0].ConditionAfter);
+        Assert.DoesNotContain("Club", page.Items[0].Details, StringComparison.Ordinal);
+    }
+
+    [AvaloniaFact]
+    public async Task A_sold_machine_leaves_the_collection_but_stays_available()
+    {
+        var (window, page) = await OpenAsync();
+        await AddAsync(page, editor => editor.Name = "Amiga 500");
+        var editor = page.Editor!;
+        editor.IsSold = true;
+        Assert.Equal(DateTime.Today, editor.SoldOn);
+        editor.SalePrice = 250;
+        editor.Buyer = "Dana";
+        await page.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal(Texts.Get("Hardware_SavedAsSold"), page.Message);
+        Assert.Empty(page.Items);
+        page.ShowsSold = true;
+        await WaitUntilAsync(() => page.Items.Count == 1);
+        Assert.StartsWith(Texts.Get("Hardware_Sold"), page.Items[0].Details, StringComparison.Ordinal);
+
+        window.UpdateLayout();
+        window.GetVisualDescendants().OfType<HardwareEditorView>().First()
+            .GetVisualDescendants().OfType<ScrollViewer>().First().Offset = new Vector(0, 1140);
+        window.UpdateLayout();
+        Screenshot.Save(window, "vente.png");
+    }
+
+    [AvaloniaFact]
     public async Task An_invalid_record_explains_the_problem_and_stays_open()
     {
         var (_, page) = await OpenAsync();
@@ -278,6 +396,12 @@ public sealed class HardwarePageTests : IDisposable
         editor.BoxCondition = editor.Conditions[5];
         editor.AddAccessoryCommand.Execute(null);
         editor.Accessories[0].Name = "Souris";
+        editor.AddAccessoryCommand.Execute(null);
+        editor.Accessories[1].Name = "Câble vidéo";
+        editor.Accessories[1].Function = "Image et son";
+        editor.Accessories[1].Characteristics = "DB23 vers péritel, 2 m";
+        editor.Accessories[1].UsedWith = "Moniteur 1084";
+        editor.KeyboardLayout = "QWERTZ";
         editor.PurchasePrice = 120;
         editor.AddEstimateCommand.Execute(null);
         editor.Estimates[0].Low = 150;
@@ -291,7 +415,7 @@ public sealed class HardwarePageTests : IDisposable
         Screenshot.Save(window, "machine-haut.png");
         var scroll = window.GetVisualDescendants().OfType<HardwareEditorView>().First()
             .GetVisualDescendants().OfType<ScrollViewer>().First();
-        scroll.Offset = new Vector(0, 620);
+        scroll.Offset = new Vector(0, 680);
         window.UpdateLayout();
         Screenshot.Save(window, "machine-milieu.png");
         scroll.ScrollToEnd();

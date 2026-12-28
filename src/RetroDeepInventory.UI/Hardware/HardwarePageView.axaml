@@ -5,7 +5,7 @@
              x:Class="RetroDeepInventory.UI.Hardware.HardwarePageView"
              x:DataType="vm:HardwarePageViewModel">
   <Grid ColumnDefinitions="300,*" ColumnSpacing="24">
-    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10" IsEnabled="{Binding CanBrowse}">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10" IsEnabled="{Binding CanBrowse}">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
         <TextBox Name="SearchBox" Text="{Binding SearchText}" PlaceholderText="{l:Tr Hardware_Search}" />
         <Button Name="CreateButton" Grid.Column="1" Content="{l:Tr Common_Add}" Command="{Binding CreateCommand}" Classes="accent" />
@@ -21,6 +21,7 @@
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
+      <CheckBox Name="ShowsSoldCheck" Grid.Row="3" IsChecked="{Binding ShowsSold}" Content="{l:Tr Hardware_ShowSold}" />
     </Grid>
 
     <Grid Grid.Column="1" RowDefinitions="*,Auto" RowSpacing="12">

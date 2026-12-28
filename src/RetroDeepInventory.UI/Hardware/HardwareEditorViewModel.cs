@@ -16,8 +16,17 @@ namespace RetroDeepInventory.UI.Hardware;
 /// <summary>Fiche ouverte à l'écran. Elle connaît ses valeurs, pas leur enregistrement.</summary>
 public sealed partial class HardwareEditorViewModel : ObservableObject
 {
+    private static readonly string[] UsualKeyboardLayouts = ["AZERTY", "QWERTY", "QWERTZ"];
+    private static readonly string[] UsualConnectors =
+    [
+        "DE-9 (manette Atari/Commodore)", "DE-9 (série RS-232)", "DB-25 (série RS-232)", "DB-25 (parallèle)",
+        "Centronics 36 broches", "DIN 5 broches", "DIN 6 broches (série Commodore)", "Mini-DIN 8 broches", "PS/2", "ADB",
+        "SCSI", "Jack 3,5 mm", "RCA", "Péritel (SCART)", "VGA", "Port cartouche", "USB",
+    ];
+
     private readonly HardwareDraft _original;
     private readonly IReadOnlyList<KnownModel> _models;
+    private readonly IReadOnlyList<KnownModel> _machines;
     private string _savedState = string.Empty;
     private bool _isLoading = true;
     private string? _filledModel;
@@ -41,6 +50,9 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     private string? _peripheralType;
 
     [ObservableProperty]
+    private string? _connector;
+
+    [ObservableProperty]
     private string? _processor;
 
     [ObservableProperty]
@@ -57,6 +69,9 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     [ObservableProperty]
     private string? _builtInLanguage;
+
+    [ObservableProperty]
+    private string? _keyboardLayout;
 
     [ObservableProperty]
     private string? _serialNumber;
@@ -95,6 +110,30 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     private string? _notes;
 
     [ObservableProperty]
+    private bool _isSold;
+
+    [ObservableProperty]
+    private DateTime? _soldOn;
+
+    [ObservableProperty]
+    private decimal? _salePrice;
+
+    [ObservableProperty]
+    private decimal? _saleFees;
+
+    [ObservableProperty]
+    private string? _saleCurrency;
+
+    [ObservableProperty]
+    private string? _buyer;
+
+    [ObservableProperty]
+    private string? _buyerContact;
+
+    [ObservableProperty]
+    private string? _saleNote;
+
+    [ObservableProperty]
     private Choice<string> _searchCountry;
 
     [ObservableProperty]
@@ -104,14 +143,24 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         HardwareDraft draft,
         HardwareSuggestions suggestions,
         IReadOnlyList<KnownModel> models,
-        IReadOnlyList<ReferenceItem> conditions)
+        IReadOnlyList<ReferenceItem> conditions,
+        IReadOnlyList<KnownModel> machines,
+        IReadOnlyList<string> compatiblePeripherals)
     {
         ArgumentNullException.ThrowIfNull(draft);
+        ArgumentNullException.ThrowIfNull(suggestions);
         ArgumentNullException.ThrowIfNull(models);
+        ArgumentNullException.ThrowIfNull(machines);
         _original = draft;
         _models = models;
+        _machines = machines;
+        CompatiblePeripherals = compatiblePeripherals;
+        MachineNames = NamesOf(machines);
         Suggestions = suggestions;
-        ModelNames = [.. models.Select(model => model.Name).Distinct(StringComparer.CurrentCultureIgnoreCase)];
+        KeyboardLayouts =
+            [.. UsualKeyboardLayouts.Union(suggestions.KeyboardLayouts, StringComparer.CurrentCultureIgnoreCase)];
+        Connectors = [.. UsualConnectors.Union(suggestions.Connectors, StringComparer.CurrentCultureIgnoreCase)];
+        ModelNames = NamesOf(models);
         Conditions =
         [
             new Choice<Guid?>(null, Texts.Get("Hardware_NotSpecified")),
@@ -121,6 +170,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
         FillModel(draft);
         _filledModel = draft.Id is null ? null : HardwareModel.KeyOf(draft.Manufacturer, draft.Name ?? string.Empty);
+        KeyboardLayout = draft.KeyboardLayout;
         SerialNumber = draft.SerialNumber;
         Working = WorkingStates.First(choice => choice.Value == draft.Working);
         Condition = ConditionChoice(draft.ConditionId);
@@ -133,6 +183,43 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         PurchaseDate = draft.PurchaseDate?.ToDateTime(TimeOnly.MinValue);
         Seller = draft.Seller;
         Notes = draft.Notes;
+        IsSold = draft.Sale is not null;
+        SoldOn = draft.Sale?.SoldOn.ToDateTime(TimeOnly.MinValue);
+        SalePrice = draft.Sale?.Price;
+        SaleFees = draft.Sale?.Fees;
+        SaleCurrency = draft.Sale?.Currency ?? Markets.Find(suggestions.LastCountry).Currency;
+        Buyer = draft.Sale?.Buyer;
+        BuyerContact = draft.Sale?.Contact;
+        SaleNote = draft.Sale?.Note;
+        foreach (var fault in draft.Faults)
+        {
+            Faults.Add(new FaultRow
+            {
+                Date = fault.Date.ToDateTime(TimeOnly.MinValue),
+                Problem = fault.Problem,
+                Attempts = fault.Attempts,
+                Solution = fault.Solution,
+                IsResolved = fault.IsResolved,
+            });
+        }
+
+        foreach (var loan in draft.Loans)
+        {
+            Loans.Add(new LoanRow
+            {
+                Borrower = loan.Borrower,
+                Contact = loan.Contact,
+                Purpose = loan.Purpose,
+                Place = loan.Place,
+                LentOn = loan.LentOn.ToDateTime(TimeOnly.MinValue),
+                DueOn = loan.DueOn?.ToDateTime(TimeOnly.MinValue),
+                ReturnedOn = loan.ReturnedOn?.ToDateTime(TimeOnly.MinValue),
+                ConditionBefore = ConditionChoice(loan.ConditionBeforeId),
+                ConditionAfter = ConditionChoice(loan.ConditionAfterId),
+                Note = loan.Note,
+            });
+        }
+
         foreach (var accessory in draft.Accessories)
         {
             Accessories.Add(new AccessoryRow
@@ -142,6 +229,9 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
                 IsPresent = accessory.IsPresent,
                 Condition = ConditionChoice(accessory.ConditionId),
                 Note = accessory.Note,
+                Function = accessory.Function,
+                Characteristics = accessory.Characteristics,
+                UsedWith = accessory.UsedWith,
             });
         }
 
@@ -167,6 +257,9 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
         PropertyChanged += OnValueChanged;
         Track(Specs);
+        Track(Compatibilities);
+        Track(Faults);
+        Track(Loans);
         Track(Accessories);
         Track(Estimates);
         Track(Photos);
@@ -226,9 +319,31 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     public IReadOnlyList<string> ModelNames { get; }
 
+    public IReadOnlyList<string> KeyboardLayouts { get; }
+
+    public IReadOnlyList<string> Connectors { get; }
+
+    /// <summary>Machines connues, proposées pour la compatibilité d'un périphérique.</summary>
+    public IReadOnlyList<string> MachineNames { get; }
+
+    /// <summary>Périphériques de la collection qui fonctionnent avec cette machine.</summary>
+    public IReadOnlyList<string> CompatiblePeripherals { get; }
+
+    public bool HasCompatiblePeripherals => CompatiblePeripherals.Count > 0;
+
     public IReadOnlyList<Choice<Guid?>> Conditions { get; }
 
     public ObservableCollection<SpecRow> Specs { get; } = [];
+
+    public ObservableCollection<CompatibilityRow> Compatibilities { get; } = [];
+
+    public ObservableCollection<FaultRow> Faults { get; } = [];
+
+    /// <summary>Les pannes n'encombrent pas la fiche d'un appareil qui n'en a jamais eu.</summary>
+    public bool ShowsFaults =>
+        Faults.Count > 0 || Working?.Value is WorkingState.PartlyWorking or WorkingState.NotWorking;
+
+    public ObservableCollection<LoanRow> Loans { get; } = [];
 
     public ObservableCollection<AccessoryRow> Accessories { get; } = [];
 
@@ -256,6 +371,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         Family = Clean(Family),
         Category = Clean(Category),
         PeripheralType = Clean(PeripheralType),
+        Connector = Clean(Connector),
         Processor = Clean(Processor),
         Memory = Clean(Memory),
         Display = Clean(Display),
@@ -263,6 +379,9 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         Ports = Clean(Ports),
         BuiltInLanguage = Clean(BuiltInLanguage),
         Specs = [.. Specs.Select(row => new SpecDraft(Clean(row.Name), Clean(row.Value)))],
+        Compatibilities = [.. Compatibilities.Select(row => new CompatibilityDraft(
+            Clean(row.Family), Clean(row.Machine), Clean(row.Note)))],
+        KeyboardLayout = Clean(KeyboardLayout),
         SerialNumber = Clean(SerialNumber),
         Working = Working?.Value ?? WorkingState.Unknown,
         ConditionId = Condition?.Value,
@@ -272,11 +391,37 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         Location = Clean(Location),
         PurchasePrice = PurchasePrice,
         PurchaseCurrency = PurchasePrice is null ? null : Clean(PurchaseCurrency),
-        PurchaseDate = PurchaseDate is { } date ? DateOnly.FromDateTime(date) : null,
+        PurchaseDate = ToDate(PurchaseDate),
         Seller = Clean(Seller),
         Notes = Clean(Notes),
+        Faults = [.. Faults.Select(row => new FaultDraft(
+            DateOnly.FromDateTime(row.Date ?? DateTime.Today), Clean(row.Problem), Clean(row.Attempts), Clean(row.Solution), row.IsResolved))],
+        Loans = [.. Loans.Select(row => new LoanDraft
+        {
+            Borrower = Clean(row.Borrower),
+            Contact = Clean(row.Contact),
+            Purpose = Clean(row.Purpose),
+            Place = Clean(row.Place),
+            LentOn = DateOnly.FromDateTime(row.LentOn ?? DateTime.Today),
+            DueOn = ToDate(row.DueOn),
+            ReturnedOn = ToDate(row.ReturnedOn),
+            ConditionBeforeId = row.ConditionBefore?.Value,
+            ConditionAfterId = row.IsReturned ? row.ConditionAfter?.Value : null,
+            Note = Clean(row.Note),
+        })],
+        Sale = IsSold
+            ? new SaleDraft(
+                ToDate(SoldOn) ?? DateOnly.FromDateTime(DateTime.Today),
+                SalePrice,
+                SaleFees,
+                SalePrice is null && SaleFees is null ? null : Clean(SaleCurrency),
+                Clean(Buyer),
+                Clean(BuyerContact),
+                Clean(SaleNote))
+            : null,
         Accessories = [.. Accessories.Select(row => new AccessoryDraft(
-            Clean(row.Name), decimal.ToInt32(row.Quantity ?? 0), row.IsPresent, row.IsPresent ? row.Condition?.Value : null, Clean(row.Note)))],
+            Clean(row.Name), decimal.ToInt32(row.Quantity ?? 0), row.IsPresent, row.IsPresent ? row.Condition?.Value : null, Clean(row.Note),
+            Clean(row.Function), Clean(row.Characteristics), Clean(row.UsedWith)))],
         Estimates = [.. Estimates.Select(row => new EstimateDraft(
             DateOnly.FromDateTime(row.Date ?? DateTime.Today), row.Low, row.High, Clean(row.Currency), row.Country?.Value, Clean(row.Source), row.Note))],
         Attachments = [.. Photos.Concat(Documents).Select(row => row.ToDraft())],
@@ -332,6 +477,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         Family = draft.Family;
         Category = draft.Category;
         PeripheralType = draft.PeripheralType;
+        Connector = draft.Connector;
         Processor = draft.Processor;
         Memory = draft.Memory;
         Display = draft.Display;
@@ -343,6 +489,18 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         {
             Specs.Add(new SpecRow { Name = spec.Name, Value = spec.Value });
         }
+
+        Compatibilities.Clear();
+        foreach (var row in draft.Compatibilities)
+        {
+            Compatibilities.Add(new CompatibilityRow
+            {
+                Family = row.Family,
+                Machine = row.Machine,
+                Note = row.Note,
+                FindFamily = FamilyOfMachine,
+            });
+        }
     }
 
     [RelayCommand]
@@ -350,6 +508,24 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     [RelayCommand]
     private void RemoveSpec(SpecRow row) => Specs.Remove(row);
+
+    [RelayCommand]
+    private void AddCompatibility() => Compatibilities.Add(new CompatibilityRow { FindFamily = FamilyOfMachine });
+
+    [RelayCommand]
+    private void RemoveCompatibility(CompatibilityRow row) => Compatibilities.Remove(row);
+
+    [RelayCommand]
+    private void AddFault() => Faults.Insert(0, new FaultRow());
+
+    [RelayCommand]
+    private void RemoveFault(FaultRow row) => Faults.Remove(row);
+
+    [RelayCommand]
+    private void AddLoan() => Loans.Insert(0, new LoanRow { ConditionBefore = Condition, ConditionAfter = Conditions[0] });
+
+    [RelayCommand]
+    private void RemoveLoan(LoanRow row) => Loans.Remove(row);
 
     [RelayCommand]
     private void AddAccessory() => Accessories.Add(new AccessoryRow { Condition = Conditions[0] });
@@ -385,6 +561,24 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
             photo.IsMain = photo == row;
         }
     }
+
+    partial void OnIsSoldChanged(bool value) => SoldOn ??= value ? DateTime.Today : null;
+
+    partial void OnWorkingChanged(Choice<WorkingState>? value) => OnPropertyChanged(nameof(ShowsFaults));
+
+    private string? FamilyOfMachine(string? machine)
+    {
+        if (string.IsNullOrWhiteSpace(machine))
+        {
+            return null;
+        }
+
+        var name = ReferenceEntry.Normalize(machine);
+        return _machines.FirstOrDefault(model => ReferenceEntry.Normalize(model.Name) == name)?.Template.Family;
+    }
+
+    private static IReadOnlyList<string> NamesOf(IReadOnlyList<KnownModel> models) =>
+        [.. models.Select(model => model.Name).Distinct(StringComparer.CurrentCultureIgnoreCase)];
 
     private ObservableCollection<AttachmentRow> ListFor(AttachmentKind kind) =>
         kind == AttachmentKind.Photo ? Photos : Documents;
@@ -431,6 +625,8 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     }
 
     private string CurrentState() => JsonSerializer.Serialize(ToDraft());
+
+    private static DateOnly? ToDate(DateTime? value) => value is { } date ? DateOnly.FromDateTime(date) : null;
 
     private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }

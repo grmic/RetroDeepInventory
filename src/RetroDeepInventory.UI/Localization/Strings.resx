@@ -208,7 +208,7 @@
     <value>Modifications et réparations</value>
   </data>
   <data name="Hardware_Accessories" xml:space="preserve">
-    <value>Accessoires fournis</value>
+    <value>Accessoires et câbles</value>
   </data>
   <data name="Hardware_AccessoryName" xml:space="preserve">
     <value>Accessoire</value>
@@ -401,5 +401,143 @@
   </data>
   <data name="Country_US" xml:space="preserve">
     <value>États-Unis</value>
+  </data>
+  <data name="Hardware_Compatibility" xml:space="preserve">
+    <value>Compatible avec</value>
+  </data>
+  <data name="Hardware_CompatibilityNote" xml:space="preserve">
+    <value>Ajoute une ligne par famille ou par modèle. Sans modèle, toute la famille est compatible.</value>
+  </data>
+  <data name="Hardware_CompatibleMachine" xml:space="preserve">
+    <value>Modèle de machine</value>
+  </data>
+  <data name="Hardware_AddCompatibility" xml:space="preserve">
+    <value>Ajouter une compatibilité</value>
+  </data>
+  <data name="Hardware_CompatiblePeripherals" xml:space="preserve">
+    <value>Périphériques compatibles dans ta collection</value>
+  </data>
+  <data name="Problem_InvalidCompatibility" xml:space="preserve">
+    <value>Chaque compatibilité doit avoir une famille ou un modèle.</value>
+  </data>
+  <data name="Hardware_Keyboard" xml:space="preserve">
+    <value>Clavier (vide s’il n’y en a pas)</value>
+  </data>
+  <data name="Hardware_Function" xml:space="preserve">
+    <value>Fonction</value>
+  </data>
+  <data name="Hardware_Characteristics" xml:space="preserve">
+    <value>Caractéristiques</value>
+  </data>
+  <data name="Hardware_CharacteristicsHint" xml:space="preserve">
+    <value>Connecteurs, longueur…</value>
+  </data>
+  <data name="Hardware_UsedWith" xml:space="preserve">
+    <value>Utilisé avec</value>
+  </data>
+  <data name="Hardware_Connector" xml:space="preserve">
+    <value>Type de connecteur</value>
+  </data>
+  <data name="Hardware_Faults" xml:space="preserve">
+    <value>Pannes</value>
+  </data>
+  <data name="Hardware_AddFault" xml:space="preserve">
+    <value>Décrire une panne</value>
+  </data>
+  <data name="Hardware_FaultDate" xml:space="preserve">
+    <value>Constatée le</value>
+  </data>
+  <data name="Hardware_FaultResolved" xml:space="preserve">
+    <value>Réparée</value>
+  </data>
+  <data name="Hardware_FaultProblem" xml:space="preserve">
+    <value>Description du problème</value>
+  </data>
+  <data name="Hardware_FaultAttempts" xml:space="preserve">
+    <value>Vérifications et essais déjà faits</value>
+  </data>
+  <data name="Hardware_FaultSolution" xml:space="preserve">
+    <value>Solution</value>
+  </data>
+  <data name="Problem_InvalidFault" xml:space="preserve">
+    <value>Chaque panne doit avoir une description du problème.</value>
+  </data>
+  <data name="Hardware_Loans" xml:space="preserve">
+    <value>Prêts et sorties</value>
+  </data>
+  <data name="Hardware_LoansNote" xml:space="preserve">
+    <value>Garde les prêts terminés : ils forment l’historique de l’appareil.</value>
+  </data>
+  <data name="Hardware_AddLoan" xml:space="preserve">
+    <value>Nouveau prêt</value>
+  </data>
+  <data name="Hardware_Borrower" xml:space="preserve">
+    <value>Prêté à</value>
+  </data>
+  <data name="Hardware_LoanPurpose" xml:space="preserve">
+    <value>Pourquoi (exposition, réparation…)</value>
+  </data>
+  <data name="Hardware_LoanPlace" xml:space="preserve">
+    <value>Lieu</value>
+  </data>
+  <data name="Hardware_LoanContact" xml:space="preserve">
+    <value>Contact</value>
+  </data>
+  <data name="Hardware_LentOn" xml:space="preserve">
+    <value>Sorti le</value>
+  </data>
+  <data name="Hardware_DueOn" xml:space="preserve">
+    <value>Retour prévu le</value>
+  </data>
+  <data name="Hardware_ReturnedOn" xml:space="preserve">
+    <value>Rendu le</value>
+  </data>
+  <data name="Hardware_ConditionBefore" xml:space="preserve">
+    <value>État avant</value>
+  </data>
+  <data name="Hardware_ConditionAfter" xml:space="preserve">
+    <value>État après</value>
+  </data>
+  <data name="Hardware_LoanNote" xml:space="preserve">
+    <value>Remarque (accessoires prêtés, défauts constatés…)</value>
+  </data>
+  <data name="Hardware_LentTo" xml:space="preserve">
+    <value>Prêté à {0}</value>
+  </data>
+  <data name="Problem_BorrowerRequired" xml:space="preserve">
+    <value>Indique à qui chaque appareil est prêté.</value>
+  </data>
+  <data name="Problem_InvalidLoanDates" xml:space="preserve">
+    <value>Le retour d’un prêt ne peut pas précéder sa sortie.</value>
+  </data>
+  <data name="Hardware_Sale" xml:space="preserve">
+    <value>Vente</value>
+  </data>
+  <data name="Hardware_IsSold" xml:space="preserve">
+    <value>Cet appareil est vendu</value>
+  </data>
+  <data name="Hardware_SoldOn" xml:space="preserve">
+    <value>Vendu le</value>
+  </data>
+  <data name="Hardware_SalePrice" xml:space="preserve">
+    <value>Prix de vente</value>
+  </data>
+  <data name="Hardware_SaleFees" xml:space="preserve">
+    <value>Frais (envoi, commission…)</value>
+  </data>
+  <data name="Hardware_Buyer" xml:space="preserve">
+    <value>Vendu à</value>
+  </data>
+  <data name="Hardware_Sold" xml:space="preserve">
+    <value>Vendu</value>
+  </data>
+  <data name="Hardware_ShowSold" xml:space="preserve">
+    <value>Afficher aussi les appareils vendus</value>
+  </data>
+  <data name="Hardware_SavedAsSold" xml:space="preserve">
+    <value>La vente est enregistrée. La fiche est rangée avec les appareils vendus.</value>
+  </data>
+  <data name="Problem_InvalidSale" xml:space="preserve">
+    <value>Le prix ou les frais de la vente sont invalides.</value>
   </data>
 </root>

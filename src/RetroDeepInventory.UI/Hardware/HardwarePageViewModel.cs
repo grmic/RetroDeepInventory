@@ -35,6 +35,10 @@ public sealed partial class HardwarePageViewModel(
     [ObservableProperty]
     private string? _searchText;
 
+    /// <summary>Les appareils vendus sont gardés, mais ne comptent plus dans la collection.</summary>
+    [ObservableProperty]
+    private bool _showsSold;
+
     [ObservableProperty]
     private string? _count;
 
@@ -78,6 +82,8 @@ public sealed partial class HardwarePageViewModel(
     });
 
     partial void OnSearchTextChanged(string? value) => _ = GuardAsync(() => LoadListAsync(Editor?.Id));
+
+    partial void OnShowsSoldChanged(bool value) => _ = GuardAsync(() => LoadListAsync(Editor?.Id));
 
     partial void OnSelectedChanged(HardwareListItem? value)
     {
@@ -124,7 +130,7 @@ public sealed partial class HardwarePageViewModel(
         {
             await OpenAsync(id);
             await LoadListAsync(id);
-            Message = Texts.Get("Hardware_Saved");
+            Message = Texts.Get(Editor is { IsSold: true } && !ShowsSold ? "Hardware_SavedAsSold" : "Hardware_Saved");
         }
         else if (result.ToConfirm.Count > 0)
         {
@@ -261,10 +267,12 @@ public sealed partial class HardwarePageViewModel(
 
         _isRefreshing = true;
         Items.Clear();
-        foreach (var item in found)
+        foreach (var item in found.Where(item => ShowsSold || !item.IsSold))
         {
             Items.Add(new HardwareListItem(item.Id, TitleOf(item), string.Join(" · ", new[]
             {
+                item.IsSold ? Texts.Get("Hardware_Sold") : null,
+                item.LentTo is null ? null : Texts.Format("Hardware_LentTo", item.LentTo),
                 item.Category,
                 item.Condition,
                 item.Working == WorkingState.Unknown
@@ -296,7 +304,11 @@ public sealed partial class HardwarePageViewModel(
         draft,
         await service.GetSuggestionsAsync(),
         await service.GetKnownModelsAsync(kind),
-        await conditions.ListAsync());
+        await conditions.ListAsync(),
+        kind == HardwareKind.Peripheral ? await service.GetKnownModelsAsync(HardwareKind.Machine) : [],
+        kind == HardwareKind.Machine && draft.Id is { } id
+            ? [.. (await service.FindCompatiblePeripheralsAsync(id)).Select(TitleOf)]
+            : []);
 
     private async Task LoadThumbnailsAsync(HardwareEditorViewModel editor, IEnumerable<AttachmentRow> rows)
     {
@@ -353,7 +365,12 @@ public sealed partial class HardwarePageViewModel(
         DraftProblem.InvalidCountry => Texts.Get("Problem_InvalidCountry"),
         DraftProblem.InvalidEstimate => Texts.Get("Problem_InvalidEstimate"),
         DraftProblem.InvalidAccessory => Texts.Get("Problem_InvalidAccessory"),
+        DraftProblem.InvalidFault => Texts.Get("Problem_InvalidFault"),
+        DraftProblem.BorrowerRequired => Texts.Get("Problem_BorrowerRequired"),
+        DraftProblem.InvalidLoanDates => Texts.Get("Problem_InvalidLoanDates"),
+        DraftProblem.InvalidSale => Texts.Get("Problem_InvalidSale"),
         DraftProblem.InvalidSpec => Texts.Get("Problem_InvalidSpec"),
+        DraftProblem.InvalidCompatibility => Texts.Get("Problem_InvalidCompatibility"),
         DraftProblem.TooManyRows => Texts.Format("Problem_TooManyRows", HardwareValidator.MaxRows),
         _ => throw new ArgumentOutOfRangeException(nameof(problem)),
     };

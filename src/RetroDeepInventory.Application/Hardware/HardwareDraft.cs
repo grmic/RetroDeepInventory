@@ -23,6 +23,8 @@ public sealed record HardwareDraft
 
     public string? PeripheralType { get; init; }
 
+    public string? Connector { get; init; }
+
     public string? Processor { get; init; }
 
     public string? Memory { get; init; }
@@ -36,6 +38,11 @@ public sealed record HardwareDraft
     public string? BuiltInLanguage { get; init; }
 
     public IReadOnlyList<SpecDraft> Specs { get; init; } = [];
+
+    /// <summary>Familles et machines avec lesquelles un périphérique fonctionne.</summary>
+    public IReadOnlyList<CompatibilityDraft> Compatibilities { get; init; } = [];
+
+    public string? KeyboardLayout { get; init; }
 
     public string? SerialNumber { get; init; }
 
@@ -61,6 +68,12 @@ public sealed record HardwareDraft
 
     public string? Notes { get; init; }
 
+    public IReadOnlyList<FaultDraft> Faults { get; init; } = [];
+
+    public IReadOnlyList<LoanDraft> Loans { get; init; } = [];
+
+    public SaleDraft? Sale { get; init; }
+
     public IReadOnlyList<AccessoryDraft> Accessories { get; init; } = [];
 
     public IReadOnlyList<EstimateDraft> Estimates { get; init; } = [];
@@ -70,7 +83,70 @@ public sealed record HardwareDraft
 
 public sealed record SpecDraft(string? Name, string? Value);
 
-public sealed record AccessoryDraft(string? Name, int Quantity, bool IsPresent, Guid? ConditionId, string? Note);
+/// <param name="Family">Famille compatible.</param>
+/// <param name="Machine">Modèle de machine, ou vide si toute la famille convient.</param>
+/// <param name="Note">Précision, par exemple l'adaptateur nécessaire.</param>
+public sealed record CompatibilityDraft(string? Family, string? Machine, string? Note);
+
+/// <param name="Date">Date du constat.</param>
+/// <param name="Problem">Ce qui est constaté.</param>
+/// <param name="Attempts">Ce qui a déjà été vérifié ou essayé.</param>
+/// <param name="Solution">Ce qui a réparé la panne.</param>
+/// <param name="IsResolved">La panne est réparée.</param>
+public sealed record FaultDraft(DateOnly Date, string? Problem, string? Attempts, string? Solution, bool IsResolved);
+
+/// <summary>Prêt ou autre sortie d'un exemplaire.</summary>
+public sealed record LoanDraft
+{
+    public string? Borrower { get; init; }
+
+    public string? Contact { get; init; }
+
+    public string? Purpose { get; init; }
+
+    public string? Place { get; init; }
+
+    public DateOnly LentOn { get; init; }
+
+    public DateOnly? DueOn { get; init; }
+
+    public DateOnly? ReturnedOn { get; init; }
+
+    public Guid? ConditionBeforeId { get; init; }
+
+    public Guid? ConditionAfterId { get; init; }
+
+    public string? Note { get; init; }
+}
+
+/// <param name="SoldOn">Date de la vente.</param>
+/// <param name="Price">Prix reçu, vide pour un don.</param>
+/// <param name="Fees">Coût de la vente : commission, envoi.</param>
+/// <param name="Currency">Monnaie du prix et des frais.</param>
+/// <param name="Buyer">Acheteur.</param>
+/// <param name="Contact">Contact de l'acheteur.</param>
+/// <param name="Note">Remarque.</param>
+public sealed record SaleDraft(
+    DateOnly SoldOn, decimal? Price, decimal? Fees, string? Currency, string? Buyer, string? Contact, string? Note);
+
+/// <summary>Accessoire fourni : souris, alimentation, câble.</summary>
+/// <param name="Name">Nom.</param>
+/// <param name="Quantity">Nombre.</param>
+/// <param name="IsPresent">Faux s'il manque.</param>
+/// <param name="ConditionId">État.</param>
+/// <param name="Note">Remarque.</param>
+/// <param name="Function">À quoi il sert.</param>
+/// <param name="Characteristics">Connecteurs, longueur, tension.</param>
+/// <param name="UsedWith">Appareil avec lequel il est utilisé.</param>
+public sealed record AccessoryDraft(
+    string? Name,
+    int Quantity,
+    bool IsPresent,
+    Guid? ConditionId,
+    string? Note,
+    string? Function = null,
+    string? Characteristics = null,
+    string? UsedWith = null);
 
 public sealed record EstimateDraft(
     DateOnly Date, decimal? Low, decimal? High, string? Currency, string? Country, string? Source, string? Note);

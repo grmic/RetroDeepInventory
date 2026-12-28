@@ -16,10 +16,96 @@ public sealed partial class SpecRow : ObservableObject
     private string? _value;
 }
 
+public sealed partial class CompatibilityRow : ObservableObject
+{
+    [ObservableProperty]
+    private string? _family;
+
+    [ObservableProperty]
+    private string? _machine;
+
+    [ObservableProperty]
+    private string? _note;
+
+    /// <summary>Donne la famille d'une machine connue, pour ne pas la ressaisir.</summary>
+    public Func<string?, string?>? FindFamily { get; init; }
+
+    partial void OnMachineChanged(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(Family) && FindFamily?.Invoke(value) is { } family)
+        {
+            Family = family;
+        }
+    }
+}
+
+public sealed partial class FaultRow : ObservableObject
+{
+    [ObservableProperty]
+    private DateTime? _date = DateTime.Today;
+
+    [ObservableProperty]
+    private string? _problem;
+
+    [ObservableProperty]
+    private string? _attempts;
+
+    [ObservableProperty]
+    private string? _solution;
+
+    [ObservableProperty]
+    private bool _isResolved;
+}
+
+public sealed partial class LoanRow : ObservableObject
+{
+    [ObservableProperty]
+    private string? _borrower;
+
+    [ObservableProperty]
+    private string? _contact;
+
+    [ObservableProperty]
+    private string? _purpose;
+
+    [ObservableProperty]
+    private string? _place;
+
+    [ObservableProperty]
+    private DateTime? _lentOn = DateTime.Today;
+
+    [ObservableProperty]
+    private DateTime? _dueOn;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsReturned))]
+    private DateTime? _returnedOn;
+
+    [ObservableProperty]
+    private Choice<Guid?>? _conditionBefore;
+
+    [ObservableProperty]
+    private Choice<Guid?>? _conditionAfter;
+
+    [ObservableProperty]
+    private string? _note;
+
+    public bool IsReturned => ReturnedOn is not null;
+}
+
 public sealed partial class AccessoryRow : ObservableObject
 {
     [ObservableProperty]
     private string? _name;
+
+    [ObservableProperty]
+    private string? _function;
+
+    [ObservableProperty]
+    private string? _characteristics;
+
+    [ObservableProperty]
+    private string? _usedWith;
 
     [ObservableProperty]
     private decimal? _quantity = 1;

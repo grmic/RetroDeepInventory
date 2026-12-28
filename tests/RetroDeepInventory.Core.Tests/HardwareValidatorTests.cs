@@ -21,6 +21,13 @@ public class HardwareValidatorTests
         { DraftProblem.InvalidEstimate, Valid with { Estimates = [new(Day, null, null, "CHF", "CH", null, null)] } },
         { DraftProblem.InvalidCountry, Valid with { Estimates = [new(Day, 1, null, "CHF", "Suisse", null, null)] } },
         { DraftProblem.InvalidAccessory, Valid with { Accessories = [new("Câble", 0, true, null, null)] } },
+        { DraftProblem.InvalidCompatibility, Valid with { Compatibilities = [new(" ", null, "seule")] } },
+        { DraftProblem.InvalidFault, Valid with { Faults = [new(Day, " ", "essai", null, false)] } },
+        { DraftProblem.BorrowerRequired, Valid with { Loans = [new() { LentOn = Day }] } },
+        { DraftProblem.InvalidLoanDates, Valid with { Loans = [new() { Borrower = "Musée", LentOn = Day, ReturnedOn = Day.AddDays(-1) }] } },
+        { DraftProblem.InvalidLoanDates, Valid with { Loans = [new() { Borrower = "Musée", LentOn = Day, DueOn = Day.AddDays(-1) }] } },
+        { DraftProblem.InvalidSale, Valid with { Sale = new(Day, -5, null, "CHF", null, null, null) } },
+        { DraftProblem.InvalidCurrency, Valid with { Sale = new(Day, null, 5, null, null, null, null) } },
         { DraftProblem.InvalidSpec, Valid with { Specs = [new("Puce", "")] } },
     };
 

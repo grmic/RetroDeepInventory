@@ -34,6 +34,9 @@ public sealed class HardwareModel
     /// <summary>Type de périphérique : moniteur, lecteur, imprimante. Vide pour une machine.</summary>
     public string? PeripheralType { get; set; }
 
+    /// <summary>Prise qui relie le périphérique à la machine. Vide pour une machine.</summary>
+    public string? Connector { get; set; }
+
     public string? Processor { get; set; }
 
     public string? Memory { get; set; }
@@ -47,6 +50,9 @@ public sealed class HardwareModel
     public string? BuiltInLanguage { get; set; }
 
     public List<ModelSpec> Specs { get; init; } = [];
+
+    /// <summary>Familles et machines compatibles. Vide pour une machine.</summary>
+    public List<Compatibility> Compatibilities { get; init; } = [];
 
     public static string KeyOf(string? manufacturer, string name) =>
         $"{ReferenceEntry.Normalize(manufacturer ?? string.Empty)}\n{ReferenceEntry.Normalize(name)}";

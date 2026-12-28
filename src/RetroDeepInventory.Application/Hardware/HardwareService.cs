@@ -46,16 +46,15 @@ internal sealed class HardwareService(
         }
 
         var categoryName = draft.Kind == HardwareKind.Machine ? draft.Category : null;
-        var family = await FindAsync(families, draft.Family, cancellationToken);
+        var knownFamilies = (await families.ListAsync(cancellationToken)).ToDictionary(entry => entry.NormalizedName);
+        var newFamilies = FamilyNames(draft)
+            .Where(name => !knownFamilies.ContainsKey(ReferenceEntry.Normalize(name)))
+            .DistinctBy(ReferenceEntry.Normalize)
+            .ToList();
         var category = await FindAsync(categories, categoryName, cancellationToken);
         if (!createMissingEntries)
         {
-            var toConfirm = new List<NewEntry>();
-            if (family is null && !string.IsNullOrWhiteSpace(draft.Family))
-            {
-                toConfirm.Add(new NewEntry(NewEntryList.Family, draft.Family.Trim()));
-            }
-
+            var toConfirm = newFamilies.Select(name => new NewEntry(NewEntryList.Family, name)).ToList();
             if (category is null && !string.IsNullOrWhiteSpace(categoryName))
             {
                 toConfirm.Add(new NewEntry(NewEntryList.Category, categoryName.Trim()));
@@ -78,13 +77,22 @@ internal sealed class HardwareService(
                 }
             }
 
-            family ??= await CreateAsync(families, draft.Family, name => new Family(name), cancellationToken);
+            foreach (var name in newFamilies)
+            {
+                var family = await CreateAsync(families, name, text => new Family(text), cancellationToken);
+                knownFamilies.Add(family!.NormalizedName, family);
+            }
+
             category ??= await CreateAsync(categories, categoryName, name => new Category(name), cancellationToken);
             var location = await FindAsync(locations, draft.Location, cancellationToken)
                 ?? await CreateAsync(locations, draft.Location, name => new Location(name), cancellationToken);
 
             var model = await ResolveModelAsync(draft, existing, cancellationToken);
-            HardwareMapper.Apply(draft, model, family?.Id, category?.Id);
+            HardwareMapper.Apply(
+                draft,
+                model,
+                name => string.IsNullOrWhiteSpace(name) ? null : knownFamilies[ReferenceEntry.Normalize(name)].Id,
+                category?.Id);
             var item = HardwareMapper.ToItem(draft, model.Id, location?.Id, existing, newFiles);
             await store.SaveAsync(model, item, cancellationToken);
 
@@ -138,6 +146,21 @@ internal sealed class HardwareService(
             .Select(model => new KnownModel(model.Name, model.Manufacturer, HardwareMapper.ToTemplate(model)))];
     }
 
+    public async Task<IReadOnlyList<HardwareSummary>> FindCompatiblePeripheralsAsync(
+        Guid machineId, CancellationToken cancellationToken)
+    {
+        if (await store.FindAsync(machineId, cancellationToken) is not { Model: { } machine })
+        {
+            return [];
+        }
+
+        var peripherals = await store.ListAsync(HardwareKind.Peripheral, cancellationToken);
+        return [.. peripherals
+            .Where(item => item.Sale is null && item.Model!.Compatibilities.Exists(row => row.Covers(machine)))
+            .Select(Summarize)
+            .OrderBy(summary => summary.Name, StringComparer.CurrentCultureIgnoreCase)];
+    }
+
     public async Task<string?> FindAttachmentPathAsync(Guid itemId, Guid attachmentId, CancellationToken cancellationToken)
     {
         var item = await store.FindAsync(itemId, cancellationToken);
@@ -166,6 +189,12 @@ internal sealed class HardwareService(
 
         return new HardwareModel { Kind = draft.Kind, Name = draft.Name!.Trim(), NormalizedKey = key };
     }
+
+    private static IEnumerable<string> FamilyNames(HardwareDraft draft) =>
+        new[] { draft.Family }
+            .Concat(draft.Kind == HardwareKind.Peripheral ? draft.Compatibilities.Select(row => row.Family) : [])
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Select(name => name!.Trim());
 
     private static async Task<T?> FindAsync<T>(
         IReferenceListStore<T> list, string? name, CancellationToken cancellationToken)
@@ -202,13 +231,19 @@ internal sealed class HardwareService(
         item.Model.Family?.Name,
         item.Model.Category?.Name ?? item.Model.PeripheralType,
         item.Condition?.Name,
-        item.Working);
+        item.Working,
+        item.Loans.Where(loan => loan.ReturnedOn is null).MaxBy(loan => loan.LentOn)?.Borrower,
+        item.Sale is not null);
 
     private static IEnumerable<string?> SearchableTexts(HardwareItem item) =>
     [
         item.Model!.Name, item.Model.Manufacturer, item.Model.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture),
-        item.Model.Family?.Name, item.Model.Category?.Name, item.Model.PeripheralType, item.Model.Processor,
-        item.Condition?.Name, item.Location?.Name, item.SerialNumber, item.Seller, item.Modifications, item.Notes,
+        item.Model.Family?.Name, item.Model.Category?.Name, item.Model.PeripheralType, item.Model.Connector, item.Model.Processor,
+        item.Condition?.Name, item.Location?.Name, item.KeyboardLayout, item.SerialNumber, item.Seller, item.Sale?.Buyer, item.Sale?.Note, item.Modifications, item.Notes,
+        .. item.Model.Compatibilities.SelectMany(row => new[] { row.Family?.Name, row.MachineName }),
+        .. item.Faults.SelectMany(row => new[] { row.Problem, row.Attempts, row.Solution }),
+        .. item.Loans.SelectMany(row => new[] { row.Borrower, row.Purpose, row.Place, row.Note }),
+        .. item.Accessories.SelectMany(row => new[] { row.Name, row.Function, row.Characteristics, row.UsedWith }),
         .. item.Attachments.SelectMany(attachment => new[] { attachment.FileName, attachment.Caption }),
     ];
 }

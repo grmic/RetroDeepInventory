@@ -13,7 +13,12 @@ public enum DraftProblem
     InvalidCountry,
     InvalidEstimate,
     InvalidAccessory,
+    InvalidFault,
+    BorrowerRequired,
+    InvalidLoanDates,
+    InvalidSale,
     InvalidSpec,
+    InvalidCompatibility,
     TooManyRows,
 }
 
@@ -47,24 +52,31 @@ public static class HardwareValidator
         Require(!string.IsNullOrWhiteSpace(draft.Name), DraftProblem.NameRequired);
         Require(
             new[] { draft.Family, draft.Category, draft.Location }
+                .Concat(draft.Compatibilities.Select(compatibility => compatibility.Family))
                 .All(name => string.IsNullOrWhiteSpace(name) || ReferenceEntry.IsValidName(name)),
             DraftProblem.InvalidListName);
         Require(
             new[]
             {
-                draft.Name, draft.Manufacturer, draft.PeripheralType, draft.Processor, draft.Memory, draft.Display,
-                draft.Sound, draft.BuiltInLanguage, draft.SerialNumber, draft.Seller,
+                draft.Name, draft.Manufacturer, draft.PeripheralType, draft.Connector, draft.Processor, draft.Memory, draft.Display,
+                draft.Sound, draft.BuiltInLanguage, draft.KeyboardLayout, draft.SerialNumber, draft.Seller,
+                draft.Sale?.Buyer, draft.Sale?.Contact,
             }
                 .Concat(draft.Specs.Select(spec => spec.Name))
-                .Concat(draft.Accessories.Select(accessory => accessory.Name))
+                .Concat(draft.Compatibilities.Select(compatibility => compatibility.Machine))
+                .Concat(draft.Accessories.SelectMany(accessory => new[] { accessory.Name, accessory.Function, accessory.UsedWith }))
+                .Concat(draft.Loans.SelectMany(loan => new[] { loan.Borrower, loan.Contact, loan.Purpose, loan.Place }))
                 .Concat(draft.Estimates.Select(estimate => estimate.Source))
                 .Concat(draft.Attachments.Select(attachment => attachment.Caption))
                 .All(text => text is null || text.Length <= MaxShortText),
             DraftProblem.TextTooLong);
         Require(
-            new[] { draft.Ports, draft.Modifications, draft.Notes }
+            new[] { draft.Ports, draft.Modifications, draft.Notes, draft.Sale?.Note }
                 .Concat(draft.Specs.Select(spec => spec.Value))
-                .Concat(draft.Accessories.Select(accessory => accessory.Note))
+                .Concat(draft.Compatibilities.Select(compatibility => compatibility.Note))
+                .Concat(draft.Faults.SelectMany(fault => new[] { fault.Problem, fault.Attempts, fault.Solution }))
+                .Concat(draft.Accessories.SelectMany(accessory => new[] { accessory.Note, accessory.Characteristics }))
+                .Concat(draft.Loans.Select(loan => loan.Note))
                 .Concat(draft.Estimates.Select(estimate => estimate.Note))
                 .All(text => text is null || text.Length <= MaxLongText),
             DraftProblem.TextTooLong);
@@ -72,8 +84,23 @@ public static class HardwareValidator
         Require(draft.PurchasePrice is null || IsPrice(draft.PurchasePrice.Value), DraftProblem.InvalidPrice);
         Require(draft.PurchasePrice is null || IsCurrency(draft.PurchaseCurrency), DraftProblem.InvalidCurrency);
         Require(
+            new[] { draft.Sale?.Price, draft.Sale?.Fees }.All(amount => amount is null || IsPrice(amount.Value)),
+            DraftProblem.InvalidSale);
+        Require(
+            draft.Sale is null or { Price: null, Fees: null } || IsCurrency(draft.Sale.Currency),
+            DraftProblem.InvalidCurrency);
+        Require(
             draft.Specs.All(spec => !string.IsNullOrWhiteSpace(spec.Name) && !string.IsNullOrWhiteSpace(spec.Value)),
             DraftProblem.InvalidSpec);
+        Require(
+            draft.Compatibilities.All(compatibility =>
+                !string.IsNullOrWhiteSpace(compatibility.Family) || !string.IsNullOrWhiteSpace(compatibility.Machine)),
+            DraftProblem.InvalidCompatibility);
+        Require(draft.Faults.All(fault => !string.IsNullOrWhiteSpace(fault.Problem)), DraftProblem.InvalidFault);
+        Require(draft.Loans.All(loan => !string.IsNullOrWhiteSpace(loan.Borrower)), DraftProblem.BorrowerRequired);
+        Require(
+            draft.Loans.All(loan => !(loan.DueOn < loan.LentOn) && !(loan.ReturnedOn < loan.LentOn)),
+            DraftProblem.InvalidLoanDates);
         Require(
             draft.Accessories.All(accessory =>
                 !string.IsNullOrWhiteSpace(accessory.Name) && accessory.Quantity is >= 1 and <= MaxQuantity),
@@ -87,7 +114,11 @@ public static class HardwareValidator
             draft.Estimates.All(estimate => estimate.Country is { Length: 2 } country && country.All(char.IsAsciiLetterUpper)),
             DraftProblem.InvalidCountry);
         Require(
-            new[] { draft.Specs.Count, draft.Accessories.Count, draft.Estimates.Count, draft.Attachments.Count }
+            new[]
+            {
+                draft.Specs.Count, draft.Compatibilities.Count, draft.Faults.Count, draft.Accessories.Count,
+                draft.Loans.Count, draft.Estimates.Count, draft.Attachments.Count,
+            }
                 .All(count => count <= MaxRows),
             DraftProblem.TooManyRows);
         return problems;

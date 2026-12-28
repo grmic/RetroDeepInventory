@@ -74,6 +74,9 @@ internal sealed class EmptyHardware : IHardwareService
     public Task<IReadOnlyList<KnownModel>> GetKnownModelsAsync(HardwareKind kind, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
+    public Task<IReadOnlyList<HardwareSummary>> FindCompatiblePeripheralsAsync(Guid machineId, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
     public Task<string?> FindAttachmentPathAsync(Guid itemId, Guid attachmentId, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 }

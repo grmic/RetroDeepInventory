@@ -42,6 +42,7 @@ public sealed class HardwareTests : IAsyncLifetime
         var draft = C64 with
         {
             SerialNumber = "WG 12345",
+            KeyboardLayout = "QWERTZ",
             Working = WorkingState.Working,
             ConditionId = states[3].Id,
             HasOriginalBox = true,
@@ -51,10 +52,12 @@ public sealed class HardwareTests : IAsyncLifetime
             PurchaseCurrency = "chf",
             PurchaseDate = new DateOnly(2025, 3, 14),
             Seller = "Marché aux puces",
+            Faults = [new FaultDraft(new DateOnly(2026, 2, 3), "Écran noir", "Alimentation mesurée", null, false)],
             Accessories =
             [
                 new AccessoryDraft("Alimentation", 1, true, states[2].Id, null),
                 new AccessoryDraft("Manuel", 1, false, null, "à trouver"),
+                new AccessoryDraft("Câble vidéo", 1, true, null, null, "Image et son", "DIN 8 broches vers péritel, 2 m", "Moniteur 1084"),
             ],
             Estimates = [new EstimateDraft(new DateOnly(2026, 1, 1), 100, 180, "CHF", "CH", "Ricardo", null)],
             Attachments = [NewPhoto(out var photoId)],
@@ -66,11 +69,14 @@ public sealed class HardwareTests : IAsyncLifetime
 
         Assert.NotNull(loaded);
         Assert.Equal("Commodore", loaded.Family);
+        Assert.Equal("QWERTZ", loaded.KeyboardLayout);
+        Assert.Single(await Service.SearchAsync(HardwareKind.Machine, "qwertz peritel 1084", None));
         Assert.Equal("CHF", loaded.PurchaseCurrency);
         Assert.Equal(120.50m, loaded.PurchasePrice);
         Assert.Equal(draft.PurchaseDate, loaded.PurchaseDate);
         Assert.Equal("Étagère 2", loaded.Location);
         Assert.Equal(states[4].Id, loaded.BoxConditionId);
+        Assert.Equal(draft.Faults, loaded.Faults);
         Assert.Equal(draft.Accessories, loaded.Accessories);
         Assert.Equal(draft.Estimates, loaded.Estimates);
         Assert.Equal(draft.Specs, loaded.Specs);
@@ -85,6 +91,7 @@ public sealed class HardwareTests : IAsyncLifetime
         var again = await Service.GetAsync(saved.Id.Value, None);
         Assert.Null(again!.BoxConditionId);
         Assert.Empty(again.Accessories);
+        Assert.Single(again.Faults);
         Assert.Single(again.Specs);
         Assert.Single(again.Estimates);
         Assert.False(File.Exists(path));
@@ -123,6 +130,106 @@ public sealed class HardwareTests : IAsyncLifetime
         draft = await Service.GetAsync(second, None);
         await Service.SaveAsync(draft! with { Name = "Commodore 64 C" }, false, None);
         Assert.Equal(2, (await Service.GetKnownModelsAsync(HardwareKind.Machine, None)).Count);
+    }
+
+    [Fact]
+    public async Task Peripheral_is_compatible_with_a_family_or_a_model()
+    {
+        var c64 = (await Service.SaveAsync(C64, false, None)).Id!.Value;
+        var vic = (await Service.SaveAsync(C64 with { Name = "VIC-20" }, false, None)).Id!.Value;
+        var other = (await Service.SaveAsync(C64 with { Name = "520 ST", Manufacturer = "Atari", Family = "Atari" }, false, None)).Id!.Value;
+        CompatibilityDraft[] rows = [new("Commodore", "commodore 64", "port série"), new("Atari", null, null)];
+        var drive = new HardwareDraft { Kind = HardwareKind.Peripheral, Name = "Lecteur A", Connector = "DIN 6 broches", Compatibilities = rows };
+        var id = (await Service.SaveAsync(drive, false, None)).Id!.Value;
+        await Service.SaveAsync(drive with { Name = "Lecteur B", Compatibilities = [new("Commodore", null, null)] }, false, None);
+
+        Assert.Equal("DIN 6 broches", (await Service.GetAsync(id, None))!.Connector);
+        Assert.Equal(2, (await Service.SearchAsync(HardwareKind.Peripheral, "din 6", None)).Count);
+        Assert.Equal(rows, (await Service.GetAsync(id, None))!.Compatibilities);
+        Assert.Equal(["Lecteur A", "Lecteur B"], await CompatibleAsync(c64));
+        Assert.Equal(["Lecteur B"], await CompatibleAsync(vic));
+        Assert.Equal(["Lecteur A"], await CompatibleAsync(other));
+        Assert.Equal("Lecteur A", Assert.Single(await Service.SearchAsync(HardwareKind.Peripheral, "atari", None)).Name);
+
+        // Corriger le nom de la machine garde le lien.
+        await Service.SaveAsync((await Service.GetAsync(c64, None))! with { Name = "C64" }, false, None);
+        Assert.Equal(["Lecteur A", "Lecteur B"], await CompatibleAsync(c64));
+
+        // Enregistrer deux fois ne double rien, et vider la liste la supprime.
+        await Service.SaveAsync((await Service.GetAsync(id, None))!, false, None);
+        Assert.Equal(2, (await Service.GetAsync(id, None))!.Compatibilities.Count);
+        await Service.SaveAsync((await Service.GetAsync(id, None))! with { Compatibilities = [] }, false, None);
+        Assert.Empty(await CompatibleAsync(other));
+
+        async Task<IEnumerable<string>> CompatibleAsync(Guid machine) =>
+            (await Service.FindCompatiblePeripheralsAsync(machine, None)).Select(item => item.Name);
+    }
+
+    [Fact]
+    public async Task Loans_are_kept_and_the_open_one_is_listed()
+    {
+        var states = await _database.Get<IReferenceListService<Condition>>().ListAsync(None);
+        var open = new LoanDraft
+        {
+            Borrower = "Musée Bolo",
+            Contact = "accueil",
+            Purpose = "Exposition micro-informatique",
+            Place = "Lausanne",
+            LentOn = new DateOnly(2026, 5, 1),
+            DueOn = new DateOnly(2026, 9, 1),
+            ConditionBeforeId = states[1].Id,
+            Note = "Avec sa souris",
+        };
+        var id = (await Service.SaveAsync(C64 with { Loans = [open] }, false, None)).Id!.Value;
+        Assert.Equal([open], (await Service.GetAsync(id, None))!.Loans);
+        Assert.Equal("Musée Bolo", Assert.Single(await Service.SearchAsync(HardwareKind.Machine, "exposition bolo", None)).LentTo);
+
+        var closed = open with { ReturnedOn = new DateOnly(2026, 8, 30), ConditionAfterId = states[4].Id };
+        await Service.SaveAsync((await Service.GetAsync(id, None))! with { Loans = [closed] }, false, None);
+
+        Assert.Equal([closed], (await Service.GetAsync(id, None))!.Loans);
+        Assert.Null(Assert.Single(await Service.SearchAsync(HardwareKind.Machine, null, None)).LentTo);
+        Assert.Equal(
+            ReferenceListOutcome.InUse,
+            await _database.Get<IReferenceListService<Condition>>().DeleteAsync(states[4].Id, None));
+        Assert.True(await Service.DeleteAsync(id, None));
+    }
+
+    [Fact]
+    public async Task A_sale_is_kept_and_can_be_cancelled()
+    {
+        var sale = new SaleDraft(new DateOnly(2026, 11, 2), 250.50m, 12, "CHF", "Dana", "par Ricardo", null);
+        var id = (await Service.SaveAsync(C64 with { Sale = sale }, false, None)).Id!.Value;
+
+        var loaded = await Service.GetAsync(id, None);
+        Assert.Equal(sale, loaded!.Sale);
+        await Service.SaveAsync(loaded, false, None);
+        Assert.True(Assert.Single(await Service.SearchAsync(HardwareKind.Machine, "dana", None)).IsSold);
+
+        await Service.SaveAsync(loaded with { Sale = null }, false, None);
+        Assert.False(Assert.Single(await Service.SearchAsync(HardwareKind.Machine, null, None)).IsSold);
+        await Service.SaveAsync(loaded, false, None);
+        Assert.True(await Service.DeleteAsync(id, None));
+    }
+
+    [Fact]
+    public async Task New_compatible_families_are_confirmed_once()
+    {
+        var draft = new HardwareDraft
+        {
+            Kind = HardwareKind.Peripheral,
+            Name = "Manette",
+            Family = "Oric",
+            Compatibilities = [new("ORIC", "Atmos", null), new("Enterprise", null, null)],
+        };
+
+        var first = await Service.SaveAsync(draft, false, None);
+        Assert.Equal([new(NewEntryList.Family, "Oric"), new(NewEntryList.Family, "Enterprise")], first.ToConfirm);
+
+        var id = (await Service.SaveAsync(draft, true, None)).Id!.Value;
+        Assert.Equal(["Oric", "Enterprise"], (await Service.GetAsync(id, None))!.Compatibilities.Select(row => row.Family));
+        var family = (await _database.Families.ListAsync(None)).Single(item => item.Name == "Enterprise");
+        Assert.Equal(ReferenceListOutcome.InUse, await _database.Families.DeleteAsync(family.Id, None));
     }
 
     [Fact]
