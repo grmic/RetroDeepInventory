@@ -9,6 +9,7 @@ internal sealed class HardwareService(
     IHardwareStore store,
     IReferenceListStore<Family> families,
     IReferenceListStore<Category> categories,
+    IReferenceListStore<PeripheralType> peripheralTypes,
     IReferenceListStore<Location> locations,
     IAttachmentStore files) : IHardwareService
 {
@@ -46,18 +47,25 @@ internal sealed class HardwareService(
         }
 
         var categoryName = draft.Kind == HardwareKind.Machine ? draft.Category : null;
+        var typeName = draft.Kind == HardwareKind.Peripheral ? draft.PeripheralType : null;
         var knownFamilies = (await families.ListAsync(cancellationToken)).ToDictionary(entry => entry.NormalizedName);
         var newFamilies = FamilyNames(draft)
             .Where(name => !knownFamilies.ContainsKey(ReferenceEntry.Normalize(name)))
             .DistinctBy(ReferenceEntry.Normalize)
             .ToList();
         var category = await FindAsync(categories, categoryName, cancellationToken);
+        var peripheralType = await FindAsync(peripheralTypes, typeName, cancellationToken);
         if (!createMissingEntries)
         {
             var toConfirm = newFamilies.Select(name => new NewEntry(NewEntryList.Family, name)).ToList();
             if (category is null && !string.IsNullOrWhiteSpace(categoryName))
             {
                 toConfirm.Add(new NewEntry(NewEntryList.Category, categoryName.Trim()));
+            }
+
+            if (peripheralType is null && !string.IsNullOrWhiteSpace(typeName))
+            {
+                toConfirm.Add(new NewEntry(NewEntryList.PeripheralType, typeName.Trim()));
             }
 
             if (toConfirm.Count > 0)
@@ -84,6 +92,7 @@ internal sealed class HardwareService(
             }
 
             category ??= await CreateAsync(categories, categoryName, name => new Category(name), cancellationToken);
+            peripheralType ??= await CreateAsync(peripheralTypes, typeName, name => new PeripheralType(name), cancellationToken);
             var location = await FindAsync(locations, draft.Location, cancellationToken)
                 ?? await CreateAsync(locations, draft.Location, name => new Location(name), cancellationToken);
 
@@ -92,7 +101,8 @@ internal sealed class HardwareService(
                 draft,
                 model,
                 name => string.IsNullOrWhiteSpace(name) ? null : knownFamilies[ReferenceEntry.Normalize(name)].Id,
-                category?.Id);
+                category?.Id,
+                peripheralType?.Id);
             var item = HardwareMapper.ToItem(draft, model.Id, location?.Id, existing, newFiles);
             await store.SaveAsync(model, item, cancellationToken);
 
@@ -229,7 +239,7 @@ internal sealed class HardwareService(
         item.Model!.Name,
         item.Model.Manufacturer,
         item.Model.Family?.Name,
-        item.Model.Category?.Name ?? item.Model.PeripheralType ?? item.Model.SoftwareType,
+        item.Model.Category?.Name ?? item.Model.PeripheralType?.Name ?? item.Model.SoftwareType,
         item.Condition?.Name,
         item.Working,
         item.Loans.Where(loan => loan.ReturnedOn is null).MaxBy(loan => loan.LentOn)?.Borrower,
@@ -242,7 +252,7 @@ internal sealed class HardwareService(
     private static IEnumerable<string?> SearchableTexts(HardwareItem item) =>
     [
         item.Model!.Name, item.Model.Manufacturer, item.Model.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture),
-        item.Model.Family?.Name, item.Model.Category?.Name, item.Model.PeripheralType, item.Model.SoftwareType,
+        item.Model.Family?.Name, item.Model.Category?.Name, item.Model.PeripheralType?.Name, item.Model.SoftwareType,
         item.Medium, item.MediumFormat, item.SoftwareVersion, item.SoftwareLanguage, item.Model.Connector, item.Model.Processor,
         item.Condition?.Name, item.Location?.Name, item.KeyboardLayout, item.SerialNumber, item.Seller, item.Sale?.Buyer, item.Sale?.Note, item.Modifications, item.Notes,
         .. item.Model.Compatibilities.SelectMany(row => new[] { row.Family?.Name, row.MachineName }),

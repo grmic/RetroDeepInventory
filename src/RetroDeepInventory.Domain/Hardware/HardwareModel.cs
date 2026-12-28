@@ -34,8 +34,10 @@ public sealed class HardwareModel
 
     public Category? Category { get; set; }
 
-    /// <summary>Type de périphérique : moniteur, lecteur, imprimante. Vide pour une machine.</summary>
-    public string? PeripheralType { get; set; }
+    /// <summary>Type du périphérique. Vide pour une machine.</summary>
+    public Guid? PeripheralTypeId { get; set; }
+
+    public PeripheralType? PeripheralType { get; set; }
 
     /// <summary>Jeu, langage, utilitaire. Vide pour un appareil.</summary>
     public string? SoftwareType { get; set; }

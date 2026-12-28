@@ -323,6 +323,36 @@ public sealed class HardwarePageTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_chosen_suggestion_survives_saving_and_changing_record()
+    {
+        var (window, page) = await OpenAsync();
+        await AddAsync(page, editor => editor.Name = "Autre");
+        await page.CreateCommand.ExecuteAsync(null);
+        page.Editor!.Name = "V-20";
+        window.UpdateLayout();
+        var box = window.GetVisualDescendants().OfType<AutoCompleteBox>()
+            .Single(box => box.IsEffectivelyVisible && ReferenceEquals(box.ItemsSource, page.Editor.Suggestions.Families));
+        box.GetVisualDescendants().OfType<TextBox>().Single().Focus();
+        window.KeyTextInput("M");
+        await WaitUntilAsync(() => box.IsDropDownOpen);
+        window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
+        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        var chosen = page.Editor.Family;
+        Assert.True(chosen?.Length > 1);
+
+        await page.SaveCommand.ExecuteAsync(null);
+        window.UpdateLayout();
+        Assert.Equal(chosen, page.Editor.Family);
+        Assert.False(page.HasUnsavedChanges);
+
+        page.Selected = page.Items.Single(item => item.Title == "Autre");
+        await WaitUntilAsync(() => page.Editor?.Name == "Autre");
+        window.UpdateLayout();
+        Assert.Null(page.Editor.Family);
+        Assert.False(page.HasUnsavedChanges);
+    }
+
+    [AvaloniaFact]
     public async Task The_list_sorts_resizes_and_remembers_its_columns()
     {
         var (window, page) = await OpenAsync();

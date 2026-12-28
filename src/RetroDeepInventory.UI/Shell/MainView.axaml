@@ -28,12 +28,16 @@
         </TabItem>
         <TabItem Header="{l:Tr Lists_Title}">
           <ScrollViewer Margin="0,12,0,0">
-            <UniformGrid Columns="2" ColumnSpacing="32" RowSpacing="24">
-              <lists:ReferenceListView Name="FamiliesView" DataContext="{Binding Families}" Height="420" />
-              <lists:ReferenceListView Name="CategoriesView" DataContext="{Binding Categories}" Height="420" />
-              <lists:ReferenceListView Name="ConditionsView" DataContext="{Binding Conditions}" Height="420" />
-              <lists:ReferenceListView Name="LocationsView" DataContext="{Binding Locations}" Height="420" />
-            </UniformGrid>
+            <StackPanel Spacing="16">
+              <TextBlock Text="{l:Tr Lists_Hint}" TextWrapping="Wrap" MaxWidth="900" HorizontalAlignment="Left" />
+              <UniformGrid Columns="2" ColumnSpacing="32" RowSpacing="24">
+                <lists:ReferenceListView Name="FamiliesView" DataContext="{Binding Families}" Height="420" />
+                <lists:ReferenceListView Name="CategoriesView" DataContext="{Binding Categories}" Height="420" />
+                <lists:ReferenceListView Name="PeripheralTypesView" DataContext="{Binding PeripheralTypes}" Height="420" />
+                <lists:ReferenceListView Name="ConditionsView" DataContext="{Binding Conditions}" Height="420" />
+                <lists:ReferenceListView Name="LocationsView" DataContext="{Binding Locations}" Height="420" />
+              </UniformGrid>
+            </StackPanel>
           </ScrollViewer>
         </TabItem>
         <TabItem Header="{l:Tr Export_Title}">

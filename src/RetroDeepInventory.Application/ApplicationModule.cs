@@ -13,6 +13,7 @@ public static class ApplicationModule
     public static IServiceCollection AddApplicationModule(this IServiceCollection services) => services
         .AddReferenceList(name => new Family(name))
         .AddReferenceList(name => new Category(name))
+        .AddReferenceList(name => new PeripheralType(name))
         .AddReferenceList(name => new Condition(name))
         .AddReferenceList(name => new Location(name))
         .AddSingleton<ICollectionImport, CollectionImport>()

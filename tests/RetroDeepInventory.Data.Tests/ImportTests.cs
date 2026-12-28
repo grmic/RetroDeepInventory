@@ -3,6 +3,7 @@ using Microsoft.Data.Sqlite;
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
 
@@ -128,10 +129,19 @@ public sealed class ImportTests : IAsyncLifetime
             ALTER TABLE HardwareItems DROP COLUMN MediumFormat;
             ALTER TABLE HardwareItems DROP COLUMN SoftwareVersion;
             ALTER TABLE HardwareItems DROP COLUMN SoftwareLanguage;
-            DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%Software' OR MigrationId LIKE '%MediumFormats'
+            DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%Software' OR MigrationId LIKE '%MediumFormats' OR MigrationId LIKE '%PeripheralTypes';
+            ALTER TABLE HardwareModels ADD COLUMN PeripheralType TEXT;
+            UPDATE HardwareModels SET PeripheralType = ' écran ' WHERE Kind = 2;
+            DELETE FROM PeripheralTypes
             """);
         using var verified = await Import.VerifyAsync(new MemoryStream(archive), null, None);
         Assert.Equal((1, 1, 0), (verified.Machines, verified.Peripherals, verified.Software));
+
+        // Le type saisi dans la fiche rejoint la liste des types.
+        await Import.ReplaceCollectionAsync(verified, None);
+        Assert.Equal("écran", Assert.Single(await _target.Get<IReferenceListService<PeripheralType>>().ListAsync(None)).Name);
+        var peripheral = Assert.Single(await _target.Get<IHardwareService>().SearchAsync(HardwareKind.Peripheral, null, None));
+        Assert.Equal("écran", (await _target.Get<IHardwareService>().GetAsync(peripheral.Id, None))!.PeripheralType);
     }
 
     [Fact]

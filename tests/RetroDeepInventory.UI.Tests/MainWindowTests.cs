@@ -130,6 +130,7 @@ public class MainWindowTests
             new EmptyHardware(),
             _families,
             _categories,
+            new FakeList<PeripheralType>([.. StarterLists.PeripheralTypes]),
             new FakeList<Condition>(),
             new FakeList<Domain.Location>(),
             new NoTables(),

@@ -23,6 +23,7 @@ internal sealed class SqliteImport(IDbContextFactory<InventoryDbContext> context
         {
             var version = await CheckSourceAsync(untrustedPath, cancellationToken);
             await using var clean = CreateContext(cleanPath);
+            UpgradeFunctions.AddTo(clean);
             var migrator = clean.GetService<IMigrator>();
             await migrator.MigrateAsync(version, cancellationToken);
             await CopyRowsAsync(clean, untrustedPath, cancellationToken);
@@ -157,6 +158,7 @@ internal sealed class SqliteImport(IDbContextFactory<InventoryDbContext> context
         var entries = new List<ReferenceEntry>();
         entries.AddRange(await clean.Families.AsNoTracking().ToListAsync(cancellationToken));
         entries.AddRange(await clean.Categories.AsNoTracking().ToListAsync(cancellationToken));
+        entries.AddRange(await clean.PeripheralTypes.AsNoTracking().ToListAsync(cancellationToken));
         entries.AddRange(await clean.Conditions.AsNoTracking().ToListAsync(cancellationToken));
         entries.AddRange(await clean.Locations.AsNoTracking().ToListAsync(cancellationToken));
         if (entries.Exists(entry =>

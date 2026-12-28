@@ -229,7 +229,13 @@ public sealed partial class HardwarePageViewModel(
         {
             Ask(
                 string.Join(' ', result.ToConfirm.Select(entry => Texts.Format(
-                    entry.List == NewEntryList.Family ? "Hardware_NewFamily" : "Hardware_NewCategory", entry.Name))),
+                    entry.List switch
+                    {
+                        NewEntryList.Family => "Hardware_NewFamily",
+                        NewEntryList.Category => "Hardware_NewCategory",
+                        _ => "Hardware_NewPeripheralType",
+                    },
+                    entry.Name))),
                 Texts.Get("Hardware_CreateAndSave"),
                 () => SaveAsync(createMissingEntries: true));
         }

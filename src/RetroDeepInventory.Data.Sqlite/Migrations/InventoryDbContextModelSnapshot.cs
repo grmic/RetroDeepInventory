@@ -404,7 +404,7 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("PeripheralType")
+                    b.Property<Guid?>("PeripheralTypeId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Ports")
@@ -427,6 +427,8 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.HasIndex("CategoryId");
 
                     b.HasIndex("FamilyId");
+
+                    b.HasIndex("PeripheralTypeId");
 
                     b.HasIndex("Kind", "NormalizedKey")
                         .IsUnique();
@@ -567,6 +569,29 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.ToTable("Locations", (string)null);
                 });
 
+            modelBuilder.Entity("RetroDeepInventory.Domain.PeripheralType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("PeripheralTypes", (string)null);
+                });
+
             modelBuilder.Entity("RetroDeepInventory.Domain.Hardware.Accessory", b =>
                 {
                     b.HasOne("RetroDeepInventory.Domain.Condition", "Condition")
@@ -670,9 +695,16 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                         .HasForeignKey("FamilyId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("RetroDeepInventory.Domain.PeripheralType", "PeripheralType")
+                        .WithMany()
+                        .HasForeignKey("PeripheralTypeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Category");
 
                     b.Navigation("Family");
+
+                    b.Navigation("PeripheralType");
                 });
 
             modelBuilder.Entity("RetroDeepInventory.Domain.Hardware.Loan", b =>

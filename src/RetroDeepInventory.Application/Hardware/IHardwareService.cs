@@ -15,6 +15,7 @@ public enum NewEntryList
 {
     Family,
     Category,
+    PeripheralType,
 }
 
 /// <summary>Nom absent d'une liste, à confirmer avant de le créer.</summary>

@@ -11,6 +11,8 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
 
     public DbSet<Category> Categories => Set<Category>();
 
+    public DbSet<PeripheralType> PeripheralTypes => Set<PeripheralType>();
+
     public DbSet<Condition> Conditions => Set<Condition>();
 
     public DbSet<Location> Locations => Set<Location>();
@@ -25,6 +27,7 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
     public IQueryable<HardwareItem> CompleteItems() => HardwareItems.AsNoTracking().AsSplitQuery()
             .Include(item => item.Model!.Family)
             .Include(item => item.Model!.Category)
+            .Include(item => item.Model!.PeripheralType)
             .Include(item => item.Model!.Compatibilities).ThenInclude(row => row.Family)
             .Include(item => item.Model!.Specs)
             .Include(item => item.Location)
@@ -39,6 +42,7 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
     {
         ConfigureReferenceList<Family>(modelBuilder, "Families");
         ConfigureReferenceList<Category>(modelBuilder, "Categories");
+        ConfigureReferenceList<PeripheralType>(modelBuilder, "PeripheralTypes");
         ConfigureReferenceList<Condition>(modelBuilder, "Conditions");
         ConfigureReferenceList<Location>(modelBuilder, "Locations");
         modelBuilder.Entity<Setting>().HasKey(setting => setting.Key);
@@ -80,6 +84,7 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
         model.HasIndex(row => new { row.Kind, row.NormalizedKey }).IsUnique();
         model.HasOne(row => row.Family).WithMany().HasForeignKey(row => row.FamilyId).OnDelete(DeleteBehavior.Restrict);
         model.HasOne(row => row.Category).WithMany().HasForeignKey(row => row.CategoryId).OnDelete(DeleteBehavior.Restrict);
+        model.HasOne(row => row.PeripheralType).WithMany().HasForeignKey(row => row.PeripheralTypeId).OnDelete(DeleteBehavior.Restrict);
         model.HasMany(row => row.Compatibilities).WithOne().HasForeignKey(row => row.ModelId).OnDelete(DeleteBehavior.Cascade);
         model.HasMany(row => row.Specs).WithOne().HasForeignKey(row => row.ModelId).OnDelete(DeleteBehavior.Cascade);
     }

@@ -13,6 +13,7 @@ internal sealed class SqliteStorageInitializer(
 
         await using var context = await contexts.CreateDbContextAsync(cancellationToken);
         await BackUpBeforeUpgradeAsync(context, cancellationToken);
+        UpgradeFunctions.AddTo(context);
         await context.Database.MigrateAsync(cancellationToken);
 
         // Chaque repère évite de recréer des entrées que l'utilisateur a supprimées.
@@ -23,6 +24,13 @@ internal sealed class SqliteStorageInitializer(
         }, cancellationToken);
         await AddOnceAsync(context, Setting.StarterConditionsAdded, () =>
             context.Conditions.AddRange(StarterLists.Conditions.Select((name, index) => new Condition(name) { Rank = index })),
+            cancellationToken);
+
+        // Une ancienne base a déjà les types saisis dans ses fiches.
+        var knownTypes = await context.PeripheralTypes.Select(entry => entry.NormalizedName).ToListAsync(cancellationToken);
+        await AddOnceAsync(context, Setting.StarterPeripheralTypesAdded, () =>
+            context.PeripheralTypes.AddRange(StarterLists.PeripheralTypes.Select(name => new PeripheralType(name))
+                .Where(entry => !knownTypes.Contains(entry.NormalizedName))),
             cancellationToken);
     }
 

@@ -24,6 +24,7 @@ public sealed partial class MainViewModel(
     IHardwareService hardware,
     IReferenceListService<Family> families,
     IReferenceListService<Category> categories,
+    IReferenceListService<PeripheralType> peripheralTypes,
     IReferenceListService<Condition> conditions,
     IReferenceListService<Location> locations,
     ITableExchange tables,
@@ -67,6 +68,9 @@ public sealed partial class MainViewModel(
 
     public ReferenceListViewModel Categories { get; } =
         new(categories, Texts.Get("Categories_Title"), Texts.Get("Categories_Hint"), logger);
+
+    public ReferenceListViewModel PeripheralTypes { get; } =
+        new(peripheralTypes, Texts.Get("PeripheralTypes_Title"), Texts.Get("PeripheralTypes_Hint"), logger);
 
     public ReferenceListViewModel Conditions { get; } =
         new(conditions, Texts.Get("Conditions_Title"), Texts.Get("Conditions_Hint"), logger);
@@ -165,7 +169,7 @@ public sealed partial class MainViewModel(
             await page.RefreshAsync();
         }
 
-        foreach (var list in new[] { Families, Categories, Conditions, Locations })
+        foreach (var list in new[] { Families, Categories, PeripheralTypes, Conditions, Locations })
         {
             await list.LoadAsync(list.Selected?.Id);
         }

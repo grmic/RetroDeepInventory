@@ -269,14 +269,14 @@ public sealed class HardwareTests : IAsyncLifetime
         await Service.SaveAsync(C64 with { Notes = "Clavier jauni, réparé" }, false, None);
         await Service.SaveAsync(
             new HardwareDraft { Kind = HardwareKind.Peripheral, Name = "1541", Manufacturer = "Commodore", PeripheralType = "Lecteur" },
-            false, None);
+            true, None);
 
         Assert.Single(await Service.SearchAsync(HardwareKind.Machine, "64 REPARE", None));
         Assert.Empty(await Service.SearchAsync(HardwareKind.Machine, "64 amiga", None));
         Assert.Equal("Lecteur", Assert.Single(await Service.SearchAsync(HardwareKind.Peripheral, "commodore", None)).Category);
         var suggestions = await Service.GetSuggestionsAsync(None);
         Assert.Equal(["Commodore"], suggestions.Manufacturers);
-        Assert.Equal(["Lecteur"], suggestions.PeripheralTypes);
+        Assert.Contains("Lecteur", suggestions.PeripheralTypes);
     }
 
     [Fact]
