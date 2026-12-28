@@ -24,6 +24,15 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         "SCSI", "Jack 3,5 mm", "RCA", "Péritel (SCART)", "VGA", "Port cartouche", "USB",
     ];
 
+    private static readonly string[] UsualSoftwareTypes =
+        ["Jeu", "Langage", "Système d’exploitation", "Bureautique", "Graphisme", "Musique", "Éducatif", "Utilitaire", "Démo"];
+
+    private static readonly string[] UsualMedia =
+    [
+        "Cassette", "Cartouche", "Disquette 3 pouces", "Disquette 3,5 pouces", "Disquette 5,25 pouces", "Disquette 8 pouces",
+        "CD-ROM", "Carte perforée", "Listing imprimé", "Fichier",
+    ];
+
     private readonly HardwareDraft _original;
     private readonly IReadOnlyList<KnownModel> _models;
     private readonly IReadOnlyList<KnownModel> _machines;
@@ -48,6 +57,18 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     [ObservableProperty]
     private string? _peripheralType;
+
+    [ObservableProperty]
+    private string? _softwareType;
+
+    [ObservableProperty]
+    private string? _medium;
+
+    [ObservableProperty]
+    private string? _softwareVersion;
+
+    [ObservableProperty]
+    private string? _softwareLanguage;
 
     [ObservableProperty]
     private string? _connector;
@@ -145,7 +166,8 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         IReadOnlyList<KnownModel> models,
         IReadOnlyList<ReferenceItem> conditions,
         IReadOnlyList<KnownModel> machines,
-        IReadOnlyList<string> compatiblePeripherals)
+        IReadOnlyList<string> compatiblePeripherals,
+        IReadOnlyList<string> compatibleSoftware)
     {
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(suggestions);
@@ -155,11 +177,14 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         _models = models;
         _machines = machines;
         CompatiblePeripherals = compatiblePeripherals;
+        CompatibleSoftware = compatibleSoftware;
         MachineNames = NamesOf(machines);
         Suggestions = suggestions;
         KeyboardLayouts =
             [.. UsualKeyboardLayouts.Union(suggestions.KeyboardLayouts, StringComparer.CurrentCultureIgnoreCase)];
         Connectors = [.. UsualConnectors.Union(suggestions.Connectors, StringComparer.CurrentCultureIgnoreCase)];
+        SoftwareTypes = [.. UsualSoftwareTypes.Union(suggestions.SoftwareTypes, StringComparer.CurrentCultureIgnoreCase)];
+        Media = [.. UsualMedia.Union(suggestions.Media, StringComparer.CurrentCultureIgnoreCase)];
         ModelNames = NamesOf(models);
         Conditions =
         [
@@ -171,6 +196,9 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         FillModel(draft);
         _filledModel = draft.Id is null ? null : HardwareModel.KeyOf(draft.Manufacturer, draft.Name ?? string.Empty);
         KeyboardLayout = draft.KeyboardLayout;
+        Medium = draft.Medium;
+        SoftwareVersion = draft.SoftwareVersion;
+        SoftwareLanguage = draft.SoftwareLanguage;
         SerialNumber = draft.SerialNumber;
         Working = WorkingStates.First(choice => choice.Value == draft.Working);
         Condition = ConditionChoice(draft.ConditionId);
@@ -313,7 +341,22 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     public bool IsMachine => _original.Kind == HardwareKind.Machine;
 
-    public bool IsPeripheral => !IsMachine;
+    public bool IsPeripheral => _original.Kind == HardwareKind.Peripheral;
+
+    public bool IsSoftware => _original.Kind == HardwareKind.Software;
+
+    /// <summary>Un logiciel n'a ni clavier, ni ports, ni famille propre : ses compatibilités la donnent.</summary>
+    public bool IsDevice => !IsSoftware;
+
+    public bool HasCompatibilities => !IsMachine;
+
+    public string ManufacturerLabel => Texts.Get(IsSoftware ? "Software_Publisher" : "Hardware_Manufacturer");
+
+    public string SpecsTitle => Texts.Get(IsSoftware ? "Software_Requirements" : "Hardware_Specs");
+
+    public string SerialLabel => Texts.Get(IsSoftware ? "Software_Serial" : "Hardware_Serial");
+
+    public string AccessoriesTitle => Texts.Get(IsSoftware ? "Software_Contents" : "Hardware_Accessories");
 
     public HardwareSuggestions Suggestions { get; }
 
@@ -323,11 +366,20 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     public IReadOnlyList<string> Connectors { get; }
 
-    /// <summary>Machines connues, proposées pour la compatibilité d'un périphérique.</summary>
+    public IReadOnlyList<string> SoftwareTypes { get; }
+
+    public IReadOnlyList<string> Media { get; }
+
+    /// <summary>Machines connues, proposées pour la compatibilité d'un périphérique ou d'un logiciel.</summary>
     public IReadOnlyList<string> MachineNames { get; }
 
     /// <summary>Périphériques de la collection qui fonctionnent avec cette machine.</summary>
     public IReadOnlyList<string> CompatiblePeripherals { get; }
+
+    /// <summary>Logiciels de la collection qui fonctionnent avec cette machine.</summary>
+    public IReadOnlyList<string> CompatibleSoftware { get; }
+
+    public bool HasCompatibleSoftware => CompatibleSoftware.Count > 0;
 
     public bool HasCompatiblePeripherals => CompatiblePeripherals.Count > 0;
 
@@ -371,6 +423,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         Family = Clean(Family),
         Category = Clean(Category),
         PeripheralType = Clean(PeripheralType),
+        SoftwareType = Clean(SoftwareType),
         Connector = Clean(Connector),
         Processor = Clean(Processor),
         Memory = Clean(Memory),
@@ -382,6 +435,9 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         Compatibilities = [.. Compatibilities.Select(row => new CompatibilityDraft(
             Clean(row.Family), Clean(row.Machine), Clean(row.Note)))],
         KeyboardLayout = Clean(KeyboardLayout),
+        Medium = Clean(Medium),
+        SoftwareVersion = Clean(SoftwareVersion),
+        SoftwareLanguage = Clean(SoftwareLanguage),
         SerialNumber = Clean(SerialNumber),
         Working = Working?.Value ?? WorkingState.Unknown,
         ConditionId = Condition?.Value,
@@ -477,6 +533,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         Family = draft.Family;
         Category = draft.Category;
         PeripheralType = draft.PeripheralType;
+        SoftwareType = draft.SoftwareType;
         Connector = draft.Connector;
         Processor = draft.Processor;
         Memory = draft.Memory;

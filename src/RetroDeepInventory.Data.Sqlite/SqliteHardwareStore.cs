@@ -10,18 +10,9 @@ internal sealed class SqliteHardwareStore(IDbContextFactory<InventoryDbContext> 
     public async Task<IReadOnlyList<HardwareItem>> ListAsync(HardwareKind kind, CancellationToken cancellationToken)
     {
         await using var context = await contexts.CreateDbContextAsync(cancellationToken);
-        return await context.HardwareItems.AsNoTracking().AsSplitQuery()
+        return await context.CompleteItems()
             .Where(item => item.Model!.Kind == kind)
-            .Include(item => item.Model!.Family)
-            .Include(item => item.Model!.Category)
-            .Include(item => item.Model!.Compatibilities).ThenInclude(row => row.Family)
             .Include(item => item.Condition)
-            .Include(item => item.Accessories)
-            .Include(item => item.Faults)
-            .Include(item => item.Loans)
-            .Include(item => item.Sale)
-            .Include(item => item.Location)
-            .Include(item => item.Attachments)
             .ToListAsync(cancellationToken);
     }
 
@@ -92,7 +83,7 @@ internal sealed class SqliteHardwareStore(IDbContextFactory<InventoryDbContext> 
         await transaction.CommitAsync(cancellationToken);
     }
 
-    /// <summary>Corriger le nom d'une machine garde ses périphériques compatibles.</summary>
+    /// <summary>Corriger le nom d'une machine garde ses périphériques et logiciels compatibles.</summary>
     private static Task<int> RenameInCompatibilitiesAsync(
         InventoryDbContext context, string oldName, string newName, CancellationToken cancellationToken)
     {
@@ -126,6 +117,9 @@ internal sealed class SqliteHardwareStore(IDbContextFactory<InventoryDbContext> 
             Families: await DistinctAsync(context.Families.Select(entry => entry.Name)),
             Categories: await DistinctAsync(context.Categories.Select(entry => entry.Name)),
             PeripheralTypes: await DistinctAsync(models.Select(model => model.PeripheralType)),
+            SoftwareTypes: await DistinctAsync(models.Select(model => model.SoftwareType)),
+            Media: await DistinctAsync(items.Select(item => item.Medium)),
+            SoftwareLanguages: await DistinctAsync(items.Select(item => item.SoftwareLanguage)),
             Connectors: await DistinctAsync(models.Select(model => model.Connector)),
             Processors: await DistinctAsync(models.Select(model => model.Processor)),
             Languages: await DistinctAsync(models.Select(model => model.BuiltInLanguage)),

@@ -97,6 +97,8 @@ public sealed class ImportTests : IAsyncLifetime
     [InlineData("UPDATE HardwareItems SET Working = 99")]
     [InlineData("UPDATE HardwareItems SET Working = 'texte'")]
     [InlineData("UPDATE HardwareItems SET PurchaseDate = 'hier'")]
+    [InlineData("UPDATE HardwareModels SET Kind = 9")]
+    [InlineData("UPDATE HardwareItems SET Medium = printf('%.300c', 'x')")]
     [InlineData("UPDATE HardwareModels SET Name = ''")]
     [InlineData("UPDATE HardwareModels SET Year = 3")]
     [InlineData("UPDATE HardwareModels SET NormalizedKey = 'autre' WHERE Kind = 1")]
@@ -114,6 +116,20 @@ public sealed class ImportTests : IAsyncLifetime
     public async Task A_database_from_a_newer_version_is_named_as_such() => Assert.Equal(
         ImportProblem.NewerVersion,
         await ProblemAsync(await RewriteAsync("INSERT INTO __EFMigrationsHistory VALUES ('29990101000000_Futur', '99.0.0')")));
+
+    [Fact]
+    public async Task An_export_from_an_older_version_is_upgraded()
+    {
+        var archive = await RewriteAsync("""
+            ALTER TABLE HardwareModels DROP COLUMN SoftwareType;
+            ALTER TABLE HardwareItems DROP COLUMN Medium;
+            ALTER TABLE HardwareItems DROP COLUMN SoftwareVersion;
+            ALTER TABLE HardwareItems DROP COLUMN SoftwareLanguage;
+            DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%Software'
+            """);
+        using var verified = await Import.VerifyAsync(new MemoryStream(archive), null, None);
+        Assert.Equal((1, 1, 0), (verified.Machines, verified.Peripherals, verified.Software));
+    }
 
     [Fact]
     public async Task Other_files_are_refused()

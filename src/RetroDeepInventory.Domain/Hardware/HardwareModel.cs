@@ -1,9 +1,11 @@
 namespace RetroDeepInventory.Domain.Hardware;
 
+/// <summary>Type d'objet de la collection. Un logiciel se range, se prête et se vend comme un appareil.</summary>
 public enum HardwareKind
 {
     Machine = 1,
     Peripheral = 2,
+    Software = 3,
 }
 
 /// <summary>Ce qui est commun à tous les exemplaires identiques, par exemple « Commodore 64 ».</summary>
@@ -15,6 +17,7 @@ public sealed class HardwareModel
 
     public required string Name { get; set; }
 
+    /// <summary>Fabricant, ou éditeur d'un logiciel.</summary>
     public string? Manufacturer { get; set; }
 
     /// <summary>Clé unique par type d'objet, voir <see cref="KeyOf"/>.</summary>
@@ -33,6 +36,9 @@ public sealed class HardwareModel
 
     /// <summary>Type de périphérique : moniteur, lecteur, imprimante. Vide pour une machine.</summary>
     public string? PeripheralType { get; set; }
+
+    /// <summary>Jeu, langage, utilitaire. Vide pour un appareil.</summary>
+    public string? SoftwareType { get; set; }
 
     /// <summary>Prise qui relie le périphérique à la machine. Vide pour une machine.</summary>
     public string? Connector { get; set; }

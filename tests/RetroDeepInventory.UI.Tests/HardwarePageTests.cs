@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -11,11 +12,13 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using RetroDeepInventory.Application;
 using RetroDeepInventory.Application.Attachments;
+using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Pricing;
 using RetroDeepInventory.Application.Updates;
 using RetroDeepInventory.Data.Sqlite;
 using RetroDeepInventory.Domain.Hardware;
 using RetroDeepInventory.Files;
+using RetroDeepInventory.UI.Exchange;
 using RetroDeepInventory.UI.Hardware;
 using RetroDeepInventory.UI.Localization;
 using RetroDeepInventory.UI.Platform;
@@ -263,7 +266,8 @@ public sealed class HardwarePageTests : IDisposable
             editor.Seller = "Camille";
         });
         var main = (MainViewModel)window.DataContext!;
-        main.SelectedTab = 3;
+        main.SelectedTab = 4;
+        OpenDatabasePage(window);
         main.Export.ProtectCommand.Execute(null);
         window.UpdateLayout();
         Screenshot.Save(window, "export.png");
@@ -273,6 +277,88 @@ public sealed class HardwarePageTests : IDisposable
         Assert.Equal(Texts.Get("Export_Done"), main.Export.Message);
         using var archive = new ZipArchive(new MemoryStream(_platform.CreatedFile!.ToArray()));
         Assert.Equal("collection.db", Assert.Single(archive.Entries).FullName);
+    }
+
+    [AvaloniaFact]
+    public async Task A_program_appears_on_its_machine()
+    {
+        var (window, page) = await OpenAsync();
+        var main = (MainViewModel)window.DataContext!;
+        await AddAsync(page, editor => editor.Name = "Amiga 500");
+        main.SelectedTab = 2;
+        await AddAsync(main.Software, editor =>
+        {
+            editor.Name = "Deluxe Paint";
+            editor.Manufacturer = "Electronic Arts";
+            editor.Year = 1985;
+            editor.SoftwareType = "Graphisme";
+            editor.Medium = "Disquette 3,5 pouces";
+            editor.SoftwareVersion = "III";
+            editor.SoftwareLanguage = "Français";
+            editor.HasOriginalBox = true;
+            editor.AddCompatibilityCommand.Execute(null);
+            editor.Compatibilities[0].Machine = "Amiga 500";
+            editor.AddAccessoryCommand.Execute(null);
+            editor.Accessories[0].Name = "Manuel";
+        });
+        window.UpdateLayout();
+        Assert.Equal("Graphisme · Amiga 500 · Disquette 3,5 pouces", Assert.Single(main.Software.Items).Details);
+        Assert.Equal("III", main.Software.Editor!.SoftwareVersion);
+        Screenshot.Save(window, "logiciel.png");
+
+        main.SelectedTab = 0;
+        await WaitUntilAsync(() => page.Editor is { HasCompatibleSoftware: true });
+        Assert.Equal("Deluxe Paint", Assert.Single(page.Editor!.CompatibleSoftware));
+    }
+
+    [AvaloniaFact]
+    public async Task A_table_can_be_exported_corrected_and_imported()
+    {
+        var (window, page) = await OpenAsync();
+        var main = (MainViewModel)window.DataContext!;
+        await AddAsync(page, editor =>
+        {
+            editor.Name = "Amiga 500";
+            editor.Seller = "Camille";
+        });
+        var tables = main.Tables;
+        main.SelectedTab = 4;
+        window.UpdateLayout();
+        Screenshot.Save(window, "tableaux.png");
+
+        tables.ChooseNoneCommand.Execute(null);
+        await tables.ExportCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Get("Table_NoColumn"), tables.ExportMessage);
+
+        tables.ChooseWithoutPersonalDataCommand.Execute(null);
+        tables.Format = TablesViewModel.Formats[2];
+        await tables.ExportCommand.ExecuteAsync(null);
+        var csv = Encoding.UTF8.GetString(_platform.CreatedFile!.ToArray());
+        Assert.Contains("Amiga 500", csv, StringComparison.Ordinal);
+        Assert.DoesNotContain("Camille", csv, StringComparison.Ordinal);
+
+        _platform.ArchiveToPick = Csv("Nom;Année de sortie;Couleur\r\nOric Atmos;1984;noir\r\nZX81;hier;noir\r\n");
+        await tables.ChooseFileCommand.ExecuteAsync(null);
+        Assert.Null(tables.Question);
+        Assert.Contains(Texts.Format("Table_InvalidValue", 3, "Année de sortie", "hier"), tables.ImportMessage, StringComparison.Ordinal);
+
+        _platform.ArchiveToPick = Csv("Nom;Année de sortie;Couleur\r\nOric Atmos;1984;noir\r\nZX81;1981;noir\r\n");
+        await tables.ChooseFileCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Format("Table_IgnoredColumns", "Couleur"), tables.ImportMessage);
+        Assert.Single(page.Items);
+        await tables.ConfirmImportCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Format("Table_Imported", 2), tables.ImportMessage);
+        Assert.Equal(["Amiga 500", "Oric Atmos", "ZX81"], page.Items.Select(item => item.Title));
+    }
+
+    [AvaloniaFact]
+    public void Every_table_column_has_its_own_title()
+    {
+        foreach (var kind in Enum.GetValues<HardwareKind>())
+        {
+            var titles = TableColumns.For(kind).Select(column => TableLabels.ColumnLabel(column, kind)).ToList();
+            Assert.Equal(titles.Distinct(StringComparer.OrdinalIgnoreCase), titles);
+        }
     }
 
     [AvaloniaFact]
@@ -303,7 +389,7 @@ public sealed class HardwarePageTests : IDisposable
         Assert.Equal(Texts.Get("Import_WrongPassword"), main.Import.Message);
         main.Import.Password = "une phrase assez longue";
         await main.Import.VerifyCommand.ExecuteAsync(null);
-        Assert.Equal(Texts.Format("Import_Confirm", 1, 0), main.Import.Question);
+        Assert.Equal(Texts.Format("Import_Confirm", 1, 0, 0), main.Import.Question);
         Assert.Equal(2, page.Items.Count);
         main.Dispose();
         await main.Import.ReplaceCommand.ExecuteAsync(null);
@@ -311,7 +397,8 @@ public sealed class HardwarePageTests : IDisposable
         await main.Import.ChooseCommand.ExecuteAsync(null);
         main.Import.Password = "une phrase assez longue";
         await main.Import.VerifyCommand.ExecuteAsync(null);
-        main.SelectedTab = 3;
+        main.SelectedTab = 4;
+        OpenDatabasePage(window);
         window.UpdateLayout();
         Screenshot.Save(window, "import.png");
 
@@ -532,4 +619,14 @@ public sealed class HardwarePageTests : IDisposable
         content.Position = 0;
         return Task.FromResult<Stream>(content);
     });
+
+    private static AttachmentSource Csv(string text) =>
+        new("import.csv", () => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(text))));
+
+    private static void OpenDatabasePage(MainWindow window)
+    {
+        window.UpdateLayout();
+        window.GetVisualDescendants().OfType<TabControl>().Single(tabs => tabs.Name == "ExchangePages").SelectedIndex = 1;
+        window.UpdateLayout();
+    }
 }

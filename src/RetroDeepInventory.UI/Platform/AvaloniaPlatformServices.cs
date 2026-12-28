@@ -37,15 +37,19 @@ internal sealed class AvaloniaPlatformServices : IPlatformServices
         return [.. files.Select(file => new AttachmentSource(file.Name, file.OpenReadAsync))];
     }
 
-    public async Task<AttachmentSource?> PickArchiveAsync()
+    public Task<AttachmentSource?> PickArchiveAsync() => PickOneAsync("Import_FileType", "*.zip", "*.rdi");
+
+    public Task<AttachmentSource?> PickTableAsync() => PickOneAsync("Table_Csv", "*.csv", "*.txt", "*.tsv");
+
+    private static async Task<AttachmentSource?> PickOneAsync(string label, params string[] patterns)
     {
         var files = await Screen.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             FileTypeFilter =
             [
-                new FilePickerFileType(Texts.Get("Import_FileType"))
+                new FilePickerFileType(Texts.Get(label))
                 {
-                    Patterns = ["*.zip", "*.rdi"],
+                    Patterns = patterns,
                     AppleUniformTypeIdentifiers = ["public.data"],
                 },
             ],

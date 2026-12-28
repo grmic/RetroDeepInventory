@@ -16,6 +16,7 @@ internal static class HardwareMapper
         Family = model.Family?.Name,
         Category = model.Category?.Name,
         PeripheralType = model.PeripheralType,
+        SoftwareType = model.SoftwareType,
         Connector = model.Connector,
         Processor = model.Processor,
         Memory = model.Memory,
@@ -32,6 +33,9 @@ internal static class HardwareMapper
     {
         Id = item.Id,
         KeyboardLayout = item.KeyboardLayout,
+        Medium = item.Medium,
+        SoftwareVersion = item.SoftwareVersion,
+        SoftwareLanguage = item.SoftwareLanguage,
         SerialNumber = item.SerialNumber,
         Working = item.Working,
         ConditionId = item.ConditionId,
@@ -84,6 +88,7 @@ internal static class HardwareMapper
         model.Category = null;
         model.CategoryId = categoryId;
         model.PeripheralType = draft.Kind == HardwareKind.Peripheral ? Clean(draft.PeripheralType) : null;
+        model.SoftwareType = draft.Kind == HardwareKind.Software ? Clean(draft.SoftwareType) : null;
         model.Connector = draft.Kind == HardwareKind.Peripheral ? Clean(draft.Connector) : null;
         model.Processor = Clean(draft.Processor);
         model.Memory = Clean(draft.Memory);
@@ -100,7 +105,7 @@ internal static class HardwareMapper
             Value = spec.Value!.Trim(),
         }));
         model.Compatibilities.Clear();
-        if (draft.Kind == HardwareKind.Peripheral)
+        if (draft.Kind != HardwareKind.Machine)
         {
             model.Compatibilities.AddRange(draft.Compatibilities.Select((row, index) => new Compatibility
             {
@@ -121,11 +126,15 @@ internal static class HardwareMapper
         HardwareItem? existing,
         Dictionary<Guid, StoredFile> newFiles)
     {
+        var isSoftware = draft.Kind == HardwareKind.Software;
         var item = new HardwareItem
         {
             Id = existing?.Id ?? Guid.CreateVersion7(),
             ModelId = modelId,
             KeyboardLayout = Clean(draft.KeyboardLayout),
+            Medium = isSoftware ? Clean(draft.Medium) : null,
+            SoftwareVersion = isSoftware ? Clean(draft.SoftwareVersion) : null,
+            SoftwareLanguage = isSoftware ? Clean(draft.SoftwareLanguage) : null,
             SerialNumber = Clean(draft.SerialNumber),
             Working = draft.Working,
             ConditionId = draft.ConditionId,

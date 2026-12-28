@@ -8,7 +8,7 @@ public enum WorkingState
     NotWorking = 3,
 }
 
-/// <summary>Exemplaire possédé : une machine ou un périphérique précis de la collection.</summary>
+/// <summary>Exemplaire possédé : une machine, un périphérique ou un logiciel précis de la collection.</summary>
 public sealed class HardwareItem
 {
     public Guid Id { get; init; } = Guid.CreateVersion7();
@@ -19,6 +19,15 @@ public sealed class HardwareItem
 
     /// <summary>Disposition du clavier de cet exemplaire : AZERTY, QWERTY, QWERTZ. Vide sans clavier.</summary>
     public string? KeyboardLayout { get; set; }
+
+    /// <summary>Support de cet exemplaire : cassette, disquette, cartouche. Vide pour un appareil.</summary>
+    public string? Medium { get; set; }
+
+    /// <summary>Version du logiciel. Vide pour un appareil.</summary>
+    public string? SoftwareVersion { get; set; }
+
+    /// <summary>Langue du logiciel et de son manuel. Vide pour un appareil.</summary>
+    public string? SoftwareLanguage { get; set; }
 
     [PersonalData(PersonalData.SerialNumbers)]
     public string? SerialNumber { get; set; }

@@ -1,0 +1,77 @@
+using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Domain.Hardware;
+
+namespace RetroDeepInventory.Application.Exchange.Tables;
+
+public enum TableFormat
+{
+    Excel,
+    OpenDocument,
+    Csv,
+    Html,
+    Text,
+}
+
+/// <summary>Textes écrits dans le fichier. Ils viennent de l'interface, donc de sa langue.</summary>
+public sealed record TableTexts
+{
+    public required string Title { get; init; }
+
+    /// <summary>Code de langue du fichier HTML, par exemple « fr ».</summary>
+    public required string Language { get; init; }
+
+    public required IReadOnlyDictionary<TableColumn, string> Columns { get; init; }
+
+    public required IReadOnlyDictionary<WorkingState, string> Working { get; init; }
+
+    public required string Yes { get; init; }
+
+    public required string No { get; init; }
+
+    /// <summary>Mention ajoutée au nom d'un accessoire qui manque.</summary>
+    public required string Absent { get; init; }
+}
+
+public sealed record TableRequest(
+    HardwareKind Kind, TableFormat Format, IReadOnlyList<TableColumn> Columns, bool IncludesSold, TableTexts Texts);
+
+/// <summary>Erreur dans une ligne du fichier : une valeur illisible, ou une règle de saisie non respectée.</summary>
+public sealed record TableIssue(int Line, TableColumn? Column, string? Value, DraftProblem? Problem);
+
+/// <summary>Résultat de la lecture d'un CSV. Rien n'est encore enregistré.</summary>
+/// <param name="Rows">Fiches à créer.</param>
+/// <param name="Issues">Erreurs. Le fichier entier est refusé s'il y en a une.</param>
+/// <param name="IgnoredColumns">Titres de colonnes inconnus.</param>
+public sealed record TableContent(
+    IReadOnlyList<HardwareDraft> Rows, IReadOnlyList<TableIssue> Issues, IReadOnlyList<string> IgnoredColumns);
+
+public enum TableFileProblem
+{
+    TooLarge,
+    TooManyRows,
+    NoRows,
+    NoNameColumn,
+    RepeatedColumn,
+    BrokenQuotes,
+}
+
+public sealed class TableRejectedException(TableFileProblem problem) : Exception($"Tableau refusé : {problem}")
+{
+    public TableFileProblem Problem => problem;
+}
+
+public interface ITableExchange
+{
+    Task WriteAsync(Stream destination, TableRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Écrit un CSV vide, avec les colonnes que l'import comprend.</summary>
+    Task WriteTemplateAsync(
+        Stream destination, HardwareKind kind, TableTexts texts, CancellationToken cancellationToken = default);
+
+    /// <exception cref="TableRejectedException">Le fichier n'est pas un tableau utilisable.</exception>
+    Task<TableContent> ReadAsync(
+        Stream source, HardwareKind kind, TableTexts texts, CancellationToken cancellationToken = default);
+
+    /// <summary>Sauvegarde la base, puis crée une fiche par ligne : toutes, ou aucune en cas d'échec.</summary>
+    Task ImportAsync(TableContent content, CancellationToken cancellationToken = default);
+}

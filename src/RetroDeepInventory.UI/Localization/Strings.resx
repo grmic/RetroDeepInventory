@@ -130,7 +130,7 @@
     <value>Modèle</value>
   </data>
   <data name="Hardware_Name" xml:space="preserve">
-    <value>Nom du modèle</value>
+    <value>Nom</value>
   </data>
   <data name="Hardware_Manufacturer" xml:space="preserve">
     <value>Fabricant</value>
@@ -340,7 +340,7 @@
     <value>« {0} » est introuvable dans le dossier de données.</value>
   </data>
   <data name="Problem_NameRequired" xml:space="preserve">
-    <value>Le nom du modèle est obligatoire.</value>
+    <value>Le nom est obligatoire.</value>
   </data>
   <data name="Problem_InvalidListName" xml:space="preserve">
     <value>La famille, la catégorie ou l’emplacement contient un nom trop long ou invalide.</value>
@@ -466,7 +466,7 @@
     <value>Prêts et sorties</value>
   </data>
   <data name="Hardware_LoansNote" xml:space="preserve">
-    <value>Garde les prêts terminés : ils forment l’historique de l’appareil.</value>
+    <value>Garde les prêts terminés : ils forment l’historique de l’objet.</value>
   </data>
   <data name="Hardware_AddLoan" xml:space="preserve">
     <value>Nouveau prêt</value>
@@ -505,7 +505,7 @@
     <value>Prêté à {0}</value>
   </data>
   <data name="Problem_BorrowerRequired" xml:space="preserve">
-    <value>Indique à qui chaque appareil est prêté.</value>
+    <value>Indique à qui chaque objet est prêté.</value>
   </data>
   <data name="Problem_InvalidLoanDates" xml:space="preserve">
     <value>Le retour d’un prêt ne peut pas précéder sa sortie.</value>
@@ -514,7 +514,7 @@
     <value>Vente</value>
   </data>
   <data name="Hardware_IsSold" xml:space="preserve">
-    <value>Cet appareil est vendu</value>
+    <value>Cet objet est vendu</value>
   </data>
   <data name="Hardware_SoldOn" xml:space="preserve">
     <value>Vendu le</value>
@@ -532,10 +532,10 @@
     <value>Vendu</value>
   </data>
   <data name="Hardware_ShowSold" xml:space="preserve">
-    <value>Afficher aussi les appareils vendus</value>
+    <value>Afficher aussi les objets vendus</value>
   </data>
   <data name="Hardware_SavedAsSold" xml:space="preserve">
-    <value>La vente est enregistrée. La fiche est rangée avec les appareils vendus.</value>
+    <value>La vente est enregistrée. La fiche est rangée avec les objets vendus.</value>
   </data>
   <data name="Problem_InvalidSale" xml:space="preserve">
     <value>Le prix ou les frais de la vente sont invalides.</value>
@@ -700,7 +700,7 @@
     <value>Vérification en cours…</value>
   </data>
   <data name="Import_Confirm" xml:space="preserve">
-    <value>Le fichier est valide. Machines : {0}. Périphériques : {1}. Remplacer ta collection actuelle ?</value>
+    <value>Le fichier est valide. Machines : {0}. Périphériques : {1}. Logiciels : {2}. Remplacer ta collection actuelle ?</value>
   </data>
   <data name="Import_UnsavedChanges" xml:space="preserve">
     <value>Une fiche contient des modifications. Enregistre-la ou annule-les avant de remplacer la collection.</value>
@@ -731,5 +731,185 @@
   </data>
   <data name="Import_Failed" xml:space="preserve">
     <value>L’import a échoué. Vérifie l’espace libre sur le disque, puis réessaie.</value>
+  </data>
+  <data name="Software_Title" xml:space="preserve">
+    <value>Logiciels</value>
+  </data>
+  <data name="Software_Count" xml:space="preserve">
+    <value>Logiciels : {0}</value>
+  </data>
+  <data name="Software_Publisher" xml:space="preserve">
+    <value>Éditeur</value>
+  </data>
+  <data name="Software_Requirements" xml:space="preserve">
+    <value>Matériel nécessaire et autres caractéristiques</value>
+  </data>
+  <data name="Software_Serial" xml:space="preserve">
+    <value>Numéro de série ou clé de licence</value>
+  </data>
+  <data name="Software_Contents" xml:space="preserve">
+    <value>Contenu de la boîte</value>
+  </data>
+  <data name="Software_Type" xml:space="preserve">
+    <value>Type (jeu, langage, utilitaire…)</value>
+  </data>
+  <data name="Software_Medium" xml:space="preserve">
+    <value>Support</value>
+  </data>
+  <data name="Software_Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="Software_Language" xml:space="preserve">
+    <value>Langue</value>
+  </data>
+  <data name="Software_Compatible" xml:space="preserve">
+    <value>Logiciels compatibles dans ta collection</value>
+  </data>
+  <data name="Database_Title" xml:space="preserve">
+    <value>Base de données</value>
+  </data>
+  <data name="Table_Title" xml:space="preserve">
+    <value>Tableaux</value>
+  </data>
+  <data name="Table_Kind" xml:space="preserve">
+    <value>Fiches</value>
+  </data>
+  <data name="Table_Format" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="Table_ExportHeading" xml:space="preserve">
+    <value>Exporter un tableau</value>
+  </data>
+  <data name="Table_Excel" xml:space="preserve">
+    <value>Excel (.xlsx)</value>
+  </data>
+  <data name="Table_OpenDocument" xml:space="preserve">
+    <value>LibreOffice, OpenOffice (.ods)</value>
+  </data>
+  <data name="Table_Csv" xml:space="preserve">
+    <value>CSV (.csv)</value>
+  </data>
+  <data name="Table_Html" xml:space="preserve">
+    <value>Page HTML (.html)</value>
+  </data>
+  <data name="Table_Text" xml:space="preserve">
+    <value>Texte (.txt)</value>
+  </data>
+  <data name="Table_ChooseAll" xml:space="preserve">
+    <value>Toutes les colonnes</value>
+  </data>
+  <data name="Table_ChooseNone" xml:space="preserve">
+    <value>Aucune</value>
+  </data>
+  <data name="Table_WithoutPersonalData" xml:space="preserve">
+    <value>Sans données personnelles</value>
+  </data>
+  <data name="Table_IncludesSold" xml:space="preserve">
+    <value>Inclure les objets vendus</value>
+  </data>
+  <data name="Table_NoColumn" xml:space="preserve">
+    <value>Choisis au moins une colonne.</value>
+  </data>
+  <data name="Table_ImportHeading" xml:space="preserve">
+    <value>Importer un CSV</value>
+  </data>
+  <data name="Table_ImportHint" xml:space="preserve">
+    <value>Une ligne crée une fiche du type choisi ci-dessus. Enregistre d’abord un modèle : il contient les titres attendus. Seul le nom est obligatoire. Dans une cellule, sépare plusieurs valeurs par « | », par exemple « Souris | 2 x Manette | Manuel (absent) ». Une compatibilité s’écrit « Famille &gt; Modèle ».</value>
+  </data>
+  <data name="Table_SaveTemplate" xml:space="preserve">
+    <value>Enregistrer un modèle…</value>
+  </data>
+  <data name="Table_ChooseFile" xml:space="preserve">
+    <value>Choisir un CSV…</value>
+  </data>
+  <data name="Table_Import" xml:space="preserve">
+    <value>Créer les fiches</value>
+  </data>
+  <data name="Table_TemplateName" xml:space="preserve">
+    <value>Modèle</value>
+  </data>
+  <data name="Table_TemplateSaved" xml:space="preserve">
+    <value>Le modèle est enregistré.</value>
+  </data>
+  <data name="Table_ConfirmImport" xml:space="preserve">
+    <value>Fiches à créer : {0}. Importer deux fois le même fichier crée des doublons. Une sauvegarde de la base est faite avant l’import. Continuer ?</value>
+  </data>
+  <data name="Table_Imported" xml:space="preserve">
+    <value>Fiches créées : {0}.</value>
+  </data>
+  <data name="Table_IgnoredColumns" xml:space="preserve">
+    <value>Colonnes inconnues, non importées : {0}.</value>
+  </data>
+  <data name="Table_HasIssues" xml:space="preserve">
+    <value>Rien n’est importé. Corrige ces erreurs, puis choisis de nouveau le fichier :</value>
+  </data>
+  <data name="Table_MoreIssues" xml:space="preserve">
+    <value>Autres erreurs : {0}.</value>
+  </data>
+  <data name="Table_InvalidValue" xml:space="preserve">
+    <value>Ligne {0}, {1} : « {2} » n’est pas compris.</value>
+  </data>
+  <data name="Table_InvalidLine" xml:space="preserve">
+    <value>Ligne {0} : {1}</value>
+  </data>
+  <data name="Table_SaleWithoutDate" xml:space="preserve">
+    <value>Une vente doit avoir sa date.</value>
+  </data>
+  <data name="Table_TooLarge" xml:space="preserve">
+    <value>Le fichier est trop grand. La limite est de 20 Mo et de 10 000 lignes.</value>
+  </data>
+  <data name="Table_NoRows" xml:space="preserve">
+    <value>Le fichier doit contenir une ligne de titres et au moins une fiche.</value>
+  </data>
+  <data name="Table_NoNameColumn" xml:space="preserve">
+    <value>La colonne « Nom » est absente. Utilise le modèle pour avoir les bons titres.</value>
+  </data>
+  <data name="Table_RepeatedColumn" xml:space="preserve">
+    <value>Une colonne est présente deux fois.</value>
+  </data>
+  <data name="Table_BrokenQuotes" xml:space="preserve">
+    <value>Le fichier est abîmé : un guillemet n’est pas fermé ou est mal placé.</value>
+  </data>
+  <data name="Table_Yes" xml:space="preserve">
+    <value>Oui</value>
+  </data>
+  <data name="Table_No" xml:space="preserve">
+    <value>Non</value>
+  </data>
+  <data name="Table_Absent" xml:space="preserve">
+    <value>absent</value>
+  </data>
+  <data name="Table_Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Table_Specs" xml:space="preserve">
+    <value>Autres caractéristiques</value>
+  </data>
+  <data name="Table_Keyboard" xml:space="preserve">
+    <value>Clavier</value>
+  </data>
+  <data name="Table_PurchaseCurrency" xml:space="preserve">
+    <value>Monnaie de l’achat</value>
+  </data>
+  <data name="Table_PurchaseDate" xml:space="preserve">
+    <value>Date d’achat</value>
+  </data>
+  <data name="Table_EstimateDate" xml:space="preserve">
+    <value>Date de l’estimation</value>
+  </data>
+  <data name="Table_EstimateLow" xml:space="preserve">
+    <value>Prix estimé</value>
+  </data>
+  <data name="Table_EstimateHigh" xml:space="preserve">
+    <value>Prix estimé maximum</value>
+  </data>
+  <data name="Table_EstimateCurrency" xml:space="preserve">
+    <value>Monnaie de l’estimation</value>
+  </data>
+  <data name="Table_SaleFees" xml:space="preserve">
+    <value>Frais de vente</value>
+  </data>
+  <data name="Table_SaleCurrency" xml:space="preserve">
+    <value>Monnaie de la vente</value>
   </data>
 </root>

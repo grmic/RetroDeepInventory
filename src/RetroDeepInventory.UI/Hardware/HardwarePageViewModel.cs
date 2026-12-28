@@ -18,7 +18,7 @@ namespace RetroDeepInventory.UI.Hardware;
 /// <summary>Ligne de la liste, prête à afficher.</summary>
 public sealed record HardwareListItem(Guid Id, string Title, string Details);
 
-/// <summary>Page des machines ou des périphériques : liste, recherche et fiche.</summary>
+/// <summary>Page des machines, des périphériques ou des logiciels : liste, recherche et fiche.</summary>
 public sealed partial class HardwarePageViewModel(
     HardwareKind kind,
     IHardwareService service,
@@ -277,21 +277,28 @@ public sealed partial class HardwarePageViewModel(
         Items.Clear();
         foreach (var item in found.Where(item => ShowsSold || !item.IsSold))
         {
-            Items.Add(new HardwareListItem(item.Id, TitleOf(item), string.Join(" · ", new[]
+            Items.Add(new HardwareListItem(item.Id, TitleOf(item, kind), string.Join(" · ", new[]
             {
                 item.IsSold ? Texts.Get("Hardware_Sold") : null,
                 item.LentTo is null ? null : Texts.Format("Hardware_LentTo", item.LentTo),
                 item.Category,
+                item.WorksWith,
+                item.Medium,
                 item.Condition,
                 item.Working == WorkingState.Unknown
                     ? null
                     : HardwareEditorViewModel.WorkingStates.First(state => state.Value == item.Working).Label,
-            }.OfType<string>())));
+            }.Where(text => !string.IsNullOrEmpty(text)))));
         }
 
         Selected = Items.FirstOrDefault(item => item.Id == selectId);
         _isRefreshing = false;
-        Count = Texts.Format(kind == HardwareKind.Machine ? "Machines_Count" : "Peripherals_Count", Items.Count);
+        Count = Texts.Format(kind switch
+        {
+            HardwareKind.Machine => "Machines_Count",
+            HardwareKind.Peripheral => "Peripherals_Count",
+            _ => "Software_Count",
+        }, Items.Count);
     }
 
     private async Task OpenAsync(Guid id)
@@ -313,10 +320,14 @@ public sealed partial class HardwarePageViewModel(
         await service.GetSuggestionsAsync(),
         await service.GetKnownModelsAsync(kind),
         await conditions.ListAsync(),
-        kind == HardwareKind.Peripheral ? await service.GetKnownModelsAsync(HardwareKind.Machine) : [],
+        kind != HardwareKind.Machine ? await service.GetKnownModelsAsync(HardwareKind.Machine) : [],
+        await FindCompatibleAsync(draft, HardwareKind.Peripheral),
+        await FindCompatibleAsync(draft, HardwareKind.Software));
+
+    private async Task<IReadOnlyList<string>> FindCompatibleAsync(HardwareDraft draft, HardwareKind wanted) =>
         kind == HardwareKind.Machine && draft.Id is { } id
-            ? [.. (await service.FindCompatiblePeripheralsAsync(id)).Select(TitleOf)]
-            : []);
+            ? [.. (await service.FindCompatibleAsync(id, wanted)).Select(item => TitleOf(item, wanted))]
+            : [];
 
     private async Task LoadThumbnailsAsync(HardwareEditorViewModel editor, IEnumerable<AttachmentRow> rows)
     {
@@ -357,12 +368,13 @@ public sealed partial class HardwarePageViewModel(
         }
     }
 
-    private static string TitleOf(HardwareSummary item) =>
-        item.Manufacturer is null || item.Name.Contains(item.Manufacturer, StringComparison.CurrentCultureIgnoreCase)
+    /// <summary>Un logiciel est connu par son seul nom, sans son éditeur.</summary>
+    private static string TitleOf(HardwareSummary item, HardwareKind kind) =>
+        kind == HardwareKind.Software || item.Manufacturer is null || item.Name.Contains(item.Manufacturer, StringComparison.CurrentCultureIgnoreCase)
             ? item.Name
             : $"{item.Manufacturer} {item.Name}";
 
-    private static string Describe(DraftProblem problem) => problem switch
+    internal static string Describe(DraftProblem problem) => problem switch
     {
         DraftProblem.NameRequired => Texts.Get("Problem_NameRequired"),
         DraftProblem.InvalidListName => Texts.Get("Problem_InvalidListName"),

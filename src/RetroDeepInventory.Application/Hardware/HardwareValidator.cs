@@ -58,7 +58,8 @@ public static class HardwareValidator
         Require(
             new[]
             {
-                draft.Name, draft.Manufacturer, draft.PeripheralType, draft.Connector, draft.Processor, draft.Memory, draft.Display,
+                draft.Name, draft.Manufacturer, draft.PeripheralType, draft.SoftwareType, draft.Medium,
+                draft.SoftwareVersion, draft.SoftwareLanguage, draft.Connector, draft.Processor, draft.Memory, draft.Display,
                 draft.Sound, draft.BuiltInLanguage, draft.KeyboardLayout, draft.SerialNumber, draft.Seller,
                 draft.Sale?.Buyer, draft.Sale?.Contact,
             }

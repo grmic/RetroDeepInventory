@@ -23,6 +23,8 @@ public sealed record HardwareDraft
 
     public string? PeripheralType { get; init; }
 
+    public string? SoftwareType { get; init; }
+
     public string? Connector { get; init; }
 
     public string? Processor { get; init; }
@@ -39,10 +41,16 @@ public sealed record HardwareDraft
 
     public IReadOnlyList<SpecDraft> Specs { get; init; } = [];
 
-    /// <summary>Familles et machines avec lesquelles un périphérique fonctionne.</summary>
+    /// <summary>Familles et machines avec lesquelles un périphérique ou un logiciel fonctionne.</summary>
     public IReadOnlyList<CompatibilityDraft> Compatibilities { get; init; } = [];
 
     public string? KeyboardLayout { get; init; }
+
+    public string? Medium { get; init; }
+
+    public string? SoftwareVersion { get; init; }
+
+    public string? SoftwareLanguage { get; init; }
 
     public string? SerialNumber { get; init; }
 

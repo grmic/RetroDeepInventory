@@ -2,7 +2,7 @@ using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Application.Hardware;
 
-/// <summary>Stockage des machines et des périphériques. Implémenté par le module de données.</summary>
+/// <summary>Stockage des machines, des périphériques et des logiciels. Implémenté par le module de données.</summary>
 public interface IHardwareStore
 {
     /// <summary>Exemplaires avec leur modèle, leurs états, leur emplacement et leurs pièces jointes.</summary>
@@ -29,6 +29,9 @@ public sealed record HardwareSuggestions(
     IReadOnlyList<string> Families,
     IReadOnlyList<string> Categories,
     IReadOnlyList<string> PeripheralTypes,
+    IReadOnlyList<string> SoftwareTypes,
+    IReadOnlyList<string> Media,
+    IReadOnlyList<string> SoftwareLanguages,
     IReadOnlyList<string> Connectors,
     IReadOnlyList<string> Processors,
     IReadOnlyList<string> Languages,

@@ -132,6 +132,7 @@ public class MainWindowTests
             _categories,
             new FakeList<Condition>(),
             new FakeList<Domain.Location>(),
+            new NoTables(),
             new NoExport(),
             new NoImport(),
             _releases,
@@ -140,7 +141,7 @@ public class MainWindowTests
         var window = new MainWindow { DataContext = main };
         window.Show();
         await main.InitializeAsync();
-        main.SelectedTab = 2;
+        main.SelectedTab = 3;
         window.UpdateLayout();
         return (window, main);
     }

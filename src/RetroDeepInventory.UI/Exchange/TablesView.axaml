@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:RetroDeepInventory.UI.Localization"
+             xmlns:vm="using:RetroDeepInventory.UI.Exchange"
+             x:Class="RetroDeepInventory.UI.Exchange.TablesView"
+             x:DataType="vm:TablesViewModel">
+  <StackPanel MaxWidth="980" HorizontalAlignment="Left">
+    <HeaderedContentControl Classes="field" Header="{l:Tr Table_Kind}" Width="260" HorizontalAlignment="Left">
+      <ComboBox ItemsSource="{x:Static vm:TablesViewModel.Kinds}" SelectedItem="{Binding Kind}" />
+    </HeaderedContentControl>
+    <TextBlock Classes="section" Text="{l:Tr Table_ExportHeading}" />
+    <HeaderedContentControl Classes="field" Header="{l:Tr Table_Format}" Width="260" HorizontalAlignment="Left">
+      <ComboBox ItemsSource="{x:Static vm:TablesViewModel.Formats}" SelectedItem="{Binding Format}" />
+    </HeaderedContentControl>
+    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+      <Button Content="{l:Tr Table_ChooseAll}" Command="{Binding ChooseAllCommand}" />
+      <Button Content="{l:Tr Table_ChooseNone}" Command="{Binding ChooseNoneCommand}" />
+      <Button Content="{l:Tr Table_WithoutPersonalData}" Command="{Binding ChooseWithoutPersonalDataCommand}" />
+    </StackPanel>
+    <ItemsControl ItemsSource="{Binding Columns}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <WrapPanel ItemWidth="240" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:ColumnRow">
+          <CheckBox IsChecked="{Binding IsChosen}" Content="{Binding Label}" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <CheckBox IsChecked="{Binding IncludesSold}" Content="{l:Tr Table_IncludesSold}" Margin="0,8,0,8" />
+    <Button Content="{l:Tr Export_Run}" Command="{Binding ExportCommand}" Classes="accent" />
+    <TextBlock Text="{Binding ExportMessage}" TextWrapping="Wrap" Margin="0,12,0,0"
+               IsVisible="{Binding ExportMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+    <TextBlock Classes="section" Text="{l:Tr Table_ImportHeading}" Margin="0,24,0,10" />
+    <TextBlock Classes="note" Text="{l:Tr Table_ImportHint}" />
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <Button Content="{l:Tr Table_SaveTemplate}" Command="{Binding SaveTemplateCommand}" />
+      <Button Content="{l:Tr Table_ChooseFile}" Command="{Binding ChooseFileCommand}" />
+    </StackPanel>
+    <TextBlock Text="{Binding ImportMessage}" TextWrapping="Wrap" Margin="0,12,0,0"
+               IsVisible="{Binding ImportMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <StackPanel Spacing="8" Margin="0,12,0,24" IsVisible="{Binding Question, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <TextBlock Text="{Binding Question}" TextWrapping="Wrap" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="{l:Tr Table_Import}" Command="{Binding ConfirmImportCommand}" Classes="accent" />
+        <Button Content="{l:Tr Common_Cancel}" Command="{Binding CancelImportCommand}" />
+      </StackPanel>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

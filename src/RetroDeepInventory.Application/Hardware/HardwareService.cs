@@ -146,16 +146,16 @@ internal sealed class HardwareService(
             .Select(model => new KnownModel(model.Name, model.Manufacturer, HardwareMapper.ToTemplate(model)))];
     }
 
-    public async Task<IReadOnlyList<HardwareSummary>> FindCompatiblePeripheralsAsync(
-        Guid machineId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<HardwareSummary>> FindCompatibleAsync(
+        Guid machineId, HardwareKind kind, CancellationToken cancellationToken)
     {
         if (await store.FindAsync(machineId, cancellationToken) is not { Model: { } machine })
         {
             return [];
         }
 
-        var peripherals = await store.ListAsync(HardwareKind.Peripheral, cancellationToken);
-        return [.. peripherals
+        var candidates = await store.ListAsync(kind, cancellationToken);
+        return [.. candidates
             .Where(item => item.Sale is null && item.Model!.Compatibilities.Exists(row => row.Covers(machine)))
             .Select(Summarize)
             .OrderBy(summary => summary.Name, StringComparer.CurrentCultureIgnoreCase)];
@@ -192,7 +192,7 @@ internal sealed class HardwareService(
 
     private static IEnumerable<string> FamilyNames(HardwareDraft draft) =>
         new[] { draft.Family }
-            .Concat(draft.Kind == HardwareKind.Peripheral ? draft.Compatibilities.Select(row => row.Family) : [])
+            .Concat(draft.Kind != HardwareKind.Machine ? draft.Compatibilities.Select(row => row.Family) : [])
             .Where(name => !string.IsNullOrWhiteSpace(name))
             .Select(name => name!.Trim());
 
@@ -229,16 +229,21 @@ internal sealed class HardwareService(
         item.Model!.Name,
         item.Model.Manufacturer,
         item.Model.Family?.Name,
-        item.Model.Category?.Name ?? item.Model.PeripheralType,
+        item.Model.Category?.Name ?? item.Model.PeripheralType ?? item.Model.SoftwareType,
         item.Condition?.Name,
         item.Working,
         item.Loans.Where(loan => loan.ReturnedOn is null).MaxBy(loan => loan.LentOn)?.Borrower,
-        item.Sale is not null);
+        item.Sale is not null,
+        item.Medium,
+        item.Model.Kind == HardwareKind.Software
+            ? string.Join(", ", item.Model.Compatibilities.OrderBy(row => row.Order).Select(row => row.MachineName ?? row.Family?.Name).Distinct())
+            : null);
 
     private static IEnumerable<string?> SearchableTexts(HardwareItem item) =>
     [
         item.Model!.Name, item.Model.Manufacturer, item.Model.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture),
-        item.Model.Family?.Name, item.Model.Category?.Name, item.Model.PeripheralType, item.Model.Connector, item.Model.Processor,
+        item.Model.Family?.Name, item.Model.Category?.Name, item.Model.PeripheralType, item.Model.SoftwareType,
+        item.Medium, item.SoftwareVersion, item.SoftwareLanguage, item.Model.Connector, item.Model.Processor,
         item.Condition?.Name, item.Location?.Name, item.KeyboardLayout, item.SerialNumber, item.Seller, item.Sale?.Buyer, item.Sale?.Note, item.Modifications, item.Notes,
         .. item.Model.Compatibilities.SelectMany(row => new[] { row.Family?.Name, row.MachineName }),
         .. item.Faults.SelectMany(row => new[] { row.Problem, row.Attempts, row.Solution }),

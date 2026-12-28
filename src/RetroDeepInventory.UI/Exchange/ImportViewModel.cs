@@ -92,7 +92,7 @@ public sealed partial class ImportViewModel(ICollectionImport import, IPlatformS
             _verified = await import.VerifyAsync(content, Password);
             Message = null;
             NeedsPassword = false;
-            Question = Texts.Format("Import_Confirm", _verified.Machines, _verified.Peripherals);
+            Question = Texts.Format("Import_Confirm", _verified.Machines, _verified.Peripherals, _verified.Software);
         }
         catch (ImportRejectedException exception)
         {

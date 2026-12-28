@@ -2,6 +2,7 @@ using Avalonia.Headless;
 using Avalonia.Media.Imaging;
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Exchange;
+using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Storage;
@@ -76,7 +77,8 @@ internal sealed class EmptyHardware : IHardwareService
     public Task<IReadOnlyList<KnownModel>> GetKnownModelsAsync(HardwareKind kind, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
-    public Task<IReadOnlyList<HardwareSummary>> FindCompatiblePeripheralsAsync(Guid machineId, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<HardwareSummary>> FindCompatibleAsync(
+        Guid machineId, HardwareKind kind, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
     public Task<string?> FindAttachmentPathAsync(Guid itemId, Guid attachmentId, CancellationToken cancellationToken) =>
@@ -95,6 +97,22 @@ internal sealed class FakeReleases : IReleaseSource
         Failure is null
             ? Task.FromResult(AppVersion.TryParse(Latest, out var version) ? version : null)
             : Task.FromException<AppVersion?>(Failure);
+}
+
+internal sealed class NoTables : ITableExchange
+{
+    public Task WriteAsync(Stream destination, TableRequest request, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task WriteTemplateAsync(
+        Stream destination, HardwareKind kind, TableTexts texts, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task<TableContent> ReadAsync(
+        Stream source, HardwareKind kind, TableTexts texts, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task ImportAsync(TableContent content, CancellationToken cancellationToken) => throw new NotSupportedException();
 }
 
 internal sealed class NoExport : ICollectionExport
@@ -128,6 +146,8 @@ internal sealed class FakePlatform : IPlatformServices
     public AttachmentSource? ArchiveToPick { get; set; }
 
     public Task<AttachmentSource?> PickArchiveAsync() => Task.FromResult(ArchiveToPick);
+
+    public Task<AttachmentSource?> PickTableAsync() => Task.FromResult(ArchiveToPick);
 
     public Task<Stream?> CreateFileAsync(string suggestedName) =>
         Task.FromResult<Stream?>(CreatedFile = new MemoryStream());

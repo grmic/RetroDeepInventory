@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RetroDeepInventory.Application.Exchange;
+using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Storage;
@@ -24,13 +25,14 @@ public sealed partial class MainViewModel(
     IReferenceListService<Category> categories,
     IReferenceListService<Condition> conditions,
     IReferenceListService<Location> locations,
+    ITableExchange tables,
     ICollectionExport export,
     ICollectionImport import,
     IReleaseSource releases,
     IPlatformServices platform,
     ILogger<MainViewModel> logger) : ObservableObject, IDisposable
 {
-    private const int AboutTab = 4;
+    private const int AboutTab = 5;
 
     [ObservableProperty]
     private bool _isReady;
@@ -53,6 +55,11 @@ public sealed partial class MainViewModel(
     public HardwarePageViewModel Peripherals { get; } =
         new(HardwareKind.Peripheral, hardware, conditions, platform, logger);
 
+    public HardwarePageViewModel Software { get; } =
+        new(HardwareKind.Software, hardware, conditions, platform, logger);
+
+    private HardwarePageViewModel[] Pages => [Machines, Peripherals, Software];
+
     public ReferenceListViewModel Families { get; } =
         new(families, Texts.Get("Families_Title"), Texts.Get("Families_Hint"), logger);
 
@@ -65,11 +72,13 @@ public sealed partial class MainViewModel(
     public ReferenceListViewModel Locations { get; } =
         new(locations, Texts.Get("Locations_Title"), Texts.Get("Locations_Hint"), logger);
 
+    public TablesViewModel Tables => field ??= new TablesViewModel(tables, platform, logger) { Reload = RefreshAllAsync };
+
     public ExportViewModel Export { get; } = new(export, platform, logger);
 
     public ImportViewModel Import => field ??= new ImportViewModel(import, platform, logger)
     {
-        HasUnsavedChanges = () => Machines.HasUnsavedChanges || Peripherals.HasUnsavedChanges,
+        HasUnsavedChanges = () => Pages.Any(page => page.HasUnsavedChanges),
         Reload = ReloadAsync,
     };
 
@@ -98,7 +107,7 @@ public sealed partial class MainViewModel(
     /// <returns><see langword="false"/> si une fiche modifiée demande d'abord une réponse.</returns>
     public bool RequestClose()
     {
-        IsAskingToClose = Machines.HasUnsavedChanges || Peripherals.HasUnsavedChanges;
+        IsAskingToClose = Pages.Any(page => page.HasUnsavedChanges);
         return !IsAskingToClose;
     }
 
@@ -121,15 +130,21 @@ public sealed partial class MainViewModel(
 
     private async Task ReloadAsync()
     {
-        await Machines.ResetAsync();
-        await Peripherals.ResetAsync();
+        foreach (var page in Pages)
+        {
+            await page.ResetAsync();
+        }
+
         await RefreshAllAsync();
     }
 
     private async Task RefreshAllAsync()
     {
-        await Machines.RefreshAsync();
-        await Peripherals.RefreshAsync();
+        foreach (var page in Pages)
+        {
+            await page.RefreshAsync();
+        }
+
         foreach (var list in new[] { Families, Categories, Conditions, Locations })
         {
             await list.LoadAsync(list.Selected?.Id);

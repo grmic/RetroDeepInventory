@@ -1,0 +1,249 @@
+using System.IO.Compression;
+using System.Text;
+using System.Text.Json;
+using System.Xml.Linq;
+using RetroDeepInventory.Application.Exchange.Tables;
+using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.ReferenceLists;
+using RetroDeepInventory.Domain;
+using RetroDeepInventory.Domain.Hardware;
+
+namespace RetroDeepInventory.Data.Tests;
+
+public sealed class TableTests : IAsyncLifetime
+{
+    private static readonly CancellationToken None = CancellationToken.None;
+    private static readonly TableTexts Labels = new()
+    {
+        Title = "Machines",
+        Language = "fr",
+        Columns = Enum.GetValues<TableColumn>().ToDictionary(column => column, column => column.ToString()),
+        Working = Enum.GetValues<WorkingState>().ToDictionary(state => state, state => state.ToString()),
+        Yes = "Oui",
+        No = "Non",
+        Absent = "absent",
+    };
+
+    private readonly TestDatabase _database = new();
+
+    private ITableExchange Tables => _database.Get<ITableExchange>();
+
+    private IHardwareService Hardware => _database.Get<IHardwareService>();
+
+    public async ValueTask InitializeAsync() => await _database.Storage.InitializeAsync(None);
+
+    public ValueTask DisposeAsync()
+    {
+        _database.Dispose();
+        return ValueTask.CompletedTask;
+    }
+
+    [Fact]
+    public async Task Csv_brings_every_importable_value_back()
+    {
+        var state = (await _database.Get<IReferenceListService<Condition>>().ListAsync(None))[2];
+        var draft = new HardwareDraft
+        {
+            Kind = HardwareKind.Machine,
+            Name = "=1+1; \"piège\"",
+            Manufacturer = "Commodore",
+            Year = 1982,
+            Family = "Commodore",
+            Category = "Micro-ordinateur",
+            Specs = [new("Puce sonore", "SID: 6581"), new("Poids", "1,8 kg")],
+            KeyboardLayout = "QWERTZ",
+            Working = WorkingState.PartlyWorking,
+            ConditionId = state.Id,
+            HasOriginalBox = true,
+            BoxConditionId = state.Id,
+            Accessories = [new("Manette", 2, true, null, null), new("Manuel", 1, false, null, null)],
+            Location = "Cave",
+            PurchasePrice = 1234.5m,
+            PurchaseCurrency = "EUR",
+            PurchaseDate = new DateOnly(2025, 3, 14),
+            Seller = "-Camille",
+            Estimates = [new(new DateOnly(2026, 1, 2), 100.5m, 180.5m, "CHF", "CH", null, null)],
+            Sale = new(new DateOnly(2026, 5, 6), 300.5m, 12.3m, "CHF", "Dana", null, null),
+            Notes = "Première ligne\nDeuxième ligne",
+        };
+        Assert.NotNull((await Hardware.SaveAsync(draft, true, None)).Id);
+
+        var csv = await ExportAsync(TableFormat.Csv, includesSold: true);
+        Assert.Contains("'=1+1", Encoding.UTF8.GetString(csv), StringComparison.Ordinal);
+        await Hardware.DeleteAsync((await ListAsync())[0].Id, None);
+        var content = await ReadAsync(csv);
+        Assert.Empty(content.Issues);
+        await Tables.ImportAsync(content, None);
+
+        var loaded = (await Hardware.GetAsync(Assert.Single(await ListAsync()).Id, None))!;
+        Assert.Equal(JsonSerializer.Serialize(draft), JsonSerializer.Serialize(loaded with { Id = null }));
+        Assert.Single(Directory.GetFiles(_database.Folder, "*.sauvegarde.db"));
+    }
+
+    [Theory]
+    [InlineData("Name,Year,PurchasePrice\nZX81,1981,49.95\n")]
+    [InlineData("name\tYEAR\tPurchasePrice\r\nZX81\t1981\t49,95")]
+    [InlineData("Name;Year;PurchasePrice\r\n\r\n;;\r\nZX81;1981;\"49.95\"\r\n")]
+    public async Task Usual_csv_variants_are_understood(string csv)
+    {
+        var row = Assert.Single((await ReadAsync(Encoding.UTF8.GetBytes(csv))).Rows);
+        Assert.Equal(("ZX81", 1981, 49.95m, "CHF"), (row.Name, row.Year, row.PurchasePrice, row.PurchaseCurrency));
+    }
+
+    [Fact]
+    public async Task An_old_excel_file_keeps_its_accents() =>
+        Assert.Equal("Matériel", Assert.Single((await ReadAsync(Encoding.Latin1.GetBytes("Name\nMatériel\n"))).Rows).Name);
+
+    [Fact]
+    public async Task Errors_name_their_line_and_nothing_is_saved()
+    {
+        var content = await ReadAsync(Encoding.UTF8.GetBytes(
+            "Name;Year;PurchasePrice;PurchaseDate;Condition;HasOriginalBox;SalePrice\r\n"
+            + "\"Deux\r\nlignes\";1981;;;;;\r\n"
+            + ";1981;;;;;\r\n"
+            + "ZX81;dix;1,234.50;31.02.2025;Parfait;peut-être;\r\n"
+            + "Oric;99999;;;;;50\r\n"));
+
+        Assert.Equal(
+            [
+                (4, null), (5, TableColumn.Year), (5, TableColumn.PurchasePrice), (5, TableColumn.PurchaseDate), (5, TableColumn.Condition),
+                (5, TableColumn.HasOriginalBox), (6, null), (6, TableColumn.SoldOn),
+            ],
+            content.Issues.Select(issue => (issue.Line, issue.Column)));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Tables.ImportAsync(content, None));
+        Assert.Empty(await ListAsync());
+    }
+
+    [Theory]
+    [InlineData("", TableFileProblem.NoRows)]
+    [InlineData("Name\r\n", TableFileProblem.NoRows)]
+    [InlineData("Titre\r\nZX81", TableFileProblem.NoNameColumn)]
+    [InlineData("Name;NAME\r\nZX81;ZX80", TableFileProblem.RepeatedColumn)]
+    [InlineData("Name\r\n\"ZX81", TableFileProblem.BrokenQuotes)]
+    [InlineData("Name\r\n\"ZX\"81", TableFileProblem.BrokenQuotes)]
+    public async Task Unusable_files_are_refused(string csv, TableFileProblem problem)
+    {
+        var refusal = await Assert.ThrowsAsync<TableRejectedException>(() => ReadAsync(Encoding.UTF8.GetBytes(csv)));
+        Assert.Equal(problem, refusal.Problem);
+    }
+
+    [Fact]
+    public async Task Too_many_rows_are_refused()
+    {
+        var csv = "Name\n" + string.Concat(Enumerable.Repeat("ZX81\n", 10_001));
+        var refusal = await Assert.ThrowsAsync<TableRejectedException>(() => ReadAsync(Encoding.UTF8.GetBytes(csv)));
+        Assert.Equal(TableFileProblem.TooManyRows, refusal.Problem);
+    }
+
+    [Fact]
+    public async Task An_empty_cell_does_not_erase_a_known_sheet()
+    {
+        await Hardware.SaveAsync(
+            new HardwareDraft { Kind = HardwareKind.Machine, Name = "ZX81", Processor = "Z80", Specs = [new("RAM", "1 Ko")] }, true, None);
+        await Tables.ImportAsync(await ReadAsync("Name;Year\nzx81;1981\n"u8.ToArray()), None);
+
+        var items = await ListAsync();
+        Assert.Equal(2, items.Count);
+        var sheet = await Hardware.GetAsync(items[0].Id, None);
+        Assert.Equal(("Z80", 1981), (sheet!.Processor, sheet.Year));
+        Assert.Single(sheet.Specs);
+    }
+
+    [Fact]
+    public async Task Software_compatibilities_are_imported()
+    {
+        var content = await Tables.ReadAsync(
+            new MemoryStream("Name;Compatibilities;Medium\nGEOS;Commodore > C64 | Apple | > Oric;Disquette\n"u8.ToArray()), HardwareKind.Software, Labels, None);
+        var row = Assert.Single(content.Rows);
+        Assert.Equal(
+            [new CompatibilityDraft("Commodore", "C64", null), new("Apple", null, null), new(null, "Oric", null)], row.Compatibilities);
+        await Tables.ImportAsync(content, None);
+        Assert.Single(await Hardware.SearchAsync(HardwareKind.Software, "disquette oric", None));
+    }
+
+    [Fact]
+    public async Task The_template_is_an_accepted_header()
+    {
+        using var template = new MemoryStream();
+        await Tables.WriteTemplateAsync(template, HardwareKind.Machine, Labels, None);
+        var content = await ReadAsync([.. template.ToArray(), .. "ZX81\r\n"u8]);
+        Assert.Empty(content.IgnoredColumns);
+        Assert.Single(content.Rows);
+    }
+
+    [Fact]
+    public async Task Other_formats_escape_their_content()
+    {
+        await Hardware.SaveAsync(
+            new HardwareDraft
+            {
+                Kind = HardwareKind.Machine,
+                Name = "<script>alert(1)</script> & =1+1\u0001",
+                Year = 1982,
+                PurchaseDate = new DateOnly(2025, 3, 14),
+                PurchasePrice = 99.5m,
+                PurchaseCurrency = "CHF",
+                Notes = "Un\nDeux",
+            },
+            true,
+            None);
+
+        var html = Encoding.UTF8.GetString(await ExportAsync(TableFormat.Html));
+        Assert.DoesNotContain("<script>", html, StringComparison.Ordinal);
+        Assert.Contains("Un<br>Deux", html, StringComparison.Ordinal);
+        Assert.Contains("Name : <script>", Encoding.UTF8.GetString(await ExportAsync(TableFormat.Text)), StringComparison.Ordinal);
+
+        var excel = await ExportAsync(TableFormat.Excel);
+        var sheet = ReadXml(excel, "xl/worksheets/sheet1.xml");
+        Assert.DoesNotContain(sheet.Descendants(), element => element.Name.LocalName == "f");
+        Assert.Contains(sheet.Descendants(), element => element.Name.LocalName == "v" && element.Value == "45730");
+        Assert.Contains(sheet.Descendants(), element => element.Name.LocalName == "t" && element.Value == "<script>alert(1)</script> & =1+1");
+
+        var openDocument = await ExportAsync(TableFormat.OpenDocument);
+        using (var archive = new ZipArchive(new MemoryStream(openDocument)))
+        {
+            Assert.Equal("mimetype", archive.Entries[0].FullName);
+        }
+
+        Assert.Contains(
+            ReadXml(openDocument, "content.xml").Descendants().Attributes(), attribute => attribute.Name.LocalName == "date-value" && attribute.Value == "2025-03-14");
+        if (Environment.GetEnvironmentVariable("RETRODEEPINVENTORY_SCREENSHOTS") is { Length: > 0 } folder)
+        {
+            await File.WriteAllBytesAsync(Path.Combine(folder, "essai.xlsx"), excel, None);
+            await File.WriteAllBytesAsync(Path.Combine(folder, "essai.ods"), openDocument, None);
+        }
+    }
+
+    [Fact]
+    public async Task Only_chosen_columns_and_unsold_items_are_written()
+    {
+        await Hardware.SaveAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "ZX81", Seller = "Camille" }, true, None);
+        await Hardware.SaveAsync(
+            new HardwareDraft { Kind = HardwareKind.Machine, Name = "Oric", Sale = new(new DateOnly(2026, 1, 1), null, null, null, null, null, null) }, true, None);
+
+        using var output = new MemoryStream();
+        await Tables.WriteAsync(
+            output, new TableRequest(HardwareKind.Machine, TableFormat.Csv, [TableColumn.Year, TableColumn.Name], false, Labels), None);
+
+        Assert.Equal("\uFEFFYear;Name\r\n;ZX81\r\n", Encoding.UTF8.GetString(output.ToArray()));
+    }
+
+    private Task<IReadOnlyList<HardwareSummary>> ListAsync() => Hardware.SearchAsync(HardwareKind.Machine, null, None);
+
+    private Task<TableContent> ReadAsync(byte[] csv) => Tables.ReadAsync(new MemoryStream(csv), HardwareKind.Machine, Labels, None);
+
+    private async Task<byte[]> ExportAsync(TableFormat format, bool includesSold = false)
+    {
+        using var output = new MemoryStream();
+        await Tables.WriteAsync(
+            output, new TableRequest(HardwareKind.Machine, format, TableColumns.For(HardwareKind.Machine), includesSold, Labels), None);
+        return output.ToArray();
+    }
+
+    private static XDocument ReadXml(byte[] package, string name)
+    {
+        using var archive = new ZipArchive(new MemoryStream(package));
+        using var content = archive.GetEntry(name)!.Open();
+        return XDocument.Load(content);
+    }
+}

@@ -42,7 +42,9 @@ public sealed class VerifiedImport : IDisposable
 
     public int Machines => Items.Count(item => item.Model!.Kind == HardwareKind.Machine);
 
-    public int Peripherals => Items.Count - Machines;
+    public int Peripherals => Items.Count(item => item.Model!.Kind == HardwareKind.Peripheral);
+
+    public int Software => Items.Count(item => item.Model!.Kind == HardwareKind.Software);
 
     internal string DatabasePath { get; }
 
@@ -76,6 +78,9 @@ public interface IDatabaseImport
     /// <summary>Contrôle une base inconnue et recopie ses données dans une base neuve créée par l'application.</summary>
     /// <exception cref="ImportRejectedException">La base est refusée.</exception>
     Task<IReadOnlyList<HardwareItem>> RebuildAsync(string untrustedPath, string cleanPath, CancellationToken cancellationToken);
+
+    /// <summary>Copie la base actuelle à côté d'elle.</summary>
+    Task BackUpAsync(CancellationToken cancellationToken);
 
     /// <summary>Sauvegarde la base actuelle à côté d'elle, puis remplace son contenu.</summary>
     Task ReplaceAsync(string cleanPath, CancellationToken cancellationToken);

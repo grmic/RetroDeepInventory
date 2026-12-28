@@ -1,14 +1,14 @@
 namespace RetroDeepInventory.Domain.Hardware;
 
 /// <summary>
-/// Ce avec quoi un périphérique fonctionne : une famille entière, ou un modèle de machine précis.
+/// Ce avec quoi un périphérique ou un logiciel fonctionne : une famille entière, ou un modèle de machine précis.
 /// Le modèle est gardé par son nom, car il peut être absent de la collection.
 /// </summary>
 public sealed class Compatibility
 {
     public Guid Id { get; init; } = Guid.CreateVersion7();
 
-    /// <summary>Modèle du périphérique.</summary>
+    /// <summary>Modèle du périphérique ou du logiciel.</summary>
     public Guid ModelId { get; set; }
 
     public int Order { get; set; }

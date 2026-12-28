@@ -312,6 +312,9 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Property<Guid?>("LocationId")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Medium")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("ModelId")
                         .HasColumnType("TEXT");
 
@@ -334,6 +337,12 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("SerialNumber")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SoftwareLanguage")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SoftwareVersion")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("Working")
@@ -396,6 +405,9 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Processor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SoftwareType")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Sound")

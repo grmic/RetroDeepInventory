@@ -1,0 +1,284 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.Pricing;
+using RetroDeepInventory.Domain;
+using RetroDeepInventory.Domain.Hardware;
+
+namespace RetroDeepInventory.Application.Exchange.Tables;
+
+public enum TableColumn
+{
+    Name,
+    Manufacturer,
+    Year,
+    Family,
+    Category,
+    PeripheralType,
+    SoftwareType,
+    Connector,
+    Processor,
+    Memory,
+    Display,
+    Sound,
+    Ports,
+    BuiltInLanguage,
+    Specs,
+    Compatibilities,
+    KeyboardLayout,
+    Medium,
+    SoftwareVersion,
+    SoftwareLanguage,
+    SerialNumber,
+    Working,
+    Condition,
+    HasOriginalBox,
+    BoxCondition,
+    Accessories,
+    Modifications,
+    Location,
+    PurchasePrice,
+    PurchaseCurrency,
+    PurchaseDate,
+    Seller,
+    EstimateDate,
+    EstimateLow,
+    EstimateHigh,
+    EstimateCurrency,
+    LentTo,
+    SoldOn,
+    SalePrice,
+    SaleFees,
+    SaleCurrency,
+    Buyer,
+    Notes,
+}
+
+/// <summary>Ce qu'il faut pour écrire ou lire une cellule.</summary>
+internal sealed record CellContext(
+    TableTexts Texts, IReadOnlyDictionary<Guid, string> ConditionNames, IReadOnlyDictionary<string, Guid> ConditionIds);
+
+/// <summary>Colonnes possibles d'un tableau : une ligne par fiche.</summary>
+public static partial class TableColumns
+{
+    private const string Separator = " | ";
+    private const HardwareKind Machine = HardwareKind.Machine;
+    private const HardwareKind Peripheral = HardwareKind.Peripheral;
+    private const HardwareKind Software = HardwareKind.Software;
+    private static readonly string[] DateFormats = ["yyyy-MM-dd", "d.M.yyyy", "d/M/yyyy"];
+
+    private static readonly Dictionary<TableColumn, Rule> Rules = new()
+    {
+        [TableColumn.Name] = new(draft => draft.Name, (draft, text) => draft with { Name = text }),
+        [TableColumn.Manufacturer] = new(draft => draft.Manufacturer, (draft, text) => draft with { Manufacturer = text }),
+        [TableColumn.Year] = new(draft => draft.Year, (draft, text) => draft with { Year = ToYear(text) }),
+        [TableColumn.Family] = new(draft => draft.Family, (draft, text) => draft with { Family = text }, null, Machine, Peripheral),
+        [TableColumn.Category] = new(draft => draft.Category, (draft, text) => draft with { Category = text }, null, Machine),
+        [TableColumn.PeripheralType] = new(draft => draft.PeripheralType, (draft, text) => draft with { PeripheralType = text }, null, Peripheral),
+        [TableColumn.SoftwareType] = new(draft => draft.SoftwareType, (draft, text) => draft with { SoftwareType = text }, null, Software),
+        [TableColumn.Connector] = new(draft => draft.Connector, (draft, text) => draft with { Connector = text }, null, Peripheral),
+        [TableColumn.Processor] = new(draft => draft.Processor, (draft, text) => draft with { Processor = text }, null, Machine),
+        [TableColumn.Memory] = new(draft => draft.Memory, (draft, text) => draft with { Memory = text }, null, Machine),
+        [TableColumn.Display] = new(draft => draft.Display, (draft, text) => draft with { Display = text }, null, Machine, Peripheral),
+        [TableColumn.Sound] = new(draft => draft.Sound, (draft, text) => draft with { Sound = text }, null, Machine, Peripheral),
+        [TableColumn.Ports] = new(draft => draft.Ports, (draft, text) => draft with { Ports = text }, null, Machine, Peripheral),
+        [TableColumn.BuiltInLanguage] = new(draft => draft.BuiltInLanguage, (draft, text) => draft with { BuiltInLanguage = text }, null, Machine),
+        [TableColumn.Specs] = new(
+            draft => Join(draft.Specs.Select(spec => $"{spec.Name}: {spec.Value}")),
+            (draft, text) => draft with { Specs = [.. Split(text).Select(ToSpec)] }),
+        [TableColumn.Compatibilities] = new(
+            draft => Join(draft.Compatibilities.Select(row => row.Machine is null ? row.Family : $"{row.Family} > {row.Machine}".Trim())),
+            (draft, text) => draft with { Compatibilities = [.. Split(text).Select(ToCompatibility)] },
+            null, Peripheral, Software),
+        [TableColumn.KeyboardLayout] = new(draft => draft.KeyboardLayout, (draft, text) => draft with { KeyboardLayout = text }, null, Machine, Peripheral),
+        [TableColumn.Medium] = new(draft => draft.Medium, (draft, text) => draft with { Medium = text }, null, Software),
+        [TableColumn.SoftwareVersion] = new(draft => draft.SoftwareVersion, (draft, text) => draft with { SoftwareVersion = text }, null, Software),
+        [TableColumn.SoftwareLanguage] = new(draft => draft.SoftwareLanguage, (draft, text) => draft with { SoftwareLanguage = text }, null, Software),
+        [TableColumn.SerialNumber] = new(draft => draft.SerialNumber, (draft, text) => draft with { SerialNumber = text }, PersonalData.SerialNumbers),
+        [TableColumn.Working] = new(
+            (draft, context) => context.Texts.Working[draft.Working],
+            (draft, text, context) => draft with { Working = Find(context.Texts.Working, text) }),
+        [TableColumn.Condition] = new(
+            (draft, context) => ConditionName(draft.ConditionId, context),
+            (draft, text, context) => draft with { ConditionId = ConditionId(text, context) }),
+        [TableColumn.HasOriginalBox] = new(
+            (draft, context) => draft.HasOriginalBox ? context.Texts.Yes : context.Texts.No,
+            (draft, text, context) => draft with { HasOriginalBox = ToBoolean(text, context) }),
+        [TableColumn.BoxCondition] = new(
+            (draft, context) => ConditionName(draft.BoxConditionId, context),
+            (draft, text, context) => draft with { BoxConditionId = ConditionId(text, context) }),
+        [TableColumn.Accessories] = new(
+            (draft, context) => Join(draft.Accessories.Select(row =>
+                $"{(row.Quantity > 1 ? $"{row.Quantity} x " : null)}{row.Name}{(row.IsPresent ? null : $" ({context.Texts.Absent})")}")),
+            (draft, text, context) => draft with { Accessories = [.. Split(text).Select(part => ToAccessory(part, context))] }),
+        [TableColumn.Modifications] = new(
+            draft => draft.Modifications, (draft, text) => draft with { Modifications = text }, PersonalData.FreeTexts, Machine, Peripheral),
+        [TableColumn.Location] = new(draft => draft.Location, (draft, text) => draft with { Location = text }, PersonalData.ContactsAndPlaces),
+        [TableColumn.PurchasePrice] = new(
+            draft => draft.PurchasePrice, (draft, text) => draft with { PurchasePrice = ToAmount(text) }, PersonalData.Prices),
+        [TableColumn.PurchaseCurrency] = new(
+            draft => draft.PurchaseCurrency, (draft, text) => draft with { PurchaseCurrency = text }, PersonalData.Prices),
+        [TableColumn.PurchaseDate] = new(
+            draft => draft.PurchaseDate, (draft, text) => draft with { PurchaseDate = ToDate(text) }, PersonalData.Prices),
+        [TableColumn.Seller] = new(draft => draft.Seller, (draft, text) => draft with { Seller = text }, PersonalData.People),
+        [TableColumn.EstimateDate] = new(
+            draft => Latest(draft)?.Date, (draft, text) => WithEstimate(draft, estimate => estimate with { Date = ToDate(text) }), PersonalData.Prices),
+        [TableColumn.EstimateLow] = new(
+            draft => Latest(draft)?.Low, (draft, text) => WithEstimate(draft, estimate => estimate with { Low = ToAmount(text) }), PersonalData.Prices),
+        [TableColumn.EstimateHigh] = new(
+            draft => Latest(draft)?.High, (draft, text) => WithEstimate(draft, estimate => estimate with { High = ToAmount(text) }), PersonalData.Prices),
+        [TableColumn.EstimateCurrency] = new(
+            draft => Latest(draft)?.Currency, (draft, text) => WithEstimate(draft, estimate => estimate with { Currency = text }), PersonalData.Prices),
+        [TableColumn.LentTo] = new(
+            draft => draft.Loans.Where(loan => loan.ReturnedOn is null).MaxBy(loan => loan.LentOn)?.Borrower, null, PersonalData.People),
+        [TableColumn.SoldOn] = new(
+            draft => draft.Sale?.SoldOn, (draft, text) => WithSale(draft, sale => sale with { SoldOn = ToDate(text) })),
+        [TableColumn.SalePrice] = new(
+            draft => draft.Sale?.Price, (draft, text) => WithSale(draft, sale => sale with { Price = ToAmount(text) }), PersonalData.Prices),
+        [TableColumn.SaleFees] = new(
+            draft => draft.Sale?.Fees, (draft, text) => WithSale(draft, sale => sale with { Fees = ToAmount(text) }), PersonalData.Prices),
+        [TableColumn.SaleCurrency] = new(
+            draft => draft.Sale?.Currency, (draft, text) => WithSale(draft, sale => sale with { Currency = text }), PersonalData.Prices),
+        [TableColumn.Buyer] = new(
+            draft => draft.Sale?.Buyer, (draft, text) => WithSale(draft, sale => sale with { Buyer = text }), PersonalData.People),
+        [TableColumn.Notes] = new(draft => draft.Notes, (draft, text) => draft with { Notes = text }, PersonalData.FreeTexts),
+    };
+
+    public static IReadOnlyList<TableColumn> For(HardwareKind kind) =>
+        [.. Enum.GetValues<TableColumn>().Where(column => Rules[column].Kinds is [] || Rules[column].Kinds.Contains(kind))];
+
+    /// <summary>Groupe de données personnelles de la colonne, ou <see langword="null"/>.</summary>
+    public static PersonalData? GroupOf(TableColumn column) => Rules[column].Group;
+
+    /// <summary>L'emprunteur ne suffit pas à recréer un prêt : cette colonne est seulement exportée.</summary>
+    public static bool CanImport(TableColumn column) => Rules[column].Set is not null;
+
+    /// <returns>Texte, nombre, date, ou <see langword="null"/>.</returns>
+    internal static object? Read(TableColumn column, HardwareDraft draft, CellContext context) => Rules[column].Get(draft, context);
+
+    /// <exception cref="FormatException">La valeur n'est pas lisible.</exception>
+    internal static HardwareDraft Apply(TableColumn column, HardwareDraft draft, string text, CellContext context) =>
+        Rules[column].Set!(draft, text, context);
+
+    /// <summary>Complète ce que le fichier peut omettre : monnaie, pays et date d'estimation.</summary>
+    internal static HardwareDraft Complete(HardwareDraft draft)
+    {
+        var market = Markets.Find(null);
+        return draft with
+        {
+            PurchaseCurrency = draft.PurchasePrice is null ? null : draft.PurchaseCurrency ?? market.Currency,
+            Sale = draft.Sale is { } sale
+                ? sale with { Currency = sale is { Price: null, Fees: null } ? null : sale.Currency ?? market.Currency }
+                : null,
+            Estimates = [.. draft.Estimates.Where(estimate => estimate.Low is not null || estimate.High is not null).Select(estimate => estimate with
+            {
+                Date = estimate.Date == default ? DateOnly.FromDateTime(DateTime.Today) : estimate.Date,
+                Currency = estimate.Currency ?? market.Currency,
+                Country = market.Country,
+            })],
+        };
+    }
+
+    private static string? ConditionName(Guid? id, CellContext context) =>
+        id is { } known ? context.ConditionNames.GetValueOrDefault(known) : null;
+
+    private static Guid ConditionId(string text, CellContext context) =>
+        context.ConditionIds.TryGetValue(ReferenceEntry.Normalize(text), out var id) ? id : throw new FormatException();
+
+    private static bool ToBoolean(string text, CellContext context) =>
+        ReferenceEntry.Normalize(text) == ReferenceEntry.Normalize(context.Texts.Yes)
+        || (ReferenceEntry.Normalize(text) == ReferenceEntry.Normalize(context.Texts.No) ? false : throw new FormatException());
+
+    private static WorkingState Find(IReadOnlyDictionary<WorkingState, string> labels, string text)
+    {
+        foreach (var (state, label) in labels)
+        {
+            if (ReferenceEntry.Normalize(label) == ReferenceEntry.Normalize(text))
+            {
+                return state;
+            }
+        }
+
+        throw new FormatException();
+    }
+
+    private static int ToYear(string text) => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var year)
+        ? year
+        : throw new FormatException();
+
+    /// <summary>Accepte 1234.50, 1234,50 et 1'234.50. Refuse 1,234.50, qui se lit de deux façons selon le pays.</summary>
+    private static decimal ToAmount(string text) => Amount().IsMatch(text) && decimal.TryParse(
+        GroupMark().Replace(text, string.Empty).Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var amount)
+        ? amount
+        : throw new FormatException();
+
+    private static DateOnly ToDate(string text) =>
+        DateOnly.TryParseExact(text, DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            ? date
+            : throw new FormatException();
+
+    private static SpecDraft ToSpec(string text) => text.IndexOf(':', StringComparison.Ordinal) is > 0 and var mark
+        ? new SpecDraft(text[..mark].Trim(), text[(mark + 1)..].Trim())
+        : throw new FormatException();
+
+    private static CompatibilityDraft ToCompatibility(string text)
+    {
+        var parts = text.Split('>', 2, StringSplitOptions.TrimEntries);
+        return new CompatibilityDraft(Clean(parts[0]), parts.Length > 1 ? Clean(parts[1]) : null, null);
+    }
+
+    private static AccessoryDraft ToAccessory(string text, CellContext context)
+    {
+        var absent = $"({context.Texts.Absent})";
+        var isPresent = !text.EndsWith(absent, StringComparison.CurrentCultureIgnoreCase);
+        var name = isPresent ? text : text[..^absent.Length].Trim();
+        var counted = Counted().Match(name);
+        return counted.Success && int.TryParse(counted.Groups[1].Value, CultureInfo.InvariantCulture, out var quantity)
+            ? new AccessoryDraft(counted.Groups[2].Value, quantity, isPresent, null, null)
+            : new AccessoryDraft(name, 1, isPresent, null, null);
+    }
+
+    private static EstimateDraft? Latest(HardwareDraft draft) => draft.Estimates.MaxBy(estimate => estimate.Date);
+
+    private static HardwareDraft WithEstimate(HardwareDraft draft, Func<EstimateDraft, EstimateDraft> change) => draft with
+    {
+        Estimates = [change(draft.Estimates.Count > 0 ? draft.Estimates[0] : new EstimateDraft(default, null, null, null, null, null, null))],
+    };
+
+    private static HardwareDraft WithSale(HardwareDraft draft, Func<SaleDraft, SaleDraft> change) => draft with
+    {
+        Sale = change(draft.Sale ?? new SaleDraft(default, null, null, null, null, null, null)),
+    };
+
+    private static string? Join(IEnumerable<string?> parts) => Clean(string.Join(Separator, parts));
+
+    private static string[] Split(string text) =>
+        text.Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+    private static string? Clean(string text) => string.IsNullOrWhiteSpace(text) ? null : text;
+
+    [GeneratedRegex(@"^(\d{1,3}) ?[x×] (.+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Counted();
+
+    [GeneratedRegex(@"^(\d+|\d{1,3}(['’\s]\d{3})+)([.,]\d{1,4})?$")]
+    private static partial Regex Amount();
+
+    [GeneratedRegex(@"['’\s]")]
+    private static partial Regex GroupMark();
+
+    private sealed record Rule(
+        Func<HardwareDraft, CellContext, object?> Get,
+        Func<HardwareDraft, string, CellContext, HardwareDraft>? Set,
+        PersonalData? Group = null,
+        params HardwareKind[] Kinds)
+    {
+        public Rule(
+            Func<HardwareDraft, object?> get,
+            Func<HardwareDraft, string, HardwareDraft>? set,
+            PersonalData? group = null,
+            params HardwareKind[] kinds)
+            : this((draft, _) => get(draft), set is null ? null : (draft, text, _) => set(draft, text), group, kinds)
+        {
+        }
+    }
+}

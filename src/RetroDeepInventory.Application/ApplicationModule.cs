@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using RetroDeepInventory.Application.Exchange;
+using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Domain;
@@ -14,6 +15,7 @@ public static class ApplicationModule
         .AddReferenceList(name => new Condition(name))
         .AddReferenceList(name => new Location(name))
         .AddSingleton<ICollectionImport, CollectionImport>()
+        .AddSingleton<ITableExchange, TableExchange>()
         .AddSingleton<ICollectionExport, CollectionExport>()
         .AddSingleton<IHardwareService, HardwareService>();
 

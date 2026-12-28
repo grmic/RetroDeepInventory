@@ -35,6 +35,37 @@ public sealed class HardwareTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Software_is_kept_and_found_from_its_machine()
+    {
+        var machine = (await Service.SaveAsync(C64, false, None)).Id!.Value;
+        var saved = await Service.SaveAsync(
+            new HardwareDraft
+            {
+                Kind = HardwareKind.Software,
+                Name = "GEOS",
+                Manufacturer = "Berkeley Softworks",
+                SoftwareType = "Système d'exploitation",
+                Medium = "Disquette 5,25 pouces",
+                SoftwareVersion = "2.0",
+                SoftwareLanguage = "Anglais",
+                HasOriginalBox = true,
+                Compatibilities = [new("Commodore", "Commodore 64", null)],
+            },
+            false,
+            None);
+
+        var loaded = await Service.GetAsync(saved.Id!.Value, None);
+        Assert.Equal(
+            ("Système d'exploitation", "Disquette 5,25 pouces", "2.0", "Anglais"),
+            (loaded!.SoftwareType, loaded.Medium, loaded.SoftwareVersion, loaded.SoftwareLanguage));
+        Assert.True(loaded.HasOriginalBox);
+        Assert.Equal("GEOS", Assert.Single(await Service.FindCompatibleAsync(machine, HardwareKind.Software, None)).Name);
+        Assert.Empty(await Service.FindCompatibleAsync(machine, HardwareKind.Peripheral, None));
+        Assert.Single(await Service.SearchAsync(HardwareKind.Software, "disquette anglais", None));
+        Assert.Single(await Service.SearchAsync(HardwareKind.Machine, null, None));
+    }
+
+    [Fact]
     public async Task Complete_record_survives_saving_and_editing()
     {
         var states = await _database.Get<IReferenceListService<Condition>>().ListAsync(None);
@@ -162,7 +193,7 @@ public sealed class HardwareTests : IAsyncLifetime
         Assert.Empty(await CompatibleAsync(other));
 
         async Task<IEnumerable<string>> CompatibleAsync(Guid machine) =>
-            (await Service.FindCompatiblePeripheralsAsync(machine, None)).Select(item => item.Name);
+            (await Service.FindCompatibleAsync(machine, HardwareKind.Peripheral, None)).Select(item => item.Name);
     }
 
     [Fact]

@@ -11,6 +11,9 @@ public interface IPlatformServices
     /// <returns>Export à importer, ou <see langword="null"/> si l'utilisateur renonce.</returns>
     Task<AttachmentSource?> PickArchiveAsync();
 
+    /// <returns>CSV à importer, ou <see langword="null"/> si l'utilisateur renonce.</returns>
+    Task<AttachmentSource?> PickTableAsync();
+
     /// <returns>Fichier à remplir, ou <see langword="null"/> si l'utilisateur renonce.</returns>
     Task<Stream?> CreateFileAsync(string suggestedName);
 
