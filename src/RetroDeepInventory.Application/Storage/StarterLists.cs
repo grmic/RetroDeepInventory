@@ -12,7 +12,7 @@ public static class StarterLists
     /// <summary>Catégories de machines. Les périphériques auront leurs propres fiches.</summary>
     public static IReadOnlyList<string> Categories { get; } =
     [
-        "Calculatrice", "Console de jeux", "Console portable",
+        "Calculatrice", "Console de jeux", "Console portable", "Machine avec émulation",
         "Micro-ordinateur", "Ordinateur portable", "Station de travail",
     ];
 }
