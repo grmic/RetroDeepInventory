@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:RetroDeepInventory.UI.Localization"
+             xmlns:vm="using:RetroDeepInventory.UI.About"
+             x:Class="RetroDeepInventory.UI.About.AboutView"
+             x:DataType="vm:AboutViewModel">
+  <ScrollViewer>
+    <StackPanel MaxWidth="720" HorizontalAlignment="Left">
+      <TextBlock Text="{l:Tr App_Title}" FontSize="24" FontWeight="SemiBold" Margin="0,12,0,16" />
+      <HeaderedContentControl Classes="field" Header="{l:Tr About_Version}">
+        <SelectableTextBlock Name="VersionText" Text="{x:Static vm:AboutViewModel.Version}" />
+      </HeaderedContentControl>
+      <HeaderedContentControl Classes="field" Header="{l:Tr About_Author}">
+        <TextBlock Text="{x:Static vm:AboutViewModel.Author}" />
+      </HeaderedContentControl>
+      <HeaderedContentControl Classes="field" Header="{l:Tr About_License}">
+        <TextBlock Text="{l:Tr About_LicenseText}" TextWrapping="Wrap" />
+      </HeaderedContentControl>
+  <TextBlock Classes="section" Text="{l:Tr About_Updates}" />
+      <TextBlock Classes="note" Text="{l:Tr About_UpdatesNote}" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="{l:Tr About_Check}" Command="{Binding CheckForUpdateCommand}" Classes="accent" />
+        <Button Content="{l:Tr About_Download}" Command="{Binding OpenDownloadPageCommand}" IsVisible="{Binding HasUpdate}" />
+      </StackPanel>
+      <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,12,0,0" />
+      <SelectableTextBlock Name="LicenseText" Text="{x:Static vm:AboutViewModel.License}" TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="0,24,0,24" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

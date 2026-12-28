@@ -5,8 +5,10 @@ using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Storage;
+using RetroDeepInventory.Application.Updates;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
+using RetroDeepInventory.UI.About;
 using RetroDeepInventory.UI.Exchange;
 using RetroDeepInventory.UI.Hardware;
 using RetroDeepInventory.UI.Localization;
@@ -23,9 +25,12 @@ public sealed partial class MainViewModel(
     IReferenceListService<Condition> conditions,
     IReferenceListService<Location> locations,
     ICollectionExport export,
+    IReleaseSource releases,
     IPlatformServices platform,
     ILogger<MainViewModel> logger) : ObservableObject
 {
+    private const int AboutTab = 4;
+
     [ObservableProperty]
     private bool _isReady;
 
@@ -60,6 +65,8 @@ public sealed partial class MainViewModel(
         new(locations, Texts.Get("Locations_Title"), Texts.Get("Locations_Hint"), logger);
 
     public ExportViewModel Export { get; } = new(export, platform, logger);
+
+    public AboutViewModel About { get; } = new(releases, platform, logger);
 
     public async Task InitializeAsync()
     {
@@ -111,6 +118,9 @@ public sealed partial class MainViewModel(
             await list.LoadAsync(list.Selected?.Id);
         }
     }
+
+    [RelayCommand]
+    private void ShowAbout() => SelectedTab = AboutTab;
 
     [RelayCommand]
     private void ConfirmClose() => CloseConfirmed?.Invoke(this, EventArgs.Empty);

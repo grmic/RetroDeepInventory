@@ -8,9 +8,13 @@
   <ItemGroup>
     <ProjectReference Include="../RetroDeepInventory.Data.Sqlite/RetroDeepInventory.Data.Sqlite.csproj" />
     <ProjectReference Include="../RetroDeepInventory.Files/RetroDeepInventory.Files.csproj" />
+    <ProjectReference Include="../RetroDeepInventory.Online/RetroDeepInventory.Online.csproj" />
     <ProjectReference Include="../RetroDeepInventory.UI/RetroDeepInventory.UI.csproj" />
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.Logging.Console" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../../LICENSE" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="LICENSE" />
   </ItemGroup>
 </Project>

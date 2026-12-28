@@ -3,6 +3,7 @@ using RetroDeepInventory.Application;
 using RetroDeepInventory.Data.Sqlite;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Files;
+using RetroDeepInventory.Online;
 using RetroDeepInventory.UI;
 
 namespace RetroDeepInventory.Architecture.Tests;
@@ -34,6 +35,14 @@ public class DependencyTests
     public void Files_depend_only_on_the_core()
     {
         Assert.Empty(Modules(typeof(FilesModule).Assembly).Except([Prefix + "Application", Prefix + "Domain"]));
+    }
+
+    [Fact]
+    public void Only_the_online_module_uses_the_network()
+    {
+        Assert.Empty(Modules(typeof(OnlineModule).Assembly).Except([Prefix + "Application", Prefix + "Domain"]));
+        Assembly[] offline = [typeof(Family).Assembly, typeof(ApplicationModule).Assembly, typeof(SqliteDataModule).Assembly, typeof(FilesModule).Assembly, typeof(UiModule).Assembly];
+        Assert.DoesNotContain(offline.SelectMany(References), name => name.StartsWith("System.Net", StringComparison.Ordinal));
     }
 
     [Fact]

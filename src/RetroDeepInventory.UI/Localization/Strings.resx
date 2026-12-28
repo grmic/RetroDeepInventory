@@ -615,4 +615,49 @@
   <data name="Export_Failed" xml:space="preserve">
     <value>L’export a échoué. Le fichier créé est incomplet : supprime-le, puis réessaie dans un autre dossier.</value>
   </data>
+  <data name="About_Title" xml:space="preserve">
+    <value>À propos</value>
+  </data>
+  <data name="About_MenuItem" xml:space="preserve">
+    <value>À propos de RetroDeepInventory</value>
+  </data>
+  <data name="About_Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="About_Author" xml:space="preserve">
+    <value>Auteur</value>
+  </data>
+  <data name="About_License" xml:space="preserve">
+    <value>Licence</value>
+  </data>
+  <data name="About_LicenseText" xml:space="preserve">
+    <value>MIT. Le logiciel est fourni tel quel, sans garantie, et l’auteur exclut sa responsabilité. Seul le texte anglais ci-dessous fait foi.</value>
+  </data>
+  <data name="About_Updates" xml:space="preserve">
+    <value>Mise à jour</value>
+  </data>
+  <data name="About_UpdatesNote" xml:space="preserve">
+    <value>La recherche interroge GitHub seulement quand tu cliques. Rien n’est envoyé sur ta collection, et rien ne s’installe tout seul.</value>
+  </data>
+  <data name="About_Check" xml:space="preserve">
+    <value>Rechercher une mise à jour</value>
+  </data>
+  <data name="About_Download" xml:space="preserve">
+    <value>Ouvrir la page de téléchargement</value>
+  </data>
+  <data name="About_Checking" xml:space="preserve">
+    <value>Recherche en cours…</value>
+  </data>
+  <data name="About_NoRelease" xml:space="preserve">
+    <value>Aucune version n’est encore publiée.</value>
+  </data>
+  <data name="About_UpToDate" xml:space="preserve">
+    <value>Tu utilises la dernière version publiée.</value>
+  </data>
+  <data name="About_UpdateFound" xml:space="preserve">
+    <value>La version {0} est disponible.</value>
+  </data>
+  <data name="About_CheckFailed" xml:space="preserve">
+    <value>La recherche a échoué. Vérifie ta connexion Internet, puis réessaie.</value>
+  </data>
 </root>

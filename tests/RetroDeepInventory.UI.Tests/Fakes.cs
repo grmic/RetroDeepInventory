@@ -5,6 +5,7 @@ using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Storage;
+using RetroDeepInventory.Application.Updates;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
 using RetroDeepInventory.UI.Platform;
@@ -80,6 +81,20 @@ internal sealed class EmptyHardware : IHardwareService
 
     public Task<string?> FindAttachmentPathAsync(Guid itemId, Guid attachmentId, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
+}
+
+internal sealed class FakeReleases : IReleaseSource
+{
+    public string? Latest { get; set; }
+
+    public Exception? Failure { get; set; }
+
+    public Uri DownloadPage { get; } = new("https://github.com/grmic/RetroDeepInventory/releases");
+
+    public Task<AppVersion?> FindLatestAsync(CancellationToken cancellationToken) =>
+        Failure is null
+            ? Task.FromResult(AppVersion.TryParse(Latest, out var version) ? version : null)
+            : Task.FromException<AppVersion?>(Failure);
 }
 
 internal sealed class NoExport : ICollectionExport

@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using RetroDeepInventory.Application;
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Pricing;
+using RetroDeepInventory.Application.Updates;
 using RetroDeepInventory.Data.Sqlite;
 using RetroDeepInventory.Domain.Hardware;
 using RetroDeepInventory.Files;
@@ -34,6 +35,7 @@ public sealed class HardwarePageTests : IDisposable
         .AddApplicationModule()
         .AddSqliteDataModule(Path.Combine(_folder, "collection.db"))
         .AddFilesModule(Path.Combine(_folder, "fichiers"))
+        .AddSingleton<IReleaseSource>(new FakeReleases())
         .AddUiModule()
         .AddSingleton<IPlatformServices>(_platform)
         .BuildServiceProvider();

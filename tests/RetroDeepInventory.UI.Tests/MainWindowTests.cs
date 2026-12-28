@@ -6,6 +6,7 @@ using Avalonia.VisualTree;
 using Microsoft.Extensions.Logging.Abstractions;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Domain;
+using RetroDeepInventory.UI.About;
 using RetroDeepInventory.UI.Localization;
 using RetroDeepInventory.UI.ReferenceLists;
 using RetroDeepInventory.UI.Shell;
@@ -16,6 +17,41 @@ public class MainWindowTests
 {
     private readonly FakeList<Family> _families = new([.. StarterLists.Families]);
     private readonly FakeList<Category> _categories = new([.. StarterLists.Categories]);
+
+    private readonly FakeReleases _releases = new();
+    private readonly FakePlatform _platform = new();
+
+    [AvaloniaFact]
+    public async Task About_page_checks_for_an_update_only_on_demand()
+    {
+        var (window, main) = await OpenAsync();
+        main.ShowAboutCommand.Execute(null);
+        window.UpdateLayout();
+        Assert.True(window.GetVisualDescendants().OfType<TabItem>().Single(tab => tab.Name == "AboutTab").IsSelected);
+        Assert.Null(main.About.Message);
+        Assert.StartsWith("MIT License", AboutViewModel.License, StringComparison.Ordinal);
+
+        await main.About.CheckForUpdateCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Get("About_NoRelease"), main.About.Message);
+
+        _releases.Latest = "0.0.1";
+        await main.About.CheckForUpdateCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Get("About_UpToDate"), main.About.Message);
+        Assert.False(main.About.HasUpdate);
+
+        _releases.Failure = new HttpRequestException("hors ligne");
+        await main.About.CheckForUpdateCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Get("About_CheckFailed"), main.About.Message);
+
+        _releases.Failure = null;
+        _releases.Latest = "99.0.0";
+        await main.About.CheckForUpdateCommand.ExecuteAsync(null);
+        Assert.True(main.About.HasUpdate);
+        await main.About.OpenDownloadPageCommand.ExecuteAsync(null);
+        Assert.Equal(_releases.DownloadPage, Assert.Single(_platform.OpenedPages));
+        window.UpdateLayout();
+        Screenshot.Save(window, "a-propos.png");
+    }
 
     [AvaloniaFact]
     public async Task User_adds_a_family_with_the_keyboard()
@@ -97,7 +133,8 @@ public class MainWindowTests
             new FakeList<Condition>(),
             new FakeList<Domain.Location>(),
             new NoExport(),
-            new FakePlatform(),
+            _releases,
+            _platform,
             NullLogger<MainViewModel>.Instance);
         var window = new MainWindow { DataContext = main };
         window.Show();

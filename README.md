@@ -51,6 +51,7 @@ Chaque donnée enregistrée est classée dans le code avec `[PersonalData]` : pe
 | `Application` | Cas d'usage, interfaces des modules | `Domain` |
 | `Data.Sqlite` | Base de données | `Application` |
 | `Files` | Photos et documents | `Application` |
+| `Online` | Accès à Internet : recherche de mise à jour | `Application` |
 | `UI` | Écrans Avalonia, partagés avec la future version Web | `Application` |
 | `Desktop` | Assemble les modules, lance l'application | tous |
 
@@ -70,3 +71,7 @@ dotnet test
 ## Publier une release
 
 Sur GitHub, créer une release avec une étiquette comme `v0.1.0`. GitHub teste le code, construit les binaires pour les trois systèmes, vérifie que chacun démarre, puis les joint à la release avec leurs empreintes.
+
+## Licence
+
+[MIT](LICENSE), © 2026 Micg. Le logiciel est fourni tel quel, sans garantie, et l'auteur exclut sa responsabilité dans les termes de cette licence.

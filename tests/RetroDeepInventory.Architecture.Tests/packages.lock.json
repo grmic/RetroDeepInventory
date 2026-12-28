@@ -485,23 +485,24 @@
           "Avalonia.Desktop": "[12.2.2, )",
           "Microsoft.Extensions.DependencyInjection": "[10.0.16, )",
           "Microsoft.Extensions.Logging.Console": "[10.0.16, )",
-          "RetroDeepInventory.Data.Sqlite": "[1.0.0, )",
-          "RetroDeepInventory.Files": "[1.0.0, )",
-          "RetroDeepInventory.UI": "[1.0.0, )"
+          "RetroDeepInventory.Data.Sqlite": "[0.3.0-essai, )",
+          "RetroDeepInventory.Files": "[0.3.0-essai, )",
+          "RetroDeepInventory.Online": "[0.3.0-essai, )",
+          "RetroDeepInventory.UI": "[0.3.0-essai, )"
         }
       },
       "retrodeepinventory.application": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[10.0.16, )",
-          "RetroDeepInventory.Domain": "[1.0.0, )"
+          "RetroDeepInventory.Domain": "[0.3.0-essai, )"
         }
       },
       "retrodeepinventory.data.sqlite": {
         "type": "Project",
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Sqlite": "[10.0.16, )",
-          "RetroDeepInventory.Application": "[1.0.0, )"
+          "RetroDeepInventory.Application": "[0.3.0-essai, )"
         }
       },
       "retrodeepinventory.domain": {
@@ -511,7 +512,14 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[10.0.16, )",
-          "RetroDeepInventory.Application": "[1.0.0, )"
+          "RetroDeepInventory.Application": "[0.3.0-essai, )"
+        }
+      },
+      "retrodeepinventory.online": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "[10.0.16, )",
+          "RetroDeepInventory.Application": "[0.3.0-essai, )"
         }
       },
       "retrodeepinventory.ui": {
@@ -523,7 +531,7 @@
           "CommunityToolkit.Mvvm": "[8.4.2, )",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[10.0.16, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.16, )",
-          "RetroDeepInventory.Application": "[1.0.0, )"
+          "RetroDeepInventory.Application": "[0.3.0-essai, )"
         }
       },
       "Avalonia": {

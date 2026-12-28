@@ -71,7 +71,7 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[10.0.16, )",
-          "RetroDeepInventory.Domain": "[1.0.0, )"
+          "RetroDeepInventory.Domain": "[0.3.0-essai, )"
         }
       },
       "retrodeepinventory.domain": {

@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:about="using:RetroDeepInventory.UI.About"
              xmlns:exchange="using:RetroDeepInventory.UI.Exchange"
              xmlns:hardware="using:RetroDeepInventory.UI.Hardware"
              xmlns:l="using:RetroDeepInventory.UI.Localization"
@@ -33,6 +34,9 @@
         </TabItem>
         <TabItem Header="{l:Tr Export_Title}">
           <exchange:ExportView Name="ExportPage" DataContext="{Binding Export}" Margin="0,12,0,0" />
+        </TabItem>
+        <TabItem Name="AboutTab" Header="{l:Tr About_Title}">
+          <about:AboutView DataContext="{Binding About}" Margin="0,12,0,0" />
         </TabItem>
       </TabControl>
       <TextBlock Name="StartupErrorText" Text="{Binding StartupError}" TextWrapping="Wrap" MaxWidth="520"

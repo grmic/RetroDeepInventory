@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using RetroDeepInventory.Application;
 using RetroDeepInventory.Data.Sqlite;
 using RetroDeepInventory.Files;
+using RetroDeepInventory.Online;
 using RetroDeepInventory.UI;
 
 namespace RetroDeepInventory.Desktop;
@@ -24,6 +25,7 @@ internal static class Program
             .AddApplicationModule()
             .AddSqliteDataModule(Path.Combine(data, "collection.db"))
             .AddFilesModule(Path.Combine(data, "fichiers"))
+            .AddOnlineModule()
             .AddUiModule()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 

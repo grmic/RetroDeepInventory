@@ -415,14 +415,14 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[10.0.16, )",
-          "RetroDeepInventory.Domain": "[1.0.0, )"
+          "RetroDeepInventory.Domain": "[0.3.0-essai, )"
         }
       },
       "retrodeepinventory.data.sqlite": {
         "type": "Project",
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Sqlite": "[10.0.16, )",
-          "RetroDeepInventory.Application": "[1.0.0, )"
+          "RetroDeepInventory.Application": "[0.3.0-essai, )"
         }
       },
       "retrodeepinventory.domain": {
@@ -432,7 +432,7 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[10.0.16, )",
-          "RetroDeepInventory.Application": "[1.0.0, )"
+          "RetroDeepInventory.Application": "[0.3.0-essai, )"
         }
       },
       "retrodeepinventory.ui": {
@@ -444,7 +444,7 @@
           "CommunityToolkit.Mvvm": "[8.4.2, )",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[10.0.16, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.16, )",
-          "RetroDeepInventory.Application": "[1.0.0, )"
+          "RetroDeepInventory.Application": "[0.3.0-essai, )"
         }
       },
       "Avalonia": {
