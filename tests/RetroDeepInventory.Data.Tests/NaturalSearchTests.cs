@@ -80,6 +80,8 @@ public sealed class NaturalSearchTests : IAsyncLifetime
     [InlineData("calculatrices", "Calculatrice", null)]
     [InlineData("Microsoft", null, "Microsoft")]
     [InlineData("HB-75", null, "HB 75")]
+    [InlineData("Deluxe Paint pour tous", null, "Deluxe Paint")]
+    [InlineData("Vieux ordinateurs à garder", null, null)]
     [InlineData("je cherche un vieux Philips VG 8235", null, "Philips VG 8235")]
     public async Task Names_come_from_the_lists_or_are_searched_as_words(string sentence, string? category, string? words)
     {

@@ -243,7 +243,7 @@ internal sealed partial class NaturalSearch(IHardwareStore store, IReferenceList
         /// <summary>Un nombre ou une majuscule annonce un nom, comme 500 ou Nemesis. Une demande très courte n'est faite que de noms.</summary>
         public bool IsName(string word) => _words.Count <= ShortSentence
             || word.Any(char.IsDigit)
-            || (char.IsUpper(word[0]) && word != _words[0].Text);
+            || (char.IsUpper(word[0]) && (word != _words[0].Text || char.IsUpper(_words[1].Text[0])));
 
         public void Take(Match match) => _used.UnionWith(Enumerable.Range(0, _words.Count)
             .Where(index => _words[index].Start >= match.Index && _words[index].Start < match.Index + match.Length));
