@@ -1,0 +1,16 @@
+bin/
+obj/
+artifacts/
+TestResults/
+.vs/
+.vscode/
+.idea/
+*.user
+.DS_Store
+
+# Données personnelles et modèles d'IA : jamais dans le dépôt
+*.db
+*.db-shm
+*.db-wal
+*.gguf
+.env
