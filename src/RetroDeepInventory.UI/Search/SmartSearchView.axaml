@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:RetroDeepInventory.UI.Localization"
+             xmlns:vm="using:RetroDeepInventory.UI.Search"
+             x:Class="RetroDeepInventory.UI.Search.SmartSearchView"
+             x:DataType="vm:SmartSearchViewModel">
+  <StackPanel Spacing="8">
+    <StackPanel Spacing="8" IsVisible="{Binding IsBusy}">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <TextBlock Text="{l:Tr Fill_Thinking}" VerticalAlignment="Center" />
+        <Button Content="{l:Tr Common_Cancel}" Command="{Binding CloseCommand}" />
+      </StackPanel>
+      <ProgressBar IsIndeterminate="True" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding NeedsModel}">
+      <TextBlock Text="{l:Tr Fill_AskAi}" VerticalAlignment="Center" />
+      <Button Content="{l:Tr Fill_OpenAiSettings}" Command="{Binding ShowAiSettingsCommand}" Classes="accent" />
+      <Button Content="{l:Tr Common_Cancel}" Command="{Binding CloseCommand}" />
+    </StackPanel>
+    <TextBlock Name="SmartSearchMessage" Text="{Binding Message}" TextWrapping="Wrap"
+               IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <WrapPanel ItemSpacing="8" LineSpacing="8" IsVisible="{Binding HasFilter}">
+      <TextBlock Text="{l:Tr Search_Understood}" Opacity="0.7" VerticalAlignment="Center" />
+      <ItemsControl Name="ChipsList" ItemsSource="{Binding Chips}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel ItemSpacing="8" LineSpacing="8" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:FilterChip">
+            <Button Command="{Binding $parent[ItemsControl].((vm:SmartSearchViewModel)DataContext).RemoveCommand}"
+                    CommandParameter="{Binding}" ToolTip.Tip="{l:Tr Search_RemoveFilter}" CornerRadius="14" Padding="12,4">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{Binding Label}" />
+                <PathIcon Width="9" Height="9" Data="M1,0 L5,4 L9,0 L10,1 L6,5 L10,9 L9,10 L5,6 L1,10 L0,9 L4,5 L0,1 Z" />
+              </StackPanel>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Button Content="{l:Tr Search_Clear}" Command="{Binding CloseCommand}" />
+    </WrapPanel>
+  </StackPanel>
+</UserControl>

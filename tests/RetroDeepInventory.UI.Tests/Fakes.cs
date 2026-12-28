@@ -8,6 +8,7 @@ using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.ReferenceLists;
+using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Updates;
 using RetroDeepInventory.Domain;
@@ -80,6 +81,9 @@ internal sealed class EmptyHardware : IHardwareService
     public Task<IReadOnlyList<HardwareSummary>> SearchAsync(HardwareKind kind, string? text, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<HardwareSummary>>([]);
 
+    public Task<IReadOnlyList<HardwareSummary>> FindAsync(HardwareKind kind, HardwareFilter filter, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<HardwareSummary>>([]);
+
     public Task<HardwareDraft?> GetAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
 
     public Task<SaveResult> SaveAsync(HardwareDraft draft, bool createMissingEntries, CancellationToken cancellationToken) =>
@@ -126,7 +130,7 @@ internal sealed class FakePreferences : IPreferences
 internal sealed class NoTables : ITableExchange
 {
     public Task<IReadOnlyList<TableRow>> ListAsync(
-        HardwareKind kind, string? search, bool includesSold, TableTexts texts, CancellationToken cancellationToken) =>
+        HardwareKind kind, HardwareFilter filter, bool includesSold, TableTexts texts, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
     public Task WriteRecordAsync(Stream destination, RecordRequest request, CancellationToken cancellationToken) =>
@@ -199,6 +203,12 @@ internal sealed class FakeChat : IAiChat
 
     public IReadOnlyList<ChatTurn> Turns { get; private set; } = [];
 
+    public TaskCompletionSource<IReadOnlyDictionary<string, string>> Fields { get; set; } = new();
+
+    public Task<IReadOnlyDictionary<string, string>> ExtractAsync(
+        AiServer server, IReadOnlyList<ChatTurn> turns, IReadOnlyList<AiField> fields, CancellationToken cancellationToken) =>
+        Fields.Task.WaitAsync(cancellationToken);
+
     public Task<string?> ChooseAsync(
         AiServer server, IReadOnlyList<ChatTurn> turns, IReadOnlyList<string> choices, CancellationToken cancellationToken) =>
         Problem is { } problem ? Task.FromException<string?>(new LookupException(problem)) : Task.FromResult<string?>(Topic);
@@ -229,6 +239,12 @@ internal sealed class NoChat : IChatService
     public Task DeleteAsync(Guid conversationId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
     public Task<ChatAnswer> AskAsync(ChatRequest request, Action<ChatProgress> report, CancellationToken cancellationToken) => throw new NotSupportedException();
+}
+
+internal sealed class NoSearch : INaturalSearch
+{
+    public Task<HardwareFilter> UnderstandAsync(
+        HardwareKind kind, string sentence, AiServer server, CancellationToken cancellationToken) => throw new NotSupportedException();
 }
 
 internal sealed class NoExport : ICollectionExport

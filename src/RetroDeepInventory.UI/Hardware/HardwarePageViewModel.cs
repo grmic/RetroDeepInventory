@@ -9,6 +9,7 @@ using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.Pricing;
 using RetroDeepInventory.Application.ReferenceLists;
+using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
@@ -17,6 +18,7 @@ using RetroDeepInventory.UI.Exchange;
 using RetroDeepInventory.UI.Localization;
 using RetroDeepInventory.UI.Lookup;
 using RetroDeepInventory.UI.Platform;
+using RetroDeepInventory.UI.Search;
 
 namespace RetroDeepInventory.UI.Hardware;
 
@@ -32,6 +34,7 @@ public sealed partial class HardwarePageViewModel(
     IPreferences preferences,
     FillViewModel fill,
     ChatViewModel chat,
+    SmartSearchViewModel smartSearch,
     IPlatformServices platform,
     ILogger logger) : ObservableObject
 {
@@ -95,6 +98,8 @@ public sealed partial class HardwarePageViewModel(
 
     public ChatViewModel Chat => field ??= Watch(chat);
 
+    public SmartSearchViewModel SmartSearch => field ??= Watch(smartSearch);
+
     public HardwareTableViewModel Table { get; } = new(kind, tables, preferences);
 
     /// <summary>L'export lit la base : la fiche doit d'abord être enregistrée.</summary>
@@ -125,6 +130,7 @@ public sealed partial class HardwarePageViewModel(
     /// <summary>Repart de la base après le remplacement de la collection.</summary>
     public Task ResetAsync()
     {
+        SmartSearch.CloseCommand.Execute(null);
         Editor = null;
         Message = null;
         return RefreshAsync();
@@ -139,7 +145,11 @@ public sealed partial class HardwarePageViewModel(
         }
     });
 
-    partial void OnSearchTextChanged(string? value) => _ = GuardAsync(() => LoadListAsync(Editor?.Id));
+    partial void OnSearchTextChanged(string? value)
+    {
+        SmartSearch.CloseCommand.Execute(null);
+        _ = GuardAsync(() => LoadListAsync(Editor?.Id));
+    }
 
     partial void OnShowsSoldChanged(bool value) => _ = GuardAsync(() => LoadListAsync(Editor?.Id));
 
@@ -212,6 +222,18 @@ public sealed partial class HardwarePageViewModel(
             if (change.PropertyName == nameof(ChatViewModel.IsOpen))
             {
                 OnPropertyChanged(nameof(ShowsEditor));
+            }
+        };
+        return watched;
+    }
+
+    private SmartSearchViewModel Watch(SmartSearchViewModel watched)
+    {
+        watched.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(SmartSearchViewModel.Filter))
+            {
+                _ = GuardAsync(() => LoadListAsync(Editor?.Id));
             }
         };
         return watched;
@@ -383,7 +405,9 @@ public sealed partial class HardwarePageViewModel(
     {
         // Une recherche lente ne doit pas remplacer le résultat d'une plus récente.
         var number = ++_searchNumber;
-        var found = await service.SearchAsync(kind, SearchText);
+        var filter = SmartSearch.Filter ?? new HardwareFilter { Words = SearchText };
+        var includesSold = ShowsSold || filter.IsSold == true;
+        var found = await service.FindAsync(kind, filter);
         if (number != _searchNumber)
         {
             return;
@@ -391,7 +415,7 @@ public sealed partial class HardwarePageViewModel(
 
         _isRefreshing = true;
         Items.Clear();
-        foreach (var item in found.Where(item => ShowsSold || !item.IsSold))
+        foreach (var item in found.Where(item => includesSold || !item.IsSold))
         {
             Items.Add(new HardwareListItem(item.Id, TitleOf(item, kind), string.Join(" · ", new[]
             {
@@ -417,7 +441,7 @@ public sealed partial class HardwarePageViewModel(
         }, Items.Count);
         if (ShowsTable)
         {
-            await Table.LoadAsync(SearchText, ShowsSold);
+            await Table.LoadAsync(filter, includesSold);
         }
     }
 

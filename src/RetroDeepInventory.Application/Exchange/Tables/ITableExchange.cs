@@ -1,4 +1,5 @@
 using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Application.Exchange.Tables;
@@ -67,7 +68,7 @@ public interface ITableExchange
 {
     /// <summary>Lignes de la vue Liste, triées par nom.</summary>
     Task<IReadOnlyList<TableRow>> ListAsync(
-        HardwareKind kind, string? search, bool includesSold, TableTexts texts, CancellationToken cancellationToken = default);
+        HardwareKind kind, HardwareFilter filter, bool includesSold, TableTexts texts, CancellationToken cancellationToken = default);
 
     /// <summary>Écrit une seule fiche. HTML et texte contiennent aussi ses listes ; HTML contient ses photos.</summary>
     Task WriteRecordAsync(Stream destination, RecordRequest request, CancellationToken cancellationToken = default);

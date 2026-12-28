@@ -75,12 +75,20 @@ public enum ChatTurnRole
 
 public sealed record ChatTurn(ChatTurnRole Role, string Text);
 
+/// <param name="Name">Nom du champ, lu par le modèle.</param>
+/// <param name="Choices">Valeurs possibles, ou <see langword="null"/> pour un texte libre. Une valeur vide est toujours permise.</param>
+public sealed record AiField(string Name, IReadOnlyList<string>? Choices = null);
+
 /// <summary>Échange avec un modèle d'IA. Implémenté par le module réseau, plus tard aussi par l'IA embarquée.</summary>
 public interface IAiChat
 {
     /// <returns>Un des choix, ou <see langword="null"/> si la réponse du modèle est inutilisable.</returns>
     Task<string?> ChooseAsync(
         AiServer server, IReadOnlyList<ChatTurn> turns, IReadOnlyList<string> choices, CancellationToken cancellationToken = default);
+
+    /// <returns>Champs remplis par le modèle. Les champs vides sont absents.</returns>
+    Task<IReadOnlyDictionary<string, string>> ExtractAsync(
+        AiServer server, IReadOnlyList<ChatTurn> turns, IReadOnlyList<AiField> fields, CancellationToken cancellationToken = default);
 
     /// <returns>Morceaux de la réponse, dans l'ordre.</returns>
     IAsyncEnumerable<string> AnswerAsync(

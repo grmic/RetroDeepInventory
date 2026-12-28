@@ -4,38 +4,48 @@
              xmlns:chat="using:RetroDeepInventory.UI.Chat"
              xmlns:ex="using:RetroDeepInventory.UI.Exchange"
              xmlns:look="using:RetroDeepInventory.UI.Lookup"
+             xmlns:search="using:RetroDeepInventory.UI.Search"
              xmlns:vm="using:RetroDeepInventory.UI.Hardware"
              x:Class="RetroDeepInventory.UI.Hardware.HardwarePageView"
              x:DataType="vm:HardwarePageViewModel">
   <Grid RowDefinitions="Auto,*" RowSpacing="12">
-    <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="12" IsEnabled="{Binding CanBrowse}">
-      <TextBox Name="SearchBox" Width="230" Text="{Binding SearchText}" PlaceholderText="{l:Tr Hardware_Search}" />
-      <Button Name="CreateButton" Grid.Column="1" Content="{l:Tr Common_Add}" Command="{Binding CreateCommand}" Classes="accent" />
-      <TextBlock Name="CountText" Grid.Column="2" Text="{Binding Count}" Opacity="0.7" VerticalAlignment="Center" />
-      <CheckBox Name="ShowsSoldCheck" Grid.Column="3" IsChecked="{Binding ShowsSold}" Content="{l:Tr Hardware_ShowSold}" />
-      <Button Name="ColumnsButton" Grid.Column="5" Content="{l:Tr List_Columns}" IsVisible="{Binding ShowsTable}">
-        <Button.Flyout>
-          <Flyout Placement="BottomEdgeAlignedRight">
-            <StackPanel Spacing="8">
-              <ScrollViewer MaxHeight="420">
-                <ItemsControl ItemsSource="{Binding Table.Choices}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="ex:ColumnRow">
-                      <CheckBox IsChecked="{Binding IsChosen}" Content="{Binding Label}" Margin="0,0,16,0" />
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </ScrollViewer>
-              <Button Content="{l:Tr List_Reset}" Command="{Binding Table.ResetColumnsCommand}" />
-            </StackPanel>
-          </Flyout>
-        </Button.Flyout>
-      </Button>
-      <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="12">
-        <RadioButton Name="CardsButton" IsChecked="{Binding !ShowsTable}" Content="{l:Tr List_Cards}" />
-        <RadioButton Name="TableButton" IsChecked="{Binding ShowsTable}" Content="{l:Tr List_Table}" />
-      </StackPanel>
-    </Grid>
+    <StackPanel Spacing="8" IsEnabled="{Binding CanBrowse}">
+      <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="12">
+        <TextBox Name="SearchBox" Width="230" Text="{Binding SearchText}" PlaceholderText="{l:Tr Hardware_Search}">
+          <TextBox.KeyBindings>
+            <KeyBinding Gesture="Enter" Command="{Binding SmartSearch.SearchCommand}" CommandParameter="{Binding SearchText}" />
+          </TextBox.KeyBindings>
+        </TextBox>
+        <Button Name="SmartSearchButton" Grid.Column="1" Content="{l:Tr Search_WithAi}" ToolTip.Tip="{l:Tr Search_Example}"
+                Command="{Binding SmartSearch.SearchCommand}" CommandParameter="{Binding SearchText}" />
+        <Button Name="CreateButton" Grid.Column="2" Content="{l:Tr Common_Add}" Command="{Binding CreateCommand}" Classes="accent" />
+        <TextBlock Name="CountText" Grid.Column="3" Text="{Binding Count}" Opacity="0.7" VerticalAlignment="Center" />
+        <CheckBox Name="ShowsSoldCheck" Grid.Column="4" IsChecked="{Binding ShowsSold}" Content="{l:Tr Hardware_ShowSold}" />
+        <Button Name="ColumnsButton" Grid.Column="6" Content="{l:Tr List_Columns}" IsVisible="{Binding ShowsTable}">
+          <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedRight">
+              <StackPanel Spacing="8">
+                <ScrollViewer MaxHeight="420">
+                  <ItemsControl ItemsSource="{Binding Table.Choices}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="ex:ColumnRow">
+                        <CheckBox IsChecked="{Binding IsChosen}" Content="{Binding Label}" Margin="0,0,16,0" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+                <Button Content="{l:Tr List_Reset}" Command="{Binding Table.ResetColumnsCommand}" />
+              </StackPanel>
+            </Flyout>
+          </Button.Flyout>
+        </Button>
+        <StackPanel Grid.Column="7" Orientation="Horizontal" Spacing="12">
+          <RadioButton Name="CardsButton" IsChecked="{Binding !ShowsTable}" Content="{l:Tr List_Cards}" />
+          <RadioButton Name="TableButton" IsChecked="{Binding ShowsTable}" Content="{l:Tr List_Table}" />
+        </StackPanel>
+      </Grid>
+      <search:SmartSearchView Name="SmartSearch" DataContext="{Binding SmartSearch}" />
+    </StackPanel>
 
     <Grid Grid.Row="1" RowDefinitions="*,Auto" RowSpacing="8" IsVisible="{Binding ShowsTable}">
       <vm:HardwareTableView Name="Table" DataContext="{Binding Table}" />

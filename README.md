@@ -19,6 +19,15 @@ Chaque fiche enregistrée a ses conversations, gardées dans la base. Une fiche 
 - **Données envoyées à l'IA :** fiche technique, modifications, accessoires et pannes. Jamais les prix, les personnes, les lieux, le numéro de série ni les notes.
 - **Export :** les conversations sont exclues d'un export de la base, sauf si l'utilisateur choisit de les garder.
 
+## Chercher avec une phrase
+
+Écris par exemple « mes Commodore d'avant 1985 qui marchent mais sans boîte », puis appuie sur Entrée ou sur « Chercher avec l'IA ».
+
+- **Critères :** ils s'affichent au-dessus de la liste, et chacun se retire d'un clic. Les résultats viennent toujours de la base.
+- **Partage du travail :** l'application lit elle-même les années et les noms de tes listes. L'IA comprend le reste, comme l'état de marche, la boîte ou le prêt.
+- **Données envoyées à l'IA :** la phrase seulement.
+- **Limites :** un synonyme absent de tes listes, comme « écran » pour « Moniteur », n'est pas reconnu. Si l'IA ne répond pas, la recherche par mots reste affichée.
+
 La page « Configuration » règle Internet, l'IA, les choix proposés et l'emplacement des fichiers.
 
 ## Installer

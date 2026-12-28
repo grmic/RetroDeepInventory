@@ -19,6 +19,33 @@ internal sealed class AiChat(HttpClient client) : IAiChat
     public async Task<string?> ChooseAsync(
         AiServer server, IReadOnlyList<ChatTurn> turns, IReadOnlyList<string> choices, CancellationToken cancellationToken)
     {
+        // Résumer avant de choisir aide beaucoup les petits modèles.
+        var found = await AskAsync(server, turns, [(SummaryName, null), (ChoiceName, choices)], cancellationToken);
+        return found.TryGetValue(ChoiceName, out var chosen)
+            ? choices.FirstOrDefault(choice => string.Equals(choice, chosen, StringComparison.OrdinalIgnoreCase))
+            : null;
+    }
+
+    public Task<IReadOnlyDictionary<string, string>> ExtractAsync(
+        AiServer server, IReadOnlyList<ChatTurn> turns, IReadOnlyList<AiField> fields, CancellationToken cancellationToken) => AskAsync(
+            server, turns, [.. fields.Select(field => (field.Name, field.Choices?.Prepend(string.Empty)))], cancellationToken);
+
+    /// <summary>Le serveur oblige le modèle à répondre par ces champs, et par ces valeurs quand elles sont limitées.</summary>
+    private async Task<IReadOnlyDictionary<string, string>> AskAsync(
+        AiServer server, IReadOnlyList<ChatTurn> turns, IReadOnlyList<(string Name, IEnumerable<string>? Values)> fields, CancellationToken cancellationToken)
+    {
+        var properties = new JsonObject();
+        foreach (var (name, values) in fields)
+        {
+            var property = new JsonObject { ["type"] = "string" };
+            if (values is not null)
+            {
+                property["enum"] = new JsonArray([.. values.Distinct().Select(value => JsonValue.Create(value))]);
+            }
+
+            properties[name] = property;
+        }
+
         var body = Body(server, turns);
         body["temperature"] = 0;
         body["max_tokens"] = 2000;
@@ -27,22 +54,13 @@ internal sealed class AiChat(HttpClient client) : IAiChat
             ["type"] = "json_schema",
             ["json_schema"] = new JsonObject
             {
-                ["name"] = ChoiceName,
+                ["name"] = "reponse",
                 ["strict"] = true,
                 ["schema"] = new JsonObject
                 {
                     ["type"] = "object",
-                    ["properties"] = new JsonObject
-                    {
-                        // Résumer avant de choisir aide beaucoup les petits modèles.
-                        [SummaryName] = new JsonObject { ["type"] = "string" },
-                        [ChoiceName] = new JsonObject
-                        {
-                            ["type"] = "string",
-                            ["enum"] = new JsonArray([.. choices.Select(choice => JsonValue.Create(choice))]),
-                        },
-                    },
-                    ["required"] = new JsonArray(SummaryName, ChoiceName),
+                    ["properties"] = properties,
+                    ["required"] = new JsonArray([.. fields.Select(field => JsonValue.Create(field.Name))]),
                     ["additionalProperties"] = false,
                 },
             },
@@ -50,17 +68,15 @@ internal sealed class AiChat(HttpClient client) : IAiChat
         using var request = Post(server, body);
         var answer = AiAnswer.Content(await client.ReadAsync(request, cancellationToken));
 
-        // Un modèle qui réfléchit cite parfois plusieurs choix avant sa réponse.
+        // Un modèle qui réfléchit écrit parfois du texte, et même des accolades, avant sa réponse.
         var start = answer.LastIndexOf('{');
         var end = answer.LastIndexOf('}');
-        if (start < 0 || end < start)
-        {
-            return null;
-        }
-
-        var chosen = AiAnswer.Read(
-            answer[start..(end + 1)], root => root.TryGetProperty(ChoiceName, out var choice) ? choice.ToString() : null);
-        return choices.FirstOrDefault(choice => string.Equals(choice, chosen, StringComparison.OrdinalIgnoreCase));
+        return start < 0 || end < start
+            ? new Dictionary<string, string>()
+            : AiAnswer.Read(answer[start..(end + 1)], root => fields
+                .Select(field => (field.Name, Value: root.TryGetProperty(field.Name, out var value) ? value.ToString().Trim() : string.Empty))
+                .Where(field => field.Value.Length > 0)
+                .ToDictionary(field => field.Name, field => field.Value));
     }
 
     public async IAsyncEnumerable<string> AnswerAsync(

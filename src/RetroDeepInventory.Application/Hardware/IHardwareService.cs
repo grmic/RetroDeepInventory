@@ -1,4 +1,5 @@
 using RetroDeepInventory.Application.Attachments;
+using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Application.Hardware;
@@ -43,6 +44,9 @@ public interface IHardwareService
     /// <param name="cancellationToken">Annulation.</param>
     Task<IReadOnlyList<HardwareSummary>> SearchAsync(
         HardwareKind kind, string? text, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<HardwareSummary>> FindAsync(
+        HardwareKind kind, HardwareFilter filter, CancellationToken cancellationToken = default);
 
     Task<HardwareDraft?> GetAsync(Guid id, CancellationToken cancellationToken = default);
 

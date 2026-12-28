@@ -4,6 +4,7 @@ using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.ReferenceLists;
+using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Domain;
 
@@ -19,6 +20,7 @@ public static class ApplicationModule
         .AddReferenceList(name => new Location(name))
         .AddSingleton<AppSettings>()
         .AddSingleton<IChatService, ChatService>()
+        .AddSingleton<INaturalSearch, NaturalSearch>()
         .AddSingleton<ICollectionImport, CollectionImport>()
         .AddSingleton<ICollectionManager, CollectionManager>()
         .AddSingleton<ITableExchange, TableExchange>()

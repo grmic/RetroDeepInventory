@@ -2,6 +2,7 @@ using System.Text;
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.ReferenceLists;
+using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
 
@@ -34,12 +35,12 @@ internal sealed class TableExchange(
     }
 
     public async Task<IReadOnlyList<TableRow>> ListAsync(
-        HardwareKind kind, string? search, bool includesSold, TableTexts texts, CancellationToken cancellationToken)
+        HardwareKind kind, HardwareFilter filter, bool includesSold, TableTexts texts, CancellationToken cancellationToken)
     {
         var context = await CreateContextAsync(texts, cancellationToken);
         var drafts = (await store.ListAsync(kind, cancellationToken)).ToDictionary(item => item.Id, HardwareMapper.ToDraft);
         var columns = TableColumns.For(kind);
-        return [.. (await hardware.SearchAsync(kind, search, cancellationToken))
+        return [.. (await hardware.FindAsync(kind, filter, cancellationToken))
             .Where(found => (includesSold || !found.IsSold) && drafts.ContainsKey(found.Id))
             .Select(found => new TableRow(
                 found.Id, columns.ToDictionary(column => column, column => TableColumns.Read(column, drafts[found.Id], context))))];

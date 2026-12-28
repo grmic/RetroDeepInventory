@@ -7,6 +7,7 @@ using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.ReferenceLists;
+using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Updates;
 using RetroDeepInventory.Domain;
@@ -20,6 +21,7 @@ using RetroDeepInventory.UI.Localization;
 using RetroDeepInventory.UI.Lookup;
 using RetroDeepInventory.UI.Platform;
 using RetroDeepInventory.UI.ReferenceLists;
+using RetroDeepInventory.UI.Search;
 using RetroDeepInventory.UI.Storage;
 
 namespace RetroDeepInventory.UI.Shell;
@@ -39,6 +41,7 @@ public sealed partial class MainViewModel(
     IWebLookup web,
     IAiLookup ai,
     IChatService chat,
+    INaturalSearch search,
     AppSettings settings,
     IReleaseSource releases,
     IPlatformServices platform,
@@ -81,6 +84,7 @@ public sealed partial class MainViewModel(
         preferences,
         new FillViewModel(kind, web, ai, settings, platform, logger) { OpenAiSettings = ShowAiSettings },
         new ChatViewModel(chat, settings, platform, logger) { OpenAiSettings = ShowAiSettings },
+        new SmartSearchViewModel(kind, search, settings, logger) { OpenAiSettings = ShowAiSettings },
         platform,
         logger);
 

@@ -1,5 +1,6 @@
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.ReferenceLists;
+using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
 
@@ -13,12 +14,16 @@ internal sealed class HardwareService(
     IReferenceListStore<Location> locations,
     IAttachmentStore files) : IHardwareService
 {
-    public async Task<IReadOnlyList<HardwareSummary>> SearchAsync(
-        HardwareKind kind, string? text, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<HardwareSummary>> SearchAsync(HardwareKind kind, string? text, CancellationToken cancellationToken) =>
+        FindAsync(kind, new HardwareFilter { Words = text }, cancellationToken);
+
+    public async Task<IReadOnlyList<HardwareSummary>> FindAsync(
+        HardwareKind kind, HardwareFilter filter, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(filter);
         var items = await store.ListAsync(kind, cancellationToken);
         return [.. items
-            .Where(item => SearchText.Matches(text, SearchableTexts(item)))
+            .Where(item => filter.Matches(item) && SearchText.Matches(filter.Words, SearchableTexts(item)))
             .Select(Summarize)
             .OrderBy(summary => summary.Name, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(summary => summary.Manufacturer, StringComparer.CurrentCultureIgnoreCase)

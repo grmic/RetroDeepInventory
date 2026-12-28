@@ -3,6 +3,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RetroDeepInventory.Application.Exchange.Tables;
+using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Domain.Hardware;
 using RetroDeepInventory.UI.Exchange;
@@ -53,11 +54,11 @@ public sealed partial class HardwareTableViewModel : ObservableObject
 
     private string LayoutKey => $"colonnes.{_kind}";
 
-    public async Task LoadAsync(string? search, bool includesSold)
+    public async Task LoadAsync(HardwareFilter filter, bool includesSold)
     {
         // Une recherche lente ne doit pas remplacer le résultat d'une plus récente.
         var number = ++_loadNumber;
-        var rows = await _tables.ListAsync(_kind, search, includesSold, TableLabels.For(_kind));
+        var rows = await _tables.ListAsync(_kind, filter, includesSold, TableLabels.For(_kind));
         if (number != _loadNumber)
         {
             return;

@@ -170,6 +170,21 @@ public class LookupTests
             Server, [new(ChatTurnRole.User, "Question")], ["informatique", "autre"], None));
     }
 
+    [Fact]
+    public async Task Fields_are_limited_by_the_server_and_empty_ones_are_absent()
+    {
+        using var handler = new Handler(_ => Chat("""<think>{}</think>{"famille":"MSX","annee":1984,"boite":" ","inconnu":"x"}"""));
+        using var services = Create(handler);
+        var found = await services.GetRequiredService<IAiChat>().ExtractAsync(
+            Server, [new(ChatTurnRole.User, "?")], [new("famille", ["MSX", "msx", "MSX"]), new("annee"), new("boite", ["oui"])], None);
+        Assert.Equal(new Dictionary<string, string> { ["famille"] = "MSX", ["annee"] = "1984" }, found);
+
+        var schema = JsonNode.Parse(Assert.Single(handler.Requests).Body!)!["response_format"]!["json_schema"]!["schema"]!;
+        Assert.Equal(["", "MSX", "msx"], schema["properties"]!["famille"]!["enum"]!.AsArray().Select(value => (string?)value));
+        Assert.Null(schema["properties"]!["annee"]!["enum"]);
+        Assert.Equal(["famille", "annee", "boite"], schema["required"]!.AsArray().Select(value => (string?)value));
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.NotFound, "")]
     [InlineData(HttpStatusCode.OK, "data: {\"error\":\"contexte trop long\"}")]

@@ -140,6 +140,7 @@ public class MainWindowTests
             new FakeWeb(),
             new FakeAi(),
             new NoChat(),
+            new NoSearch(),
             new AppSettings(new FakePreferences()),
             _releases,
             _platform,

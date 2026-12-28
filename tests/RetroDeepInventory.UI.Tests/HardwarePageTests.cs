@@ -974,6 +974,63 @@ public sealed class HardwarePageTests : IDisposable
         Assert.False(page.HasUnsavedChanges);
     }
 
+    [AvaloniaFact]
+    public async Task User_searches_with_a_sentence_and_removes_a_filter()
+    {
+        var (window, page) = await OpenAsync();
+        await AddAsync(page, editor => (editor.Name, editor.Family, editor.Year) = ("Amiga 500", "Commodore", 1987));
+        await AddAsync(page, editor => (editor.Name, editor.Family, editor.Year) = ("Amiga 1200", "Commodore", 1992));
+        await AddAsync(page, editor => (editor.Name, editor.Family, editor.Year) = ("Atari 520 ST", "Atari", 1985));
+        var search = page.SmartSearch;
+
+        page.SearchText = "mes Commodore d’avant 1990 sans boîte";
+        await search.SearchCommand.ExecuteAsync(page.SearchText);
+        Assert.True(search.NeedsModel);
+
+        _services.GetRequiredService<AppSettings>().AiModel = "qwen";
+        _chat.Fields.SetResult(new Dictionary<string, string> { ["boite"] = "non" });
+        window.UpdateLayout();
+        window.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "SearchBox" && box.IsEffectivelyVisible).Focus();
+        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        await WaitUntilAsync(() => search.HasFilter && page.Items.Count == 1);
+        Assert.Equal("Amiga 500", Assert.Single(page.Items).Title);
+        Assert.Equal(["Famille : Commodore", "Jusqu’à 1989", "Sans boîte d’origine"], search.Chips.Select(chip => chip.Label));
+        Screenshot.Save(window, "recherche-ia.png");
+
+        search.RemoveCommand.Execute(search.Chips[1]);
+        await WaitUntilAsync(() => page.Items.Count == 2);
+        page.ShowsTable = true;
+        await WaitUntilAsync(() => page.Table.Rows.Count == 2);
+        page.ShowsTable = false;
+
+        // Écrire d'autres mots revient à la recherche par mots.
+        page.SearchText = "520 ST";
+        await WaitUntilAsync(() => page.Items.Count == 1);
+        Assert.False(search.HasFilter);
+        Assert.Equal("Atari 520 ST", Assert.Single(page.Items).Title);
+
+        // Aucun mot ne suffit ici : l'IA est interrogée.
+        const string Question = "ce qui est encore en panne";
+        _chat.Fields = new();
+        var failed = search.SearchCommand.ExecuteAsync(Question);
+        Assert.True(search.IsBusy);
+        _chat.Fields.SetException(new LookupException(LookupProblem.Unreachable));
+        await failed;
+        Assert.StartsWith(Texts.Get("Ai_Unreachable"), search.Message, StringComparison.Ordinal);
+        Assert.Single(page.Items);
+
+        _chat.Fields = new();
+        _chat.Fields.SetResult(new Dictionary<string, string>());
+        await search.SearchCommand.ExecuteAsync(Question);
+        Assert.Equal((Texts.Get("Search_NotUnderstood"), false), (search.Message, search.HasFilter));
+
+        _chat.Fields = new();
+        var stopped = search.SearchCommand.ExecuteAsync(Question);
+        search.CloseCommand.Execute(null);
+        await stopped;
+        Assert.Equal((false, null), (search.IsBusy, search.Message));
+    }
+
     private async Task<(MainWindow Window, HardwarePageViewModel Page)> OpenAsync()
     {
         var main = _services.GetRequiredService<MainViewModel>();

@@ -154,6 +154,19 @@ internal sealed class ScriptedAi : IAiChat
         return Task.FromResult(Topic);
     }
 
+    public Dictionary<string, string> Fields { get; } = [];
+
+    public IReadOnlyList<AiField> AskedFields { get; private set; } = [];
+
+    public Task<IReadOnlyDictionary<string, string>> ExtractAsync(
+        AiServer server, IReadOnlyList<ChatTurn> turns, IReadOnlyList<AiField> fields, CancellationToken cancellationToken)
+    {
+        Asked.Add(turns);
+        AskedFields = fields;
+        return Task.FromResult<IReadOnlyDictionary<string, string>>(
+            Fields.Where(field => fields.Any(asked => asked.Name == field.Key)).ToDictionary());
+    }
+
     public async IAsyncEnumerable<string> AnswerAsync(
         AiServer server, IReadOnlyList<ChatTurn> turns, [EnumeratorCancellation] CancellationToken cancellationToken)
     {

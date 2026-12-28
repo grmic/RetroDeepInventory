@@ -1090,7 +1090,7 @@
     <value>Adresse</value>
   </data>
   <data name="Ai_AddressNote" xml:space="preserve">
-    <value>Le nom et le fabricant de l’objet sont envoyés à cette adresse. Le chat y envoie aussi la fiche technique, les modifications, les accessoires et les pannes.</value>
+    <value>Le nom et le fabricant de l’objet sont envoyés à cette adresse. Le chat y envoie aussi la fiche technique, les modifications, les accessoires et les pannes. La recherche avec l’IA y envoie seulement ta phrase.</value>
   </data>
   <data name="Ai_FindModels" xml:space="preserve">
     <value>Chercher les modèles</value>
@@ -1274,5 +1274,59 @@
   </data>
   <data name="Export_ConversationsDetails" xml:space="preserve">
     <value>Tes questions et les réponses. Elles sont exclues au départ : choisis de les garder pour les transférer.</value>
+  </data>
+  <data name="Search_WithAi" xml:space="preserve">
+    <value>Chercher avec l’IA</value>
+  </data>
+  <data name="Search_Example" xml:space="preserve">
+    <value>Écris une phrase, comme « mes Commodore d’avant 1985 qui marchent mais sans boîte ». L’IA la traduit en critères.</value>
+  </data>
+  <data name="Search_WriteFirst" xml:space="preserve">
+    <value>Écris d’abord ce que tu cherches.</value>
+  </data>
+  <data name="Search_NotUnderstood" xml:space="preserve">
+    <value>L’IA n’a trouvé aucun critère dans cette phrase. La liste montre la recherche par mots.</value>
+  </data>
+  <data name="Search_WordsInstead" xml:space="preserve">
+    <value>La liste montre la recherche par mots.</value>
+  </data>
+  <data name="Search_Understood" xml:space="preserve">
+    <value>Critères compris :</value>
+  </data>
+  <data name="Search_RemoveFilter" xml:space="preserve">
+    <value>Retirer ce critère</value>
+  </data>
+  <data name="Search_Clear" xml:space="preserve">
+    <value>Tout effacer</value>
+  </data>
+  <data name="Search_From" xml:space="preserve">
+    <value>À partir de {0}</value>
+  </data>
+  <data name="Search_To" xml:space="preserve">
+    <value>Jusqu’à {0}</value>
+  </data>
+  <data name="Search_Value" xml:space="preserve">
+    <value>{0} : {1}</value>
+  </data>
+  <data name="Search_WithBox" xml:space="preserve">
+    <value>Avec boîte d’origine</value>
+  </data>
+  <data name="Search_WithoutBox" xml:space="preserve">
+    <value>Sans boîte d’origine</value>
+  </data>
+  <data name="Search_Lent" xml:space="preserve">
+    <value>Prêté</value>
+  </data>
+  <data name="Search_NotLent" xml:space="preserve">
+    <value>Pas prêté</value>
+  </data>
+  <data name="Search_Sold" xml:space="preserve">
+    <value>Vendu</value>
+  </data>
+  <data name="Search_NotSold" xml:space="preserve">
+    <value>Pas vendu</value>
+  </data>
+  <data name="Search_Words" xml:space="preserve">
+    <value>Mots : {0}</value>
   </data>
 </root>
