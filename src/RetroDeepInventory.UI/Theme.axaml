@@ -3,6 +3,7 @@
         xmlns:ui="using:RetroDeepInventory.UI"
         x:Class="RetroDeepInventory.UI.Theme">
   <FluentTheme />
+  <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
 
   <!-- Champ de formulaire : son nom au-dessus, sa valeur en dessous. -->
   <Style Selector="HeaderedContentControl.field">

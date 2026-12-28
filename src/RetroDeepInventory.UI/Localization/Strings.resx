@@ -996,4 +996,40 @@
   <data name="Problem_InvalidMediumCount" xml:space="preserve">
     <value>Le nombre de supports doit être compris entre 1 et {0}.</value>
   </data>
+  <data name="List_Cards" xml:space="preserve">
+    <value>Fiches</value>
+  </data>
+  <data name="List_Table" xml:space="preserve">
+    <value>Liste</value>
+  </data>
+  <data name="List_Columns" xml:space="preserve">
+    <value>Colonnes…</value>
+  </data>
+  <data name="List_Reset" xml:space="preserve">
+    <value>Colonnes par défaut</value>
+  </data>
+  <data name="List_Hint" xml:space="preserve">
+    <value>Clique sur un titre pour trier. Fais glisser son bord pour changer la largeur, ou le titre pour déplacer la colonne. Un double-clic sur une ligne ouvre sa fiche.</value>
+  </data>
+  <data name="Record_Export" xml:space="preserve">
+    <value>Exporter la fiche…</value>
+  </data>
+  <data name="Record_HtmlNote" xml:space="preserve">
+    <value>La fiche entière avec ses photos, dans une seule page à ouvrir dans un navigateur ou à imprimer.</value>
+  </data>
+  <data name="Record_TextNote" xml:space="preserve">
+    <value>La fiche entière, sans les images.</value>
+  </data>
+  <data name="Record_TableNote" xml:space="preserve">
+    <value>Les colonnes de la fiche sur une ligne, sans l’historique ni les images.</value>
+  </data>
+  <data name="Record_Purpose" xml:space="preserve">
+    <value>Pourquoi</value>
+  </data>
+  <data name="Record_SaleContact" xml:space="preserve">
+    <value>Contact de l’acheteur</value>
+  </data>
+  <data name="Record_SaleNote" xml:space="preserve">
+    <value>Remarque sur la vente</value>
+  </data>
 </root>

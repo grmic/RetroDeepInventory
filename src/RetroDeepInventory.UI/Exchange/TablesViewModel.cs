@@ -59,6 +59,15 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
         new(TableFormat.Text, Texts.Get("Table_Text")),
     ];
 
+    public static string ExtensionOf(TableFormat format) => format switch
+    {
+        TableFormat.Excel => "xlsx",
+        TableFormat.OpenDocument => "ods",
+        TableFormat.Csv => "csv",
+        TableFormat.Html => "html",
+        _ => "txt",
+    };
+
     /// <summary>Recharge les écrans après un import.</summary>
     public Func<Task> Reload { get; init; } = () => Task.CompletedTask;
 
@@ -102,15 +111,7 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
 
         try
         {
-            var extension = Format.Value switch
-            {
-                TableFormat.Excel => "xlsx",
-                TableFormat.OpenDocument => "ods",
-                TableFormat.Csv => "csv",
-                TableFormat.Html => "html",
-                _ => "txt",
-            };
-            await using var destination = await platform.CreateFileAsync($"{Kind.Label}-{DateTime.Today:yyyy-MM-dd}.{extension}");
+            await using var destination = await platform.CreateFileAsync($"{Kind.Label}-{DateTime.Today:yyyy-MM-dd}.{ExtensionOf(Format.Value)}");
             if (destination is not null)
             {
                 await tables.WriteAsync(

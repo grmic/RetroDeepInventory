@@ -20,6 +20,51 @@ public static class TableLabels
         Absent = Texts.Get("Table_Absent"),
     };
 
+    /// <summary>Titres des listes d'une fiche exportée.</summary>
+    public static IReadOnlyDictionary<RecordText, string> ForRecord(HardwareKind kind) =>
+        Enum.GetValues<RecordText>().ToDictionary(text => text, text => RecordLabel(text, kind));
+
+    private static string RecordLabel(RecordText text, HardwareKind kind) => Texts.Get(text switch
+    {
+        RecordText.Accessories => kind == HardwareKind.Software ? "Software_Contents" : "Hardware_Accessories",
+        RecordText.Faults => "Hardware_Faults",
+        RecordText.FaultDate => "Hardware_FaultDate",
+        RecordText.FaultProblem => "Hardware_FaultProblem",
+        RecordText.FaultAttempts => "Hardware_FaultAttempts",
+        RecordText.FaultSolution => "Hardware_FaultSolution",
+        RecordText.FaultResolved => "Hardware_FaultResolved",
+        RecordText.AccessoryName => "Hardware_AccessoryName",
+        RecordText.Quantity => "Hardware_Quantity",
+        RecordText.Present => "Hardware_Present",
+        RecordText.Condition => "Hardware_Condition",
+        RecordText.Function => "Hardware_Function",
+        RecordText.Characteristics => "Hardware_Characteristics",
+        RecordText.UsedWith => "Hardware_UsedWith",
+        RecordText.Note => "Hardware_Note",
+        RecordText.Loans => "Hardware_Loans",
+        RecordText.Borrower => "Hardware_Borrower",
+        RecordText.Purpose => "Record_Purpose",
+        RecordText.Place => "Hardware_LoanPlace",
+        RecordText.Contact => "Hardware_LoanContact",
+        RecordText.LentOn => "Hardware_LentOn",
+        RecordText.DueOn => "Hardware_DueOn",
+        RecordText.ReturnedOn => "Hardware_ReturnedOn",
+        RecordText.ConditionBefore => "Hardware_ConditionBefore",
+        RecordText.ConditionAfter => "Hardware_ConditionAfter",
+        RecordText.Estimates => "Hardware_Estimates",
+        RecordText.Date => "Hardware_Date",
+        RecordText.Low => "Hardware_Low",
+        RecordText.High => "Hardware_High",
+        RecordText.Currency => "Hardware_Currency",
+        RecordText.Country => "Hardware_Country",
+        RecordText.Source => "Hardware_Source",
+        RecordText.Photos => "Hardware_Photos",
+        RecordText.Documents => "Hardware_Documents",
+        RecordText.SaleContact => "Record_SaleContact",
+        RecordText.SaleNote => "Record_SaleNote",
+        _ => throw new ArgumentOutOfRangeException(nameof(text)),
+    });
+
     public static string TitleOf(HardwareKind kind) => Texts.Get(kind switch
     {
         HardwareKind.Machine => "Machines_Title",

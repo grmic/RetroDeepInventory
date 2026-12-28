@@ -1,4 +1,5 @@
 using System.Text;
+using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Domain;
@@ -7,7 +8,11 @@ using RetroDeepInventory.Domain.Hardware;
 namespace RetroDeepInventory.Application.Exchange.Tables;
 
 internal sealed class TableExchange(
-    IHardwareStore store, IHardwareService hardware, IReferenceListStore<Condition> conditions, IDatabaseImport database) : ITableExchange
+    IHardwareStore store,
+    IHardwareService hardware,
+    IReferenceListStore<Condition> conditions,
+    IDatabaseImport database,
+    IAttachmentStore files) : ITableExchange
 {
     private const int MaxFileSize = 20 * 1024 * 1024;
     private const int MaxRows = 10_000;
@@ -26,6 +31,45 @@ internal sealed class TableExchange(
             .ThenBy(draft => draft.Id)
             .Select(draft => (IReadOnlyList<object?>)[.. request.Columns.Select(column => TableColumns.Read(column, draft, context))]);
         await WriteAsync(destination, request.Texts, request.Columns, [.. rows], request.Format, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<TableRow>> ListAsync(
+        HardwareKind kind, string? search, bool includesSold, TableTexts texts, CancellationToken cancellationToken)
+    {
+        var context = await CreateContextAsync(texts, cancellationToken);
+        var drafts = (await store.ListAsync(kind, cancellationToken)).ToDictionary(item => item.Id, HardwareMapper.ToDraft);
+        var columns = TableColumns.For(kind);
+        return [.. (await hardware.SearchAsync(kind, search, cancellationToken))
+            .Where(found => (includesSold || !found.IsSold) && drafts.ContainsKey(found.Id))
+            .Select(found => new TableRow(
+                found.Id, columns.ToDictionary(column => column, column => TableColumns.Read(column, drafts[found.Id], context))))];
+    }
+
+    public async Task WriteRecordAsync(Stream destination, RecordRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(request);
+        var context = await CreateContextAsync(request.Texts, cancellationToken);
+        var item = await store.FindAsync(request.Id, cancellationToken) ?? throw new InvalidOperationException("Cette fiche n'existe plus.");
+        var draft = HardwareMapper.ToDraft(item);
+        if (request.Format is TableFormat.Html or TableFormat.Text)
+        {
+            var photos = request.WithoutPersonalData || request.Format == TableFormat.Text
+                ? []
+                : item.Attachments.Where(file => file.Kind == AttachmentKind.Photo).OrderBy(file => file.Order)
+                    .Select(file => (Path: files.FindPath(file.StoredName), file.Caption))
+                    .Where(photo => photo.Path is not null)
+                    .Select(photo => new RecordPhoto(photo.Path!, photo.Caption))
+                    .ToList();
+            var content = await Task.Run(() => RecordExport.Write(draft, request, context, photos), cancellationToken);
+            await destination.WriteAsync(content, cancellationToken);
+            return;
+        }
+
+        var columns = TableColumns.For(draft.Kind)
+            .Where(column => !request.WithoutPersonalData || TableColumns.GroupOf(column) is null).ToList();
+        await WriteAsync(
+            destination, request.Texts, columns, [[.. columns.Select(column => TableColumns.Read(column, draft, context))]], request.Format, cancellationToken);
     }
 
     public Task WriteTemplateAsync(

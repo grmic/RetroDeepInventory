@@ -15,6 +15,11 @@ internal static class TableWriter
     /// <summary>Limite d'une cellule Excel.</summary>
     private const int MaxCellText = 32_767;
 
+    private const string HtmlStyle =
+        "body{font-family:system-ui,sans-serif;margin:1.5rem}table{border-collapse:collapse}"
+        + "th,td{border:1px solid #bbb;padding:.35rem .6rem;text-align:left;vertical-align:top}th{background:#eee}"
+        + "thead th{position:sticky;top:0}.n{text-align:right}figure{margin:1rem 0}img{max-width:100%;max-height:40rem}";
+
     private const string Sheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
     private const string Relations = "http://schemas.openxmlformats.org/package/2006/relationships";
     private const string OfficeRelations = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -64,40 +69,56 @@ internal static class TableWriter
 
     private static string WriteHtml(Table table)
     {
-        static string Cell(string? text) => WebUtility.HtmlEncode(text ?? string.Empty).ReplaceLineEndings("<br>");
+        var body = new StringBuilder();
+        AppendHtmlTable(body, table.Headers, table.Rows);
+        return HtmlPage(table.Title, table.Language, body);
+    }
 
-        var output = new StringBuilder()
-            .AppendLine("<!DOCTYPE html>")
-            .AppendLine(CultureInfo.InvariantCulture, $"<html lang=\"{Cell(table.Language)}\">")
-            .AppendLine("<head>")
-            .AppendLine("<meta charset=\"utf-8\">")
-            .AppendLine("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\">")
-            .AppendLine("<meta name=\"viewport\" content=\"width=device-width\">")
-            .AppendLine(CultureInfo.InvariantCulture, $"<title>{Cell(table.Title)}</title>")
-            .AppendLine("<style>body{font-family:system-ui,sans-serif;margin:1.5rem}table{border-collapse:collapse}th,td{border:1px solid #bbb;padding:.35rem .6rem;text-align:left;vertical-align:top}th{background:#eee;position:sticky;top:0}.n{text-align:right}</style>")
-            .AppendLine("</head>")
-            .AppendLine("<body>")
-            .AppendLine(CultureInfo.InvariantCulture, $"<h1>{Cell(table.Title)}</h1>")
-            .AppendLine("<table>")
-            .Append("<thead><tr>");
-        foreach (var header in table.Headers)
+    public static byte[] Encode(string text) => Utf8.GetBytes(text);
+
+    /// <summary>Rend un texte inoffensif dans une page ou dans un attribut entre guillemets.</summary>
+    public static string Html(string? text) => WebUtility.HtmlEncode(text ?? string.Empty).ReplaceLineEndings("<br>");
+
+    /// <summary>Page autonome. Elle ne peut ni exécuter de script, ni charger un contenu extérieur.</summary>
+    public static string HtmlPage(string title, string language, StringBuilder body) => $"""
+        <!DOCTYPE html>
+        <html lang="{Html(language)}">
+        <head>
+        <meta charset="utf-8">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
+        <meta name="viewport" content="width=device-width">
+        <title>{Html(title)}</title>
+        <style>{HtmlStyle}</style>
+        </head>
+        <body>
+        <h1>{Html(title)}</h1>
+        {body}</body>
+        </html>
+
+        """;
+
+    public static void AppendHtmlTable(
+        StringBuilder output, IReadOnlyList<string> headers, IReadOnlyList<IReadOnlyList<object?>> rows)
+    {
+        output.Append("<table>\n<thead><tr>");
+        foreach (var header in headers)
         {
-            output.Append(CultureInfo.InvariantCulture, $"<th scope=\"col\">{Cell(header)}</th>");
+            output.Append(CultureInfo.InvariantCulture, $"<th scope=\"col\">{Html(header)}</th>");
         }
 
-        output.AppendLine("</tr></thead>").AppendLine("<tbody>");
-        foreach (var row in table.Rows)
+        output.Append("</tr></thead>\n<tbody>\n");
+        foreach (var row in rows)
         {
             output.Append("<tr>");
             foreach (var value in row)
             {
-                output.Append(value is int or decimal ? "<td class=\"n\">" : "<td>").Append(Cell(Plain(value))).Append("</td>");
+                output.Append(value is int or decimal ? "<td class=\"n\">" : "<td>").Append(Html(Plain(value))).Append("</td>");
             }
 
-            output.AppendLine("</tr>");
+            output.Append("</tr>\n");
         }
 
-        return output.AppendLine("</tbody>").AppendLine("</table>").AppendLine("</body>").AppendLine("</html>").ToString();
+        output.Append("</tbody>\n</table>\n");
     }
 
     private static byte[] WriteExcel(Table table) => Package(archive =>
@@ -322,7 +343,7 @@ internal static class TableWriter
         xml.WriteEndElement();
     }
 
-    private static string? Plain(object? value) => value switch
+    public static string? Plain(object? value) => value switch
     {
         null => null,
         string text => text,

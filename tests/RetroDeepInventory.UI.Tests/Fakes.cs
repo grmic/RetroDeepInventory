@@ -111,8 +111,24 @@ internal sealed class FakeReleases : IReleaseSource
             : Task.FromException<AppVersion?>(Failure);
 }
 
+internal sealed class FakePreferences : IPreferences
+{
+    private readonly Dictionary<string, string> _values = [];
+
+    public string? Find(string key) => _values.GetValueOrDefault(key);
+
+    public void Save(string key, string value) => _values[key] = value;
+}
+
 internal sealed class NoTables : ITableExchange
 {
+    public Task<IReadOnlyList<TableRow>> ListAsync(
+        HardwareKind kind, string? search, bool includesSold, TableTexts texts, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task WriteRecordAsync(Stream destination, RecordRequest request, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
     public Task WriteAsync(Stream destination, TableRequest request, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 

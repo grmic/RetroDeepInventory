@@ -5,11 +5,14 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RetroDeepInventory.Application.Attachments;
+using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.Pricing;
 using RetroDeepInventory.Application.ReferenceLists;
+using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
+using RetroDeepInventory.UI.Exchange;
 using RetroDeepInventory.UI.Localization;
 using RetroDeepInventory.UI.Platform;
 
@@ -23,10 +26,22 @@ public sealed partial class HardwarePageViewModel(
     HardwareKind kind,
     IHardwareService service,
     IReferenceListService<Condition> conditions,
+    ITableExchange tables,
+    IPreferences preferences,
     IPlatformServices platform,
     ILogger logger) : ObservableObject
 {
     private const int ThumbnailWidth = 320;
+    private const string TableView = "liste";
+
+    /// <summary>La page HTML et le texte contiennent la fiche entière : ils viennent en premier.</summary>
+    public static IReadOnlyList<Choice<TableFormat>> RecordFormats { get; } =
+        [.. TablesViewModel.Formats.OrderBy(format => format.Value switch
+        {
+            TableFormat.Html => 0,
+            TableFormat.Text => 1,
+            _ => 2,
+        })];
 
     private int _searchNumber;
     private bool _isRefreshing;
@@ -39,6 +54,17 @@ public sealed partial class HardwarePageViewModel(
     [ObservableProperty]
     private bool _showsSold;
 
+    /// <summary>Vue Liste à la place des fiches.</summary>
+    [ObservableProperty]
+    private bool _showsTable = preferences.Find(ViewKeyOf(kind)) == TableView;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RecordNote))]
+    private Choice<TableFormat> _recordFormat = RecordFormats[0];
+
+    [ObservableProperty]
+    private bool _recordWithoutPersonalData;
+
     [ObservableProperty]
     private string? _count;
 
@@ -46,7 +72,7 @@ public sealed partial class HardwarePageViewModel(
     private HardwareListItem? _selected;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasEditor), nameof(CanBrowse))]
+    [NotifyPropertyChangedFor(nameof(HasEditor), nameof(CanBrowse), nameof(CanExportRecord))]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(CancelCommand), nameof(CreateCommand), nameof(AskDeleteCommand))]
     private HardwareEditorViewModel? _editor;
 
@@ -60,6 +86,19 @@ public sealed partial class HardwarePageViewModel(
     private string? _message;
 
     public ObservableCollection<HardwareListItem> Items { get; } = [];
+
+    public HardwareTableViewModel Table { get; } = new(kind, tables, preferences);
+
+    /// <summary>L'export lit la base : la fiche doit d'abord être enregistrée.</summary>
+    public bool CanExportRecord => Editor is { IsNew: false, IsDirty: false };
+
+    /// <summary>Ce que le format choisi contient.</summary>
+    public string RecordNote => Texts.Get(RecordFormat.Value switch
+    {
+        TableFormat.Html => "Record_HtmlNote",
+        TableFormat.Text => "Record_TextNote",
+        _ => "Record_TableNote",
+    });
 
     public bool HasEditor => Editor is not null;
 
@@ -93,6 +132,50 @@ public sealed partial class HardwarePageViewModel(
 
     partial void OnShowsSoldChanged(bool value) => _ = GuardAsync(() => LoadListAsync(Editor?.Id));
 
+    partial void OnShowsTableChanged(bool value) => _ = GuardAsync(async () =>
+    {
+        preferences.Save(ViewKeyOf(kind), value ? TableView : "fiches");
+        await LoadListAsync(Editor?.Id);
+    });
+
+    [RelayCommand]
+    private Task OpenRowAsync(TableRow row) => GuardAsync(async () =>
+    {
+        Message = null;
+        ShowsTable = false;
+        await LoadListAsync(row.Id);
+        await OpenAsync(row.Id);
+    });
+
+    [RelayCommand]
+    private Task ExportRecordAsync() => GuardAsync(async () =>
+    {
+        if (!CanExportRecord || Editor is not { Id: { } id } editor)
+        {
+            return;
+        }
+
+        Message = null;
+        var name = string.Join('_', (editor.Name ?? string.Empty).Split(Path.GetInvalidFileNameChars())).Trim(' ', '.');
+        try
+        {
+            await using var destination = await platform.CreateFileAsync($"{name}.{TablesViewModel.ExtensionOf(RecordFormat.Value)}");
+            if (destination is not null)
+            {
+                await tables.WriteRecordAsync(destination, new RecordRequest(
+                    id, RecordFormat.Value, RecordWithoutPersonalData, TableLabels.For(kind), TableLabels.ForRecord(kind)));
+                Message = Texts.Get("Export_Done");
+            }
+        }
+#pragma warning disable CA1031 // Un disque plein ou un dossier protégé ne doit pas fermer l'application.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            LogFailure(logger, exception);
+            Message = Texts.Get("Export_Failed");
+        }
+    });
+
     partial void OnSelectedChanged(HardwareListItem? value)
     {
         if (!_isRefreshing && value is not null && value.Id != Editor?.Id)
@@ -114,6 +197,7 @@ public sealed partial class HardwarePageViewModel(
         if (change.PropertyName == nameof(HardwareEditorViewModel.IsDirty))
         {
             OnPropertyChanged(nameof(CanBrowse));
+            OnPropertyChanged(nameof(CanExportRecord));
             SaveCommand.NotifyCanExecuteChanged();
             CancelCommand.NotifyCanExecuteChanged();
             CreateCommand.NotifyCanExecuteChanged();
@@ -124,6 +208,7 @@ public sealed partial class HardwarePageViewModel(
     private Task CreateAsync() => GuardAsync(async () =>
     {
         Message = null;
+        ShowsTable = false;
         Selected = null;
         Editor = await CreateEditorAsync(new HardwareDraft { Kind = kind });
     });
@@ -299,7 +384,13 @@ public sealed partial class HardwarePageViewModel(
             HardwareKind.Peripheral => "Peripherals_Count",
             _ => "Software_Count",
         }, Items.Count);
+        if (ShowsTable)
+        {
+            await Table.LoadAsync(SearchText, ShowsSold);
+        }
     }
+
+    private static string ViewKeyOf(HardwareKind kind) => $"vue.{kind}";
 
     private async Task OpenAsync(Guid id)
     {

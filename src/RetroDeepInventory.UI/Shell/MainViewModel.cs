@@ -27,6 +27,7 @@ public sealed partial class MainViewModel(
     IReferenceListService<Condition> conditions,
     IReferenceListService<Location> locations,
     ITableExchange tables,
+    IPreferences preferences,
     ICollectionExport export,
     ICollectionImport import,
     IReleaseSource releases,
@@ -51,13 +52,13 @@ public sealed partial class MainViewModel(
     public event EventHandler? CloseConfirmed;
 
     public HardwarePageViewModel Machines { get; } =
-        new(HardwareKind.Machine, hardware, conditions, platform, logger);
+        new(HardwareKind.Machine, hardware, conditions, tables, preferences, platform, logger);
 
     public HardwarePageViewModel Peripherals { get; } =
-        new(HardwareKind.Peripheral, hardware, conditions, platform, logger);
+        new(HardwareKind.Peripheral, hardware, conditions, tables, preferences, platform, logger);
 
     public HardwarePageViewModel Software { get; } =
-        new(HardwareKind.Software, hardware, conditions, platform, logger);
+        new(HardwareKind.Software, hardware, conditions, tables, preferences, platform, logger);
 
     private HardwarePageViewModel[] Pages => [Machines, Peripherals, Software];
 

@@ -60,8 +60,18 @@ public sealed class TableRejectedException(TableFileProblem problem) : Exception
     public TableFileProblem Problem => problem;
 }
 
+/// <summary>Fiche affichée dans une liste, avec la valeur de chaque colonne : texte, nombre, date ou rien.</summary>
+public sealed record TableRow(Guid Id, IReadOnlyDictionary<TableColumn, object?> Cells);
+
 public interface ITableExchange
 {
+    /// <summary>Lignes de la vue Liste, triées par nom.</summary>
+    Task<IReadOnlyList<TableRow>> ListAsync(
+        HardwareKind kind, string? search, bool includesSold, TableTexts texts, CancellationToken cancellationToken = default);
+
+    /// <summary>Écrit une seule fiche. HTML et texte contiennent aussi ses listes ; HTML contient ses photos.</summary>
+    Task WriteRecordAsync(Stream destination, RecordRequest request, CancellationToken cancellationToken = default);
+
     Task WriteAsync(Stream destination, TableRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>Écrit un CSV vide, avec les colonnes que l'import comprend.</summary>

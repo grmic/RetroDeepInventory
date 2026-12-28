@@ -133,6 +133,7 @@ public class MainWindowTests
             new FakeList<Condition>(),
             new FakeList<Domain.Location>(),
             new NoTables(),
+            new FakePreferences(),
             new NoExport(),
             new NoImport(),
             _releases,

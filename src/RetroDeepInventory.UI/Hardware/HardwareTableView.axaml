@@ -1,0 +1,10 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RetroDeepInventory.UI.Hardware"
+             x:Class="RetroDeepInventory.UI.Hardware.HardwareTableView"
+             x:DataType="vm:HardwareTableViewModel">
+  <DataGrid Name="Grid" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" AutoGenerateColumns="False"
+            IsReadOnly="True" SelectionMode="Single" CanUserResizeColumns="True" CanUserReorderColumns="True"
+            CanUserSortColumns="True" GridLinesVisibility="All" HorizontalScrollBarVisibility="Auto"
+            BorderThickness="1" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+</UserControl>

@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Net;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
@@ -14,6 +15,7 @@ using RetroDeepInventory.Application;
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Pricing;
+using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Updates;
 using RetroDeepInventory.Data.Sqlite;
 using RetroDeepInventory.Domain.Hardware;
@@ -318,6 +320,102 @@ public sealed class HardwarePageTests : IDisposable
         main.SelectedTab = 0;
         await WaitUntilAsync(() => page.Editor is { HasCompatibleSoftware: true });
         Assert.Equal("Defender of the Crown", Assert.Single(page.Editor!.CompatibleSoftware));
+    }
+
+    [AvaloniaFact]
+    public async Task The_list_sorts_resizes_and_remembers_its_columns()
+    {
+        var (window, page) = await OpenAsync();
+        foreach (var (name, year) in new[] { ("Amiga 500", 1987), ("Commodore 64", 1982), ("ZX81", 1981) })
+        {
+            await AddAsync(page, editor =>
+            {
+                editor.Name = name;
+                editor.Year = year;
+                editor.Location = "Salon";
+            });
+        }
+
+        page.ShowsTable = true;
+        await WaitUntilAsync(() => page.Table.Rows.Count == 3);
+        page.Table.Choices.Single(choice => choice.Column == TableColumn.Processor).IsChosen = true;
+        page.Table.Choices.Single(choice => choice.Column == TableColumn.Family).IsChosen = false;
+        window.UpdateLayout();
+        var grid = window.GetVisualDescendants().OfType<DataGrid>().Single(grid => grid.IsEffectivelyVisible);
+
+        // Le bord droit du titre « Nom » est tiré de 60 pixels.
+        var header = Header(TableColumn.Name);
+        var before = grid.Columns[0].ActualWidth;
+        var edge = header.TranslatePoint(new Point(header.Bounds.Width - 2, header.Bounds.Height / 2), window)!.Value;
+        window.MouseMove(edge);
+        window.MouseDown(edge, MouseButton.Left);
+        window.MouseMove(edge + new Point(60, 0), RawInputModifiers.LeftMouseButton);
+        window.MouseUp(edge + new Point(60, 0), MouseButton.Left);
+        window.UpdateLayout();
+        Assert.Equal(before + 60, grid.Columns[0].ActualWidth);
+        Assert.Equal(before + 60, page.Table.Columns[0].Width);
+
+        var yearHeader = Header(TableColumn.Year);
+        var middle = yearHeader.TranslatePoint(new Point(20, yearHeader.Bounds.Height / 2), window)!.Value;
+        window.MouseMove(middle);
+        window.MouseDown(middle, MouseButton.Left);
+        window.MouseUp(middle, MouseButton.Left);
+        window.UpdateLayout();
+        Assert.Equal(["1981", "1982", "1987"], grid.GetVisualDescendants().OfType<DataGridRow>()
+            .Where(row => row.IsVisible).OrderBy(row => row.Bounds.Y)
+            .Select(row => ((TableRow)row.DataContext!).Cells[TableColumn.Year]!.ToString()));
+        Screenshot.Save(window, "liste.png");
+
+        var reopened = new HardwareTableViewModel(
+            HardwareKind.Machine, _services.GetRequiredService<ITableExchange>(), _services.GetRequiredService<IPreferences>());
+        Assert.Equal(page.Table.Columns, reopened.Columns);
+        Assert.Contains(reopened.Columns, column => column.Column == TableColumn.Processor);
+        Assert.DoesNotContain(reopened.Columns, column => column.Column == TableColumn.Family);
+
+        page.Table.Selected = page.Table.Rows.Single(row => (string?)row.Cells[TableColumn.Name] == "ZX81");
+        grid.Focus();
+        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        await WaitUntilAsync(() => page.Editor?.Name == "ZX81" && page.Selected?.Title == "ZX81");
+        Assert.False(page.ShowsTable);
+
+        DataGridColumnHeader Header(TableColumn column) => grid.GetVisualDescendants().OfType<DataGridColumnHeader>()
+            .Single(item => item.Content as string == TableLabels.ColumnLabel(column, HardwareKind.Machine));
+    }
+
+    [AvaloniaFact]
+    public async Task The_open_record_is_exported_once_saved()
+    {
+        var (window, page) = await OpenAsync();
+        await AddAsync(page, editor =>
+        {
+            editor.Name = "Amiga 500";
+            editor.Seller = "Camille";
+            editor.AddLoanCommand.Execute(null);
+            editor.Loans[0].Borrower = "Club rétro";
+        });
+
+        page.Editor!.Notes = "Pas encore enregistré";
+        Assert.False(page.CanExportRecord);
+        await page.CancelCommand.ExecuteAsync(null);
+        Assert.True(page.CanExportRecord);
+
+        await page.ExportRecordCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Get("Export_Done"), page.Message);
+        Assert.Contains("Club rétro", WebUtility.HtmlDecode(Encoding.UTF8.GetString(_platform.CreatedFile!.ToArray())), StringComparison.Ordinal);
+
+        window.UpdateLayout();
+        var button = window.GetVisualDescendants().OfType<Button>()
+            .Single(button => button.Name == "ExportRecordButton" && button.IsEffectivelyVisible);
+        button.Flyout!.ShowAt(button);
+        window.UpdateLayout();
+        Screenshot.Save(window, "export-fiche.png");
+
+        page.RecordWithoutPersonalData = true;
+        await page.ExportRecordCommand.ExecuteAsync(null);
+        var shared = Encoding.UTF8.GetString(_platform.CreatedFile!.ToArray());
+        Assert.Contains("Amiga 500", shared, StringComparison.Ordinal);
+        Assert.DoesNotContain("Club", shared, StringComparison.Ordinal);
+        Assert.DoesNotContain("Camille", shared, StringComparison.Ordinal);
     }
 
     [AvaloniaFact]

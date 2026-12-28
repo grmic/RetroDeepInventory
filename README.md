@@ -2,7 +2,7 @@
 
 Logiciel d'inventaire pour une collection d'ordinateurs rétro : machines, périphériques, logiciels, photos, documents et prix. Une IA locale permettra de dialoguer sur chaque machine.
 
-Le projet débute. Cette version enregistre les machines, périphériques et logiciels, avec leurs prêts, pannes et ventes. Elle exporte en Excel, LibreOffice, CSV, HTML et texte, et importe un CSV ou une base.
+Le projet débute. Cette version enregistre les machines, périphériques et logiciels, avec leurs prêts, pannes et ventes. Chaque type de fiche s'affiche aussi en liste, avec des colonnes au choix. Elle exporte une fiche ou un tableau en Excel, LibreOffice, CSV, HTML et texte, et importe un CSV ou une base.
 
 ## Installer
 

@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
+using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.ReferenceLists;
@@ -227,6 +228,52 @@ public sealed class TableTests : IAsyncLifetime
             output, new TableRequest(HardwareKind.Machine, TableFormat.Csv, [TableColumn.Year, TableColumn.Name], false, Labels), None);
 
         Assert.Equal("\uFEFFYear;Name\r\n;ZX81\r\n", Encoding.UTF8.GetString(output.ToArray()));
+    }
+
+    [Fact]
+    public async Task A_record_contains_its_lists_and_photos_or_no_personal_data()
+    {
+        byte[] photo = [0xFF, 0xD8, 0xFF, 1, 2, 3];
+        var source = new AttachmentSource("camille.jpg", () => Task.FromResult<Stream>(new MemoryStream(photo)));
+        var id = (await Hardware.SaveAsync(
+            new HardwareDraft
+            {
+                Kind = HardwareKind.Machine,
+                Name = "Amiga <500>",
+                Processor = "68000",
+                Seller = "Camille",
+                Accessories = [new("Souris", 1, true, null, "Offerte par Camille")],
+                Loans = [new() { Borrower = "Club Camille", Purpose = "Exposition", LentOn = new DateOnly(2026, 2, 3) }],
+                Attachments = [new(Guid.CreateVersion7(), AttachmentKind.Photo, "camille.jpg", true, "\"Face\"", source)],
+            },
+            true,
+            None)).Id!.Value;
+
+        var page = await ExportRecordAsync(id, TableFormat.Html, false);
+        Assert.Contains("<h1>Amiga &lt;500&gt;</h1>", page, StringComparison.Ordinal);
+        Assert.Contains("Exposition", page, StringComparison.Ordinal);
+        Assert.Contains("2026-02-03", page, StringComparison.Ordinal);
+        Assert.Contains("alt=\"&quot;Face&quot;\" src=\"data:image/jpeg;base64," + Convert.ToBase64String(photo), page, StringComparison.Ordinal);
+        Assert.Contains("Offerte par Camille", await ExportRecordAsync(id, TableFormat.Text, false), StringComparison.Ordinal);
+
+        foreach (var format in new[] { TableFormat.Html, TableFormat.Text, TableFormat.Csv })
+        {
+            var shared = await ExportRecordAsync(id, format, true);
+            Assert.Contains("68000", shared, StringComparison.Ordinal);
+            Assert.DoesNotContain("camille", shared, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("base64", shared, StringComparison.Ordinal);
+        }
+    }
+
+    private async Task<string> ExportRecordAsync(Guid id, TableFormat format, bool withoutPersonalData)
+    {
+        using var output = new MemoryStream();
+        await Tables.WriteRecordAsync(
+            output,
+            new RecordRequest(
+                id, format, withoutPersonalData, Labels, Enum.GetValues<RecordText>().ToDictionary(text => text, text => text.ToString())),
+            None);
+        return Encoding.UTF8.GetString(output.ToArray());
     }
 
     private Task<IReadOnlyList<HardwareSummary>> ListAsync() => Hardware.SearchAsync(HardwareKind.Machine, null, None);
