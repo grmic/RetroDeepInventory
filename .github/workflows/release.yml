@@ -4,6 +4,8 @@ name: Binaires
 on:
   release:
     types: [published]
+  # Lancement à la main, utilisable une fois ce fichier dans la branche principale.
+  workflow_dispatch:
   push:
     branches: ["**"]
     paths:
