@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:RetroDeepInventory.UI.Localization"
+             xmlns:lists="using:RetroDeepInventory.Application.ReferenceLists"
+             xmlns:vm="using:RetroDeepInventory.UI.ReferenceLists"
+             x:Class="RetroDeepInventory.UI.ReferenceLists.ReferenceListView"
+             x:DataType="vm:ReferenceListViewModel">
+  <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12">
+    <StackPanel Spacing="2">
+      <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" />
+      <TextBlock Text="{Binding Hint}" Opacity="0.7" />
+    </StackPanel>
+
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+      <TextBox Name="NewNameBox" Text="{Binding NewName}" PlaceholderText="{l:Tr List_NewName}">
+        <TextBox.KeyBindings>
+          <KeyBinding Gesture="Enter" Command="{Binding AddCommand}" />
+        </TextBox.KeyBindings>
+      </TextBox>
+      <Button Name="AddButton" Grid.Column="1" Content="{l:Tr Common_Add}" Command="{Binding AddCommand}" Classes="accent" />
+    </Grid>
+
+    <ListBox Name="ItemsList" Grid.Row="2" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="lists:ReferenceItem">
+          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+
+    <StackPanel Grid.Row="3" Spacing="8">
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8"
+            IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <TextBox Name="EditedNameBox" Text="{Binding EditedName}" PlaceholderText="{l:Tr List_SelectedName}">
+          <TextBox.KeyBindings>
+            <KeyBinding Gesture="Enter" Command="{Binding RenameCommand}" />
+          </TextBox.KeyBindings>
+        </TextBox>
+        <Button Grid.Column="1" Content="{l:Tr Common_Rename}" Command="{Binding RenameCommand}" />
+        <Button Grid.Column="2" Content="{l:Tr Common_Delete}" Command="{Binding AskDeleteCommand}" />
+      </Grid>
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8"
+            IsVisible="{Binding DeleteQuestion, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <TextBlock Text="{Binding DeleteQuestion}" VerticalAlignment="Center" TextWrapping="Wrap" />
+        <Button Grid.Column="1" Content="{l:Tr Common_Delete}" Command="{Binding DeleteCommand}" />
+        <Button Grid.Column="2" Content="{l:Tr Common_Cancel}" Command="{Binding CancelDeleteCommand}" />
+      </Grid>
+      <TextBlock Name="MessageText" Text="{Binding Message}" TextWrapping="Wrap" MinHeight="20" />
+    </StackPanel>
+  </Grid>
+</UserControl>

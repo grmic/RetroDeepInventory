@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:lists="using:RetroDeepInventory.UI.ReferenceLists"
+             xmlns:vm="using:RetroDeepInventory.UI.Shell"
+             x:Class="RetroDeepInventory.UI.Shell.MainView"
+             x:DataType="vm:MainViewModel">
+  <Panel Margin="24">
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="32" IsVisible="{Binding IsReady}">
+      <lists:ReferenceListView Name="FamiliesView" DataContext="{Binding Families}" />
+      <lists:ReferenceListView Name="CategoriesView" Grid.Column="1" DataContext="{Binding Categories}" />
+    </Grid>
+    <TextBlock Name="StartupErrorText" Text="{Binding StartupError}" TextWrapping="Wrap" MaxWidth="520"
+               HorizontalAlignment="Center" VerticalAlignment="Center"
+               IsVisible="{Binding StartupError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+  </Panel>
+</UserControl>

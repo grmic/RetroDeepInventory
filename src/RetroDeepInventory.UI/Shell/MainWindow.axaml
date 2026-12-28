@@ -1,0 +1,8 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:RetroDeepInventory.UI.Localization"
+        xmlns:shell="using:RetroDeepInventory.UI.Shell"
+        x:Class="RetroDeepInventory.UI.Shell.MainWindow"
+        Title="{l:Tr App_Title}" Width="1000" Height="680" MinWidth="720" MinHeight="480">
+  <shell:MainView />
+</Window>

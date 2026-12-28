@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="App_Title" xml:space="preserve">
+    <value>RetroDeepInventory</value>
+  </data>
+  <data name="Common_Add" xml:space="preserve">
+    <value>Ajouter</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="Common_Delete" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="Common_Rename" xml:space="preserve">
+    <value>Renommer</value>
+  </data>
+  <data name="Families_Title" xml:space="preserve">
+    <value>Familles</value>
+  </data>
+  <data name="Families_Hint" xml:space="preserve">
+    <value>Commodore, MSX, Atari…</value>
+  </data>
+  <data name="Categories_Title" xml:space="preserve">
+    <value>Catégories</value>
+  </data>
+  <data name="Categories_Hint" xml:space="preserve">
+    <value>Micro-ordinateur, console, calculatrice…</value>
+  </data>
+  <data name="List_NewName" xml:space="preserve">
+    <value>Nouveau nom</value>
+  </data>
+  <data name="List_SelectedName" xml:space="preserve">
+    <value>Nom de l’entrée choisie</value>
+  </data>
+  <data name="List_ConfirmDelete" xml:space="preserve">
+    <value>Supprimer « {0} » ?</value>
+  </data>
+  <data name="List_Added" xml:space="preserve">
+    <value>« {0} » est ajouté.</value>
+  </data>
+  <data name="List_Renamed" xml:space="preserve">
+    <value>« {0} » est enregistré.</value>
+  </data>
+  <data name="List_Deleted" xml:space="preserve">
+    <value>« {0} » est supprimé.</value>
+  </data>
+  <data name="List_InvalidName" xml:space="preserve">
+    <value>Le nom doit contenir entre 1 et {0} caractères, sur une seule ligne.</value>
+  </data>
+  <data name="List_DuplicateName" xml:space="preserve">
+    <value>« {0} » existe déjà dans la liste.</value>
+  </data>
+  <data name="List_NotFound" xml:space="preserve">
+    <value>Cette entrée n’existe plus. La liste est actualisée.</value>
+  </data>
+  <data name="Error_Storage" xml:space="preserve">
+    <value>L’enregistrement a échoué. Vérifie l’espace libre et les droits du dossier de données.</value>
+  </data>
+  <data name="Error_Startup" xml:space="preserve">
+    <value>La base de données n’a pas pu être ouverte. Tes données n’ont pas été effacées. Vérifie l’espace libre et les droits du dossier de données, puis relance l’application.</value>
+  </data>
+</root>

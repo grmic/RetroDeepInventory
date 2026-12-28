@@ -1,0 +1,46 @@
+# RetroDeepInventory
+
+Logiciel d'inventaire pour une collection d'ordinateurs rétro : machines, périphériques, logiciels, photos, documents et prix. Une IA locale permettra de dialoguer sur chaque machine.
+
+Le projet débute. Cette première version ouvre une base SQLite et permet de gérer les familles et les catégories.
+
+## Lancer l'application
+
+Il faut le [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0), sous Windows, macOS Silicon ou Linux.
+
+```sh
+dotnet run --project src/RetroDeepInventory.Desktop
+```
+
+Les données restent sur ton ordinateur, dans un dossier `RetroDeepInventory` :
+
+| Système | Emplacement |
+| --- | --- |
+| macOS | `~/Library/Application Support/` |
+| Windows | `%LOCALAPPDATA%\` |
+| Linux | `~/.local/share/` |
+
+La variable d'environnement `RETRODEEPINVENTORY_DATA` choisit un autre dossier, par exemple pour un essai.
+
+## Organisation du code
+
+| Projet | Rôle | Peut dépendre de |
+| --- | --- | --- |
+| `Domain` | Règles de la collection | rien |
+| `Application` | Cas d'usage, interfaces des modules | `Domain` |
+| `Data.Sqlite` | Base de données | `Application` |
+| `UI` | Écrans Avalonia, partagés avec la future version Web | `Application` |
+| `Desktop` | Assemble les modules, lance l'application | tous |
+
+`Architecture.Tests` vérifie ces dépendances à chaque compilation automatique.
+
+## Développer
+
+```sh
+dotnet test
+```
+
+- **Textes :** aucun texte dans les écrans. Tout est dans `src/RetroDeepInventory.UI/Localization/Strings.resx`. Une langue s'ajoute avec un fichier `Strings.xx.resx`, et les tests signalent les traductions manquantes.
+- **Base :** après un changement du modèle, `dotnet tool restore` puis `dotnet ef migrations add NomDuChangement --project src/RetroDeepInventory.Data.Sqlite`.
+- **Paquets :** les versions sont dans `Directory.Packages.props` et figées par les fichiers `packages.lock.json`. Une vulnérabilité connue fait échouer la compilation.
+- **Télémétrie :** les outils de compilation d'Avalonia envoient des statistiques d'usage. `AVALONIA_TELEMETRY_OPTOUT=1` les désactive. L'application elle-même n'envoie rien.

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>RetroDeepInventory</AssemblyName>
+    <RootNamespace>RetroDeepInventory.Desktop</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../RetroDeepInventory.Data.Sqlite/RetroDeepInventory.Data.Sqlite.csproj" />
+    <ProjectReference Include="../RetroDeepInventory.UI/RetroDeepInventory.UI.csproj" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Console" />
+  </ItemGroup>
+</Project>
