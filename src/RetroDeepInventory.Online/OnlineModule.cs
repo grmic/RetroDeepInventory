@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.Updates;
 
@@ -8,6 +9,9 @@ namespace RetroDeepInventory.Online;
 public static class OnlineModule
 {
     private const int MaxAnswerSize = 4 * 1024 * 1024;
+
+    // Une IA locale doit d'abord charger son modèle, ce qui peut prendre plusieurs minutes.
+    private static readonly TimeSpan AiTimeout = TimeSpan.FromMinutes(10);
 
     public static IServiceCollection AddOnlineModule(this IServiceCollection services) =>
         services.AddOnlineModule(new SocketsHttpHandler
@@ -29,8 +33,8 @@ public static class OnlineModule
         })
         .AddSingleton<IWebLookup>(_ => new WikipediaLookup(CreateClient(handler, TimeSpan.FromSeconds(20))))
 
-        // Une IA locale doit d'abord charger son modèle, ce qui peut prendre plusieurs minutes.
-        .AddSingleton<IAiLookup>(_ => new AiLookup(CreateClient(handler, TimeSpan.FromMinutes(10))));
+        .AddSingleton<IAiLookup>(_ => new AiLookup(CreateClient(handler, AiTimeout)))
+        .AddSingleton<IAiChat>(_ => new AiChat(CreateClient(handler, AiTimeout)));
 
     private static HttpClient CreateClient(HttpMessageHandler handler, TimeSpan timeout)
     {

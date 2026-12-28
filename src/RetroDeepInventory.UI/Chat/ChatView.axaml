@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:RetroDeepInventory.UI.Localization"
+             xmlns:vm="using:RetroDeepInventory.UI.Chat"
+             x:Class="RetroDeepInventory.UI.Chat.ChatView"
+             x:DataType="vm:ChatViewModel">
+  <UserControl.Styles>
+    <Style Selector="Border.bubble">
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="Margin" Value="0,0,60,10" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Border.bubble.mine">
+      <Setter Property="Background" Value="{DynamicResource SystemControlHighlightListAccentLowBrush}" />
+      <Setter Property="Margin" Value="60,0,0,10" />
+      <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="8">
+    <WrapPanel ItemSpacing="8" LineSpacing="8">
+      <Button Name="CloseChatButton" Content="{l:Tr Chat_Close}" Command="{Binding CloseCommand}" />
+      <Button Content="{l:Tr Chat_New}" Command="{Binding StartNewCommand}" />
+      <ComboBox Name="ConversationBox" Width="280" ItemsSource="{Binding Conversations}" SelectedItem="{Binding Selected}"
+                PlaceholderText="{l:Tr Chat_New}" IsEnabled="{Binding CanChoose}" IsVisible="{Binding Conversations.Count}"
+                AutomationProperties.Name="{l:Tr Chat_Conversation}">
+        <ComboBox.ItemTemplate>
+          <DataTemplate>
+            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <Button Content="{l:Tr Chat_Rename}" IsVisible="{Binding HasConversation}" IsEnabled="{Binding CanChoose}">
+        <Button.Flyout>
+          <Flyout>
+            <StackPanel Width="300" Spacing="8">
+              <TextBox Text="{Binding NewTitle}" MaxLength="{x:Static vm:ChatViewModel.MaxTitleLength}" />
+              <Button Content="{l:Tr Common_Save}" Command="{Binding RenameCommand}" Classes="accent" />
+            </StackPanel>
+          </Flyout>
+        </Button.Flyout>
+      </Button>
+      <Button Content="{l:Tr Common_Delete}" Command="{Binding AskDeleteCommand}" IsVisible="{Binding HasConversation}" />
+    </WrapPanel>
+    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsAskingToDelete}">
+      <TextBlock Text="{l:Tr Chat_ConfirmDelete}" VerticalAlignment="Center" />
+      <Button Content="{l:Tr Common_Delete}" Command="{Binding DeleteCommand}" />
+      <Button Content="{l:Tr Common_Cancel}" Command="{Binding CancelDeleteCommand}" />
+    </StackPanel>
+    <ScrollViewer Name="MessagesScroll" Grid.Row="2">
+      <StackPanel Margin="0,0,16,0">
+        <TextBlock Classes="note" Text="{l:Tr Chat_Welcome}" />
+        <ItemsControl Name="MessagesList" ItemsSource="{Binding Messages}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ChatRow">
+              <Border Classes="bubble" Classes.mine="{Binding IsUser}">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="{Binding Author}" Opacity="0.7" FontSize="12" />
+                  <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                  <Button Content="{l:Tr Chat_Source}" IsVisible="{Binding HasSource}" CommandParameter="{Binding}"
+                          Command="{Binding $parent[vm:ChatView].((vm:ChatViewModel)DataContext).OpenSourceCommand}" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+    <StackPanel Grid.Row="3" Spacing="8">
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+      <TextBlock Name="ChatMessage" Text="{Binding Message}" TextWrapping="Wrap"
+                 IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding NeedsModel}">
+        <TextBlock Text="{l:Tr Chat_NeedsModel}" VerticalAlignment="Center" />
+        <Button Content="{l:Tr Fill_OpenAiSettings}" Command="{Binding ShowAiSettingsCommand}" Classes="accent" />
+      </StackPanel>
+      <CheckBox IsChecked="{Binding ReadsWikipedia}" Content="{l:Tr Chat_ReadWikipedia}" IsVisible="{Binding AllowsInternet}" />
+    </StackPanel>
+    <Grid Grid.Row="4" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+      <TextBox Name="QuestionBox" Text="{Binding Input}" MaxLength="{x:Static vm:ChatViewModel.MaxQuestionLength}" AcceptsReturn="True"
+               TextWrapping="Wrap" MinHeight="64" MaxHeight="160" PlaceholderText="{l:Tr Chat_Placeholder}" />
+      <Button Name="SendButton" Grid.Column="1" Content="{l:Tr Chat_Send}" Command="{Binding SendCommand}" Classes="accent"
+              IsVisible="{Binding !IsBusy}" VerticalAlignment="Bottom" />
+      <Button Grid.Column="1" Content="{l:Tr Chat_Stop}" Command="{Binding StopCommand}" IsVisible="{Binding IsBusy}" VerticalAlignment="Bottom" />
+    </Grid>
+  </Grid>
+</UserControl>

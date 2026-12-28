@@ -9,14 +9,14 @@ using RetroDeepInventory.UI.Platform;
 namespace RetroDeepInventory.UI.Exchange;
 
 /// <summary>Un groupe de données personnelles et le choix de l'utilisateur.</summary>
-public sealed partial class PersonalDataRow(PersonalData group, string label, string details) : ObservableObject
+public sealed partial class PersonalDataRow(PersonalData group, string label, string details, bool isKept = true) : ObservableObject
 {
     private static readonly Choice<PersonalDataTreatment> Keep = new(PersonalDataTreatment.Keep, Texts.Get("Export_Keep"));
     private static readonly Choice<PersonalDataTreatment> Anonymize = new(PersonalDataTreatment.Anonymize, Texts.Get("Export_Anonymize"));
     private static readonly Choice<PersonalDataTreatment> Exclude = new(PersonalDataTreatment.Exclude, Texts.Get("Export_Exclude"));
 
     [ObservableProperty]
-    private Choice<PersonalDataTreatment> _treatment = Keep;
+    private Choice<PersonalDataTreatment> _treatment = isKept ? Keep : Exclude;
 
     public PersonalData Group => group;
 
@@ -54,6 +54,7 @@ public sealed partial class ExportViewModel(ICollectionExport export, IPlatformS
         new(PersonalData.SerialNumbers, Texts.Get("Export_Serials"), Texts.Get("Export_SerialsDetails")),
         new(PersonalData.FreeTexts, Texts.Get("Export_Texts"), Texts.Get("Export_TextsDetails")),
         new(PersonalData.Files, Texts.Get("Export_Files"), Texts.Get("Export_FilesDetails")),
+        new(PersonalData.Conversations, Texts.Get("Export_Conversations"), Texts.Get("Export_ConversationsDetails"), isKept: false),
     ];
 
     [RelayCommand]

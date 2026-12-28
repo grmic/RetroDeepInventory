@@ -1090,7 +1090,7 @@
     <value>Adresse</value>
   </data>
   <data name="Ai_AddressNote" xml:space="preserve">
-    <value>Le nom et le fabricant de l’objet sont envoyés à cette adresse.</value>
+    <value>Le nom et le fabricant de l’objet sont envoyés à cette adresse. Le chat y envoie aussi la fiche technique, les modifications, les accessoires et les pannes.</value>
   </data>
   <data name="Ai_FindModels" xml:space="preserve">
     <value>Chercher les modèles</value>
@@ -1193,5 +1193,86 @@
   </data>
   <data name="Software_MegaRom" xml:space="preserve">
     <value>MegaROM</value>
+  </data>
+  <data name="Chat_Open" xml:space="preserve">
+    <value>Discuter avec l’IA</value>
+  </data>
+  <data name="Chat_Close" xml:space="preserve">
+    <value>Revenir à la fiche</value>
+  </data>
+  <data name="Chat_New" xml:space="preserve">
+    <value>Nouvelle conversation</value>
+  </data>
+  <data name="Chat_Conversation" xml:space="preserve">
+    <value>Conversation</value>
+  </data>
+  <data name="Chat_Rename" xml:space="preserve">
+    <value>Renommer</value>
+  </data>
+  <data name="Chat_Send" xml:space="preserve">
+    <value>Envoyer</value>
+  </data>
+  <data name="Chat_Stop" xml:space="preserve">
+    <value>Arrêter</value>
+  </data>
+  <data name="Chat_You" xml:space="preserve">
+    <value>Toi</value>
+  </data>
+  <data name="Chat_App" xml:space="preserve">
+    <value>RetroDeepInventory</value>
+  </data>
+  <data name="Chat_Placeholder" xml:space="preserve">
+    <value>Pose une question sur cette fiche. Entrée envoie, Maj+Entrée va à la ligne.</value>
+  </data>
+  <data name="Chat_ReadWikipedia" xml:space="preserve">
+    <value>Lire l’article de Wikipédia avant de répondre</value>
+  </data>
+  <data name="Chat_Source" xml:space="preserve">
+    <value>Ouvrir l’article lu</value>
+  </data>
+  <data name="Chat_Welcome" xml:space="preserve">
+    <value>L’IA connaît la fiche technique, les modifications, les accessoires et les pannes de cette fiche. Elle ne reçoit pas les prix, les personnes, les lieux, le numéro de série ni les notes. Elle peut se tromper : vérifie avant d’agir, surtout sur un appareil ouvert.</value>
+  </data>
+  <data name="Chat_Checking" xml:space="preserve">
+    <value>L’IA lit la question. La première demande peut prendre plusieurs minutes.</value>
+  </data>
+  <data name="Chat_ReadingArticle" xml:space="preserve">
+    <value>Lecture de Wikipédia…</value>
+  </data>
+  <data name="Chat_Answering" xml:space="preserve">
+    <value>L’IA répond…</value>
+  </data>
+  <data name="Chat_Refusal" xml:space="preserve">
+    <value>Je réponds seulement aux questions sur ta collection, le rétro-computing et l’informatique. Si ta question en fait partie, reformule-la.</value>
+  </data>
+  <data name="Chat_SaveFirst" xml:space="preserve">
+    <value>Enregistre d’abord la fiche : la conversation est gardée avec elle.</value>
+  </data>
+  <data name="Chat_NeedsModel" xml:space="preserve">
+    <value>Choisis d’abord un modèle de LM Studio ou d’Ollama dans Configuration.</value>
+  </data>
+  <data name="Chat_ConfirmDelete" xml:space="preserve">
+    <value>Supprimer cette conversation ?</value>
+  </data>
+  <data name="Chat_StorageFailed" xml:space="preserve">
+    <value>La conversation n’a pas pu être lue ou enregistrée.</value>
+  </data>
+  <data name="Chat_AskFault" xml:space="preserve">
+    <value>Demander l’aide de l’IA</value>
+  </data>
+  <data name="Chat_FaultQuestion" xml:space="preserve">
+    <value>Aide-moi à trouver la cause de cette panne : {0}</value>
+  </data>
+  <data name="Chat_FaultAttempts" xml:space="preserve">
+    <value>Déjà essayé : {0}</value>
+  </data>
+  <data name="Chat_FaultRequired" xml:space="preserve">
+    <value>Décris d’abord le problème de cette panne.</value>
+  </data>
+  <data name="Export_Conversations" xml:space="preserve">
+    <value>Conversations avec l’IA</value>
+  </data>
+  <data name="Export_ConversationsDetails" xml:space="preserve">
+    <value>Tes questions et les réponses. Elles sont exclues au départ : choisis de les garder pour les transférer.</value>
   </data>
 </root>

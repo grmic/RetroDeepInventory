@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
+using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Domain.Hardware;
 
@@ -25,6 +26,7 @@ public class LookupTests
         """;
 
     private static readonly CancellationToken None = CancellationToken.None;
+    private static readonly AiServer Server = new(new Uri("http://localhost:1234/v1"), "qwen");
 
     private static readonly FactQuery Query = new(HardwareKind.Machine, "V-20", "Canon")
     {
@@ -124,6 +126,66 @@ public class LookupTests
         Assert.Equal(["", "Atari", "MSX"], sent["response_format"]!["json_schema"]!["schema"]!["properties"]!["Family"]!["enum"]!
             .AsArray().Select(choice => (string?)choice));
         Assert.Contains("Texte  piégé", (string?)sent["messages"]![1]!["content"], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_chat_answer_arrives_in_pieces()
+    {
+        using var handler = new Handler(_ => """
+            : ping
+
+            data: {"choices":[{"delta":{"role":"assistant","content":""}}]}
+
+            data: {"choices":[{"delta":{"reasoning_content":"Je pense"}}]}
+
+            data: {"choices":[{"delta":{"content":"Un "}}]}
+            data: {"choices":[{"delta":{"content":"Z80."}}]}
+            data: {"choices":[],"usage":{}}
+            data: [DONE]
+            data: {"choices":[{"delta":{"content":"trop tard"}}]}
+            """);
+        using var services = Create(handler);
+        var parts = new List<string>();
+        await foreach (var part in services.GetRequiredService<IAiChat>().AnswerAsync(
+            Server, [new(ChatTurnRole.Instructions, "Règles"), new(ChatTurnRole.User, "Quel processeur ?")], None))
+        {
+            parts.Add(part);
+        }
+
+        Assert.Equal(["Un ", "Z80."], parts);
+        var sent = JsonNode.Parse(Assert.Single(handler.Requests).Body!)!;
+        Assert.True((bool)sent["stream"]!);
+        Assert.Equal(["system", "user"], sent["messages"]!.AsArray().Select(turn => (string?)turn!["role"]));
+    }
+
+    [Theory]
+    [InlineData("""{"choix":"autre"}""", "autre")]
+    [InlineData("""<think>"informatique" ou non</think> { "choix" : "AUTRE" }""", "autre")]
+    [InlineData("Je ne sais pas", null)]
+    public async Task A_choice_is_one_of_the_choices(string answer, string? expected)
+    {
+        using var handler = new Handler(_ => Chat(answer));
+        using var services = Create(handler);
+        Assert.Equal(expected, await services.GetRequiredService<IAiChat>().ChooseAsync(
+            Server, [new(ChatTurnRole.User, "Question")], ["informatique", "autre"], None));
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound, "")]
+    [InlineData(HttpStatusCode.OK, "data: {\"error\":\"contexte trop long\"}")]
+    [InlineData(HttpStatusCode.OK, "data: <html>")]
+    public async Task A_broken_chat_answer_is_explained(HttpStatusCode status, string body)
+    {
+        using var handler = new Handler(_ => body) { Status = status };
+        using var services = Create(handler);
+        var failure = await Assert.ThrowsAsync<LookupException>(async () =>
+        {
+            await foreach (var part in services.GetRequiredService<IAiChat>().AnswerAsync(Server, [new(ChatTurnRole.User, "?")], None))
+            {
+                Assert.Fail(part);
+            }
+        });
+        Assert.Equal(LookupProblem.UnexpectedAnswer, failure.Problem);
     }
 
     [Theory]

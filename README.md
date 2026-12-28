@@ -1,6 +1,6 @@
 # RetroDeepInventory
 
-Logiciel d'inventaire pour une collection d'ordinateurs rétro : machines, périphériques, logiciels, photos, documents et prix. Une IA locale permettra de dialoguer sur chaque machine.
+Logiciel d'inventaire pour une collection d'ordinateurs rétro : machines, périphériques, logiciels, photos, documents et prix. Une IA locale aide à remplir les fiches et à comprendre une panne.
 
 Le projet débute. Cette version enregistre les machines, périphériques et logiciels, avec leurs prêts, pannes et ventes. Chaque type de fiche s'affiche aussi en liste, avec des colonnes au choix. Elle exporte une fiche ou un tableau en Excel, LibreOffice, CSV, HTML et texte, et importe un CSV ou une base.
 
@@ -10,6 +10,14 @@ Deux boutons cherchent les valeurs d'une fiche (année, processeur, mémoire, et
 
 - **Remplir via Internet :** lit l'encadré d'un article de Wikipédia, en anglais ou en français. Internet est désactivé au départ.
 - **Remplir avec l'IA :** interroge [LM Studio](https://lmstudio.ai) ou [Ollama](https://ollama.com). Si Internet est autorisé, l'IA lit d'abord l'article de Wikipédia. Sinon, elle répond de mémoire et se trompe plus souvent, surtout avec un petit modèle.
+
+## Discuter avec l'IA
+
+Chaque fiche enregistrée a ses conversations, gardées dans la base. Une fiche de panne a aussi un bouton « Demander l'aide de l'IA ».
+
+- **Sujets :** l'IA classe d'abord la question, et l'application écarte celles sans rapport avec la collection ou l'informatique. Ce filtre peut se tromper, surtout avec un petit modèle.
+- **Données envoyées à l'IA :** fiche technique, modifications, accessoires et pannes. Jamais les prix, les personnes, les lieux, le numéro de série ni les notes.
+- **Export :** les conversations sont exclues d'un export de la base, sauf si l'utilisateur choisit de les garder.
 
 La page « Configuration » règle Internet, l'IA, les choix proposés et l'emplacement des fichiers.
 
@@ -56,7 +64,7 @@ Chaque donnée enregistrée est classée dans le code avec `[PersonalData]` : pe
 
 L'export peut être chiffré par mot de passe (AES-256-GCM, clé dérivée par PBKDF2-SHA512). Une base importée n'est jamais ouverte directement : elle est vérifiée, puis ses données sont recopiées dans une base neuve. La collection remplacée est gardée en sauvegarde.
 
-Une recherche envoie seulement le nom et le fabricant de l'objet à Wikipédia, et la même chose avec les choix proposés à l'IA choisie.
+Wikipédia reçoit seulement le nom et le fabricant de l'objet. Pour remplir une fiche, l'IA choisie reçoit en plus les choix proposés.
 
 ## Organisation du code
 

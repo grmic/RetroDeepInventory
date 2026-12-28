@@ -139,6 +139,7 @@ public class MainWindowTests
             new NoImport(),
             new FakeWeb(),
             new FakeAi(),
+            new NoChat(),
             new AppSettings(new FakePreferences()),
             _releases,
             _platform,

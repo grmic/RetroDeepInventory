@@ -220,6 +220,59 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.ToTable("Compatibilities", (string)null);
                 });
 
+            modelBuilder.Entity("RetroDeepInventory.Domain.Hardware.Conversation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId");
+
+                    b.ToTable("Conversations", (string)null);
+                });
+
+            modelBuilder.Entity("RetroDeepInventory.Domain.Hardware.ConversationMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Model")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Source")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConversationId");
+
+                    b.ToTable("ConversationMessages", (string)null);
+                });
+
             modelBuilder.Entity("RetroDeepInventory.Domain.Hardware.Estimate", b =>
                 {
                     b.Property<Guid>("Id")
@@ -639,6 +692,24 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Navigation("Family");
                 });
 
+            modelBuilder.Entity("RetroDeepInventory.Domain.Hardware.Conversation", b =>
+                {
+                    b.HasOne("RetroDeepInventory.Domain.Hardware.HardwareItem", null)
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RetroDeepInventory.Domain.Hardware.ConversationMessage", b =>
+                {
+                    b.HasOne("RetroDeepInventory.Domain.Hardware.Conversation", null)
+                        .WithMany("Messages")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("RetroDeepInventory.Domain.Hardware.Estimate", b =>
                 {
                     b.HasOne("RetroDeepInventory.Domain.Hardware.HardwareItem", null)
@@ -752,6 +823,11 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                         .HasForeignKey("RetroDeepInventory.Domain.Hardware.Sale", "ItemId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("RetroDeepInventory.Domain.Hardware.Conversation", b =>
+                {
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("RetroDeepInventory.Domain.Hardware.HardwareItem", b =>

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using RetroDeepInventory.Application.Exchange;
+using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
 
@@ -167,11 +168,25 @@ internal sealed class SqliteImport(IDbContextFactory<InventoryDbContext> context
             throw new ImportRejectedException(ImportProblem.UnsafeContent, "Nom de liste invalide.");
         }
 
+        var conversations = await clean.Set<Conversation>().AsNoTracking().Include(row => row.Messages).ToListAsync(cancellationToken);
+        if (conversations.Exists(row => row.Title.Length is 0 or > Conversation.MaxTitleLength
+            || row.Messages.Exists(message => !Enum.IsDefined(message.Role)
+                || message.Text.Length is 0 or > ConversationMessage.MaxTextLength
+                || message.Model?.Length > HardwareValidator.MaxLongText
+                || (message.Source is not null && !IsWebAddress(message.Source)))))
+        {
+            throw new ImportRejectedException(ImportProblem.UnsafeContent, "Conversation invalide.");
+        }
+
         await clean.Settings.AsNoTracking().ToListAsync(cancellationToken);
         await clean.HardwareModels.AsNoTracking().Include(model => model.Specs).Include(model => model.Compatibilities)
             .AsSplitQuery().ToListAsync(cancellationToken);
         return await clean.CompleteItems().ToListAsync(cancellationToken);
     }
+
+    /// <summary>La source d'une réponse s'ouvre dans le navigateur : rien d'autre qu'une page web n'est accepté.</summary>
+    private static bool IsWebAddress(string text) =>
+        Uri.TryCreate(text, UriKind.Absolute, out var address) && address.Scheme == Uri.UriSchemeHttps;
 
     private static InventoryDbContext CreateContext(string path) =>
         new(new DbContextOptionsBuilder<InventoryDbContext>().UseSqlite(Open(path, SqliteOpenMode.ReadWriteCreate).ConnectionString).Options);

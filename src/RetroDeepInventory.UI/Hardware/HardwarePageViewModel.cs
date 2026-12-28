@@ -12,6 +12,7 @@ using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
+using RetroDeepInventory.UI.Chat;
 using RetroDeepInventory.UI.Exchange;
 using RetroDeepInventory.UI.Localization;
 using RetroDeepInventory.UI.Lookup;
@@ -30,6 +31,7 @@ public sealed partial class HardwarePageViewModel(
     ITableExchange tables,
     IPreferences preferences,
     FillViewModel fill,
+    ChatViewModel chat,
     IPlatformServices platform,
     ILogger logger) : ObservableObject
 {
@@ -74,7 +76,7 @@ public sealed partial class HardwarePageViewModel(
     private HardwareListItem? _selected;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasEditor), nameof(CanBrowse), nameof(CanExportRecord))]
+    [NotifyPropertyChangedFor(nameof(HasEditor), nameof(ShowsEditor), nameof(CanBrowse), nameof(CanExportRecord))]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(CancelCommand), nameof(CreateCommand), nameof(AskDeleteCommand))]
     private HardwareEditorViewModel? _editor;
 
@@ -91,6 +93,8 @@ public sealed partial class HardwarePageViewModel(
 
     public FillViewModel Fill => fill;
 
+    public ChatViewModel Chat => field ??= Watch(chat);
+
     public HardwareTableViewModel Table { get; } = new(kind, tables, preferences);
 
     /// <summary>L'export lit la base : la fiche doit d'abord être enregistrée.</summary>
@@ -105,6 +109,9 @@ public sealed partial class HardwarePageViewModel(
     });
 
     public bool HasEditor => Editor is not null;
+
+    /// <summary>La conversation prend la place de la fiche.</summary>
+    public bool ShowsEditor => HasEditor && !chat.IsOpen;
 
     public bool HasUnsavedChanges => Editor is { IsDirty: true };
 
@@ -193,8 +200,21 @@ public sealed partial class HardwarePageViewModel(
     {
         CancelQuestion();
         fill.Follow(newValue);
+        chat.Follow(newValue);
         oldValue?.PropertyChanged -= OnEditorPropertyChanged;
         newValue?.PropertyChanged += OnEditorPropertyChanged;
+    }
+
+    private ChatViewModel Watch(ChatViewModel watched)
+    {
+        watched.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(ChatViewModel.IsOpen))
+            {
+                OnPropertyChanged(nameof(ShowsEditor));
+            }
+        };
+        return watched;
     }
 
     private void OnEditorPropertyChanged(object? sender, PropertyChangedEventArgs change)

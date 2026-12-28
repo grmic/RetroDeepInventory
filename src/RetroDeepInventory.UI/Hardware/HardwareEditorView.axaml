@@ -102,6 +102,7 @@
                 </Grid>
                 <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_FaultProblem}"><TextBox Text="{Binding Problem}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxLongText}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" /></HeaderedContentControl>
                 <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_FaultAttempts}"><TextBox Text="{Binding Attempts}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxLongText}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" /></HeaderedContentControl>
+                <Button Classes="askFault" Content="{l:Tr Chat_AskFault}" Command="{Binding $parent[vm:HardwarePageView].((vm:HardwarePageViewModel)DataContext).Chat.AskAboutFaultCommand}" CommandParameter="{Binding}" IsVisible="{Binding !IsResolved}" Margin="0,0,0,12" />
                 <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_FaultSolution}"><TextBox Text="{Binding Solution}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxLongText}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" /></HeaderedContentControl>
               </StackPanel>
             </DataTemplate>

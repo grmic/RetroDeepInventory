@@ -1,0 +1,88 @@
+using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.Lookup;
+using RetroDeepInventory.Domain.Hardware;
+
+namespace RetroDeepInventory.Application.Chat;
+
+public sealed record ConversationSummary(Guid Id, string Title);
+
+public enum ChatStep
+{
+    CheckingTopic,
+    ReadingArticle,
+    Answering,
+}
+
+/// <param name="Step">Étape en cours.</param>
+/// <param name="Text">Début de la réponse, vide avant ses premiers mots.</param>
+public sealed record ChatProgress(ChatStep Step, string Text);
+
+/// <param name="Record">Fiche ouverte, avec ses changements pas encore enregistrés.</param>
+/// <param name="ConversationId">Conversation à poursuivre, ou <see langword="null"/> pour en commencer une.</param>
+/// <param name="Question">Texte de l'utilisateur.</param>
+/// <param name="Server">Serveur et modèle choisis.</param>
+/// <param name="ReadsWikipedia">L'utilisateur accepte une recherche sur Internet.</param>
+/// <param name="Refusal">Réponse à une question sans rapport avec le logiciel ou l'informatique.</param>
+public sealed record ChatRequest(
+    HardwareDraft Record, Guid? ConversationId, string Question, AiServer Server, bool ReadsWikipedia, string Refusal)
+{
+    /// <summary>Une question plus longue ne laisserait pas de place à la réponse.</summary>
+    public const int MaxQuestionLength = 3000;
+}
+
+public sealed record ChatAnswer(Guid ConversationId, ConversationMessage Message);
+
+/// <summary>Dialogue avec l'IA sur une fiche enregistrée.</summary>
+public interface IChatService
+{
+    /// <returns>Conversations de la fiche, la plus récente en premier.</returns>
+    Task<IReadOnlyList<ConversationSummary>> ListAsync(Guid itemId, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<ConversationMessage>> ReadAsync(Guid conversationId, CancellationToken cancellationToken = default);
+
+    Task RenameAsync(Guid conversationId, string title, CancellationToken cancellationToken = default);
+
+    Task DeleteAsync(Guid conversationId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Pose une question, puis enregistre la question et sa réponse ensemble. Une réponse arrêtée en route est
+    /// enregistrée telle quelle. Un échec n'enregistre rien.
+    /// </summary>
+    Task<ChatAnswer> AskAsync(ChatRequest request, Action<ChatProgress> report, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Conversations de la base. Implémenté par le module de données.</summary>
+public interface IConversationStore
+{
+    Task<IReadOnlyList<ConversationSummary>> ListAsync(Guid itemId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<ConversationMessage>> ReadAsync(Guid conversationId, CancellationToken cancellationToken);
+
+    /// <summary>Ajoute des messages à la fin, et crée la conversation si elle n'existe pas encore.</summary>
+    Task AppendAsync(Conversation conversation, IReadOnlyList<ConversationMessage> messages, CancellationToken cancellationToken);
+
+    Task RenameAsync(Guid conversationId, string title, CancellationToken cancellationToken);
+
+    Task DeleteAsync(Guid conversationId, CancellationToken cancellationToken);
+}
+
+public enum ChatTurnRole
+{
+    Instructions,
+    User,
+    Assistant,
+}
+
+public sealed record ChatTurn(ChatTurnRole Role, string Text);
+
+/// <summary>Échange avec un modèle d'IA. Implémenté par le module réseau, plus tard aussi par l'IA embarquée.</summary>
+public interface IAiChat
+{
+    /// <returns>Un des choix, ou <see langword="null"/> si la réponse du modèle est inutilisable.</returns>
+    Task<string?> ChooseAsync(
+        AiServer server, IReadOnlyList<ChatTurn> turns, IReadOnlyList<string> choices, CancellationToken cancellationToken = default);
+
+    /// <returns>Morceaux de la réponse, dans l'ordre.</returns>
+    IAsyncEnumerable<string> AnswerAsync(
+        AiServer server, IReadOnlyList<ChatTurn> turns, CancellationToken cancellationToken = default);
+}

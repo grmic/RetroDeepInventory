@@ -1,6 +1,8 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using RetroDeepInventory.Application;
+using RetroDeepInventory.Application.Chat;
+using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Data.Sqlite;
@@ -16,6 +18,10 @@ public sealed class TestDatabase : IDisposable
     private readonly ServiceProvider _services;
 
     public TestDatabase() => _services = CreateServices();
+
+    internal ScriptedAi Ai { get; } = new();
+
+    internal ScriptedWeb Web { get; } = new();
 
     public string Folder => Path.Combine(_root, "données");
 
@@ -35,6 +41,8 @@ public sealed class TestDatabase : IDisposable
         .AddApplicationModule()
         .AddSqliteDataModule()
         .AddFilesModule(Folder)
+        .AddSingleton<IAiChat>(Ai)
+        .AddSingleton<IWebLookup>(Web)
         .BuildServiceProvider();
 
     public void Dispose()

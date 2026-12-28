@@ -1,6 +1,8 @@
+using System.Runtime.CompilerServices;
 using Avalonia.Headless;
 using Avalonia.Media.Imaging;
 using RetroDeepInventory.Application.Attachments;
+using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
@@ -182,6 +184,51 @@ internal sealed class FakeAi : IAiLookup
         Article = article;
         return Answer.Task.WaitAsync(cancellationToken);
     }
+}
+
+internal sealed class FakeChat : IAiChat
+{
+    public string Topic { get; set; } = "informatique";
+
+    public string[] Parts { get; set; } = ["Vérifie d'abord ", "l'alimentation."];
+
+    public LookupProblem? Problem { get; set; }
+
+    /// <summary>Bloque la réponse après son premier morceau, jusqu'à l'arrêt par l'utilisateur.</summary>
+    public bool IsEndless { get; set; }
+
+    public IReadOnlyList<ChatTurn> Turns { get; private set; } = [];
+
+    public Task<string?> ChooseAsync(
+        AiServer server, IReadOnlyList<ChatTurn> turns, IReadOnlyList<string> choices, CancellationToken cancellationToken) =>
+        Problem is { } problem ? Task.FromException<string?>(new LookupException(problem)) : Task.FromResult<string?>(Topic);
+
+    public async IAsyncEnumerable<string> AnswerAsync(
+        AiServer server, IReadOnlyList<ChatTurn> turns, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        Turns = turns;
+        foreach (var part in Parts)
+        {
+            yield return part;
+            if (IsEndless)
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+            }
+        }
+    }
+}
+
+internal sealed class NoChat : IChatService
+{
+    public Task<IReadOnlyList<ConversationSummary>> ListAsync(Guid itemId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<IReadOnlyList<ConversationMessage>> ReadAsync(Guid conversationId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task RenameAsync(Guid conversationId, string title, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task DeleteAsync(Guid conversationId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<ChatAnswer> AskAsync(ChatRequest request, Action<ChatProgress> report, CancellationToken cancellationToken) => throw new NotSupportedException();
 }
 
 internal sealed class NoExport : ICollectionExport

@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
@@ -11,6 +12,7 @@ using RetroDeepInventory.Application.Updates;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
 using RetroDeepInventory.UI.About;
+using RetroDeepInventory.UI.Chat;
 using RetroDeepInventory.UI.Configuration;
 using RetroDeepInventory.UI.Exchange;
 using RetroDeepInventory.UI.Hardware;
@@ -36,6 +38,7 @@ public sealed partial class MainViewModel(
     ICollectionImport import,
     IWebLookup web,
     IAiLookup ai,
+    IChatService chat,
     AppSettings settings,
     IReleaseSource releases,
     IPlatformServices platform,
@@ -77,6 +80,7 @@ public sealed partial class MainViewModel(
         tables,
         preferences,
         new FillViewModel(kind, web, ai, settings, platform, logger) { OpenAiSettings = ShowAiSettings },
+        new ChatViewModel(chat, settings, platform, logger) { OpenAiSettings = ShowAiSettings },
         platform,
         logger);
 
@@ -160,6 +164,11 @@ public sealed partial class MainViewModel(
     partial void OnSelectedTabChanged(int value)
     {
         Settings.Refresh();
+        foreach (var page in Pages)
+        {
+            page.Chat.Refresh();
+        }
+
         _ = RefreshAfterTabChangeAsync();
     }
 

@@ -75,6 +75,13 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
         modelBuilder.Entity<Fault>().ToTable("Faults").Property(row => row.Id).ValueGeneratedNever();
         modelBuilder.Entity<Estimate>().ToTable("Estimates").Property(row => row.Id).ValueGeneratedNever();
         modelBuilder.Entity<Attachment>().ToTable("Attachments").Property(row => row.Id).ValueGeneratedNever();
+        modelBuilder.Entity<Conversation>(conversation =>
+        {
+            conversation.ToTable("Conversations").Property(row => row.Id).ValueGeneratedNever();
+            conversation.HasOne<HardwareItem>().WithMany().HasForeignKey(row => row.ItemId).OnDelete(DeleteBehavior.Cascade);
+            conversation.HasMany(row => row.Messages).WithOne().HasForeignKey(row => row.ConversationId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<ConversationMessage>().ToTable("ConversationMessages").Property(row => row.Id).ValueGeneratedNever();
     }
 
     // Une valeur de liste encore utilisée ne peut pas être supprimée : Restrict.

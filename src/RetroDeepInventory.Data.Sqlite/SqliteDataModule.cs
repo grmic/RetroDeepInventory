@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.ReferenceLists;
@@ -15,6 +16,7 @@ public static class SqliteDataModule
         services.AddSingleton<IDbContextFactory<InventoryDbContext>, CurrentContextFactory>();
         services.AddSingleton(typeof(IReferenceListStore<>), typeof(SqliteReferenceListStore<>));
         services.AddSingleton<IHardwareStore, SqliteHardwareStore>();
+        services.AddSingleton<IConversationStore, SqliteConversationStore>();
         services.AddSingleton<SqliteBackup>();
         services.AddSingleton<IDatabaseImport, SqliteImport>();
         services.AddSingleton<IDatabaseSnapshot, SqliteSnapshot>();

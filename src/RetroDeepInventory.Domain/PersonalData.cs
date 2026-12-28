@@ -19,6 +19,9 @@ public enum PersonalData
 
     /// <summary>Photos et documents : factures, lieu de prise de vue.</summary>
     Files,
+
+    /// <summary>Conversations avec l'IA, qui peuvent parler de tout ce qui précède.</summary>
+    Conversations,
 }
 
 /// <summary>

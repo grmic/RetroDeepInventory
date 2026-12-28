@@ -13,6 +13,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using RetroDeepInventory.Application;
 using RetroDeepInventory.Application.Attachments;
+using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.Pricing;
@@ -36,6 +37,7 @@ public sealed class HardwarePageTests : IDisposable
     private readonly FakePlatform _platform = new();
     private readonly FakeWeb _web = new();
     private readonly FakeAi _ai = new();
+    private readonly FakeChat _chat = new();
     private readonly ServiceProvider _services;
 
     public HardwarePageTests() => _services = new ServiceCollection()
@@ -46,6 +48,7 @@ public sealed class HardwarePageTests : IDisposable
         .AddSingleton<IReleaseSource>(new FakeReleases())
         .AddSingleton<IWebLookup>(_web)
         .AddSingleton<IAiLookup>(_ai)
+        .AddSingleton<IAiChat>(_chat)
         .AddUiModule()
         .AddSingleton<IPlatformServices>(_platform)
         .BuildServiceProvider();
@@ -284,6 +287,81 @@ public sealed class HardwarePageTests : IDisposable
         Assert.Equal(Texts.Get("Export_Done"), main.Export.Message);
         using var archive = new ZipArchive(new MemoryStream(_platform.CreatedFile!.ToArray()));
         Assert.Equal("collection.db", Assert.Single(archive.Entries).FullName);
+    }
+
+    [AvaloniaFact]
+    public async Task A_conversation_stays_with_its_record()
+    {
+        var (window, page) = await OpenAsync();
+        var chat = page.Chat;
+        await page.CreateCommand.ExecuteAsync(null);
+        await chat.OpenCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Get("Chat_SaveFirst"), chat.Message);
+        Assert.True(chat.NeedsModel);
+        await page.CancelCommand.ExecuteAsync(null);
+
+        await AddAsync(page, editor => editor.Name = "Atari 520 ST");
+        await AddAsync(page, editor =>
+        {
+            editor.Name = "Amiga 500";
+            editor.Working = HardwareEditorViewModel.WorkingStates[3];
+            editor.AddFaultCommand.Execute(null);
+            editor.Faults[0].Problem = "Écran vert au démarrage";
+            editor.Faults[0].Attempts = "Puces nettoyées";
+        });
+        _services.GetRequiredService<AppSettings>().AiModel = "qwen";
+
+        await chat.AskAboutFaultCommand.ExecuteAsync(page.Editor!.Faults[0]);
+        Assert.True(chat.IsOpen);
+        Assert.False(page.ShowsEditor);
+        Assert.Contains("Déjà essayé : Puces nettoyées", _chat.Turns[^1].Text, StringComparison.Ordinal);
+        Assert.Equal("Vérifie d'abord l'alimentation.", chat.Messages[^1].Text);
+
+        // Entrée envoie la question.
+        window.UpdateLayout();
+        window.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "QuestionBox" && box.IsEffectivelyVisible).Focus();
+        window.KeyTextInput("Une recette de gâteau ?");
+        _chat.Topic = "cuisine";
+        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        await WaitUntilAsync(() => !chat.IsBusy && chat.Messages.Count == 4);
+        Assert.Equal((Texts.Get("Chat_Refusal"), Texts.Get("Chat_App")), (chat.Messages[^1].Text, chat.Messages[^1].Author));
+        window.UpdateLayout();
+        Screenshot.Save(window, "chat.png");
+
+        // Une réponse arrêtée est gardée. Un échec rend la question.
+        _chat.Topic = "informatique";
+        _chat.IsEndless = true;
+        chat.Input = "Et ensuite ?";
+        var sending = chat.SendCommand.ExecuteAsync(null);
+        await WaitUntilAsync(() => chat.Messages.Count == 6);
+        chat.StopCommand.Execute(null);
+        await sending;
+        Assert.Equal("Vérifie d'abord […]", chat.Messages[^1].Text);
+        _chat.Problem = LookupProblem.Unreachable;
+        chat.Input = "Perdu ?";
+        await chat.SendCommand.ExecuteAsync(null);
+        Assert.Equal(("Perdu ?", Texts.Get("Ai_Unreachable"), 6), (chat.Input, chat.Message, chat.Messages.Count));
+
+        page.Selected = page.Items.Single(item => item.Title == "Atari 520 ST");
+        await WaitUntilAsync(() => page.Editor?.Name == "Atari 520 ST");
+        Assert.False(chat.IsOpen);
+        await chat.OpenCommand.ExecuteAsync(null);
+        Assert.Empty(chat.Conversations);
+        Assert.Null(chat.Input);
+
+        page.Selected = page.Items.Single(item => item.Title == "Amiga 500");
+        await WaitUntilAsync(() => page.Editor?.Name == "Amiga 500");
+        await chat.OpenCommand.ExecuteAsync(null);
+        await WaitUntilAsync(() => chat.Messages.Count == 6);
+        chat.NewTitle = "Écran vert";
+        await chat.RenameCommand.ExecuteAsync(null);
+        Assert.Equal("Écran vert", Assert.Single(chat.Conversations).Title);
+        Assert.Equal(6, chat.Messages.Count);
+        await chat.DeleteCommand.ExecuteAsync(null);
+        Assert.Empty(chat.Conversations);
+        Assert.Empty(chat.Messages);
+        chat.CloseCommand.Execute(null);
+        Assert.True(page.ShowsEditor);
     }
 
     [AvaloniaFact]

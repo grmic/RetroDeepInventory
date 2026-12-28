@@ -13,8 +13,8 @@ internal sealed class AiLookup(HttpClient client) : IAiLookup
 
     public async Task<IReadOnlyList<string>> ListModelsAsync(Uri address, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, At(address, "models"));
-        return Read(await client.ReadAsync(request, cancellationToken), root => root.GetProperty("data").ValueKind == JsonValueKind.Null
+        using var request = new HttpRequestMessage(HttpMethod.Get, AiAnswer.At(address, "models"));
+        return AiAnswer.Read(await client.ReadAsync(request, cancellationToken), root => root.GetProperty("data").ValueKind == JsonValueKind.Null
             ? []
             : root.GetProperty("data").EnumerateArray().Select(model => model.GetProperty("id").GetString()!)
                 .Order(StringComparer.OrdinalIgnoreCase).ToList());
@@ -23,7 +23,7 @@ internal sealed class AiLookup(HttpClient client) : IAiLookup
     public async Task<FactSheet> DescribeAsync(AiServer server, FactQuery query, string? article, CancellationToken cancellationToken)
     {
         var fields = FactFields.For(query.Kind);
-        using var request = new HttpRequestMessage(HttpMethod.Post, At(server.Address, "chat/completions"))
+        using var request = new HttpRequestMessage(HttpMethod.Post, AiAnswer.At(server.Address, "chat/completions"))
         {
             Content = JsonContent.Create(new JsonObject
             {
@@ -40,9 +40,7 @@ internal sealed class AiLookup(HttpClient client) : IAiLookup
                 },
             }),
         };
-        var answer = Read(
-            await client.ReadAsync(request, cancellationToken),
-            root => root.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString() ?? string.Empty);
+        var answer = AiAnswer.Content(await client.ReadAsync(request, cancellationToken));
 
         // Un modèle qui réfléchit à voix haute écrit parfois du texte autour de sa réponse.
         var start = answer.IndexOf('{', StringComparison.Ordinal);
@@ -52,7 +50,7 @@ internal sealed class AiLookup(HttpClient client) : IAiLookup
             throw new LookupException(LookupProblem.UnexpectedAnswer);
         }
 
-        return Read(answer[start..(end + 1)], root => new FactSheet(fields
+        return AiAnswer.Read(answer[start..(end + 1)], root => new FactSheet(fields
             .Select(field => (Field: field, Value: root.TryGetProperty(field.ToString(), out var value)
                 ? FactFields.Clean(field, value.ToString(), query)
                 : null))
@@ -127,21 +125,5 @@ internal sealed class AiLookup(HttpClient client) : IAiLookup
             ["required"] = new JsonArray([.. fields.Select(field => JsonValue.Create(field.ToString()))]),
             ["additionalProperties"] = false,
         };
-    }
-
-    private static Uri At(Uri address, string path) => new($"{address.AbsoluteUri.TrimEnd('/')}/{path}");
-
-    private static T Read<T>(string text, Func<JsonElement, T> read)
-    {
-        try
-        {
-            using var answer = JsonDocument.Parse(text);
-            return read(answer.RootElement);
-        }
-        catch (Exception exception) when (exception is JsonException or KeyNotFoundException or InvalidOperationException
-            or IndexOutOfRangeException or ArgumentNullException)
-        {
-            throw new LookupException(LookupProblem.UnexpectedAnswer, exception);
-        }
     }
 }

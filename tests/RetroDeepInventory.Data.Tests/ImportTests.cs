@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using Microsoft.Data.Sqlite;
 using RetroDeepInventory.Application.Attachments;
+using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.ReferenceLists;
@@ -41,6 +42,9 @@ public sealed class ImportTests : IAsyncLifetime
                     new AttachmentSource("face.png", () => Task.FromResult<Stream>(new MemoryStream(Png)))),
             ],
         });
+        var amiga = Assert.Single(await _source.Get<IHardwareService>().SearchAsync(HardwareKind.Machine, null, None));
+        await _source.Get<IChatService>().AskAsync(
+            ChatTests.Ask((await _source.Get<IHardwareService>().GetAsync(amiga.Id, None))!, "Quel processeur ?"), _ => { }, None);
         await AddAsync(_source, new HardwareDraft
         {
             Kind = HardwareKind.Peripheral,
@@ -73,6 +77,9 @@ public sealed class ImportTests : IAsyncLifetime
 
         var machine = await MachineAsync();
         Assert.Equal("Amiga 500", machine.Name);
+        Assert.Equal(
+            treatment == PersonalDataTreatment.Keep ? ["Quel processeur ?"] : [],
+            (await _target.Get<IChatService>().ListAsync(machine.Id, None)).Select(conversation => conversation.Title));
         Assert.True(machine.IsSold);
         var draft = await _target.Get<IHardwareService>().GetAsync(machine.Id, None);
         Assert.Equal(treatment == PersonalDataTreatment.Keep ? "Camille" : null, draft!.Seller is "Personne 1" ? null : draft.Seller);
@@ -107,6 +114,10 @@ public sealed class ImportTests : IAsyncLifetime
     [InlineData("UPDATE Families SET Name = printf('%.200c', 'x') WHERE Name = 'Commodore'")]
     [InlineData("UPDATE Attachments SET StoredName = '../../collection.db'")]
     [InlineData("UPDATE Loans SET Borrower = printf('%.300c', 'x')")]
+    [InlineData("UPDATE ConversationMessages SET Role = 9")]
+    [InlineData("UPDATE ConversationMessages SET Text = ''")]
+    [InlineData("UPDATE ConversationMessages SET Source = 'file:///etc/passwd'")]
+    [InlineData("UPDATE Conversations SET Title = printf('%.300c', 'x')")]
     [InlineData("DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%Initial'")]
     public async Task A_tampered_database_is_refused(string sql)
     {
@@ -123,6 +134,8 @@ public sealed class ImportTests : IAsyncLifetime
     public async Task An_export_from_an_older_version_is_upgraded()
     {
         var archive = await RewriteAsync("""
+            DROP TABLE ConversationMessages;
+            DROP TABLE Conversations;
             ALTER TABLE HardwareModels DROP COLUMN SoftwareType;
             ALTER TABLE HardwareItems DROP COLUMN Medium;
             ALTER TABLE HardwareItems DROP COLUMN MediumCount;
@@ -132,7 +145,7 @@ public sealed class ImportTests : IAsyncLifetime
             ALTER TABLE HardwareItems DROP COLUMN SoftwareVersion;
             ALTER TABLE HardwareItems DROP COLUMN SoftwareLanguage;
             DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%Software' OR MigrationId LIKE '%MediumFormats' OR MigrationId LIKE '%PeripheralTypes'
-                OR MigrationId LIKE '%MsxCartridges';
+                OR MigrationId LIKE '%MsxCartridges' OR MigrationId LIKE '%Conversations';
             ALTER TABLE HardwareModels ADD COLUMN PeripheralType TEXT;
             UPDATE HardwareModels SET PeripheralType = ' écran ' WHERE Kind = 2;
             DELETE FROM PeripheralTypes

@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l="using:RetroDeepInventory.UI.Localization"
+             xmlns:chat="using:RetroDeepInventory.UI.Chat"
              xmlns:ex="using:RetroDeepInventory.UI.Exchange"
              xmlns:look="using:RetroDeepInventory.UI.Lookup"
              xmlns:vm="using:RetroDeepInventory.UI.Hardware"
@@ -57,11 +58,12 @@
         </ListBox.ItemTemplate>
       </ListBox>
       <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="12">
-        <look:FillView DataContext="{Binding Fill}" IsVisible="{Binding $parent[vm:HardwarePageView].((vm:HardwarePageViewModel)DataContext).HasEditor}" />
-        <vm:HardwareEditorView Grid.Row="1" DataContext="{Binding Editor}" IsVisible="{Binding $parent[vm:HardwarePageView].((vm:HardwarePageViewModel)DataContext).HasEditor}" />
+        <look:FillView DataContext="{Binding Fill}" IsVisible="{Binding $parent[vm:HardwarePageView].((vm:HardwarePageViewModel)DataContext).ShowsEditor}" />
+        <chat:ChatView Grid.RowSpan="3" DataContext="{Binding Chat}" IsVisible="{Binding IsOpen}" />
+        <vm:HardwareEditorView Grid.Row="1" DataContext="{Binding Editor}" IsVisible="{Binding $parent[vm:HardwarePageView].((vm:HardwarePageViewModel)DataContext).ShowsEditor}" />
         <TextBlock Grid.Row="1" Text="{l:Tr Hardware_Empty}" IsVisible="{Binding !HasEditor}" Opacity="0.7" TextWrapping="Wrap"
                    HorizontalAlignment="Center" VerticalAlignment="Center" />
-        <StackPanel Grid.Row="2" Spacing="8">
+        <StackPanel Grid.Row="2" Spacing="8" IsVisible="{Binding !Chat.IsOpen}">
           <TextBlock Name="MessageText" Text="{Binding Message}" TextWrapping="Wrap"
                      IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8"
@@ -75,6 +77,7 @@
             <Button Name="SaveButton" Content="{l:Tr Common_Save}" Command="{Binding SaveCommand}" Classes="accent" HotKey="Ctrl+S" />
             <Button Content="{l:Tr Common_Cancel}" Command="{Binding CancelCommand}" />
             <Button Content="{l:Tr Common_Delete}" Command="{Binding AskDeleteCommand}" />
+            <Button Name="ChatButton" Content="{l:Tr Chat_Open}" Command="{Binding Chat.OpenCommand}" />
             <Button Name="ExportRecordButton" Content="{l:Tr Record_Export}" IsEnabled="{Binding CanExportRecord}">
               <Button.Flyout>
                 <Flyout Placement="TopEdgeAlignedLeft">

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
@@ -17,6 +18,7 @@ public static class ApplicationModule
         .AddReferenceList(name => new Condition(name))
         .AddReferenceList(name => new Location(name))
         .AddSingleton<AppSettings>()
+        .AddSingleton<IChatService, ChatService>()
         .AddSingleton<ICollectionImport, CollectionImport>()
         .AddSingleton<ICollectionManager, CollectionManager>()
         .AddSingleton<ITableExchange, TableExchange>()

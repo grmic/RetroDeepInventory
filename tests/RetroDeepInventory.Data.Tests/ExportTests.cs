@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text;
 using Microsoft.Data.Sqlite;
 using RetroDeepInventory.Application.Attachments;
+using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Domain;
@@ -40,6 +41,8 @@ public sealed class ExportTests : IAsyncLifetime
         ["texte-vente"] = PersonalData.FreeTexts,
         ["facture-nom.png"] = PersonalData.Files,
         ["legende-photo"] = PersonalData.Files,
+        ["question-privee"] = PersonalData.Conversations,
+        ["reponse-privee"] = PersonalData.Conversations,
     };
 
     private readonly TestDatabase _database = new();
@@ -77,7 +80,10 @@ public sealed class ExportTests : IAsyncLifetime
                     new AttachmentSource("facture-nom.png", () => Task.FromResult<Stream>(new MemoryStream(Png)))),
             ],
         };
-        Assert.NotNull((await _database.Get<IHardwareService>().SaveAsync(draft, false, None)).Id);
+        var id = (await _database.Get<IHardwareService>().SaveAsync(draft, false, None)).Id;
+        Assert.NotNull(id);
+        _database.Ai.Parts = ["reponse-privee"];
+        await _database.Get<IChatService>().AskAsync(ChatTests.Ask(draft with { Id = id }, "question-privee"), _ => { }, None);
     }
 
     public ValueTask DisposeAsync()
