@@ -29,6 +29,12 @@ public sealed class HardwareItem
     /// <summary>Format et capacité, propres à chaque machine : « Amiga double densité, 880 Ko ».</summary>
     public string? MediumFormat { get; set; }
 
+    /// <summary>La cartouche MSX contient une puce sonore SCC de Konami.</summary>
+    public bool HasSccChip { get; set; }
+
+    /// <summary>La cartouche MSX est une MegaROM : une ROM de grande capacité, lue par pages.</summary>
+    public bool IsMegaRom { get; set; }
+
     /// <summary>Version du logiciel. Vide pour un appareil.</summary>
     public string? SoftwareVersion { get; set; }
 

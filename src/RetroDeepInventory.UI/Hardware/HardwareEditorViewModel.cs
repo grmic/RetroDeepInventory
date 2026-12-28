@@ -66,6 +66,16 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     private string? _mediumFormat;
 
     [ObservableProperty]
+    private bool _hasSccChip;
+
+    [ObservableProperty]
+    private bool _isMegaRom;
+
+    /// <summary>Les cases SCC et MegaROM ne concernent que les cartouches MSX.</summary>
+    [ObservableProperty]
+    private bool _isMsxCartridge;
+
+    [ObservableProperty]
     private string? _softwareVersion;
 
     [ObservableProperty]
@@ -200,6 +210,9 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         Medium = draft.Medium;
         MediumCount = draft.MediumCount;
         MediumFormat = draft.MediumFormat;
+        HasSccChip = draft.HasSccChip;
+        IsMegaRom = draft.IsMegaRom;
+        IsMsxCartridge = MsxCartridge.Is(draft);
         SoftwareVersion = draft.SoftwareVersion;
         SoftwareLanguage = draft.SoftwareLanguage;
         SerialNumber = draft.SerialNumber;
@@ -296,7 +309,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         Track(Photos);
         Track(Documents);
         _isLoading = false;
-        _savedState = CurrentState();
+        _savedState = StateOf(ToDraft());
     }
 
     public static IReadOnlyList<Choice<WorkingState>> WorkingStates { get; } =
@@ -444,6 +457,8 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         Medium = Clean(Medium),
         MediumCount = MediumCount is { } count ? decimal.ToInt32(count) : null,
         MediumFormat = Clean(MediumFormat),
+        HasSccChip = HasSccChip,
+        IsMegaRom = IsMegaRom,
         SoftwareVersion = Clean(SoftwareVersion),
         SoftwareLanguage = Clean(SoftwareLanguage),
         SerialNumber = Clean(SerialNumber),
@@ -675,7 +690,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     private void OnValueChanged(object? sender, PropertyChangedEventArgs change)
     {
-        if (change.PropertyName is not (nameof(IsDirty) or nameof(AttachmentRow.Thumbnail)))
+        if (change.PropertyName is not (nameof(IsDirty) or nameof(IsMsxCartridge) or nameof(AttachmentRow.Thumbnail)))
         {
             UpdateDirty();
         }
@@ -685,11 +700,13 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     {
         if (!_isLoading)
         {
-            IsDirty = CurrentState() != _savedState;
+            var draft = ToDraft();
+            IsMsxCartridge = MsxCartridge.Is(draft);
+            IsDirty = StateOf(draft) != _savedState;
         }
     }
 
-    private string CurrentState() => JsonSerializer.Serialize(ToDraft());
+    private static string StateOf(HardwareDraft draft) => JsonSerializer.Serialize(draft);
 
     private static DateOnly? ToDate(DateTime? value) => value is { } date ? DateOnly.FromDateTime(date) : null;
 

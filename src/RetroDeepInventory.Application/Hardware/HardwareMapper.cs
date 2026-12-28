@@ -36,6 +36,8 @@ internal static class HardwareMapper
         Medium = item.Medium,
         MediumCount = item.MediumCount,
         MediumFormat = item.MediumFormat,
+        HasSccChip = item.HasSccChip,
+        IsMegaRom = item.IsMegaRom,
         SoftwareVersion = item.SoftwareVersion,
         SoftwareLanguage = item.SoftwareLanguage,
         SerialNumber = item.SerialNumber,
@@ -130,6 +132,7 @@ internal static class HardwareMapper
         Dictionary<Guid, StoredFile> newFiles)
     {
         var isSoftware = draft.Kind == HardwareKind.Software;
+        var isMsxCartridge = MsxCartridge.Is(draft);
         var item = new HardwareItem
         {
             Id = existing?.Id ?? Guid.CreateVersion7(),
@@ -138,6 +141,8 @@ internal static class HardwareMapper
             Medium = isSoftware ? Clean(draft.Medium) : null,
             MediumCount = isSoftware ? draft.MediumCount : null,
             MediumFormat = isSoftware ? Clean(draft.MediumFormat) : null,
+            HasSccChip = draft.HasSccChip && isMsxCartridge,
+            IsMegaRom = draft.IsMegaRom && isMsxCartridge,
             SoftwareVersion = isSoftware ? Clean(draft.SoftwareVersion) : null,
             SoftwareLanguage = isSoftware ? Clean(draft.SoftwareLanguage) : null,
             SerialNumber = Clean(draft.SerialNumber),

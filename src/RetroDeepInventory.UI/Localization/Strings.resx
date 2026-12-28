@@ -1185,4 +1185,13 @@
   <data name="Ai_AddressExample" xml:space="preserve">
     <value>http://192.168.1.20:1234/v1</value>
   </data>
+  <data name="Software_MsxCartridge" xml:space="preserve">
+    <value>Cartouche MSX</value>
+  </data>
+  <data name="Software_SccChip" xml:space="preserve">
+    <value>Puce sonore SCC</value>
+  </data>
+  <data name="Software_MegaRom" xml:space="preserve">
+    <value>MegaROM</value>
+  </data>
 </root>

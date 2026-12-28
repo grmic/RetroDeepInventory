@@ -163,6 +163,24 @@ public sealed class TableTests : IAsyncLifetime
             "2 x Disquette", Assert.Single(await Hardware.SearchAsync(HardwareKind.Software, "disquette oric 170", None)).Medium);
     }
 
+    [Theory]
+    [InlineData("MSX", "Cartouche", true)]
+    [InlineData("msx2", "cartouche", true)]
+    [InlineData(" > MSX 2", "Cartouche", true)]
+    [InlineData("MSX", "Cassette", false)]
+    [InlineData("Atari", "Cartouche", false)]
+    public async Task Only_an_msx_cartridge_has_a_sound_chip_and_a_megarom(string machine, string medium, bool expected)
+    {
+        var csv = $"Name;Compatibilities;Medium;HasSccChip;IsMegaRom\nNemesis 2;{machine};{medium};{Labels.Yes};{Labels.Yes}\n";
+        await Tables.ImportAsync(
+            await Tables.ReadAsync(new MemoryStream(Encoding.UTF8.GetBytes(csv)), HardwareKind.Software, Labels, None), None);
+
+        var found = await Hardware.SearchAsync(HardwareKind.Software, "scc megarom", None);
+        Assert.Equal(expected ? 1 : 0, found.Count);
+        var saved = await Hardware.GetAsync(Assert.Single(await Hardware.SearchAsync(HardwareKind.Software, null, None)).Id, None);
+        Assert.Equal((expected, expected), (saved!.HasSccChip, saved.IsMegaRom));
+    }
+
     [Fact]
     public async Task The_template_is_an_accepted_header()
     {

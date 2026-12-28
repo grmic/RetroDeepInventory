@@ -127,9 +127,12 @@ public sealed class ImportTests : IAsyncLifetime
             ALTER TABLE HardwareItems DROP COLUMN Medium;
             ALTER TABLE HardwareItems DROP COLUMN MediumCount;
             ALTER TABLE HardwareItems DROP COLUMN MediumFormat;
+            ALTER TABLE HardwareItems DROP COLUMN HasSccChip;
+            ALTER TABLE HardwareItems DROP COLUMN IsMegaRom;
             ALTER TABLE HardwareItems DROP COLUMN SoftwareVersion;
             ALTER TABLE HardwareItems DROP COLUMN SoftwareLanguage;
-            DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%Software' OR MigrationId LIKE '%MediumFormats' OR MigrationId LIKE '%PeripheralTypes';
+            DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%Software' OR MigrationId LIKE '%MediumFormats' OR MigrationId LIKE '%PeripheralTypes'
+                OR MigrationId LIKE '%MsxCartridges';
             ALTER TABLE HardwareModels ADD COLUMN PeripheralType TEXT;
             UPDATE HardwareModels SET PeripheralType = ' écran ' WHERE Kind = 2;
             DELETE FROM PeripheralTypes

@@ -29,6 +29,8 @@ public enum TableColumn
     Medium,
     MediumCount,
     MediumFormat,
+    HasSccChip,
+    IsMegaRom,
     SoftwareVersion,
     SoftwareLanguage,
     SerialNumber,
@@ -96,6 +98,12 @@ public static partial class TableColumns
         [TableColumn.Medium] = new(draft => draft.Medium, (draft, text) => draft with { Medium = text }, null, Software),
         [TableColumn.MediumCount] = new(draft => draft.MediumCount, (draft, text) => draft with { MediumCount = ToInteger(text) }, null, Software),
         [TableColumn.MediumFormat] = new(draft => draft.MediumFormat, (draft, text) => draft with { MediumFormat = text }, null, Software),
+        [TableColumn.HasSccChip] = new(
+            (draft, context) => MsxCartridge.Is(draft) ? YesOrNo(draft.HasSccChip, context) : null,
+            (draft, text, context) => draft with { HasSccChip = ToBoolean(text, context) }, null, Software),
+        [TableColumn.IsMegaRom] = new(
+            (draft, context) => MsxCartridge.Is(draft) ? YesOrNo(draft.IsMegaRom, context) : null,
+            (draft, text, context) => draft with { IsMegaRom = ToBoolean(text, context) }, null, Software),
         [TableColumn.SoftwareVersion] = new(draft => draft.SoftwareVersion, (draft, text) => draft with { SoftwareVersion = text }, null, Software),
         [TableColumn.SoftwareLanguage] = new(draft => draft.SoftwareLanguage, (draft, text) => draft with { SoftwareLanguage = text }, null, Software),
         [TableColumn.SerialNumber] = new(draft => draft.SerialNumber, (draft, text) => draft with { SerialNumber = text }, PersonalData.SerialNumbers),
@@ -106,7 +114,7 @@ public static partial class TableColumns
             (draft, context) => ConditionName(draft.ConditionId, context),
             (draft, text, context) => draft with { ConditionId = ConditionId(text, context) }),
         [TableColumn.HasOriginalBox] = new(
-            (draft, context) => draft.HasOriginalBox ? context.Texts.Yes : context.Texts.No,
+            (draft, context) => YesOrNo(draft.HasOriginalBox, context),
             (draft, text, context) => draft with { HasOriginalBox = ToBoolean(text, context) }),
         [TableColumn.BoxCondition] = new(
             (draft, context) => ConditionName(draft.BoxConditionId, context),
@@ -188,6 +196,8 @@ public static partial class TableColumns
 
     private static Guid ConditionId(string text, CellContext context) =>
         context.ConditionIds.TryGetValue(ReferenceEntry.Normalize(text), out var id) ? id : throw new FormatException();
+
+    private static string YesOrNo(bool value, CellContext context) => value ? context.Texts.Yes : context.Texts.No;
 
     private static bool ToBoolean(string text, CellContext context) =>
         ReferenceEntry.Normalize(text) == ReferenceEntry.Normalize(context.Texts.Yes)

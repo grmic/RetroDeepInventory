@@ -287,6 +287,36 @@ public sealed class HardwarePageTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task An_msx_cartridge_tells_its_sound_chip_and_megarom()
+    {
+        var (window, _) = await OpenAsync();
+        var main = (MainViewModel)window.DataContext!;
+        main.SelectedTab = 2;
+        await AddAsync(main.Software, editor =>
+        {
+            editor.Name = "Nemesis 2";
+            editor.Medium = "Cartouche";
+            Assert.False(editor.IsMsxCartridge);
+            editor.AddCompatibilityCommand.Execute(null);
+            editor.Compatibilities[0].Family = "MSX";
+            Assert.True(editor.IsMsxCartridge);
+            editor.HasSccChip = true;
+            editor.IsMegaRom = true;
+        });
+        var editor = main.Software.Editor!;
+        Assert.Equal((true, true, true), (editor.IsMsxCartridge, editor.HasSccChip, editor.IsMegaRom));
+        window.UpdateLayout();
+        window.GetVisualDescendants().OfType<Control>().Single(control => control.Name == "MsxField" && control.IsEffectivelyVisible).BringIntoView();
+        window.UpdateLayout();
+        Screenshot.Save(window, "cartouche-msx.png");
+
+        editor.Medium = "Cassette";
+        Assert.False(editor.IsMsxCartridge);
+        editor.Medium = "Cartouche";
+        Assert.False(main.Software.HasUnsavedChanges);
+    }
+
+    [AvaloniaFact]
     public async Task A_program_appears_on_its_machine()
     {
         var (window, page) = await OpenAsync();

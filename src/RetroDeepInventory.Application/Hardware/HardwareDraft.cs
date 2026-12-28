@@ -52,6 +52,10 @@ public sealed record HardwareDraft
 
     public string? MediumFormat { get; init; }
 
+    public bool HasSccChip { get; init; }
+
+    public bool IsMegaRom { get; init; }
+
     public string? SoftwareVersion { get; init; }
 
     public string? SoftwareLanguage { get; init; }

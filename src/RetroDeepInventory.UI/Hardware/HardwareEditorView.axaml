@@ -76,6 +76,12 @@
         <HeaderedContentControl Classes="field" Header="{l:Tr Software_Medium}" IsVisible="{Binding IsSoftware}"><ui:SuggestionBox Text="{Binding Medium, Mode=TwoWay}" ItemsSource="{Binding Media}" MinimumPrefixLength="0" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Software_MediumCount}" IsVisible="{Binding IsSoftware}"><NumericUpDown Value="{Binding MediumCount}" Minimum="1" Maximum="{x:Static vm:HardwareEditorViewModel.MaxQuantity}" FormatString="0" ShowButtonSpinner="False" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Software_MediumFormat}" IsVisible="{Binding IsSoftware}"><ui:SuggestionBox Text="{Binding MediumFormat, Mode=TwoWay}" ItemsSource="{Binding MediumFormats}" MinimumPrefixLength="0" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+        <HeaderedContentControl Name="MsxField" Classes="field" Header="{l:Tr Software_MsxCartridge}" IsVisible="{Binding IsMsxCartridge}">
+          <StackPanel Orientation="Horizontal" Spacing="16">
+            <CheckBox IsChecked="{Binding HasSccChip}" Content="{l:Tr Software_SccChip}" />
+            <CheckBox IsChecked="{Binding IsMegaRom}" Content="{l:Tr Software_MegaRom}" />
+          </StackPanel>
+        </HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Software_Version}" IsVisible="{Binding IsSoftware}"><TextBox Text="{Binding SoftwareVersion}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Software_Language}" IsVisible="{Binding IsSoftware}"><ui:SuggestionBox Text="{Binding SoftwareLanguage, Mode=TwoWay}" ItemsSource="{Binding Suggestions.SoftwareLanguages}" MinimumPrefixLength="0" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{Binding SerialLabel}"><TextBox Text="{Binding SerialNumber}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
