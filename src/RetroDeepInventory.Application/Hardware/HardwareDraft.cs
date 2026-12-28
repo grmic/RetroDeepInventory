@@ -48,6 +48,10 @@ public sealed record HardwareDraft
 
     public string? Medium { get; init; }
 
+    public int? MediumCount { get; init; }
+
+    public string? MediumFormat { get; init; }
+
     public string? SoftwareVersion { get; init; }
 
     public string? SoftwareLanguage { get; init; }

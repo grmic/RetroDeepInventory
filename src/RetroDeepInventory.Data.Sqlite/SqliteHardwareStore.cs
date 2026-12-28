@@ -119,6 +119,7 @@ internal sealed class SqliteHardwareStore(IDbContextFactory<InventoryDbContext> 
             PeripheralTypes: await DistinctAsync(models.Select(model => model.PeripheralType)),
             SoftwareTypes: await DistinctAsync(models.Select(model => model.SoftwareType)),
             Media: await DistinctAsync(items.Select(item => item.Medium)),
+            MediumFormats: await DistinctAsync(items.Select(item => item.MediumFormat)),
             SoftwareLanguages: await DistinctAsync(items.Select(item => item.SoftwareLanguage)),
             Connectors: await DistinctAsync(models.Select(model => model.Connector)),
             Processors: await DistinctAsync(models.Select(model => model.Processor)),

@@ -27,6 +27,8 @@ public enum TableColumn
     Compatibilities,
     KeyboardLayout,
     Medium,
+    MediumCount,
+    MediumFormat,
     SoftwareVersion,
     SoftwareLanguage,
     SerialNumber,
@@ -71,7 +73,7 @@ public static partial class TableColumns
     {
         [TableColumn.Name] = new(draft => draft.Name, (draft, text) => draft with { Name = text }),
         [TableColumn.Manufacturer] = new(draft => draft.Manufacturer, (draft, text) => draft with { Manufacturer = text }),
-        [TableColumn.Year] = new(draft => draft.Year, (draft, text) => draft with { Year = ToYear(text) }),
+        [TableColumn.Year] = new(draft => draft.Year, (draft, text) => draft with { Year = ToInteger(text) }),
         [TableColumn.Family] = new(draft => draft.Family, (draft, text) => draft with { Family = text }, null, Machine, Peripheral),
         [TableColumn.Category] = new(draft => draft.Category, (draft, text) => draft with { Category = text }, null, Machine),
         [TableColumn.PeripheralType] = new(draft => draft.PeripheralType, (draft, text) => draft with { PeripheralType = text }, null, Peripheral),
@@ -92,6 +94,8 @@ public static partial class TableColumns
             null, Peripheral, Software),
         [TableColumn.KeyboardLayout] = new(draft => draft.KeyboardLayout, (draft, text) => draft with { KeyboardLayout = text }, null, Machine, Peripheral),
         [TableColumn.Medium] = new(draft => draft.Medium, (draft, text) => draft with { Medium = text }, null, Software),
+        [TableColumn.MediumCount] = new(draft => draft.MediumCount, (draft, text) => draft with { MediumCount = ToInteger(text) }, null, Software),
+        [TableColumn.MediumFormat] = new(draft => draft.MediumFormat, (draft, text) => draft with { MediumFormat = text }, null, Software),
         [TableColumn.SoftwareVersion] = new(draft => draft.SoftwareVersion, (draft, text) => draft with { SoftwareVersion = text }, null, Software),
         [TableColumn.SoftwareLanguage] = new(draft => draft.SoftwareLanguage, (draft, text) => draft with { SoftwareLanguage = text }, null, Software),
         [TableColumn.SerialNumber] = new(draft => draft.SerialNumber, (draft, text) => draft with { SerialNumber = text }, PersonalData.SerialNumbers),
@@ -202,8 +206,8 @@ public static partial class TableColumns
         throw new FormatException();
     }
 
-    private static int ToYear(string text) => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var year)
-        ? year
+    private static int ToInteger(string text) => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var number)
+        ? number
         : throw new FormatException();
 
     /// <summary>Accepte 1234.50, 1234,50 et 1'234.50. Refuse 1,234.50, qui se lit de deux façons selon le pays.</summary>

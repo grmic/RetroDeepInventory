@@ -288,12 +288,18 @@ public sealed class HardwarePageTests : IDisposable
         main.SelectedTab = 2;
         await AddAsync(main.Software, editor =>
         {
-            editor.Name = "Deluxe Paint";
-            editor.Manufacturer = "Electronic Arts";
-            editor.Year = 1985;
-            editor.SoftwareType = "Graphisme";
+            editor.Name = "Defender of the Crown";
+            editor.Manufacturer = "Cinemaware";
+            editor.Year = 1986;
+            editor.SoftwareType = "Jeu";
+            editor.Medium = "Disquette 3 pouces";
+            Assert.Contains("Amstrad CPC données, 178 Ko par face", editor.MediumFormats);
             editor.Medium = "Disquette 3,5 pouces";
-            editor.SoftwareVersion = "III";
+            Assert.DoesNotContain("Amstrad CPC données, 178 Ko par face", editor.MediumFormats);
+            Assert.Contains("Atari ST double face, 720 Ko", editor.MediumFormats);
+            editor.MediumFormat = editor.MediumFormats[0];
+            editor.MediumCount = 2;
+            editor.SoftwareVersion = "1.0";
             editor.SoftwareLanguage = "Français";
             editor.HasOriginalBox = true;
             editor.AddCompatibilityCommand.Execute(null);
@@ -302,13 +308,16 @@ public sealed class HardwarePageTests : IDisposable
             editor.Accessories[0].Name = "Manuel";
         });
         window.UpdateLayout();
-        Assert.Equal("Graphisme · Amiga 500 · Disquette 3,5 pouces", Assert.Single(main.Software.Items).Details);
-        Assert.Equal("III", main.Software.Editor!.SoftwareVersion);
+        Assert.Equal("Jeu · Amiga 500 · 2 x Disquette 3,5 pouces", Assert.Single(main.Software.Items).Details);
+        Assert.Equal((2, "Amiga double densité, 880 Ko"), (main.Software.Editor!.MediumCount, main.Software.Editor.MediumFormat));
+        window.GetVisualDescendants().OfType<HardwareEditorView>().Single(view => view.IsEffectivelyVisible)
+            .GetVisualDescendants().OfType<ScrollViewer>().First().Offset = new Vector(0, 420);
+        window.UpdateLayout();
         Screenshot.Save(window, "logiciel.png");
 
         main.SelectedTab = 0;
         await WaitUntilAsync(() => page.Editor is { HasCompatibleSoftware: true });
-        Assert.Equal("Deluxe Paint", Assert.Single(page.Editor!.CompatibleSoftware));
+        Assert.Equal("Defender of the Crown", Assert.Single(page.Editor!.CompatibleSoftware));
     }
 
     [AvaloniaFact]

@@ -98,6 +98,7 @@ public sealed class ImportTests : IAsyncLifetime
     [InlineData("UPDATE HardwareItems SET Working = 'texte'")]
     [InlineData("UPDATE HardwareItems SET PurchaseDate = 'hier'")]
     [InlineData("UPDATE HardwareModels SET Kind = 9")]
+    [InlineData("UPDATE HardwareItems SET MediumCount = -1")]
     [InlineData("UPDATE HardwareItems SET Medium = printf('%.300c', 'x')")]
     [InlineData("UPDATE HardwareModels SET Name = ''")]
     [InlineData("UPDATE HardwareModels SET Year = 3")]
@@ -123,9 +124,11 @@ public sealed class ImportTests : IAsyncLifetime
         var archive = await RewriteAsync("""
             ALTER TABLE HardwareModels DROP COLUMN SoftwareType;
             ALTER TABLE HardwareItems DROP COLUMN Medium;
+            ALTER TABLE HardwareItems DROP COLUMN MediumCount;
+            ALTER TABLE HardwareItems DROP COLUMN MediumFormat;
             ALTER TABLE HardwareItems DROP COLUMN SoftwareVersion;
             ALTER TABLE HardwareItems DROP COLUMN SoftwareLanguage;
-            DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%Software'
+            DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%Software' OR MigrationId LIKE '%MediumFormats'
             """);
         using var verified = await Import.VerifyAsync(new MemoryStream(archive), null, None);
         Assert.Equal((1, 1, 0), (verified.Machines, verified.Peripherals, verified.Software));

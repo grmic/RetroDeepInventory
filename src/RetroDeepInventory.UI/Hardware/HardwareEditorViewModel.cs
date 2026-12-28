@@ -27,12 +27,6 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     private static readonly string[] UsualSoftwareTypes =
         ["Jeu", "Langage", "Système d’exploitation", "Bureautique", "Graphisme", "Musique", "Éducatif", "Utilitaire", "Démo"];
 
-    private static readonly string[] UsualMedia =
-    [
-        "Cassette", "Cartouche", "Disquette 3 pouces", "Disquette 3,5 pouces", "Disquette 5,25 pouces", "Disquette 8 pouces",
-        "CD-ROM", "Carte perforée", "Listing imprimé", "Fichier",
-    ];
-
     private readonly HardwareDraft _original;
     private readonly IReadOnlyList<KnownModel> _models;
     private readonly IReadOnlyList<KnownModel> _machines;
@@ -62,7 +56,14 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     private string? _softwareType;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MediumFormats))]
     private string? _medium;
+
+    [ObservableProperty]
+    private decimal? _mediumCount;
+
+    [ObservableProperty]
+    private string? _mediumFormat;
 
     [ObservableProperty]
     private string? _softwareVersion;
@@ -184,7 +185,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
             [.. UsualKeyboardLayouts.Union(suggestions.KeyboardLayouts, StringComparer.CurrentCultureIgnoreCase)];
         Connectors = [.. UsualConnectors.Union(suggestions.Connectors, StringComparer.CurrentCultureIgnoreCase)];
         SoftwareTypes = [.. UsualSoftwareTypes.Union(suggestions.SoftwareTypes, StringComparer.CurrentCultureIgnoreCase)];
-        Media = [.. UsualMedia.Union(suggestions.Media, StringComparer.CurrentCultureIgnoreCase)];
+        Media = [.. MediaCatalog.Media.Union(suggestions.Media, StringComparer.CurrentCultureIgnoreCase)];
         ModelNames = NamesOf(models);
         Conditions =
         [
@@ -197,6 +198,8 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         _filledModel = draft.Id is null ? null : HardwareModel.KeyOf(draft.Manufacturer, draft.Name ?? string.Empty);
         KeyboardLayout = draft.KeyboardLayout;
         Medium = draft.Medium;
+        MediumCount = draft.MediumCount;
+        MediumFormat = draft.MediumFormat;
         SoftwareVersion = draft.SoftwareVersion;
         SoftwareLanguage = draft.SoftwareLanguage;
         SerialNumber = draft.SerialNumber;
@@ -370,6 +373,9 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     public IReadOnlyList<string> Media { get; }
 
+    /// <summary>Formats du support choisi, par exemple ceux des disquettes 3 pouces.</summary>
+    public IReadOnlyList<string> MediumFormats => MediaCatalog.FormatsOf(Medium, Suggestions.MediumFormats);
+
     /// <summary>Machines connues, proposées pour la compatibilité d'un périphérique ou d'un logiciel.</summary>
     public IReadOnlyList<string> MachineNames { get; }
 
@@ -436,6 +442,8 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
             Clean(row.Family), Clean(row.Machine), Clean(row.Note)))],
         KeyboardLayout = Clean(KeyboardLayout),
         Medium = Clean(Medium),
+        MediumCount = MediumCount is { } count ? decimal.ToInt32(count) : null,
+        MediumFormat = Clean(MediumFormat),
         SoftwareVersion = Clean(SoftwareVersion),
         SoftwareLanguage = Clean(SoftwareLanguage),
         SerialNumber = Clean(SerialNumber),

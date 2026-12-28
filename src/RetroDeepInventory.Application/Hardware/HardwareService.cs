@@ -234,7 +234,7 @@ internal sealed class HardwareService(
         item.Working,
         item.Loans.Where(loan => loan.ReturnedOn is null).MaxBy(loan => loan.LentOn)?.Borrower,
         item.Sale is not null,
-        item.Medium,
+        item.MediumCount > 1 && item.Medium is not null ? $"{item.MediumCount} x {item.Medium}" : item.Medium,
         item.Model.Kind == HardwareKind.Software
             ? string.Join(", ", item.Model.Compatibilities.OrderBy(row => row.Order).Select(row => row.MachineName ?? row.Family?.Name).Distinct())
             : null);
@@ -243,7 +243,7 @@ internal sealed class HardwareService(
     [
         item.Model!.Name, item.Model.Manufacturer, item.Model.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture),
         item.Model.Family?.Name, item.Model.Category?.Name, item.Model.PeripheralType, item.Model.SoftwareType,
-        item.Medium, item.SoftwareVersion, item.SoftwareLanguage, item.Model.Connector, item.Model.Processor,
+        item.Medium, item.MediumFormat, item.SoftwareVersion, item.SoftwareLanguage, item.Model.Connector, item.Model.Processor,
         item.Condition?.Name, item.Location?.Name, item.KeyboardLayout, item.SerialNumber, item.Seller, item.Sale?.Buyer, item.Sale?.Note, item.Modifications, item.Notes,
         .. item.Model.Compatibilities.SelectMany(row => new[] { row.Family?.Name, row.MachineName }),
         .. item.Faults.SelectMany(row => new[] { row.Problem, row.Attempts, row.Solution }),

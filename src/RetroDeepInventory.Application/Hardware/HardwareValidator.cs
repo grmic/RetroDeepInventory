@@ -13,6 +13,7 @@ public enum DraftProblem
     InvalidCountry,
     InvalidEstimate,
     InvalidAccessory,
+    InvalidMediumCount,
     InvalidFault,
     BorrowerRequired,
     InvalidLoanDates,
@@ -58,7 +59,7 @@ public static class HardwareValidator
         Require(
             new[]
             {
-                draft.Name, draft.Manufacturer, draft.PeripheralType, draft.SoftwareType, draft.Medium,
+                draft.Name, draft.Manufacturer, draft.PeripheralType, draft.SoftwareType, draft.Medium, draft.MediumFormat,
                 draft.SoftwareVersion, draft.SoftwareLanguage, draft.Connector, draft.Processor, draft.Memory, draft.Display,
                 draft.Sound, draft.BuiltInLanguage, draft.KeyboardLayout, draft.SerialNumber, draft.Seller,
                 draft.Sale?.Buyer, draft.Sale?.Contact,
@@ -82,6 +83,7 @@ public static class HardwareValidator
                 .All(text => text is null || text.Length <= MaxLongText),
             DraftProblem.TextTooLong);
         Require(draft.Year is null || (draft.Year >= MinYear && draft.Year <= MaxYear), DraftProblem.InvalidYear);
+        Require(draft.MediumCount is null or (>= 1 and <= MaxQuantity), DraftProblem.InvalidMediumCount);
         Require(draft.PurchasePrice is null || IsPrice(draft.PurchasePrice.Value), DraftProblem.InvalidPrice);
         Require(draft.PurchasePrice is null || IsCurrency(draft.PurchaseCurrency), DraftProblem.InvalidCurrency);
         Require(

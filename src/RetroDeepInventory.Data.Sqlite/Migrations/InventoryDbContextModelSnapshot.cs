@@ -315,6 +315,12 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Property<string>("Medium")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("MediumCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("MediumFormat")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("ModelId")
                         .HasColumnType("TEXT");
 

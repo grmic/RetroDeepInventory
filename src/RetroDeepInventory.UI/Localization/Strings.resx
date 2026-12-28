@@ -987,4 +987,13 @@
   <data name="Storage_Failed" xml:space="preserve">
     <value>Le changement a échoué, et rien n’est modifié. Vérifie que tu peux écrire à cet endroit et qu’il reste de l’espace libre.</value>
   </data>
+  <data name="Software_MediumCount" xml:space="preserve">
+    <value>Nombre de supports</value>
+  </data>
+  <data name="Software_MediumFormat" xml:space="preserve">
+    <value>Format et capacité</value>
+  </data>
+  <data name="Problem_InvalidMediumCount" xml:space="preserve">
+    <value>Le nombre de supports doit être compris entre 1 et {0}.</value>
+  </data>
 </root>

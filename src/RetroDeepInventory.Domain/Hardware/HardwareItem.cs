@@ -23,6 +23,12 @@ public sealed class HardwareItem
     /// <summary>Support de cet exemplaire : cassette, disquette, cartouche. Vide pour un appareil.</summary>
     public string? Medium { get; set; }
 
+    /// <summary>Nombre de supports, par exemple 2 pour un jeu sur deux disquettes.</summary>
+    public int? MediumCount { get; set; }
+
+    /// <summary>Format et capacité, propres à chaque machine : « Amiga double densité, 880 Ko ».</summary>
+    public string? MediumFormat { get; set; }
+
     /// <summary>Version du logiciel. Vide pour un appareil.</summary>
     public string? SoftwareVersion { get; set; }
 

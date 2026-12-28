@@ -153,12 +153,13 @@ public sealed class TableTests : IAsyncLifetime
     public async Task Software_compatibilities_are_imported()
     {
         var content = await Tables.ReadAsync(
-            new MemoryStream("Name;Compatibilities;Medium\nGEOS;Commodore > C64 | Apple | > Oric;Disquette\n"u8.ToArray()), HardwareKind.Software, Labels, None);
+            new MemoryStream("Name;Compatibilities;Medium;MediumCount;MediumFormat\nGEOS;Commodore > C64 | Apple | > Oric;Disquette;2;170 Ko\n"u8.ToArray()), HardwareKind.Software, Labels, None);
         var row = Assert.Single(content.Rows);
         Assert.Equal(
             [new CompatibilityDraft("Commodore", "C64", null), new("Apple", null, null), new(null, "Oric", null)], row.Compatibilities);
         await Tables.ImportAsync(content, None);
-        Assert.Single(await Hardware.SearchAsync(HardwareKind.Software, "disquette oric", None));
+        Assert.Equal(
+            "2 x Disquette", Assert.Single(await Hardware.SearchAsync(HardwareKind.Software, "disquette oric 170", None)).Medium);
     }
 
     [Fact]

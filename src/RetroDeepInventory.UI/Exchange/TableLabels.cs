@@ -46,6 +46,8 @@ public static class TableLabels
         TableColumn.Compatibilities => "Hardware_Compatibility",
         TableColumn.KeyboardLayout => "Table_Keyboard",
         TableColumn.Medium => "Software_Medium",
+        TableColumn.MediumCount => "Software_MediumCount",
+        TableColumn.MediumFormat => "Software_MediumFormat",
         TableColumn.SoftwareVersion => "Software_Version",
         TableColumn.SoftwareLanguage => "Software_Language",
         TableColumn.SerialNumber => "Hardware_Serial",
