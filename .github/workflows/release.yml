@@ -28,7 +28,9 @@ jobs:
         include:
           - { os: ubuntu-latest, rid: linux-x64 }
           - { os: windows-latest, rid: win-x64 }
-          - { os: macos-latest, rid: osx-arm64 }
+          # Les Mac Silicon de GitHub manquent souvent. Pour un essai, un Mac Intel construit la même application,
+          # mais ne peut pas la lancer.
+          - { os: "${{ github.event_name == 'release' && 'macos-latest' || 'macos-15-intel' }}", rid: osx-arm64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     defaults:
@@ -49,6 +51,7 @@ jobs:
           TAG: ${{ github.event.release.tag_name || 'v0.0.0-essai' }}
         run: build/package.sh "${{ matrix.rid }}" "${TAG#v}"
       - name: Vérifier le démarrage
+        if: matrix.rid != 'osx-arm64' || runner.arch == 'ARM64'
         run: build/smoke-test.sh "${{ matrix.rid }}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
