@@ -98,17 +98,19 @@ public sealed partial class ImportViewModel(ICollectionImport import, IPlatformS
         {
             LogRejection(logger, exception);
             NeedsPassword = exception.Problem is ImportProblem.PasswordRequired or ImportProblem.WrongPassword;
-            Message = Texts.Get(exception.Problem switch
-            {
-                ImportProblem.PasswordRequired => "Import_PasswordRequired",
-                ImportProblem.WrongPassword => "Import_WrongPassword",
-                ImportProblem.TooLarge => "Import_TooLarge",
-                ImportProblem.NewerVersion => "Import_NewerVersion",
-                ImportProblem.UnsafeContent => "Import_Unsafe",
-                _ => "Import_NotAnExport",
-            });
+            Message = Describe(exception.Problem);
         }
     }
+
+    internal static string Describe(ImportProblem problem) => Texts.Get(problem switch
+    {
+        ImportProblem.PasswordRequired => "Import_PasswordRequired",
+        ImportProblem.WrongPassword => "Import_WrongPassword",
+        ImportProblem.TooLarge => "Import_TooLarge",
+        ImportProblem.NewerVersion => "Import_NewerVersion",
+        ImportProblem.UnsafeContent => "Import_Unsafe",
+        _ => "Import_NotAnExport",
+    });
 
     private async Task GuardAsync(Func<Task> action)
     {

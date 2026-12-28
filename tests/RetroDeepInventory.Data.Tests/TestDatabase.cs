@@ -33,8 +33,8 @@ public sealed class TestDatabase : IDisposable
     /// <summary>Simule une nouvelle exécution de l'application sur la même base.</summary>
     public ServiceProvider CreateServices() => new ServiceCollection()
         .AddApplicationModule()
-        .AddSqliteDataModule(Path.Combine(Folder, "collection.db"))
-        .AddFilesModule(FilesFolder)
+        .AddSqliteDataModule()
+        .AddFilesModule(Folder)
         .BuildServiceProvider();
 
     public void Dispose()

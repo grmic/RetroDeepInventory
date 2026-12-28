@@ -38,6 +38,12 @@ internal sealed class SqliteImport(IDbContextFactory<InventoryDbContext> context
         }
     }
 
+    public async Task CopyToAsync(string path, CancellationToken cancellationToken)
+    {
+        await using var current = await contexts.CreateDbContextAsync(cancellationToken);
+        await current.Database.ExecuteSqlAsync($"VACUUM INTO {path}", cancellationToken);
+    }
+
     public async Task BackUpAsync(CancellationToken cancellationToken)
     {
         await using var current = await contexts.CreateDbContextAsync(cancellationToken);

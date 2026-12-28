@@ -682,7 +682,7 @@
     <value>Importer une base de données</value>
   </data>
   <data name="Import_Hint" xml:space="preserve">
-    <value>Le fichier est d’abord vérifié à part. Il remplace ensuite ta collection, dont une sauvegarde est gardée dans le dossier de données.</value>
+    <value>Le fichier est d’abord vérifié à part. Il remplace ensuite ta collection, dont une sauvegarde est gardée dans le dossier des sauvegardes.</value>
   </data>
   <data name="Import_Choose" xml:space="preserve">
     <value>Choisir un fichier…</value>
@@ -911,5 +911,80 @@
   </data>
   <data name="Table_SaleCurrency" xml:space="preserve">
     <value>Monnaie de la vente</value>
+  </data>
+  <data name="Storage_Title" xml:space="preserve">
+    <value>Fichiers</value>
+  </data>
+  <data name="Storage_Heading" xml:space="preserve">
+    <value>Collection ouverte</value>
+  </data>
+  <data name="Storage_Hint" xml:space="preserve">
+    <value>Tu peux avoir plusieurs bases, chacune avec ses photos et documents. La dernière utilisée s’ouvre au lancement.</value>
+  </data>
+  <data name="Storage_New" xml:space="preserve">
+    <value>Nouvelle base…</value>
+  </data>
+  <data name="Storage_Open" xml:space="preserve">
+    <value>Ouvrir une base…</value>
+  </data>
+  <data name="Storage_NewName" xml:space="preserve">
+    <value>ma-collection.db</value>
+  </data>
+  <data name="Storage_FileType" xml:space="preserve">
+    <value>Base RetroDeepInventory</value>
+  </data>
+  <data name="Storage_Locations" xml:space="preserve">
+    <value>Emplacements</value>
+  </data>
+  <data name="Storage_LocationsHint" xml:space="preserve">
+    <value>Changer un emplacement copie les fichiers et laisse les originaux en place : supprime-les toi-même après vérification. Évite de mettre la base dans un dossier synchronisé (iCloud, Dropbox) : une synchronisation pendant l’écriture peut l’abîmer.</value>
+  </data>
+  <data name="Storage_Database" xml:space="preserve">
+    <value>Base de données</value>
+  </data>
+  <data name="Storage_Files" xml:space="preserve">
+    <value>Photos et documents</value>
+  </data>
+  <data name="Storage_Backups" xml:space="preserve">
+    <value>Sauvegardes automatiques</value>
+  </data>
+  <data name="Storage_Change" xml:space="preserve">
+    <value>Changer…</value>
+  </data>
+  <data name="Storage_Created" xml:space="preserve">
+    <value>La nouvelle base est ouverte.</value>
+  </data>
+  <data name="Storage_Opened" xml:space="preserve">
+    <value>La base est vérifiée et ouverte.</value>
+  </data>
+  <data name="Storage_OpenedWithMissing" xml:space="preserve">
+    <value>La base est vérifiée et ouverte. Photos et documents introuvables : {0}. Si tu les as ailleurs, indique leur dossier ci-dessous.</value>
+  </data>
+  <data name="Storage_DatabaseMoved" xml:space="preserve">
+    <value>La base est copiée et utilisée à son nouvel emplacement. L’ancienne reste en place.</value>
+  </data>
+  <data name="Storage_FilesMoved" xml:space="preserve">
+    <value>Les photos et documents sont dans le nouveau dossier. Les originaux restent en place.</value>
+  </data>
+  <data name="Storage_FilesMovedWithMissing" xml:space="preserve">
+    <value>Le nouveau dossier est utilisé. Fichiers introuvables : {0}.</value>
+  </data>
+  <data name="Storage_BackupsMoved" xml:space="preserve">
+    <value>Les prochaines sauvegardes iront dans ce dossier. Les anciennes restent en place.</value>
+  </data>
+  <data name="Storage_Missing" xml:space="preserve">
+    <value>La base est introuvable : {0}. Rebranche son disque et relance l’application, ou choisis une autre base.</value>
+  </data>
+  <data name="Storage_AlreadyExists" xml:space="preserve">
+    <value>Un fichier existe déjà ici, et il n’est pas remplacé : {0}. Choisis un autre nom, ou ouvre cette base.</value>
+  </data>
+  <data name="Storage_NotADatabase" xml:space="preserve">
+    <value>Ce fichier n’est pas une base RetroDeepInventory. Pour un export .zip ou .rdi, utilise l’import.</value>
+  </data>
+  <data name="Storage_UnsavedChanges" xml:space="preserve">
+    <value>Une fiche contient des modifications. Enregistre-la ou annule-les avant de changer de base.</value>
+  </data>
+  <data name="Storage_Failed" xml:space="preserve">
+    <value>Le changement a échoué, et rien n’est modifié. Vérifie que tu peux écrire à cet endroit et qu’il reste de l’espace libre.</value>
   </data>
 </root>

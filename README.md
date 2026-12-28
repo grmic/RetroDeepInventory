@@ -2,7 +2,7 @@
 
 Logiciel d'inventaire pour une collection d'ordinateurs rétro : machines, périphériques, logiciels, photos, documents et prix. Une IA locale permettra de dialoguer sur chaque machine.
 
-Le projet débute. Cette première version ouvre une base SQLite et permet de gérer les familles et les catégories.
+Le projet débute. Cette version enregistre les machines, périphériques et logiciels, avec leurs prêts, pannes et ventes. Elle exporte en Excel, LibreOffice, CSV, HTML et texte, et importe un CSV ou une base.
 
 ## Installer
 
@@ -36,6 +36,8 @@ Les données restent sur ton ordinateur, dans un dossier `RetroDeepInventory` :
 | macOS | `~/Library/Application Support/` |
 | Windows | `%LOCALAPPDATA%\` |
 | Linux | `~/.local/share/` |
+
+Ce sont les emplacements de départ. L'onglet « Fichiers » permet de créer ou d'ouvrir une autre base, et de choisir où se trouvent la base, les photos et documents, et les sauvegardes. Ces choix sont gardés dans `emplacements.json`, dans le dossier ci-dessus.
 
 La variable d'environnement `RETRODEEPINVENTORY_DATA` choisit un autre dossier, par exemple pour un essai.
 

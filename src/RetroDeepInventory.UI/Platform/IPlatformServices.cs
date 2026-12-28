@@ -14,6 +14,15 @@ public interface IPlatformServices
     /// <returns>CSV à importer, ou <see langword="null"/> si l'utilisateur renonce.</returns>
     Task<AttachmentSource?> PickTableAsync();
 
+    /// <returns>Chemin d'une base existante, ou <see langword="null"/> si l'utilisateur renonce.</returns>
+    Task<string?> PickDatabaseAsync();
+
+    /// <returns>Chemin d'une base à créer, ou <see langword="null"/> si l'utilisateur renonce.</returns>
+    Task<string?> PickNewDatabaseAsync(string suggestedName);
+
+    /// <returns>Chemin d'un dossier, ou <see langword="null"/> si l'utilisateur renonce.</returns>
+    Task<string?> PickFolderAsync();
+
     /// <returns>Fichier à remplir, ou <see langword="null"/> si l'utilisateur renonce.</returns>
     Task<Stream?> CreateFileAsync(string suggestedName);
 

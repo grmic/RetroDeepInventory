@@ -4,11 +4,12 @@ using RetroDeepInventory.Domain;
 
 namespace RetroDeepInventory.Data.Sqlite;
 
-internal sealed class SqliteStorageInitializer(IDbContextFactory<InventoryDbContext> contexts, SqliteBackup backup, string databasePath) : IStorageInitializer
+internal sealed class SqliteStorageInitializer(
+    IDbContextFactory<InventoryDbContext> contexts, SqliteBackup backup, ICollectionLocation location) : IStorageInitializer
 {
     public async Task InitializeAsync(CancellationToken cancellationToken)
     {
-        CreatePrivateDirectory(Path.GetDirectoryName(databasePath)!);
+        CreatePrivateDirectory(Path.GetDirectoryName(location.Current.Database)!);
 
         await using var context = await contexts.CreateDbContextAsync(cancellationToken);
         await BackUpBeforeUpgradeAsync(context, cancellationToken);
@@ -28,7 +29,7 @@ internal sealed class SqliteStorageInitializer(IDbContextFactory<InventoryDbCont
     /// <summary>Garde une copie de la base avant de changer sa structure.</summary>
     private async Task BackUpBeforeUpgradeAsync(InventoryDbContext context, CancellationToken cancellationToken)
     {
-        if (!File.Exists(databasePath)
+        if (!File.Exists(location.Current.Database)
             || !(await context.Database.GetAppliedMigrationsAsync(cancellationToken)).Any()
             || !(await context.Database.GetPendingMigrationsAsync(cancellationToken)).Any())
         {

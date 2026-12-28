@@ -14,10 +14,22 @@ using RetroDeepInventory.UI.Shell;
 
 namespace RetroDeepInventory.UI.Tests;
 
-internal sealed class FakeStorage(Exception? failure = null) : IStorageInitializer
+internal sealed class FakeStorage(Exception? failure = null) : ICollectionManager
 {
-    public Task InitializeAsync(CancellationToken cancellationToken) =>
+    public CollectionPaths Paths { get; } = new("/base.db", "/fichiers", "/");
+
+    public Task StartAsync(CancellationToken cancellationToken) =>
         failure is null ? Task.CompletedTask : Task.FromException(failure);
+
+    public Task CreateAsync(string database, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<int> OpenAsync(string database, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task MoveDatabaseAsync(string database, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<int> MoveFilesAsync(string folder, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public void MoveBackups(string folder) => throw new NotSupportedException();
 }
 
 internal sealed class FakeList<T>(params string[] names) : IReferenceListService<T>
@@ -146,6 +158,14 @@ internal sealed class FakePlatform : IPlatformServices
     public AttachmentSource? ArchiveToPick { get; set; }
 
     public Task<AttachmentSource?> PickArchiveAsync() => Task.FromResult(ArchiveToPick);
+
+    public string? PathToPick { get; set; }
+
+    public Task<string?> PickDatabaseAsync() => Task.FromResult(PathToPick);
+
+    public Task<string?> PickNewDatabaseAsync(string suggestedName) => Task.FromResult(PathToPick);
+
+    public Task<string?> PickFolderAsync() => Task.FromResult(PathToPick);
 
     public Task<AttachmentSource?> PickTableAsync() => Task.FromResult(ArchiveToPick);
 

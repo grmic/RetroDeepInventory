@@ -41,7 +41,27 @@ internal sealed class AvaloniaPlatformServices : IPlatformServices
 
     public Task<AttachmentSource?> PickTableAsync() => PickOneAsync("Table_Csv", "*.csv", "*.txt", "*.tsv");
 
-    private static async Task<AttachmentSource?> PickOneAsync(string label, params string[] patterns)
+    public async Task<string?> PickDatabaseAsync() => (await PickFileAsync("Storage_FileType", "*.db"))?.TryGetLocalPath();
+
+    public async Task<string?> PickNewDatabaseAsync(string suggestedName)
+    {
+        // L'application refuse un fichier existant : proposer de le remplacer serait trompeur.
+        var file = await Screen.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            SuggestedFileName = suggestedName,
+            DefaultExtension = "db",
+            ShowOverwritePrompt = false,
+        });
+        return file?.TryGetLocalPath();
+    }
+
+    public async Task<string?> PickFolderAsync() =>
+        (await Screen.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions())) is [var folder] ? folder.TryGetLocalPath() : null;
+
+    private static async Task<AttachmentSource?> PickOneAsync(string label, params string[] patterns) =>
+        await PickFileAsync(label, patterns) is { } file ? new AttachmentSource(file.Name, file.OpenReadAsync) : null;
+
+    private static async Task<IStorageFile?> PickFileAsync(string label, params string[] patterns)
     {
         var files = await Screen.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
@@ -54,7 +74,7 @@ internal sealed class AvaloniaPlatformServices : IPlatformServices
                 },
             ],
         });
-        return files is [var file] ? new AttachmentSource(file.Name, file.OpenReadAsync) : null;
+        return files is [var file] ? file : null;
     }
 
     public async Task<Stream?> CreateFileAsync(string suggestedName)

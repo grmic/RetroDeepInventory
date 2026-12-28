@@ -15,11 +15,12 @@ using RetroDeepInventory.UI.Hardware;
 using RetroDeepInventory.UI.Localization;
 using RetroDeepInventory.UI.Platform;
 using RetroDeepInventory.UI.ReferenceLists;
+using RetroDeepInventory.UI.Storage;
 
 namespace RetroDeepInventory.UI.Shell;
 
 public sealed partial class MainViewModel(
-    IStorageInitializer storage,
+    ICollectionManager collection,
     IHardwareService hardware,
     IReferenceListService<Family> families,
     IReferenceListService<Category> categories,
@@ -32,7 +33,7 @@ public sealed partial class MainViewModel(
     IPlatformServices platform,
     ILogger<MainViewModel> logger) : ObservableObject, IDisposable
 {
-    private const int AboutTab = 5;
+    private const int AboutTab = 6;
 
     [ObservableProperty]
     private bool _isReady;
@@ -82,6 +83,19 @@ public sealed partial class MainViewModel(
         Reload = ReloadAsync,
     };
 
+    public CollectionViewModel Collection => field ??= new CollectionViewModel(collection, platform, logger)
+    {
+        HasUnsavedChanges = () => Pages.Any(page => page.HasUnsavedChanges),
+        Reload = async () =>
+        {
+            Import.ResetCommand.Execute(null);
+            Tables.CancelImportCommand.Execute(null);
+            await ReloadAsync();
+            StartupError = null;
+            IsReady = true;
+        },
+    };
+
     public AboutViewModel About { get; } = new(releases, platform, logger);
 
     /// <summary>Efface la copie temporaire d'un import vérifié mais pas confirmé.</summary>
@@ -91,9 +105,14 @@ public sealed partial class MainViewModel(
     {
         try
         {
-            await storage.InitializeAsync();
+            await collection.StartAsync();
             await RefreshAllAsync();
             IsReady = true;
+        }
+        catch (CollectionFileException exception)
+        {
+            LogStartupFailure(logger, exception);
+            StartupError = Texts.Format("Storage_Missing", exception.FilePath);
         }
 #pragma warning disable CA1031 // L'utilisateur doit voir l'erreur au lieu d'une fermeture soudaine.
         catch (Exception exception)

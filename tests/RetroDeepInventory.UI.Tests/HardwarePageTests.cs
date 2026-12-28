@@ -36,8 +36,8 @@ public sealed class HardwarePageTests : IDisposable
     public HardwarePageTests() => _services = new ServiceCollection()
         .AddLogging()
         .AddApplicationModule()
-        .AddSqliteDataModule(Path.Combine(_folder, "collection.db"))
-        .AddFilesModule(Path.Combine(_folder, "fichiers"))
+        .AddSqliteDataModule()
+        .AddFilesModule(_folder)
         .AddSingleton<IReleaseSource>(new FakeReleases())
         .AddUiModule()
         .AddSingleton<IPlatformServices>(_platform)
@@ -349,6 +349,70 @@ public sealed class HardwarePageTests : IDisposable
         await tables.ConfirmImportCommand.ExecuteAsync(null);
         Assert.Equal(Texts.Format("Table_Imported", 2), tables.ImportMessage);
         Assert.Equal(["Amiga 500", "Oric Atmos", "ZX81"], page.Items.Select(item => item.Title));
+    }
+
+    [AvaloniaFact]
+    public async Task Another_database_can_be_created_opened_and_moved()
+    {
+        var (window, page) = await OpenAsync();
+        var main = (MainViewModel)window.DataContext!;
+        await AddAsync(page, editor => editor.Name = "Amiga 500");
+        var first = main.Collection.Paths.Database;
+
+        _platform.PathToPick = Path.Combine(_folder, "ailleurs.db");
+        await main.Collection.CreateCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Get("Storage_Created"), main.Collection.Message);
+        Assert.Empty(page.Items);
+        Assert.False(page.HasEditor);
+
+        await main.Collection.CreateCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Format("Storage_AlreadyExists", _platform.PathToPick), main.Collection.Message);
+
+        await page.CreateCommand.ExecuteAsync(null);
+        page.Editor!.Name = "Oric";
+        _platform.PathToPick = first;
+        await main.Collection.OpenCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Get("Storage_UnsavedChanges"), main.Collection.Message);
+        await page.CancelCommand.ExecuteAsync(null);
+        await main.Collection.OpenCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Get("Storage_Opened"), main.Collection.Message);
+        Assert.Single(page.Items);
+
+        _platform.PathToPick = Path.Combine(_folder, "photos");
+        await main.Collection.MoveFilesCommand.ExecuteAsync(null);
+        Assert.Equal(_platform.PathToPick, main.Collection.Paths.Files);
+        main.SelectedTab = 5;
+        window.UpdateLayout();
+        Screenshot.Save(window, "emplacements.png");
+    }
+
+    [AvaloniaFact]
+    public async Task A_missing_database_is_not_replaced_by_an_empty_one()
+    {
+        var (_, page) = await OpenAsync();
+        await AddAsync(page, editor => editor.Name = "Amiga 500");
+        SqliteConnection.ClearAllPools();
+        var path = Path.Combine(_folder, "collection.db");
+        var moved = Path.Combine(_folder, "deplacee.db");
+        foreach (var suffix in new[] { "", "-wal", "-shm" })
+        {
+            if (File.Exists(path + suffix))
+            {
+                File.Move(path + suffix, moved + suffix);
+            }
+        }
+
+        var main = _services.GetRequiredService<MainViewModel>();
+        main.IsReady = false;
+        await main.InitializeAsync();
+        Assert.Equal(Texts.Format("Storage_Missing", path), main.StartupError);
+        Assert.False(File.Exists(path));
+
+        _platform.PathToPick = moved;
+        await main.Collection.OpenCommand.ExecuteAsync(null);
+        Assert.Null(main.StartupError);
+        Assert.True(main.IsReady);
+        Assert.Single(main.Machines.Items);
     }
 
     [AvaloniaFact]

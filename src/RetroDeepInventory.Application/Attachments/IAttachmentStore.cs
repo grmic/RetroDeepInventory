@@ -39,4 +39,8 @@ public interface IAttachmentStore
     string? FindPath(string storedName);
 
     void Delete(string storedName);
+
+    /// <summary>Copie ces fichiers dans un autre dossier, sans remplacer ceux qui y sont déjà.</summary>
+    /// <returns>Nombre de fichiers introuvables dans les deux dossiers.</returns>
+    Task<int> CopyToAsync(string folder, IEnumerable<string> storedNames, CancellationToken cancellationToken);
 }

@@ -19,12 +19,11 @@ internal static class Program
         // Seule langue disponible pour le moment. Les nombres et les dates suivent le système.
         CultureInfo.CurrentUICulture = CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("fr");
 
-        var data = DataFolder.Resolve();
         using var services = new ServiceCollection()
             .AddLogging(logging => logging.AddConsole().SetMinimumLevel(LogLevel.Warning))
             .AddApplicationModule()
-            .AddSqliteDataModule(Path.Combine(data, "collection.db"))
-            .AddFilesModule(Path.Combine(data, "fichiers"))
+            .AddSqliteDataModule()
+            .AddFilesModule(DataFolder.Resolve())
             .AddOnlineModule()
             .AddUiModule()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });

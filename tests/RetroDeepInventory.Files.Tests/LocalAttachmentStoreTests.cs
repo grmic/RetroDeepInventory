@@ -11,7 +11,7 @@ public sealed class LocalAttachmentStoreTests : IDisposable
     private readonly IAttachmentStore _store;
 
     public LocalAttachmentStoreTests() => _store = new ServiceCollection()
-        .AddFilesModule(Path.Combine(_root, "fichiers"))
+        .AddFilesModule(_root)
         .BuildServiceProvider()
         .GetRequiredService<IAttachmentStore>();
 

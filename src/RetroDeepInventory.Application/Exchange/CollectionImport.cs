@@ -1,6 +1,5 @@
 using System.IO.Compression;
 using RetroDeepInventory.Application.Attachments;
-using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Application.Exchange;
@@ -22,7 +21,7 @@ internal sealed class CollectionImport(IDatabaseImport database, IAttachmentStor
             await ExtractAsync(archive, untrusted, Path.Combine(folder, "fichiers"), cancellationToken);
             var clean = Path.Combine(folder, "verifie.db");
             var items = await database.RebuildAsync(untrusted, clean, cancellationToken);
-            CheckValues(items);
+            CollectionCheck.Verify(items);
             return new VerifiedImport(folder, clean, items);
         }
         catch
@@ -145,23 +144,5 @@ internal sealed class CollectionImport(IDatabaseImport database, IAttachmentStor
         }
 
         return total;
-    }
-
-    /// <summary>Applique aux données reçues les règles de la saisie.</summary>
-    private static void CheckValues(IReadOnlyList<HardwareItem> items)
-    {
-        foreach (var item in items)
-        {
-            var problems = HardwareValidator.Validate(HardwareMapper.ToDraft(item));
-            var isConsistent = problems.Count == 0
-                && Enum.IsDefined(item.Model!.Kind)
-                && Enum.IsDefined(item.Working)
-                && item.Model.NormalizedKey == HardwareModel.KeyOf(item.Model.Manufacturer, item.Model.Name)
-                && item.Attachments.TrueForAll(file => Enum.IsDefined(file.Kind) && AttachmentRules.IsStoredName(file.StoredName));
-            if (!isConsistent)
-            {
-                throw new ImportRejectedException(ImportProblem.UnsafeContent, string.Join(", ", problems));
-            }
-        }
     }
 }

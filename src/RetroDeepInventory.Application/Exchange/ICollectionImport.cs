@@ -79,9 +79,12 @@ public interface IDatabaseImport
     /// <exception cref="ImportRejectedException">La base est refusée.</exception>
     Task<IReadOnlyList<HardwareItem>> RebuildAsync(string untrustedPath, string cleanPath, CancellationToken cancellationToken);
 
-    /// <summary>Copie la base actuelle à côté d'elle.</summary>
+    /// <summary>Copie la base actuelle vers un nouveau fichier.</summary>
+    Task CopyToAsync(string path, CancellationToken cancellationToken);
+
+    /// <summary>Copie la base actuelle dans le dossier des sauvegardes.</summary>
     Task BackUpAsync(CancellationToken cancellationToken);
 
-    /// <summary>Sauvegarde la base actuelle à côté d'elle, puis remplace son contenu.</summary>
+    /// <summary>Sauvegarde la base actuelle, puis remplace son contenu.</summary>
     Task ReplaceAsync(string cleanPath, CancellationToken cancellationToken);
 }
