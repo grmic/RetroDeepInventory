@@ -30,6 +30,11 @@ public interface IAttachmentStore
     /// <exception cref="AttachmentRejectedException">Type, contenu ou taille refusés.</exception>
     Task<StoredFile> StoreAsync(AttachmentSource source, AttachmentKind kind, CancellationToken cancellationToken);
 
+    /// <summary>Remet un fichier importé sous son nom interne, après les mêmes contrôles qu'à la saisie.</summary>
+    /// <returns><see langword="false"/> si le fichier est refusé.</returns>
+    Task<bool> TryRestoreAsync(
+        string storedName, AttachmentKind kind, Func<Stream> open, CancellationToken cancellationToken);
+
     /// <returns>Chemin local, ou <see langword="null"/> si le fichier a disparu.</returns>
     string? FindPath(string storedName);
 

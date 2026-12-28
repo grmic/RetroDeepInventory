@@ -13,6 +13,10 @@ public static class AttachmentRules
     public static IReadOnlyList<string> ExtensionsFor(AttachmentKind kind) =>
         kind == AttachmentKind.Photo ? PhotoExtensions : DocumentExtensions;
 
+    /// <summary>Reconnaît un nom créé par l'application : 32 chiffres hexadécimaux et une extension acceptée.</summary>
+    public static bool IsStoredName(string? name) =>
+        name is { Length: > 32 } && name[..32].All(char.IsAsciiHexDigitLower) && DocumentExtensions.Contains(name[32..]);
+
     public static long MaxSizeFor(AttachmentKind kind) =>
         (kind == AttachmentKind.Photo ? 50L : 500L) * 1024 * 1024;
 }

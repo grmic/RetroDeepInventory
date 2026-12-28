@@ -276,6 +276,52 @@ public sealed class HardwarePageTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task An_encrypted_export_can_be_imported_after_confirmation()
+    {
+        var (window, page) = await OpenAsync();
+        var main = (MainViewModel)window.DataContext!;
+        await AddAsync(page, editor => editor.Name = "Amiga 500");
+        main.Export.UsesPassword = true;
+        main.Export.Password = "court";
+        await main.Export.ExportCommand.ExecuteAsync(null);
+        Assert.Null(_platform.CreatedFile);
+        main.Export.Password = "une phrase assez longue";
+        await main.Export.ExportCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Get("Export_PasswordMismatch"), main.Export.Message);
+        main.Export.RepeatedPassword = main.Export.Password;
+        await main.Export.ExportCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Get("Export_Done"), main.Export.Message);
+
+        var content = _platform.CreatedFile!.ToArray();
+        _platform.ArchiveToPick = new("export.rdi", () => Task.FromResult<Stream>(new MemoryStream(content)));
+        await AddAsync(page, editor => editor.Name = "Atari 520 ST");
+
+        await main.Import.ChooseCommand.ExecuteAsync(null);
+        Assert.True(main.Import.NeedsPassword);
+        main.Import.Password = "un autre mot de passe";
+        await main.Import.VerifyCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Get("Import_WrongPassword"), main.Import.Message);
+        main.Import.Password = "une phrase assez longue";
+        await main.Import.VerifyCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Format("Import_Confirm", 1, 0), main.Import.Question);
+        Assert.Equal(2, page.Items.Count);
+        main.Dispose();
+        await main.Import.ReplaceCommand.ExecuteAsync(null);
+        Assert.Equal(2, page.Items.Count);
+        await main.Import.ChooseCommand.ExecuteAsync(null);
+        main.Import.Password = "une phrase assez longue";
+        await main.Import.VerifyCommand.ExecuteAsync(null);
+        main.SelectedTab = 3;
+        window.UpdateLayout();
+        Screenshot.Save(window, "import.png");
+
+        await main.Import.ReplaceCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Get("Import_Done"), main.Import.Message);
+        Assert.Equal("Amiga 500", Assert.Single(page.Items).Title);
+        Assert.False(page.HasEditor);
+    }
+
+    [AvaloniaFact]
     public async Task An_invalid_record_explains_the_problem_and_stays_open()
     {
         var (_, page) = await OpenAsync();

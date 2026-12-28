@@ -21,6 +21,20 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
 
     public DbSet<Setting> Settings => Set<Setting>();
 
+    /// <summary>Exemplaires avec toutes leurs données liées.</summary>
+    public IQueryable<HardwareItem> CompleteItems() => HardwareItems.AsNoTracking().AsSplitQuery()
+            .Include(item => item.Model!.Family)
+            .Include(item => item.Model!.Category)
+            .Include(item => item.Model!.Compatibilities).ThenInclude(row => row.Family)
+            .Include(item => item.Model!.Specs)
+            .Include(item => item.Location)
+            .Include(item => item.Accessories)
+            .Include(item => item.Faults)
+            .Include(item => item.Loans)
+            .Include(item => item.Sale)
+            .Include(item => item.Estimates)
+            .Include(item => item.Attachments);
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ConfigureReferenceList<Family>(modelBuilder, "Families");

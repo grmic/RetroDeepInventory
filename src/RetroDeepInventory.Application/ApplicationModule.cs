@@ -13,6 +13,7 @@ public static class ApplicationModule
         .AddReferenceList(name => new Category(name))
         .AddReferenceList(name => new Condition(name))
         .AddReferenceList(name => new Location(name))
+        .AddSingleton<ICollectionImport, CollectionImport>()
         .AddSingleton<ICollectionExport, CollectionExport>()
         .AddSingleton<IHardwareService, HardwareService>();
 

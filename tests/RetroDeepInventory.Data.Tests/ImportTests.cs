@@ -1,0 +1,218 @@
+using System.IO.Compression;
+using Microsoft.Data.Sqlite;
+using RetroDeepInventory.Application.Attachments;
+using RetroDeepInventory.Application.Exchange;
+using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Domain;
+using RetroDeepInventory.Domain.Hardware;
+
+namespace RetroDeepInventory.Data.Tests;
+
+public sealed class ImportTests : IAsyncLifetime
+{
+    private static readonly CancellationToken None = CancellationToken.None;
+    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3];
+    private readonly TestDatabase _source = new();
+    private readonly TestDatabase _target = new();
+
+    private ICollectionImport Import => _target.Get<ICollectionImport>();
+
+    public async ValueTask InitializeAsync()
+    {
+        await _source.Storage.InitializeAsync(None);
+        await _target.Storage.InitializeAsync(None);
+        var day = new DateOnly(2026, 3, 4);
+        await AddAsync(_source, new HardwareDraft
+        {
+            Kind = HardwareKind.Machine,
+            Name = "Amiga 500",
+            Family = "Commodore",
+            Seller = "Camille",
+            PurchasePrice = 120.5m,
+            PurchaseCurrency = "CHF",
+            Location = "Cave",
+            Estimates = [new(day, 150, 200, "CHF", "CH", null, null)],
+            Loans = [new() { Borrower = "Sacha", LentOn = day }],
+            Sale = new(day, 250, null, "CHF", "Dana", null, null),
+            Attachments =
+            [
+                new(Guid.NewGuid(), AttachmentKind.Photo, "face.png", true, null,
+                    new AttachmentSource("face.png", () => Task.FromResult<Stream>(new MemoryStream(Png)))),
+            ],
+        });
+        await AddAsync(_source, new HardwareDraft
+        {
+            Kind = HardwareKind.Peripheral,
+            Name = "1084",
+            Compatibilities = [new("Commodore", "Amiga 500", null)],
+        });
+        await AddAsync(_target, new HardwareDraft { Kind = HardwareKind.Machine, Name = "Ancienne machine" });
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        _source.Dispose();
+        _target.Dispose();
+        return ValueTask.CompletedTask;
+    }
+
+    [Theory]
+    [InlineData(PersonalDataTreatment.Keep)]
+    [InlineData(PersonalDataTreatment.Anonymize)]
+    [InlineData(PersonalDataTreatment.Exclude)]
+    public async Task An_export_replaces_the_collection_after_a_backup(PersonalDataTreatment treatment)
+    {
+        var archive = await ExportAsync(treatment);
+        using (var verified = await Import.VerifyAsync(new MemoryStream(archive), null, None))
+        {
+            Assert.Equal((1, 1), (verified.Machines, verified.Peripherals));
+            Assert.Equal("Ancienne machine", (await MachineAsync()).Name);
+            Assert.Equal(0, await Import.ReplaceCollectionAsync(verified, None));
+        }
+
+        var machine = await MachineAsync();
+        Assert.Equal("Amiga 500", machine.Name);
+        Assert.True(machine.IsSold);
+        var draft = await _target.Get<IHardwareService>().GetAsync(machine.Id, None);
+        Assert.Equal(treatment == PersonalDataTreatment.Keep ? "Camille" : null, draft!.Seller is "Personne 1" ? null : draft.Seller);
+        if (treatment == PersonalDataTreatment.Keep)
+        {
+            var path = await _target.Get<IHardwareService>().FindAttachmentPathAsync(machine.Id, draft.Attachments[0].Id, None);
+            Assert.Equal(Png, await File.ReadAllBytesAsync(path!, None));
+        }
+
+        var backup = Assert.Single(Directory.GetFiles(_target.Folder, "*.sauvegarde.db"));
+        Assert.Equal("Ancienne machine", Scalar(backup, "SELECT Name FROM HardwareModels"));
+
+        // La base importée reste modifiable.
+        await AddAsync(_target, new HardwareDraft { Kind = HardwareKind.Machine, Name = "Nouvelle", Family = "Commodore" });
+    }
+
+    [Theory]
+    [InlineData("CREATE TRIGGER piege AFTER INSERT ON Families BEGIN DELETE FROM HardwareItems; END")]
+    [InlineData("CREATE VIEW piege AS SELECT * FROM Families")]
+    [InlineData("DROP TABLE Sales")]
+    [InlineData("ALTER TABLE HardwareItems DROP COLUMN Notes")]
+    [InlineData("PRAGMA foreign_keys = OFF; UPDATE HardwareItems SET ModelId = '00000000-0000-0000-0000-000000000009'")]
+    [InlineData("UPDATE HardwareItems SET Working = 99")]
+    [InlineData("UPDATE HardwareItems SET Working = 'texte'")]
+    [InlineData("UPDATE HardwareItems SET PurchaseDate = 'hier'")]
+    [InlineData("UPDATE HardwareModels SET Name = ''")]
+    [InlineData("UPDATE HardwareModels SET Year = 3")]
+    [InlineData("UPDATE HardwareModels SET NormalizedKey = 'autre' WHERE Kind = 1")]
+    [InlineData("UPDATE Families SET Name = printf('%.200c', 'x') WHERE Name = 'Commodore'")]
+    [InlineData("UPDATE Attachments SET StoredName = '../../collection.db'")]
+    [InlineData("UPDATE Loans SET Borrower = printf('%.300c', 'x')")]
+    [InlineData("DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%Initial'")]
+    public async Task A_tampered_database_is_refused(string sql)
+    {
+        var archive = await RewriteAsync(sql);
+        Assert.Equal(ImportProblem.UnsafeContent, await ProblemAsync(archive));
+    }
+
+    [Fact]
+    public async Task A_database_from_a_newer_version_is_named_as_such() => Assert.Equal(
+        ImportProblem.NewerVersion,
+        await ProblemAsync(await RewriteAsync("INSERT INTO __EFMigrationsHistory VALUES ('29990101000000_Futur', '99.0.0')")));
+
+    [Fact]
+    public async Task Other_files_are_refused()
+    {
+        Assert.Equal(ImportProblem.NotAnExport, await ProblemAsync([]));
+        Assert.Equal(ImportProblem.NotAnExport, await ProblemAsync("bonjour"u8.ToArray()));
+        Assert.Equal(ImportProblem.NotAnExport, await ProblemAsync(Archive(("fichiers/" + new string('a', 32) + ".png", Png))));
+        Assert.Equal(ImportProblem.NotAnExport, await ProblemAsync(Archive(("collection.db", "pas une base du tout, vraiment pas"u8.ToArray()))));
+        Assert.Equal(ImportProblem.NotAnExport, await ProblemAsync(Archive(("collection.db", []))));
+    }
+
+    [Theory]
+    [InlineData("../piege.txt")]
+    [InlineData("fichiers/../../piege.png")]
+    [InlineData("fichiers/programme.exe")]
+    [InlineData("/etc/piege")]
+    public async Task An_archive_cannot_write_elsewhere(string name) =>
+        Assert.Equal(ImportProblem.UnsafeContent, await ProblemAsync(Archive((name, Png))));
+
+    [Fact]
+    public async Task A_disguised_attachment_is_left_out()
+    {
+        var archive = await ExportAsync(PersonalDataTreatment.Keep);
+        var entries = Entries(archive).Select(entry =>
+            entry.Name.StartsWith("fichiers/", StringComparison.Ordinal) ? (entry.Name, "MZ programme"u8.ToArray()) : entry).ToArray();
+
+        using var verified = await Import.VerifyAsync(new MemoryStream(Archive(entries)), null, None);
+
+        Assert.Equal(1, await Import.ReplaceCollectionAsync(verified, None));
+        Assert.Empty(Directory.Exists(_target.FilesFolder) ? Directory.GetFiles(_target.FilesFolder) : []);
+    }
+
+    private async Task<HardwareSummary> MachineAsync() =>
+        Assert.Single(await _target.Get<IHardwareService>().SearchAsync(HardwareKind.Machine, null, None));
+
+    /// <summary>Un refus ne doit rien changer à la collection.</summary>
+    private async Task<ImportProblem> ProblemAsync(byte[] archive)
+    {
+        var refusal = await Assert.ThrowsAsync<ImportRejectedException>(() => Import.VerifyAsync(new MemoryStream(archive), null, None));
+        Assert.Equal("Ancienne machine", (await MachineAsync()).Name);
+        return refusal.Problem;
+    }
+
+    private async Task<byte[]> ExportAsync(PersonalDataTreatment treatment)
+    {
+        using var content = new MemoryStream();
+        var options = new ExportOptions(Enum.GetValues<PersonalData>().ToDictionary(group => group, _ => treatment), "Personne {0}");
+        await _source.Get<ICollectionExport>().WriteAsync(content, options, null, None);
+        return content.ToArray();
+    }
+
+    private async Task<byte[]> RewriteAsync(string sql)
+    {
+        var entries = Entries(await ExportAsync(PersonalDataTreatment.Keep));
+        var path = Path.Combine(_source.Folder, "piege.db");
+        await File.WriteAllBytesAsync(path, entries.Single(entry => entry.Name == "collection.db").Content, None);
+        Scalar(path, sql);
+        var content = await File.ReadAllBytesAsync(path, None);
+        return Archive([.. entries.Select(entry => entry.Name == "collection.db" ? (entry.Name, content) : entry)]);
+    }
+
+    private static async Task AddAsync(TestDatabase database, HardwareDraft draft) =>
+        Assert.NotNull((await database.Get<IHardwareService>().SaveAsync(draft, true, None)).Id);
+
+    private static (string Name, byte[] Content)[] Entries(byte[] archive)
+    {
+        using var zip = new ZipArchive(new MemoryStream(archive));
+        return [.. zip.Entries.Select(entry =>
+        {
+            using var content = entry.Open();
+            using var copy = new MemoryStream();
+            content.CopyTo(copy);
+            return (entry.FullName, copy.ToArray());
+        })];
+    }
+
+    private static byte[] Archive(params (string Name, byte[] Content)[] entries)
+    {
+        using var output = new MemoryStream();
+        using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var (name, content) in entries)
+            {
+                using var entry = zip.CreateEntry(name).Open();
+                entry.Write(content);
+            }
+        }
+
+        return output.ToArray();
+    }
+
+    private static object? Scalar(string path, string sql)
+    {
+        using var connection = new SqliteConnection($"Data Source={path};Pooling=False");
+        connection.Open();
+        using var command = connection.CreateCommand();
+#pragma warning disable CA2100 // Requêtes fixes, écrites dans ces tests.
+        command.CommandText = sql;
+#pragma warning restore CA2100
+        return command.ExecuteScalar();
+    }
+}

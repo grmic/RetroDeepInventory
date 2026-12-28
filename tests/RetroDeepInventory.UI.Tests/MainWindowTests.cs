@@ -133,6 +133,7 @@ public class MainWindowTests
             new FakeList<Condition>(),
             new FakeList<Domain.Location>(),
             new NoExport(),
+            new NoImport(),
             _releases,
             _platform,
             NullLogger<MainViewModel>.Instance);

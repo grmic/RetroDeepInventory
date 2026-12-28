@@ -28,18 +28,7 @@ internal sealed class SqliteHardwareStore(IDbContextFactory<InventoryDbContext> 
     public async Task<HardwareItem?> FindAsync(Guid id, CancellationToken cancellationToken)
     {
         await using var context = await contexts.CreateDbContextAsync(cancellationToken);
-        return await context.HardwareItems.AsNoTracking().AsSplitQuery()
-            .Include(item => item.Model!.Family)
-            .Include(item => item.Model!.Category)
-            .Include(item => item.Model!.Compatibilities).ThenInclude(row => row.Family)
-            .Include(item => item.Model!.Specs)
-            .Include(item => item.Location)
-            .Include(item => item.Accessories)
-            .Include(item => item.Faults)
-            .Include(item => item.Loans)
-            .Include(item => item.Sale)
-            .Include(item => item.Estimates)
-            .Include(item => item.Attachments)
+        return await context.CompleteItems()
             .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
     }
 

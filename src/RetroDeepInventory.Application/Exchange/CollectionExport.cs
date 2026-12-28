@@ -5,7 +5,8 @@ namespace RetroDeepInventory.Application.Exchange;
 
 internal sealed class CollectionExport(IDatabaseSnapshot database, IAttachmentStore files) : ICollectionExport
 {
-    public async Task<ExportResult> WriteAsync(Stream destination, ExportOptions options, CancellationToken cancellationToken)
+    public async Task<ExportResult> WriteAsync(
+        Stream destination, ExportOptions options, string? password, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentNullException.ThrowIfNull(options);
@@ -37,7 +38,15 @@ internal sealed class CollectionExport(IDatabaseSnapshot database, IAttachmentSt
             }
 
             await using var content = File.OpenRead(archivePath);
-            await content.CopyToAsync(destination, cancellationToken);
+            if (password is null)
+            {
+                await content.CopyToAsync(destination, cancellationToken);
+            }
+            else
+            {
+                await PasswordProtection.EncryptAsync(content, destination, password, cancellationToken);
+            }
+
             await destination.FlushAsync(cancellationToken);
             return new ExportResult(missing);
         }

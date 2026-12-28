@@ -1,12 +1,10 @@
-using System.Globalization;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Domain;
 
 namespace RetroDeepInventory.Data.Sqlite;
 
-internal sealed class SqliteStorageInitializer(IDbContextFactory<InventoryDbContext> contexts, string databasePath) : IStorageInitializer
+internal sealed class SqliteStorageInitializer(IDbContextFactory<InventoryDbContext> contexts, SqliteBackup backup, string databasePath) : IStorageInitializer
 {
     public async Task InitializeAsync(CancellationToken cancellationToken)
     {
@@ -37,17 +35,7 @@ internal sealed class SqliteStorageInitializer(IDbContextFactory<InventoryDbCont
             return;
         }
 
-        var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
-        var copy = new SqliteConnectionStringBuilder
-        {
-            DataSource = Path.ChangeExtension(databasePath, $".{stamp}.sauvegarde.db"),
-            Pooling = false,
-        };
-        await using var destination = new SqliteConnection(copy.ToString());
-        await destination.OpenAsync(cancellationToken);
-        await context.Database.OpenConnectionAsync(cancellationToken);
-        ((SqliteConnection)context.Database.GetDbConnection()).BackupDatabase(destination);
-        await context.Database.CloseConnectionAsync();
+        await backup.CreateAsync(context, cancellationToken);
     }
 
     private static async Task AddOnceAsync(

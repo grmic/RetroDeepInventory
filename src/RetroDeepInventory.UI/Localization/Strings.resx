@@ -541,13 +541,13 @@
     <value>Le prix ou les frais de la vente sont invalides.</value>
   </data>
   <data name="Export_Title" xml:space="preserve">
-    <value>Exporter</value>
+    <value>Export et import</value>
   </data>
   <data name="Export_Heading" xml:space="preserve">
     <value>Exporter la base de données</value>
   </data>
   <data name="Export_Hint" xml:space="preserve">
-    <value>L’archive contient la base et ses fichiers, sans chiffrement. Pour chaque type de donnée personnelle, choisis ce que tu donnes. Ta base actuelle ne change pas.</value>
+    <value>L’archive contient la base et ses fichiers. Pour chaque type de donnée personnelle, choisis ce que tu donnes. Ta base actuelle ne change pas.</value>
   </data>
   <data name="Export_KeepAll" xml:space="preserve">
     <value>Tout garder (sauvegarde)</value>
@@ -659,5 +659,77 @@
   </data>
   <data name="About_CheckFailed" xml:space="preserve">
     <value>La recherche a échoué. Vérifie ta connexion Internet, puis réessaie.</value>
+  </data>
+  <data name="Export_UsePassword" xml:space="preserve">
+    <value>Chiffrer avec un mot de passe</value>
+  </data>
+  <data name="Export_PasswordNote" xml:space="preserve">
+    <value>Sans ce mot de passe, personne ne peut rouvrir le fichier, pas même toi. Note-le dans un endroit sûr.</value>
+  </data>
+  <data name="Export_Password" xml:space="preserve">
+    <value>Mot de passe</value>
+  </data>
+  <data name="Export_RepeatPassword" xml:space="preserve">
+    <value>Répéter le mot de passe</value>
+  </data>
+  <data name="Export_PasswordTooShort" xml:space="preserve">
+    <value>Le mot de passe doit avoir au moins {0} caractères.</value>
+  </data>
+  <data name="Export_PasswordMismatch" xml:space="preserve">
+    <value>Les deux mots de passe sont différents.</value>
+  </data>
+  <data name="Import_Heading" xml:space="preserve">
+    <value>Importer une base de données</value>
+  </data>
+  <data name="Import_Hint" xml:space="preserve">
+    <value>Le fichier est d’abord vérifié à part. Il remplace ensuite ta collection, dont une sauvegarde est gardée dans le dossier de données.</value>
+  </data>
+  <data name="Import_Choose" xml:space="preserve">
+    <value>Choisir un fichier…</value>
+  </data>
+  <data name="Import_Verify" xml:space="preserve">
+    <value>Vérifier</value>
+  </data>
+  <data name="Import_Replace" xml:space="preserve">
+    <value>Remplacer ma collection</value>
+  </data>
+  <data name="Import_FileType" xml:space="preserve">
+    <value>Export RetroDeepInventory</value>
+  </data>
+  <data name="Import_Checking" xml:space="preserve">
+    <value>Vérification en cours…</value>
+  </data>
+  <data name="Import_Confirm" xml:space="preserve">
+    <value>Le fichier est valide. Machines : {0}. Périphériques : {1}. Remplacer ta collection actuelle ?</value>
+  </data>
+  <data name="Import_UnsavedChanges" xml:space="preserve">
+    <value>Une fiche contient des modifications. Enregistre-la ou annule-les avant de remplacer la collection.</value>
+  </data>
+  <data name="Import_Done" xml:space="preserve">
+    <value>La collection est remplacée. L’ancienne base est gardée en sauvegarde.</value>
+  </data>
+  <data name="Import_DoneWithMissing" xml:space="preserve">
+    <value>La collection est remplacée. Photos ou documents absents ou refusés : {0}.</value>
+  </data>
+  <data name="Import_PasswordRequired" xml:space="preserve">
+    <value>Ce fichier est chiffré. Donne son mot de passe.</value>
+  </data>
+  <data name="Import_WrongPassword" xml:space="preserve">
+    <value>Le mot de passe est faux, ou le fichier a été modifié.</value>
+  </data>
+  <data name="Import_TooLarge" xml:space="preserve">
+    <value>Le fichier est trop volumineux.</value>
+  </data>
+  <data name="Import_NewerVersion" xml:space="preserve">
+    <value>Ce fichier vient d’une version plus récente. Mets d’abord l’application à jour.</value>
+  </data>
+  <data name="Import_Unsafe" xml:space="preserve">
+    <value>Le fichier contient des données inattendues ou invalides. Il est refusé, et ta collection n’a pas changé.</value>
+  </data>
+  <data name="Import_NotAnExport" xml:space="preserve">
+    <value>Ce fichier n’est pas un export de RetroDeepInventory, ou il est abîmé.</value>
+  </data>
+  <data name="Import_Failed" xml:space="preserve">
+    <value>L’import a échoué. Vérifie l’espace libre sur le disque, puis réessaie.</value>
   </data>
 </root>

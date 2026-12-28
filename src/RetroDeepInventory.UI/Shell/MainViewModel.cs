@@ -25,9 +25,10 @@ public sealed partial class MainViewModel(
     IReferenceListService<Condition> conditions,
     IReferenceListService<Location> locations,
     ICollectionExport export,
+    ICollectionImport import,
     IReleaseSource releases,
     IPlatformServices platform,
-    ILogger<MainViewModel> logger) : ObservableObject
+    ILogger<MainViewModel> logger) : ObservableObject, IDisposable
 {
     private const int AboutTab = 4;
 
@@ -66,7 +67,16 @@ public sealed partial class MainViewModel(
 
     public ExportViewModel Export { get; } = new(export, platform, logger);
 
+    public ImportViewModel Import => field ??= new ImportViewModel(import, platform, logger)
+    {
+        HasUnsavedChanges = () => Machines.HasUnsavedChanges || Peripherals.HasUnsavedChanges,
+        Reload = ReloadAsync,
+    };
+
     public AboutViewModel About { get; } = new(releases, platform, logger);
+
+    /// <summary>Efface la copie temporaire d'un import vérifié mais pas confirmé.</summary>
+    public void Dispose() => Import.ResetCommand.Execute(null);
 
     public async Task InitializeAsync()
     {
@@ -107,6 +117,13 @@ public sealed partial class MainViewModel(
         {
             LogRefreshFailure(logger, exception);
         }
+    }
+
+    private async Task ReloadAsync()
+    {
+        await Machines.ResetAsync();
+        await Peripherals.ResetAsync();
+        await RefreshAllAsync();
     }
 
     private async Task RefreshAllAsync()

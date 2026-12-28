@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:RetroDeepInventory.UI.Localization"
+             xmlns:vm="using:RetroDeepInventory.UI.Exchange"
+             x:Class="RetroDeepInventory.UI.Exchange.ImportView"
+             x:DataType="vm:ImportViewModel">
+  <StackPanel MaxWidth="820" HorizontalAlignment="Left">
+    <TextBlock Classes="section" Text="{l:Tr Import_Heading}" />
+    <TextBlock Classes="note" Text="{l:Tr Import_Hint}" />
+    <Button Content="{l:Tr Import_Choose}" Command="{Binding ChooseCommand}" />
+    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,12,0,0" IsVisible="{Binding NeedsPassword}">
+      <TextBox Text="{Binding Password}" PasswordChar="•" Width="280" PlaceholderText="{l:Tr Export_Password}" />
+      <Button Content="{l:Tr Import_Verify}" Command="{Binding VerifyCommand}" />
+    </StackPanel>
+    <StackPanel Spacing="8" Margin="0,12,0,0" IsVisible="{Binding Question, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <TextBlock Text="{Binding Question}" TextWrapping="Wrap" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="{l:Tr Import_Replace}" Command="{Binding ReplaceCommand}" />
+        <Button Content="{l:Tr Common_Cancel}" Command="{Binding ResetCommand}" />
+      </StackPanel>
+    </StackPanel>
+    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,12,0,24"
+               IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+  </StackPanel>
+</UserControl>

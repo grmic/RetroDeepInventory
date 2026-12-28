@@ -37,6 +37,15 @@ public sealed partial class ExportViewModel(ICollectionExport export, IPlatformS
     [ObservableProperty]
     private string? _message;
 
+    [ObservableProperty]
+    private bool _usesPassword;
+
+    [ObservableProperty]
+    private string? _password;
+
+    [ObservableProperty]
+    private string? _repeatedPassword;
+
     public IReadOnlyList<PersonalDataRow> Rows { get; } =
     [
         new(PersonalData.People, Texts.Get("Export_People"), Texts.Get("Export_PeopleDetails")),
@@ -69,17 +78,31 @@ public sealed partial class ExportViewModel(ICollectionExport export, IPlatformS
     private async Task ExportAsync()
     {
         Message = null;
+        if (UsesPassword && (Password?.Length ?? 0) < PasswordProtection.MinPasswordLength)
+        {
+            Message = Texts.Format("Export_PasswordTooShort", PasswordProtection.MinPasswordLength);
+            return;
+        }
+
+        if (UsesPassword && Password != RepeatedPassword)
+        {
+            Message = Texts.Get("Export_PasswordMismatch");
+            return;
+        }
+
         try
         {
             var options = new ExportOptions(
                 Rows.ToDictionary(row => row.Group, row => row.Treatment.Value), Texts.Get("Export_PersonLabel"));
-            await using var destination = await platform.CreateFileAsync($"RetroDeepInventory-{DateTime.Today:yyyy-MM-dd}.zip");
+            await using var destination = await platform.CreateFileAsync(
+                $"RetroDeepInventory-{DateTime.Today:yyyy-MM-dd}.{(UsesPassword ? "rdi" : "zip")}");
             if (destination is null)
             {
                 return;
             }
 
-            var result = await export.WriteAsync(destination, options);
+            var result = await export.WriteAsync(destination, options, UsesPassword ? Password : null);
+            Password = RepeatedPassword = null;
             Message = result.MissingFiles == 0
                 ? Texts.Get("Export_Done")
                 : Texts.Format("Export_DoneWithMissing", result.MissingFiles);

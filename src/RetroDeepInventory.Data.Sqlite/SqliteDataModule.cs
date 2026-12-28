@@ -23,9 +23,11 @@ public static class SqliteDataModule
         services.AddDbContextFactory<InventoryDbContext>(options => options.UseSqlite(connectionString));
         services.AddSingleton(typeof(IReferenceListStore<>), typeof(SqliteReferenceListStore<>));
         services.AddSingleton<IHardwareStore, SqliteHardwareStore>();
+        services.AddSingleton(new SqliteBackup(databasePath));
+        services.AddSingleton<IDatabaseImport, SqliteImport>();
         services.AddSingleton<IDatabaseSnapshot, SqliteSnapshot>();
         services.AddSingleton<IStorageInitializer>(provider => new SqliteStorageInitializer(
-            provider.GetRequiredService<IDbContextFactory<InventoryDbContext>>(), databasePath));
+            provider.GetRequiredService<IDbContextFactory<InventoryDbContext>>(), provider.GetRequiredService<SqliteBackup>(), databasePath));
         return services;
     }
 }

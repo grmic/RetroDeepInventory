@@ -11,7 +11,10 @@
         <SelectableTextBlock Name="VersionText" Text="{x:Static vm:AboutViewModel.Version}" />
       </HeaderedContentControl>
       <HeaderedContentControl Classes="field" Header="{l:Tr About_Author}">
-        <TextBlock Text="{x:Static vm:AboutViewModel.Author}" />
+        <StackPanel>
+          <TextBlock Text="{x:Static vm:AboutViewModel.Author}" />
+          <SelectableTextBlock Text="{x:Static vm:AboutViewModel.Contact}" />
+        </StackPanel>
       </HeaderedContentControl>
       <HeaderedContentControl Classes="field" Header="{l:Tr About_License}">
         <TextBlock Text="{l:Tr About_LicenseText}" TextWrapping="Wrap" />

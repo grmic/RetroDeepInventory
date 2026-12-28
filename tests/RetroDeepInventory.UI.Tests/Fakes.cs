@@ -99,7 +99,17 @@ internal sealed class FakeReleases : IReleaseSource
 
 internal sealed class NoExport : ICollectionExport
 {
-    public Task<ExportResult> WriteAsync(Stream destination, ExportOptions options, CancellationToken cancellationToken) =>
+    public Task<ExportResult> WriteAsync(
+        Stream destination, ExportOptions options, string? password, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+}
+
+internal sealed class NoImport : ICollectionImport
+{
+    public Task<VerifiedImport> VerifyAsync(Stream source, string? password, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task<int> ReplaceCollectionAsync(VerifiedImport import, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 }
 
@@ -114,6 +124,10 @@ internal sealed class FakePlatform : IPlatformServices
     public Task<IReadOnlyList<AttachmentSource>> PickFilesAsync(AttachmentKind kind) => Task.FromResult(FilesToPick);
 
     public MemoryStream? CreatedFile { get; private set; }
+
+    public AttachmentSource? ArchiveToPick { get; set; }
+
+    public Task<AttachmentSource?> PickArchiveAsync() => Task.FromResult(ArchiveToPick);
 
     public Task<Stream?> CreateFileAsync(string suggestedName) =>
         Task.FromResult<Stream?>(CreatedFile = new MemoryStream());

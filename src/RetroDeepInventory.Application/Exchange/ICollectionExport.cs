@@ -34,7 +34,12 @@ public sealed record ExportResult(int MissingFiles);
 /// <summary>Exporte la collection dans une archive : la base et ses fichiers.</summary>
 public interface ICollectionExport
 {
-    Task<ExportResult> WriteAsync(Stream destination, ExportOptions options, CancellationToken cancellationToken = default);
+    /// <param name="destination">Fichier à remplir.</param>
+    /// <param name="options">Données personnelles à garder ou non.</param>
+    /// <param name="password">Mot de passe, ou <see langword="null"/> pour un fichier non chiffré.</param>
+    /// <param name="cancellationToken">Annulation.</param>
+    Task<ExportResult> WriteAsync(
+        Stream destination, ExportOptions options, string? password, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Copie filtrée de la base. Implémentée par le module de données.</summary>

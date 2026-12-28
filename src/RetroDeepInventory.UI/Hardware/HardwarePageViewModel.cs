@@ -72,6 +72,14 @@ public sealed partial class HardwarePageViewModel(
 
     private bool CanDelete => Editor is { IsNew: false };
 
+    /// <summary>Repart de la base après le remplacement de la collection.</summary>
+    public Task ResetAsync()
+    {
+        Editor = null;
+        Message = null;
+        return RefreshAsync();
+    }
+
     public Task RefreshAsync() => HasUnsavedChanges ? Task.CompletedTask : GuardAsync(async () =>
     {
         await LoadListAsync(Editor?.Id);

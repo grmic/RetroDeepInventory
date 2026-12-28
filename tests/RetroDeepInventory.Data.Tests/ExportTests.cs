@@ -180,7 +180,7 @@ public sealed class ExportTests : IAsyncLifetime
     {
         using var content = new MemoryStream();
         var options = new ExportOptions(Enum.GetValues<PersonalData>().ToDictionary(group => group, treatment), "Personne {0}");
-        Assert.Equal(0, (await _database.Get<ICollectionExport>().WriteAsync(content, options, None)).MissingFiles);
+        Assert.Equal(0, (await _database.Get<ICollectionExport>().WriteAsync(content, options, null, None)).MissingFiles);
 
         using var archive = new ZipArchive(content);
         var files = archive.Entries.Where(entry => entry.FullName.StartsWith("fichiers/", StringComparison.Ordinal)).Select(Read).ToList();

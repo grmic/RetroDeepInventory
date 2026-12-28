@@ -19,6 +19,8 @@ public sealed partial class AboutViewModel(IReleaseSource releases, IPlatformSer
 
     public static string Author => "Micg";
 
+    public static string Contact => "grmic@protonmail.com";
+
     /// <summary>Texte du fichier LICENSE, joint à la compilation.</summary>
     public static string License { get; } = ReadLicense();
 

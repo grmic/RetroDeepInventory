@@ -43,6 +43,8 @@ La variable d'environnement `RETRODEEPINVENTORY_DATA` choisit un autre dossier, 
 
 Chaque donnée enregistrée est classée dans le code avec `[PersonalData]` : personnes, contacts et lieux, prix, numéros de série, textes libres, fichiers. L'export de la base permet de garder, d'anonymiser ou d'exclure chaque groupe. Un test échoue si une nouvelle donnée n'est pas classée.
 
+L'export peut être chiffré par mot de passe (AES-256-GCM, clé dérivée par PBKDF2-SHA512). Une base importée n'est jamais ouverte directement : elle est vérifiée, puis ses données sont recopiées dans une base neuve. La collection remplacée est gardée en sauvegarde.
+
 ## Organisation du code
 
 | Projet | Rôle | Peut dépendre de |

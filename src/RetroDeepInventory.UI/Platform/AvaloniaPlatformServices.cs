@@ -37,6 +37,22 @@ internal sealed class AvaloniaPlatformServices : IPlatformServices
         return [.. files.Select(file => new AttachmentSource(file.Name, file.OpenReadAsync))];
     }
 
+    public async Task<AttachmentSource?> PickArchiveAsync()
+    {
+        var files = await Screen.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            FileTypeFilter =
+            [
+                new FilePickerFileType(Texts.Get("Import_FileType"))
+                {
+                    Patterns = ["*.zip", "*.rdi"],
+                    AppleUniformTypeIdentifiers = ["public.data"],
+                },
+            ],
+        });
+        return files is [var file] ? new AttachmentSource(file.Name, file.OpenReadAsync) : null;
+    }
+
     public async Task<Stream?> CreateFileAsync(string suggestedName)
     {
         var file = await Screen.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions

@@ -29,6 +29,40 @@ internal sealed class LocalAttachmentStore(string folder) : IAttachmentStore
         }
     }
 
+    public async Task<bool> TryRestoreAsync(
+        string storedName, AttachmentKind kind, Func<Stream> open, CancellationToken cancellationToken)
+    {
+        var path = SafePath(storedName);
+        if (File.Exists(path))
+        {
+            return true;
+        }
+
+        var extension = Path.GetExtension(storedName);
+        if (!AttachmentRules.ExtensionsFor(kind).Contains(extension))
+        {
+            return false;
+        }
+
+        CreatePrivateFolder();
+        try
+        {
+            var source = new AttachmentSource(storedName, () => Task.FromResult(open()));
+            await CopyAsync(source, extension, AttachmentRules.MaxSizeFor(kind), path, cancellationToken);
+            return true;
+        }
+        catch (AttachmentRejectedException)
+        {
+            File.Delete(path);
+            return false;
+        }
+        catch
+        {
+            File.Delete(path);
+            throw;
+        }
+    }
+
     public string? FindPath(string storedName)
     {
         var path = SafePath(storedName);
