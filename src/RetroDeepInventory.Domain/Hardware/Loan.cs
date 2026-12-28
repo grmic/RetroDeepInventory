@@ -10,14 +10,18 @@ public sealed class Loan
     public int Order { get; set; }
 
     /// <summary>Personne ou organisme qui reçoit l'appareil.</summary>
+    [PersonalData(PersonalData.People)]
     public required string Borrower { get; init; }
 
     /// <summary>Téléphone ou adresse, pour demander le retour.</summary>
+    [PersonalData(PersonalData.ContactsAndPlaces)]
     public string? Contact { get; init; }
 
     /// <summary>Pourquoi, par exemple le nom d'une exposition.</summary>
+    [PersonalData(PersonalData.FreeTexts)]
     public string? Purpose { get; init; }
 
+    [PersonalData(PersonalData.ContactsAndPlaces)]
     public string? Place { get; init; }
 
     public DateOnly LentOn { get; init; }
@@ -36,5 +40,6 @@ public sealed class Loan
     public Condition? ConditionAfter { get; init; }
 
     /// <summary>Accessoires prêtés, défauts constatés.</summary>
+    [PersonalData(PersonalData.FreeTexts)]
     public string? Note { get; init; }
 }

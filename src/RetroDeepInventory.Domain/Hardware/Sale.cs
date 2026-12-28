@@ -8,16 +8,22 @@ public sealed class Sale
     public DateOnly SoldOn { get; init; }
 
     /// <summary>Prix reçu. Vide pour un don.</summary>
+    [PersonalData(PersonalData.Prices)]
     public decimal? Price { get; init; }
 
     /// <summary>Coût de la vente : commission, envoi, emballage.</summary>
+    [PersonalData(PersonalData.Prices)]
     public decimal? Fees { get; init; }
 
+    [PersonalData(PersonalData.Prices)]
     public string? Currency { get; init; }
 
+    [PersonalData(PersonalData.People)]
     public string? Buyer { get; init; }
 
+    [PersonalData(PersonalData.ContactsAndPlaces)]
     public string? Contact { get; init; }
 
+    [PersonalData(PersonalData.FreeTexts)]
     public string? Note { get; init; }
 }

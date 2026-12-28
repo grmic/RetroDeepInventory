@@ -1,6 +1,7 @@
 namespace RetroDeepInventory.Domain.Hardware;
 
 /// <summary>Panne d'un exemplaire, gardée après la réparation comme historique.</summary>
+[PersonalData(PersonalData.FreeTexts)]
 public sealed class Fault
 {
     public Guid Id { get; init; } = Guid.CreateVersion7();

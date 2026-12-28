@@ -8,6 +8,9 @@ public interface IPlatformServices
 {
     Task<IReadOnlyList<AttachmentSource>> PickFilesAsync(AttachmentKind kind);
 
+    /// <returns>Fichier à remplir, ou <see langword="null"/> si l'utilisateur renonce.</returns>
+    Task<Stream?> CreateFileAsync(string suggestedName);
+
     Task OpenFileAsync(string path);
 
     Task OpenPageAsync(Uri address);

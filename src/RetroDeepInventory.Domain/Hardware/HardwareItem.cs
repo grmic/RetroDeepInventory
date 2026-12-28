@@ -20,6 +20,7 @@ public sealed class HardwareItem
     /// <summary>Disposition du clavier de cet exemplaire : AZERTY, QWERTY, QWERTZ. Vide sans clavier.</summary>
     public string? KeyboardLayout { get; set; }
 
+    [PersonalData(PersonalData.SerialNumbers)]
     public string? SerialNumber { get; set; }
 
     public WorkingState Working { get; set; }
@@ -35,20 +36,27 @@ public sealed class HardwareItem
 
     public Condition? BoxCondition { get; set; }
 
+    [PersonalData(PersonalData.FreeTexts)]
     public string? Modifications { get; set; }
 
+    [PersonalData(PersonalData.ContactsAndPlaces)]
     public Guid? LocationId { get; set; }
 
     public Location? Location { get; set; }
 
+    [PersonalData(PersonalData.Prices)]
     public decimal? PurchasePrice { get; set; }
 
+    [PersonalData(PersonalData.Prices)]
     public string? PurchaseCurrency { get; set; }
 
+    [PersonalData(PersonalData.Prices)]
     public DateOnly? PurchaseDate { get; set; }
 
+    [PersonalData(PersonalData.People)]
     public string? Seller { get; set; }
 
+    [PersonalData(PersonalData.FreeTexts)]
     public string? Notes { get; set; }
 
     public List<Fault> Faults { get; init; } = [];
@@ -93,10 +101,12 @@ public sealed class Accessory
     /// <summary>Appareil avec lequel il est utilisé. Gardé par son nom, car il peut être absent de la collection.</summary>
     public string? UsedWith { get; init; }
 
+    [PersonalData(PersonalData.FreeTexts)]
     public string? Note { get; init; }
 }
 
 /// <summary>Prix estimé, saisi par l'utilisateur. Les anciennes estimations forment l'historique.</summary>
+[PersonalData(PersonalData.Prices)]
 public sealed class Estimate
 {
     public Guid Id { get; init; } = Guid.CreateVersion7();
@@ -126,6 +136,7 @@ public enum AttachmentKind
 }
 
 /// <summary>Photo ou document. La base garde la référence, le module Fichiers garde le contenu.</summary>
+[PersonalData(PersonalData.Files)]
 public sealed class Attachment
 {
     public Guid Id { get; init; } = Guid.CreateVersion7();

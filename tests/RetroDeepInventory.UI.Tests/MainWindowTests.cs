@@ -96,6 +96,7 @@ public class MainWindowTests
             _categories,
             new FakeList<Condition>(),
             new FakeList<Domain.Location>(),
+            new NoExport(),
             new FakePlatform(),
             NullLogger<MainViewModel>.Instance);
         var window = new MainWindow { DataContext = main };

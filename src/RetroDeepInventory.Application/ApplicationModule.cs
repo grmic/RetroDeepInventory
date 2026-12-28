@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Domain;
@@ -12,6 +13,7 @@ public static class ApplicationModule
         .AddReferenceList(name => new Category(name))
         .AddReferenceList(name => new Condition(name))
         .AddReferenceList(name => new Location(name))
+        .AddSingleton<ICollectionExport, CollectionExport>()
         .AddSingleton<IHardwareService, HardwareService>();
 
     private static IServiceCollection AddReferenceList<T>(this IServiceCollection services, Func<string, T> create)

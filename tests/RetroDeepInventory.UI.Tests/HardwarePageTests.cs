@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -248,6 +249,28 @@ public sealed class HardwarePageTests : IDisposable
             .GetVisualDescendants().OfType<ScrollViewer>().First().Offset = new Vector(0, 1140);
         window.UpdateLayout();
         Screenshot.Save(window, "vente.png");
+    }
+
+    [AvaloniaFact]
+    public async Task Export_screen_protects_personal_data()
+    {
+        var (window, page) = await OpenAsync();
+        await AddAsync(page, editor =>
+        {
+            editor.Name = "Amiga 500";
+            editor.Seller = "Camille";
+        });
+        var main = (MainViewModel)window.DataContext!;
+        main.SelectedTab = 3;
+        main.Export.ProtectCommand.Execute(null);
+        window.UpdateLayout();
+        Screenshot.Save(window, "export.png");
+
+        await main.Export.ExportCommand.ExecuteAsync(null);
+
+        Assert.Equal(Texts.Get("Export_Done"), main.Export.Message);
+        using var archive = new ZipArchive(new MemoryStream(_platform.CreatedFile!.ToArray()));
+        Assert.Equal("collection.db", Assert.Single(archive.Entries).FullName);
     }
 
     [AvaloniaFact]

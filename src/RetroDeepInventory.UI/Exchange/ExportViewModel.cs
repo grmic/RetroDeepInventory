@@ -1,0 +1,98 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
+using RetroDeepInventory.Application.Exchange;
+using RetroDeepInventory.Domain;
+using RetroDeepInventory.UI.Localization;
+using RetroDeepInventory.UI.Platform;
+
+namespace RetroDeepInventory.UI.Exchange;
+
+/// <summary>Un groupe de données personnelles et le choix de l'utilisateur.</summary>
+public sealed partial class PersonalDataRow(PersonalData group, string label, string details) : ObservableObject
+{
+    private static readonly Choice<PersonalDataTreatment> Keep = new(PersonalDataTreatment.Keep, Texts.Get("Export_Keep"));
+    private static readonly Choice<PersonalDataTreatment> Anonymize = new(PersonalDataTreatment.Anonymize, Texts.Get("Export_Anonymize"));
+    private static readonly Choice<PersonalDataTreatment> Exclude = new(PersonalDataTreatment.Exclude, Texts.Get("Export_Exclude"));
+
+    [ObservableProperty]
+    private Choice<PersonalDataTreatment> _treatment = Keep;
+
+    public PersonalData Group => group;
+
+    public string Label => label;
+
+    public string Details => details;
+
+    public IReadOnlyList<Choice<PersonalDataTreatment>> Treatments { get; } =
+        ExportOptions.CanAnonymize(group) ? [Keep, Anonymize, Exclude] : [Keep, Exclude];
+
+    public void KeepAll() => Treatment = Keep;
+
+    public void Protect() => Treatment = ExportOptions.CanAnonymize(group) ? Anonymize : Exclude;
+}
+
+public sealed partial class ExportViewModel(ICollectionExport export, IPlatformServices platform, ILogger logger) : ObservableObject
+{
+    [ObservableProperty]
+    private string? _message;
+
+    public IReadOnlyList<PersonalDataRow> Rows { get; } =
+    [
+        new(PersonalData.People, Texts.Get("Export_People"), Texts.Get("Export_PeopleDetails")),
+        new(PersonalData.ContactsAndPlaces, Texts.Get("Export_Contacts"), Texts.Get("Export_ContactsDetails")),
+        new(PersonalData.Prices, Texts.Get("Export_Prices"), Texts.Get("Export_PricesDetails")),
+        new(PersonalData.SerialNumbers, Texts.Get("Export_Serials"), Texts.Get("Export_SerialsDetails")),
+        new(PersonalData.FreeTexts, Texts.Get("Export_Texts"), Texts.Get("Export_TextsDetails")),
+        new(PersonalData.Files, Texts.Get("Export_Files"), Texts.Get("Export_FilesDetails")),
+    ];
+
+    [RelayCommand]
+    private void KeepAll()
+    {
+        foreach (var row in Rows)
+        {
+            row.KeepAll();
+        }
+    }
+
+    [RelayCommand]
+    private void Protect()
+    {
+        foreach (var row in Rows)
+        {
+            row.Protect();
+        }
+    }
+
+    [RelayCommand]
+    private async Task ExportAsync()
+    {
+        Message = null;
+        try
+        {
+            var options = new ExportOptions(
+                Rows.ToDictionary(row => row.Group, row => row.Treatment.Value), Texts.Get("Export_PersonLabel"));
+            await using var destination = await platform.CreateFileAsync($"RetroDeepInventory-{DateTime.Today:yyyy-MM-dd}.zip");
+            if (destination is null)
+            {
+                return;
+            }
+
+            var result = await export.WriteAsync(destination, options);
+            Message = result.MissingFiles == 0
+                ? Texts.Get("Export_Done")
+                : Texts.Format("Export_DoneWithMissing", result.MissingFiles);
+        }
+#pragma warning disable CA1031 // Un disque plein ou un dossier protégé ne doit pas fermer l'application.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            LogFailure(logger, exception);
+            Message = Texts.Get("Export_Failed");
+        }
+    }
+
+    [LoggerMessage(LogLevel.Error, "Échec de l'export")]
+    private static partial void LogFailure(ILogger logger, Exception exception);
+}

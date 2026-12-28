@@ -1,6 +1,7 @@
 using Avalonia.Headless;
 using Avalonia.Media.Imaging;
 using RetroDeepInventory.Application.Attachments;
+using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Storage;
@@ -81,6 +82,12 @@ internal sealed class EmptyHardware : IHardwareService
         throw new NotSupportedException();
 }
 
+internal sealed class NoExport : ICollectionExport
+{
+    public Task<ExportResult> WriteAsync(Stream destination, ExportOptions options, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+}
+
 internal sealed class FakePlatform : IPlatformServices
 {
     public IReadOnlyList<AttachmentSource> FilesToPick { get; set; } = [];
@@ -90,6 +97,11 @@ internal sealed class FakePlatform : IPlatformServices
     public List<Uri> OpenedPages { get; } = [];
 
     public Task<IReadOnlyList<AttachmentSource>> PickFilesAsync(AttachmentKind kind) => Task.FromResult(FilesToPick);
+
+    public MemoryStream? CreatedFile { get; private set; }
+
+    public Task<Stream?> CreateFileAsync(string suggestedName) =>
+        Task.FromResult<Stream?>(CreatedFile = new MemoryStream());
 
     public Task OpenFileAsync(string path)
     {

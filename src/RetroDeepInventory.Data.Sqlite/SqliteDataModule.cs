@@ -1,6 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Storage;
@@ -22,6 +23,7 @@ public static class SqliteDataModule
         services.AddDbContextFactory<InventoryDbContext>(options => options.UseSqlite(connectionString));
         services.AddSingleton(typeof(IReferenceListStore<>), typeof(SqliteReferenceListStore<>));
         services.AddSingleton<IHardwareStore, SqliteHardwareStore>();
+        services.AddSingleton<IDatabaseSnapshot, SqliteSnapshot>();
         services.AddSingleton<IStorageInitializer>(provider => new SqliteStorageInitializer(
             provider.GetRequiredService<IDbContextFactory<InventoryDbContext>>(), databasePath));
         return services;

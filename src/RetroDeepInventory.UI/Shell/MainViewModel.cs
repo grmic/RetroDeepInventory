@@ -1,11 +1,13 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
+using RetroDeepInventory.UI.Exchange;
 using RetroDeepInventory.UI.Hardware;
 using RetroDeepInventory.UI.Localization;
 using RetroDeepInventory.UI.Platform;
@@ -20,6 +22,7 @@ public sealed partial class MainViewModel(
     IReferenceListService<Category> categories,
     IReferenceListService<Condition> conditions,
     IReferenceListService<Location> locations,
+    ICollectionExport export,
     IPlatformServices platform,
     ILogger<MainViewModel> logger) : ObservableObject
 {
@@ -55,6 +58,8 @@ public sealed partial class MainViewModel(
 
     public ReferenceListViewModel Locations { get; } =
         new(locations, Texts.Get("Locations_Title"), Texts.Get("Locations_Hint"), logger);
+
+    public ExportViewModel Export { get; } = new(export, platform, logger);
 
     public async Task InitializeAsync()
     {

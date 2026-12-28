@@ -39,6 +39,10 @@ Les données restent sur ton ordinateur, dans un dossier `RetroDeepInventory` :
 
 La variable d'environnement `RETRODEEPINVENTORY_DATA` choisit un autre dossier, par exemple pour un essai.
 
+## Données personnelles
+
+Chaque donnée enregistrée est classée dans le code avec `[PersonalData]` : personnes, contacts et lieux, prix, numéros de série, textes libres, fichiers. L'export de la base permet de garder, d'anonymiser ou d'exclure chaque groupe. Un test échoue si une nouvelle donnée n'est pas classée.
+
 ## Organisation du code
 
 | Projet | Rôle | Peut dépendre de |

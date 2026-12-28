@@ -540,4 +540,79 @@
   <data name="Problem_InvalidSale" xml:space="preserve">
     <value>Le prix ou les frais de la vente sont invalides.</value>
   </data>
+  <data name="Export_Title" xml:space="preserve">
+    <value>Exporter</value>
+  </data>
+  <data name="Export_Heading" xml:space="preserve">
+    <value>Exporter la base de données</value>
+  </data>
+  <data name="Export_Hint" xml:space="preserve">
+    <value>L’archive contient la base et ses fichiers, sans chiffrement. Pour chaque type de donnée personnelle, choisis ce que tu donnes. Ta base actuelle ne change pas.</value>
+  </data>
+  <data name="Export_KeepAll" xml:space="preserve">
+    <value>Tout garder (sauvegarde)</value>
+  </data>
+  <data name="Export_Protect" xml:space="preserve">
+    <value>Protéger mes données (partage)</value>
+  </data>
+  <data name="Export_Keep" xml:space="preserve">
+    <value>Garder</value>
+  </data>
+  <data name="Export_Anonymize" xml:space="preserve">
+    <value>Anonymiser</value>
+  </data>
+  <data name="Export_Exclude" xml:space="preserve">
+    <value>Exclure</value>
+  </data>
+  <data name="Export_Run" xml:space="preserve">
+    <value>Exporter…</value>
+  </data>
+  <data name="Export_People" xml:space="preserve">
+    <value>Personnes</value>
+  </data>
+  <data name="Export_PeopleDetails" xml:space="preserve">
+    <value>Vendeurs, acheteurs, emprunteurs. Anonymiser écrit « Personne 1 ». Exclure retire aussi les prêts.</value>
+  </data>
+  <data name="Export_Contacts" xml:space="preserve">
+    <value>Contacts et lieux</value>
+  </data>
+  <data name="Export_ContactsDetails" xml:space="preserve">
+    <value>Contacts, lieux de prêt, emplacements chez toi.</value>
+  </data>
+  <data name="Export_Prices" xml:space="preserve">
+    <value>Prix</value>
+  </data>
+  <data name="Export_PricesDetails" xml:space="preserve">
+    <value>Achat (prix et date), vente, frais, estimations.</value>
+  </data>
+  <data name="Export_Serials" xml:space="preserve">
+    <value>Numéros de série</value>
+  </data>
+  <data name="Export_SerialsDetails" xml:space="preserve">
+    <value>Ils identifient ton exemplaire.</value>
+  </data>
+  <data name="Export_Texts" xml:space="preserve">
+    <value>Textes libres</value>
+  </data>
+  <data name="Export_TextsDetails" xml:space="preserve">
+    <value>Notes, réparations, pannes, remarques et motifs de prêt. Ils peuvent citer un nom ou une adresse.</value>
+  </data>
+  <data name="Export_Files" xml:space="preserve">
+    <value>Photos et documents</value>
+  </data>
+  <data name="Export_FilesDetails" xml:space="preserve">
+    <value>Une facture contient ton adresse, une photo peut contenir le lieu de prise de vue.</value>
+  </data>
+  <data name="Export_PersonLabel" xml:space="preserve">
+    <value>Personne {0}</value>
+  </data>
+  <data name="Export_Done" xml:space="preserve">
+    <value>L’export est terminé.</value>
+  </data>
+  <data name="Export_DoneWithMissing" xml:space="preserve">
+    <value>L’export est terminé. Fichiers introuvables, donc absents de l’archive : {0}.</value>
+  </data>
+  <data name="Export_Failed" xml:space="preserve">
+    <value>L’export a échoué. Le fichier créé est incomplet : supprime-le, puis réessaie dans un autre dossier.</value>
+  </data>
 </root>

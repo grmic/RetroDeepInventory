@@ -1,0 +1,49 @@
+using System.IO.Compression;
+using RetroDeepInventory.Application.Attachments;
+
+namespace RetroDeepInventory.Application.Exchange;
+
+internal sealed class CollectionExport(IDatabaseSnapshot database, IAttachmentStore files) : ICollectionExport
+{
+    public async Task<ExportResult> WriteAsync(Stream destination, ExportOptions options, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(options);
+
+        // Dossier temporaire réservé à l'utilisateur. L'archive n'est remise qu'une fois complète.
+        var folder = Directory.CreateTempSubdirectory("retrodeep-export-").FullName;
+        try
+        {
+            var snapshot = Path.Combine(folder, "collection.db");
+            var storedNames = await database.WriteAsync(snapshot, options, cancellationToken);
+            var missing = 0;
+            var archivePath = Path.Combine(folder, "archive.zip");
+            await using (var archive = await ZipFile.OpenAsync(archivePath, ZipArchiveMode.Create, cancellationToken))
+            {
+                await archive.CreateEntryFromFileAsync(snapshot, "collection.db", cancellationToken);
+                foreach (var name in storedNames)
+                {
+                    if (files.FindPath(name) is { } path)
+                    {
+                        // Photos et PDF sont déjà compressés.
+                        await archive.CreateEntryFromFileAsync(
+                            path, "fichiers/" + name, CompressionLevel.NoCompression, cancellationToken);
+                    }
+                    else
+                    {
+                        missing++;
+                    }
+                }
+            }
+
+            await using var content = File.OpenRead(archivePath);
+            await content.CopyToAsync(destination, cancellationToken);
+            await destination.FlushAsync(cancellationToken);
+            return new ExportResult(missing);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+}

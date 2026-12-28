@@ -37,6 +37,17 @@ internal sealed class AvaloniaPlatformServices : IPlatformServices
         return [.. files.Select(file => new AttachmentSource(file.Name, file.OpenReadAsync))];
     }
 
+    public async Task<Stream?> CreateFileAsync(string suggestedName)
+    {
+        var file = await Screen.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            SuggestedFileName = suggestedName,
+            DefaultExtension = Path.GetExtension(suggestedName).TrimStart('.'),
+            ShowOverwritePrompt = true,
+        });
+        return file is null ? null : await file.OpenWriteAsync();
+    }
+
     public Task OpenFileAsync(string path) => Screen.Launcher.LaunchFileInfoAsync(new FileInfo(path));
 
     public Task OpenPageAsync(Uri address) => Screen.Launcher.LaunchUriAsync(address);

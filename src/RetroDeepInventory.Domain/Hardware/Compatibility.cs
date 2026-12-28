@@ -22,6 +22,7 @@ public sealed class Compatibility
 
     public string? NormalizedMachineName { get; init; }
 
+    [PersonalData(PersonalData.FreeTexts)]
     public string? Note { get; init; }
 
     public bool Covers(HardwareModel machine)

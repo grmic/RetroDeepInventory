@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:exchange="using:RetroDeepInventory.UI.Exchange"
              xmlns:hardware="using:RetroDeepInventory.UI.Hardware"
              xmlns:l="using:RetroDeepInventory.UI.Localization"
              xmlns:lists="using:RetroDeepInventory.UI.ReferenceLists"
@@ -29,6 +30,9 @@
               <lists:ReferenceListView Name="LocationsView" DataContext="{Binding Locations}" Height="420" />
             </UniformGrid>
           </ScrollViewer>
+        </TabItem>
+        <TabItem Header="{l:Tr Export_Title}">
+          <exchange:ExportView Name="ExportPage" DataContext="{Binding Export}" Margin="0,12,0,0" />
         </TabItem>
       </TabControl>
       <TextBlock Name="StartupErrorText" Text="{Binding StartupError}" TextWrapping="Wrap" MaxWidth="520"
