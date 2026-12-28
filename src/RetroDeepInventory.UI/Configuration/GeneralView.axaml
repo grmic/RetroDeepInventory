@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:RetroDeepInventory.UI.Localization"
+             xmlns:vm="using:RetroDeepInventory.UI.Configuration"
+             x:Class="RetroDeepInventory.UI.Configuration.GeneralView"
+             x:DataType="vm:SettingsViewModel">
+  <StackPanel MaxWidth="820" HorizontalAlignment="Left">
+    <TextBlock Classes="section" Text="{l:Tr Settings_Language}" />
+    <TextBlock Classes="note" Text="{l:Tr Settings_LanguageNote}" />
+    <ComboBox ItemsSource="{x:Static vm:SettingsViewModel.Languages}" SelectedIndex="0" Width="260" HorizontalAlignment="Left" />
+    <TextBlock Classes="section" Text="{l:Tr Settings_Internet}" Margin="0,24,0,10" />
+    <CheckBox Name="InternetCheck" IsChecked="{Binding AllowsInternet}" Content="{l:Tr Settings_AllowInternet}" />
+    <TextBlock Classes="note" Text="{l:Tr Settings_InternetNote}" Margin="0,8,0,0" />
+  </StackPanel>
+</UserControl>

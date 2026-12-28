@@ -4,15 +4,18 @@ using Microsoft.Extensions.Logging;
 using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Updates;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
 using RetroDeepInventory.UI.About;
+using RetroDeepInventory.UI.Configuration;
 using RetroDeepInventory.UI.Exchange;
 using RetroDeepInventory.UI.Hardware;
 using RetroDeepInventory.UI.Localization;
+using RetroDeepInventory.UI.Lookup;
 using RetroDeepInventory.UI.Platform;
 using RetroDeepInventory.UI.ReferenceLists;
 using RetroDeepInventory.UI.Storage;
@@ -31,11 +34,16 @@ public sealed partial class MainViewModel(
     IPreferences preferences,
     ICollectionExport export,
     ICollectionImport import,
+    IWebLookup web,
+    IAiLookup ai,
+    AppSettings settings,
     IReleaseSource releases,
     IPlatformServices platform,
     ILogger<MainViewModel> logger) : ObservableObject, IDisposable
 {
-    private const int AboutTab = 6;
+    private const int SettingsTab = 4;
+    private const int AboutTab = 5;
+    private const int AiSection = 1;
 
     [ObservableProperty]
     private bool _isReady;
@@ -46,20 +54,31 @@ public sealed partial class MainViewModel(
     [ObservableProperty]
     private int _selectedTab;
 
+    /// <summary>Partie ouverte dans la page Configuration.</summary>
+    [ObservableProperty]
+    private int _selectedSettings;
+
     [ObservableProperty]
     private bool _isAskingToClose;
 
     /// <summary>L'utilisateur accepte de fermer sans enregistrer.</summary>
     public event EventHandler? CloseConfirmed;
 
-    public HardwarePageViewModel Machines { get; } =
-        new(HardwareKind.Machine, hardware, conditions, tables, preferences, platform, logger);
+    public HardwarePageViewModel Machines => field ??= CreatePage(HardwareKind.Machine);
 
-    public HardwarePageViewModel Peripherals { get; } =
-        new(HardwareKind.Peripheral, hardware, conditions, tables, preferences, platform, logger);
+    public HardwarePageViewModel Peripherals => field ??= CreatePage(HardwareKind.Peripheral);
 
-    public HardwarePageViewModel Software { get; } =
-        new(HardwareKind.Software, hardware, conditions, tables, preferences, platform, logger);
+    public HardwarePageViewModel Software => field ??= CreatePage(HardwareKind.Software);
+
+    private HardwarePageViewModel CreatePage(HardwareKind kind) => new(
+        kind,
+        hardware,
+        conditions,
+        tables,
+        preferences,
+        new FillViewModel(kind, web, ai, settings, platform, logger) { OpenAiSettings = ShowAiSettings },
+        platform,
+        logger);
 
     private HardwarePageViewModel[] Pages => [Machines, Peripherals, Software];
 
@@ -101,6 +120,8 @@ public sealed partial class MainViewModel(
         },
     };
 
+    public SettingsViewModel Settings { get; } = new(settings, ai, logger);
+
     public AboutViewModel About { get; } = new(releases, platform, logger);
 
     /// <summary>Efface la copie temporaire d'un import vérifié mais pas confirmé.</summary>
@@ -136,7 +157,11 @@ public sealed partial class MainViewModel(
     }
 
     // Une famille créée dans une fiche doit apparaître dans les listes, et inversement.
-    partial void OnSelectedTabChanged(int value) => _ = RefreshAfterTabChangeAsync();
+    partial void OnSelectedTabChanged(int value)
+    {
+        Settings.Refresh();
+        _ = RefreshAfterTabChangeAsync();
+    }
 
     private async Task RefreshAfterTabChangeAsync()
     {
@@ -177,6 +202,15 @@ public sealed partial class MainViewModel(
 
     [RelayCommand]
     private void ShowAbout() => SelectedTab = AboutTab;
+
+    [RelayCommand]
+    private void ShowSettings() => SelectedTab = SettingsTab;
+
+    private void ShowAiSettings()
+    {
+        SelectedSettings = AiSection;
+        SelectedTab = SettingsTab;
+    }
 
     [RelayCommand]
     private void ConfirmClose() => CloseConfirmed?.Invoke(this, EventArgs.Empty);

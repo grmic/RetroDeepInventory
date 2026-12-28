@@ -5,6 +5,7 @@
              xmlns:hardware="using:RetroDeepInventory.UI.Hardware"
              xmlns:l="using:RetroDeepInventory.UI.Localization"
              xmlns:lists="using:RetroDeepInventory.UI.ReferenceLists"
+             xmlns:settings="using:RetroDeepInventory.UI.Configuration"
              xmlns:storage="using:RetroDeepInventory.UI.Storage"
              xmlns:vm="using:RetroDeepInventory.UI.Shell"
              x:Class="RetroDeepInventory.UI.Shell.MainView"
@@ -26,20 +27,6 @@
         <TabItem Header="{l:Tr Software_Title}">
           <hardware:HardwarePageView Name="SoftwarePage" DataContext="{Binding Software}" Margin="0,12,0,0" />
         </TabItem>
-        <TabItem Header="{l:Tr Lists_Title}">
-          <ScrollViewer Margin="0,12,0,0">
-            <StackPanel Spacing="16">
-              <TextBlock Text="{l:Tr Lists_Hint}" TextWrapping="Wrap" MaxWidth="900" HorizontalAlignment="Left" />
-              <UniformGrid Columns="2" ColumnSpacing="32" RowSpacing="24">
-                <lists:ReferenceListView Name="FamiliesView" DataContext="{Binding Families}" Height="420" />
-                <lists:ReferenceListView Name="CategoriesView" DataContext="{Binding Categories}" Height="420" />
-                <lists:ReferenceListView Name="PeripheralTypesView" DataContext="{Binding PeripheralTypes}" Height="420" />
-                <lists:ReferenceListView Name="ConditionsView" DataContext="{Binding Conditions}" Height="420" />
-                <lists:ReferenceListView Name="LocationsView" DataContext="{Binding Locations}" Height="420" />
-              </UniformGrid>
-            </StackPanel>
-          </ScrollViewer>
-        </TabItem>
         <TabItem Header="{l:Tr Export_Title}">
           <TabControl Name="ExchangePages" Classes="inner">
             <TabItem Header="{l:Tr Table_Title}">
@@ -57,8 +44,32 @@
             </TabItem>
           </TabControl>
         </TabItem>
-        <TabItem Header="{l:Tr Storage_Title}">
-          <storage:CollectionView DataContext="{Binding Collection}" Margin="0,12,0,0" />
+        <TabItem Header="{l:Tr Settings_Title}">
+          <TabControl Name="SettingsPages" Classes="inner" SelectedIndex="{Binding SelectedSettings}">
+            <TabItem Header="{l:Tr Settings_General}">
+              <settings:GeneralView DataContext="{Binding Settings}" Margin="0,12,0,0" />
+            </TabItem>
+            <TabItem Header="{l:Tr Ai_Title}">
+              <settings:AiView DataContext="{Binding Settings}" Margin="0,12,0,0" />
+            </TabItem>
+            <TabItem Header="{l:Tr Lists_Title}">
+              <ScrollViewer Margin="0,12,0,0">
+                <StackPanel Spacing="16">
+                  <TextBlock Text="{l:Tr Lists_Hint}" TextWrapping="Wrap" MaxWidth="900" HorizontalAlignment="Left" />
+                  <UniformGrid Columns="2" ColumnSpacing="32" RowSpacing="24">
+                    <lists:ReferenceListView Name="FamiliesView" DataContext="{Binding Families}" Height="420" />
+                    <lists:ReferenceListView Name="CategoriesView" DataContext="{Binding Categories}" Height="420" />
+                    <lists:ReferenceListView Name="PeripheralTypesView" DataContext="{Binding PeripheralTypes}" Height="420" />
+                    <lists:ReferenceListView Name="ConditionsView" DataContext="{Binding Conditions}" Height="420" />
+                    <lists:ReferenceListView Name="LocationsView" DataContext="{Binding Locations}" Height="420" />
+                  </UniformGrid>
+                </StackPanel>
+              </ScrollViewer>
+            </TabItem>
+            <TabItem Header="{l:Tr Storage_Title}">
+              <storage:CollectionView DataContext="{Binding Collection}" Margin="0,12,0,0" />
+            </TabItem>
+          </TabControl>
         </TabItem>
         <TabItem Name="AboutTab" Header="{l:Tr About_Title}">
           <about:AboutView DataContext="{Binding About}" Margin="0,12,0,0" />

@@ -15,7 +15,7 @@ public sealed class LocalPreferencesTests : IDisposable
         Open().Save("vue", "liste");
         Assert.Equal("liste", Open().Find("vue"));
 
-        File.WriteAllText(Path.Combine(_root, "affichage.json"), "{abîmé");
+        File.WriteAllText(Path.Combine(_root, "reglages.json"), "{abîmé");
         Assert.Null(Open().Find("vue"));
         Open().Save("vue", "fiches");
         Assert.Equal("fiches", Open().Find("vue"));

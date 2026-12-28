@@ -137,13 +137,17 @@ public class MainWindowTests
             new FakePreferences(),
             new NoExport(),
             new NoImport(),
+            new FakeWeb(),
+            new FakeAi(),
+            new AppSettings(new FakePreferences()),
             _releases,
             _platform,
             NullLogger<MainViewModel>.Instance);
         var window = new MainWindow { DataContext = main };
         window.Show();
         await main.InitializeAsync();
-        main.SelectedTab = 3;
+        main.SelectedTab = 4;
+        main.SelectedSettings = 2;
         window.UpdateLayout();
         return (window, main);
     }

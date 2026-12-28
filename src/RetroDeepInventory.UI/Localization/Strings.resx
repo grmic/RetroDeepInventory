@@ -1044,4 +1044,145 @@
   <data name="Hardware_NewPeripheralType" xml:space="preserve">
     <value>Le type de périphérique « {0} » n’existe pas encore.</value>
   </data>
+  <data name="Settings_Title" xml:space="preserve">
+    <value>Configuration</value>
+  </data>
+  <data name="Settings_MenuItem" xml:space="preserve">
+    <value>Configuration…</value>
+  </data>
+  <data name="Settings_General" xml:space="preserve">
+    <value>Général</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Langue</value>
+  </data>
+  <data name="Settings_LanguageNote" xml:space="preserve">
+    <value>L’anglais sera ajouté quand la version française sera stable.</value>
+  </data>
+  <data name="Settings_French" xml:space="preserve">
+    <value>Français</value>
+  </data>
+  <data name="Settings_Internet" xml:space="preserve">
+    <value>Internet</value>
+  </data>
+  <data name="Settings_AllowInternet" xml:space="preserve">
+    <value>Autoriser les recherches sur Internet</value>
+  </data>
+  <data name="Settings_InternetNote" xml:space="preserve">
+    <value>Une recherche part seulement quand tu cliques sur un bouton « Remplir ». Wikipédia reçoit le nom et le fabricant de l’objet, jamais tes données personnelles.</value>
+  </data>
+  <data name="Ai_Title" xml:space="preserve">
+    <value>IA</value>
+  </data>
+  <data name="Ai_Heading" xml:space="preserve">
+    <value>Modèle utilisé</value>
+  </data>
+  <data name="Ai_Hint" xml:space="preserve">
+    <value>Démarre LM Studio ou Ollama, puis cherche les modèles installés. Dans LM Studio, active le serveur local dans la partie Développeur. Pour remplir des fiches, prends un modèle de 7 milliards de paramètres ou plus : les plus petits inventent souvent.</value>
+  </data>
+  <data name="Ai_Server" xml:space="preserve">
+    <value>Logiciel qui fait tourner l’IA</value>
+  </data>
+  <data name="Ai_OtherServer" xml:space="preserve">
+    <value>Autre adresse</value>
+  </data>
+  <data name="Ai_Address" xml:space="preserve">
+    <value>Adresse</value>
+  </data>
+  <data name="Ai_AddressNote" xml:space="preserve">
+    <value>Le nom et le fabricant de l’objet sont envoyés à cette adresse.</value>
+  </data>
+  <data name="Ai_FindModels" xml:space="preserve">
+    <value>Chercher les modèles</value>
+  </data>
+  <data name="Ai_Model" xml:space="preserve">
+    <value>Modèle</value>
+  </data>
+  <data name="Ai_InvalidAddress" xml:space="preserve">
+    <value>Cette adresse n’est pas valable. Elle commence par http:// ou https://.</value>
+  </data>
+  <data name="Ai_Connecting" xml:space="preserve">
+    <value>Connexion…</value>
+  </data>
+  <data name="Ai_NoModel" xml:space="preserve">
+    <value>La connexion marche, mais aucun modèle n’est installé.</value>
+  </data>
+  <data name="Ai_Connected" xml:space="preserve">
+    <value>Connexion réussie. Modèles trouvés : {0}.</value>
+  </data>
+  <data name="Ai_Unreachable" xml:space="preserve">
+    <value>L’IA ne répond pas. Vérifie que LM Studio ou Ollama est démarré.</value>
+  </data>
+  <data name="Ai_BadAnswer" xml:space="preserve">
+    <value>La réponse de l’IA est inutilisable. Essaie un autre modèle.</value>
+  </data>
+  <data name="Fill_FromWeb" xml:space="preserve">
+    <value>Remplir via Internet</value>
+  </data>
+  <data name="Fill_FromAi" xml:space="preserve">
+    <value>Remplir avec l’IA</value>
+  </data>
+  <data name="Fill_AskInternet" xml:space="preserve">
+    <value>Autoriser les recherches sur Internet ? Wikipédia recevra le nom et le fabricant de l’objet, rien d’autre de ta collection. Tu peux changer ce choix dans Configuration.</value>
+  </data>
+  <data name="Fill_AllowInternet" xml:space="preserve">
+    <value>Autoriser et chercher</value>
+  </data>
+  <data name="Fill_AskAi" xml:space="preserve">
+    <value>Choisis d’abord un modèle de LM Studio ou d’Ollama dans Configuration.</value>
+  </data>
+  <data name="Fill_OpenAiSettings" xml:space="preserve">
+    <value>Choisir un modèle</value>
+  </data>
+  <data name="Fill_Searching" xml:space="preserve">
+    <value>Recherche dans Wikipédia…</value>
+  </data>
+  <data name="Fill_Thinking" xml:space="preserve">
+    <value>L’IA prépare une réponse. La première demande peut prendre plusieurs minutes.</value>
+  </data>
+  <data name="Fill_Page" xml:space="preserve">
+    <value>Article lu</value>
+  </data>
+  <data name="Fill_OpenPage" xml:space="preserve">
+    <value>Ouvrir l’article</value>
+  </data>
+  <data name="Fill_NoPage" xml:space="preserve">
+    <value>Wikipédia n’a pas d’article sur cet objet.</value>
+  </data>
+  <data name="Fill_ChoosePage" xml:space="preserve">
+    <value>Aucun article ne porte ce nom. Choisis-en un dans la liste s’il convient.</value>
+  </data>
+  <data name="Fill_Check" xml:space="preserve">
+    <value>Vérifie les valeurs trouvées. Seules les lignes cochées iront dans la fiche.</value>
+  </data>
+  <data name="Fill_FromMemory" xml:space="preserve">
+    <value>L’IA a répondu de mémoire et peut se tromper. Vérifie chaque valeur avant de l’accepter.</value>
+  </data>
+  <data name="Fill_FromArticle" xml:space="preserve">
+    <value>L’IA a lu l’article de Wikipédia. Vérifie les valeurs avant de les accepter.</value>
+  </data>
+  <data name="Fill_NothingNew" xml:space="preserve">
+    <value>La recherche n’apporte rien de nouveau pour cette fiche.</value>
+  </data>
+  <data name="Fill_Replaces" xml:space="preserve">
+    <value>Remplace : {0}</value>
+  </data>
+  <data name="Fill_Apply" xml:space="preserve">
+    <value>Mettre dans la fiche</value>
+  </data>
+  <data name="Fill_Applied" xml:space="preserve">
+    <value>Les valeurs sont dans la fiche. Relis-les, puis enregistre.</value>
+  </data>
+  <data name="Fill_TooManyRequests" xml:space="preserve">
+    <value>Wikipédia a reçu trop de demandes. Réessaie dans une minute.</value>
+  </data>
+  <data name="Fill_Unreachable" xml:space="preserve">
+    <value>Wikipédia ne répond pas. Vérifie ta connexion à Internet.</value>
+  </data>
+  <data name="Fill_BadAnswer" xml:space="preserve">
+    <value>La réponse de Wikipédia est inutilisable.</value>
+  </data>
+  <data name="Ai_AddressExample" xml:space="preserve">
+    <value>http://192.168.1.20:1234/v1</value>
+  </data>
 </root>

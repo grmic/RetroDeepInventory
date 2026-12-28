@@ -4,6 +4,7 @@ using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Updates;
@@ -141,6 +142,46 @@ internal sealed class NoTables : ITableExchange
         throw new NotSupportedException();
 
     public Task ImportAsync(TableContent content, CancellationToken cancellationToken) => throw new NotSupportedException();
+}
+
+internal sealed class FakeWeb : IWebLookup
+{
+    public List<WebPage> Pages { get; } = [];
+
+    public Dictionary<FactField, string> Facts { get; } = [];
+
+    public LookupProblem? Problem { get; set; }
+
+    public int Calls { get; private set; }
+
+    public Task<IReadOnlyList<WebPage>> SearchAsync(FactQuery query, CancellationToken cancellationToken)
+    {
+        Calls++;
+        return Problem is { } problem
+            ? Task.FromException<IReadOnlyList<WebPage>>(new LookupException(problem))
+            : Task.FromResult<IReadOnlyList<WebPage>>([.. Pages]);
+    }
+
+    public Task<string> ReadTextAsync(WebPage page, CancellationToken cancellationToken) => Task.FromResult("Texte de l'article");
+
+    public Task<FactSheet> ReadAsync(WebPage page, FactQuery query, CancellationToken cancellationToken) =>
+        Task.FromResult(new FactSheet(Facts));
+}
+
+internal sealed class FakeAi : IAiLookup
+{
+    public TaskCompletionSource<FactSheet> Answer { get; } = new();
+
+    public string? Article { get; private set; }
+
+    public Task<IReadOnlyList<string>> ListModelsAsync(Uri address, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<string>>(["petit", "qwen"]);
+
+    public Task<FactSheet> DescribeAsync(AiServer server, FactQuery query, string? article, CancellationToken cancellationToken)
+    {
+        Article = article;
+        return Answer.Task.WaitAsync(cancellationToken);
+    }
 }
 
 internal sealed class NoExport : ICollectionExport

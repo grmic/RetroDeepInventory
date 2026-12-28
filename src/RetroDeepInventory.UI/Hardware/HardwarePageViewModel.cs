@@ -14,6 +14,7 @@ using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
 using RetroDeepInventory.UI.Exchange;
 using RetroDeepInventory.UI.Localization;
+using RetroDeepInventory.UI.Lookup;
 using RetroDeepInventory.UI.Platform;
 
 namespace RetroDeepInventory.UI.Hardware;
@@ -28,6 +29,7 @@ public sealed partial class HardwarePageViewModel(
     IReferenceListService<Condition> conditions,
     ITableExchange tables,
     IPreferences preferences,
+    FillViewModel fill,
     IPlatformServices platform,
     ILogger logger) : ObservableObject
 {
@@ -86,6 +88,8 @@ public sealed partial class HardwarePageViewModel(
     private string? _message;
 
     public ObservableCollection<HardwareListItem> Items { get; } = [];
+
+    public FillViewModel Fill => fill;
 
     public HardwareTableViewModel Table { get; } = new(kind, tables, preferences);
 
@@ -188,6 +192,7 @@ public sealed partial class HardwarePageViewModel(
     partial void OnEditorChanged(HardwareEditorViewModel? oldValue, HardwareEditorViewModel? newValue)
     {
         CancelQuestion();
+        fill.Follow(newValue);
         oldValue?.PropertyChanged -= OnEditorPropertyChanged;
         newValue?.PropertyChanged += OnEditorPropertyChanged;
     }

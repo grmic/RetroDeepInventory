@@ -1,0 +1,79 @@
+using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Domain;
+using RetroDeepInventory.Domain.Hardware;
+
+namespace RetroDeepInventory.Application.Lookup;
+
+/// <summary>Champs d'une fiche qu'une recherche peut proposer.</summary>
+public enum FactField
+{
+    Manufacturer,
+    Year,
+    Family,
+    Category,
+    PeripheralType,
+    SoftwareType,
+    Connector,
+    Processor,
+    Memory,
+    Display,
+    Sound,
+    BuiltInLanguage,
+    Ports,
+}
+
+/// <summary>Ce que la recherche reçoit de la fiche. Aucune donnée personnelle n'y figure.</summary>
+public sealed record FactQuery(HardwareKind Kind, string Name, string? Manufacturer)
+{
+    /// <summary>Choix possibles des champs qui viennent d'une liste de l'utilisateur.</summary>
+    public IReadOnlyDictionary<FactField, IReadOnlyList<string>> Choices { get; init; } =
+        new Dictionary<FactField, IReadOnlyList<string>>();
+}
+
+/// <summary>Valeurs trouvées, jamais écrites dans la fiche sans l'accord de l'utilisateur.</summary>
+public sealed record FactSheet(IReadOnlyDictionary<FactField, string> Facts);
+
+public static class FactFields
+{
+    public static IReadOnlyList<FactField> For(HardwareKind kind) => kind switch
+    {
+        HardwareKind.Machine =>
+        [
+            FactField.Manufacturer, FactField.Year, FactField.Family, FactField.Category, FactField.Processor, FactField.Memory,
+            FactField.Display, FactField.Sound, FactField.BuiltInLanguage, FactField.Ports,
+        ],
+        HardwareKind.Peripheral =>
+        [
+            FactField.Manufacturer, FactField.Year, FactField.Family, FactField.PeripheralType, FactField.Connector, FactField.Display,
+            FactField.Sound, FactField.Ports,
+        ],
+        _ => [FactField.Manufacturer, FactField.Year, FactField.SoftwareType],
+    };
+
+    /// <summary>
+    /// Nettoie une valeur reçue. Rend <see langword="null"/> si elle ne convient pas au champ :
+    /// année impossible, ou famille absente de la liste de l'utilisateur.
+    /// </summary>
+    public static string? Clean(FactField field, string? value, FactQuery query)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        var text = string.Join(' ', (value ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        text = new string([.. text.Where(letter => !char.IsControl(letter))]).Trim(' ', ',', ';');
+        if (text.Length == 0)
+        {
+            return null;
+        }
+
+        if (field == FactField.Year)
+        {
+            return int.TryParse(text, out var year) && year >= HardwareValidator.MinYear && year <= HardwareValidator.MaxYear ? text : null;
+        }
+
+        if (query.Choices.TryGetValue(field, out var choices))
+        {
+            return choices.FirstOrDefault(choice => ReferenceEntry.Normalize(choice) == ReferenceEntry.Normalize(text));
+        }
+
+        return text.Length <= HardwareValidator.MaxShortText ? text : text[..(HardwareValidator.MaxShortText - 1)].TrimEnd() + "…";
+    }
+}

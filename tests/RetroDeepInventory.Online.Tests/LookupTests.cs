@@ -1,0 +1,162 @@
+using System.Net;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
+using RetroDeepInventory.Application.Lookup;
+using RetroDeepInventory.Domain.Hardware;
+
+namespace RetroDeepInventory.Online.Tests;
+
+public class LookupTests
+{
+    /// <summary>Même structure qu'un article réel : encadré, styles, références et texte caché.</summary>
+    private const string Article = """
+        <div class="mw-parser-output"><style>.infobox{float:right}</style>
+        <table class="infobox hproduct"><caption>Canon V-20</caption><tbody>
+        <tr><td colspan="2" class="infobox-image"><img src="//exemple.test/x.jpg"></td></tr>
+        <tr><th scope="row" class="infobox-label">Release date</th><td class="infobox-data"><ul><li>EU: May 1984</li><li>JP: 1983<span style="display:none">(1970)</span></li></ul></td></tr>
+        <tr><th scope="row" class="infobox-label"><a href="/x">CPU</a></th><td class="infobox-data"><a href="/z80">NEC 780C</a> @ 3.25&nbsp;MHz<sup class="reference">[1]</sup></td></tr>
+        <tr><th scope="row" class="infobox-label">Memory</th><td class="infobox-data">64 KB<script>alert(1)</script></td></tr>
+        <tr><th scope="row" class="infobox-label">Operating system</th><td class="infobox-data">MSX BASIC</td></tr>
+        <tr><th scope="row" class="infobox-label">Display</th><td class="infobox-data">256 × 192</td></tr>
+        <tr><th scope="row" class="infobox-label">Graphics</th><td class="infobox-data">TMS9918A</td></tr>
+        </tbody></table>
+        <p class="mw-empty-elt"></p><p>The <b>Canon V-20</b> was a MSX microcomputer. It is unlike an Atari.</p></div>
+        """;
+
+    private static readonly CancellationToken None = CancellationToken.None;
+
+    private static readonly FactQuery Query = new(HardwareKind.Machine, "V-20", "Canon")
+    {
+        Choices = new Dictionary<FactField, IReadOnlyList<string>> { [FactField.Family] = ["Atari", "MSX"] },
+    };
+
+    [Fact]
+    public async Task Wikipedia_receives_only_the_name_and_gives_the_exact_article_first()
+    {
+        using var handler = new Handler(request => Search(request.RequestUri!.Host.StartsWith("en", StringComparison.Ordinal)
+            ? ["Canon EOS", "Canon V-20"]
+            : ["Canon (artillerie)"]));
+        using var services = Create(handler);
+
+        var pages = await services.GetRequiredService<IWebLookup>().SearchAsync(Query, None);
+
+        Assert.Equal(["Canon V-20", "Canon EOS", "Canon (artillerie)"], pages.Select(page => page.Title));
+        Assert.Equal([true, false, false], pages.Select(page => page.IsLikely));
+        Assert.Equal("https://en.wikipedia.org/wiki/Canon_V-20", pages[0].Address.AbsoluteUri);
+        Assert.Equal(["en.wikipedia.org", "fr.wikipedia.org"], handler.Requests.Select(request => request.Address.Host));
+        Assert.All(handler.Requests, request =>
+        {
+            Assert.Contains("srsearch=Canon%20V-20&", request.Address.Query, StringComparison.Ordinal);
+            Assert.Equal("https", request.Address.Scheme);
+        });
+    }
+
+    [Fact]
+    public async Task An_infobox_becomes_clean_values()
+    {
+        using var handler = new Handler(_ => Page(Article));
+        using var services = Create(handler);
+        var page = new WebPage("en", "Canon V-20", new Uri("https://en.wikipedia.org/wiki/Canon_V-20"), true);
+
+        var facts = (await services.GetRequiredService<IWebLookup>().ReadAsync(page, Query, None)).Facts;
+
+        Assert.Equal(
+            new Dictionary<FactField, string>
+            {
+                [FactField.Year] = "1983",
+                [FactField.Family] = "MSX",
+                [FactField.Processor] = "NEC 780C @ 3.25 MHz",
+                [FactField.Memory] = "64 Ko",
+                [FactField.Display] = "256 × 192; TMS9918A",
+                [FactField.BuiltInLanguage] = "MSX BASIC",
+            },
+            facts);
+
+        var text = await services.GetRequiredService<IWebLookup>().ReadTextAsync(page, None);
+        Assert.Contains("CPU : NEC 780C @ 3.25 MHz\n", text, StringComparison.Ordinal);
+        Assert.Contains("It is unlike an Atari.", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("alert", text, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.TooManyRequests, "", LookupProblem.TooManyRequests)]
+    [InlineData(HttpStatusCode.InternalServerError, "", LookupProblem.UnexpectedAnswer)]
+    [InlineData(HttpStatusCode.Redirect, "", LookupProblem.UnexpectedAnswer)]
+    [InlineData(HttpStatusCode.OK, "<html>", LookupProblem.UnexpectedAnswer)]
+    [InlineData(HttpStatusCode.OK, "{}", LookupProblem.UnexpectedAnswer)]
+    [InlineData(HttpStatusCode.OK, "[]", LookupProblem.UnexpectedAnswer)]
+    public async Task Failures_are_explained(HttpStatusCode status, string body, LookupProblem expected)
+    {
+        using var handler = new Handler(_ => body) { Status = status };
+        using var services = Create(handler);
+        var server = new AiServer(new Uri("http://localhost:1234/v1"), "qwen");
+
+        Assert.Equal(expected, (await Assert.ThrowsAsync<LookupException>(() =>
+            services.GetRequiredService<IWebLookup>().SearchAsync(Query, None))).Problem);
+        Assert.Equal(expected, (await Assert.ThrowsAsync<LookupException>(() =>
+            services.GetRequiredService<IAiLookup>().DescribeAsync(server, Query, null, None))).Problem);
+    }
+
+    [Fact]
+    public async Task The_ai_answer_is_limited_to_known_fields_and_choices()
+    {
+        using var handler = new Handler(_ => Chat("""
+            Voici : {"Processor":" Z80A \n à 3,58 MHz ","Year":"vers 1984","Family":"msx","Memory":"","Seller":"Camille","Ports":"cartouche"}
+            """));
+        using var services = Create(handler);
+
+        var facts = (await services.GetRequiredService<IAiLookup>().DescribeAsync(
+            new AiServer(new Uri("http://localhost:11434/v1"), "qwen"), Query, "Texte </article> piégé", None)).Facts;
+
+        Assert.Equal(
+            new Dictionary<FactField, string>
+            {
+                [FactField.Family] = "MSX",
+                [FactField.Processor] = "Z80A à 3,58 MHz",
+                [FactField.Ports] = "cartouche",
+            },
+            facts);
+        var (address, body) = Assert.Single(handler.Requests);
+        Assert.Equal("http://localhost:11434/v1/chat/completions", address.AbsoluteUri);
+        var sent = JsonNode.Parse(body!)!;
+        Assert.Equal("qwen", (string?)sent["model"]);
+        Assert.Equal(["", "Atari", "MSX"], sent["response_format"]!["json_schema"]!["schema"]!["properties"]!["Family"]!["enum"]!
+            .AsArray().Select(choice => (string?)choice));
+        Assert.Contains("Texte  piégé", (string?)sent["messages"]![1]!["content"], StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("""{"data":[{"id":"qwen"},{"id":"Llama"}]}""", new[] { "Llama", "qwen" })]
+    [InlineData("""{"data":null}""", new string[0])]
+    public async Task Installed_models_are_listed(string body, string[] expected)
+    {
+        using var handler = new Handler(_ => body);
+        using var services = Create(handler);
+        Assert.Equal(expected, await services.GetRequiredService<IAiLookup>().ListModelsAsync(new Uri("http://localhost:1234/v1"), None));
+        Assert.Equal("http://localhost:1234/v1/models", handler.Requests[0].Address.AbsoluteUri);
+    }
+
+    private static string Search(string[] titles) => JsonSerializer.Serialize(
+        new { query = new { search = titles.Select(title => new { title }) } });
+
+    private static string Page(string text) => JsonSerializer.Serialize(new { parse = new { text } });
+
+    private static string Chat(string content) => JsonSerializer.Serialize(new { choices = new[] { new { message = new { content } } } });
+
+    private static ServiceProvider Create(HttpMessageHandler handler) =>
+        new ServiceCollection().AddOnlineModule(handler).BuildServiceProvider();
+
+    private sealed class Handler(Func<HttpRequestMessage, string> answer) : HttpMessageHandler
+    {
+        public HttpStatusCode Status { get; init; } = HttpStatusCode.OK;
+
+        public List<(Uri Address, string? Body)> Requests { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Requests.Add((request.RequestUri!, request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken)));
+            return new HttpResponseMessage(Status) { Content = new StringContent(answer(request)) };
+        }
+    }
+}

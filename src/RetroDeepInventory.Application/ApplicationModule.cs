@@ -16,6 +16,7 @@ public static class ApplicationModule
         .AddReferenceList(name => new PeripheralType(name))
         .AddReferenceList(name => new Condition(name))
         .AddReferenceList(name => new Location(name))
+        .AddSingleton<AppSettings>()
         .AddSingleton<ICollectionImport, CollectionImport>()
         .AddSingleton<ICollectionManager, CollectionManager>()
         .AddSingleton<ITableExchange, TableExchange>()

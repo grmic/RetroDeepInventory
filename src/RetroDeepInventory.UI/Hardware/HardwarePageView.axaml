@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l="using:RetroDeepInventory.UI.Localization"
              xmlns:ex="using:RetroDeepInventory.UI.Exchange"
+             xmlns:look="using:RetroDeepInventory.UI.Lookup"
              xmlns:vm="using:RetroDeepInventory.UI.Hardware"
              x:Class="RetroDeepInventory.UI.Hardware.HardwarePageView"
              x:DataType="vm:HardwarePageViewModel">
@@ -55,11 +56,12 @@
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
-      <Grid Grid.Column="1" RowDefinitions="*,Auto" RowSpacing="12">
-        <vm:HardwareEditorView DataContext="{Binding Editor}" IsVisible="{Binding $parent[vm:HardwarePageView].((vm:HardwarePageViewModel)DataContext).HasEditor}" />
-        <TextBlock Text="{l:Tr Hardware_Empty}" IsVisible="{Binding !HasEditor}" Opacity="0.7" TextWrapping="Wrap"
+      <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="12">
+        <look:FillView DataContext="{Binding Fill}" IsVisible="{Binding $parent[vm:HardwarePageView].((vm:HardwarePageViewModel)DataContext).HasEditor}" />
+        <vm:HardwareEditorView Grid.Row="1" DataContext="{Binding Editor}" IsVisible="{Binding $parent[vm:HardwarePageView].((vm:HardwarePageViewModel)DataContext).HasEditor}" />
+        <TextBlock Grid.Row="1" Text="{l:Tr Hardware_Empty}" IsVisible="{Binding !HasEditor}" Opacity="0.7" TextWrapping="Wrap"
                    HorizontalAlignment="Center" VerticalAlignment="Center" />
-        <StackPanel Grid.Row="1" Spacing="8">
+        <StackPanel Grid.Row="2" Spacing="8">
           <TextBlock Name="MessageText" Text="{Binding Message}" TextWrapping="Wrap"
                      IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8"

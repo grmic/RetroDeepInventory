@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using RetroDeepInventory.Application;
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Exchange.Tables;
+using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.Pricing;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Updates;
@@ -33,6 +34,8 @@ public sealed class HardwarePageTests : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("retrodeep-ui-").FullName;
     private readonly FakePlatform _platform = new();
+    private readonly FakeWeb _web = new();
+    private readonly FakeAi _ai = new();
     private readonly ServiceProvider _services;
 
     public HardwarePageTests() => _services = new ServiceCollection()
@@ -41,6 +44,8 @@ public sealed class HardwarePageTests : IDisposable
         .AddSqliteDataModule()
         .AddFilesModule(_folder)
         .AddSingleton<IReleaseSource>(new FakeReleases())
+        .AddSingleton<IWebLookup>(_web)
+        .AddSingleton<IAiLookup>(_ai)
         .AddUiModule()
         .AddSingleton<IPlatformServices>(_platform)
         .BuildServiceProvider();
@@ -268,7 +273,7 @@ public sealed class HardwarePageTests : IDisposable
             editor.Seller = "Camille";
         });
         var main = (MainViewModel)window.DataContext!;
-        main.SelectedTab = 4;
+        main.SelectedTab = 3;
         OpenDatabasePage(window);
         main.Export.ProtectCommand.Execute(null);
         window.UpdateLayout();
@@ -350,6 +355,83 @@ public sealed class HardwarePageTests : IDisposable
         window.UpdateLayout();
         Assert.Null(page.Editor.Family);
         Assert.False(page.HasUnsavedChanges);
+    }
+
+    [AvaloniaFact]
+    public async Task Internet_is_asked_first_and_fills_only_accepted_values()
+    {
+        var (window, page) = await OpenAsync();
+        await AddAsync(page, editor =>
+        {
+            editor.Name = "V-20";
+            editor.Manufacturer = "Canon";
+            editor.Memory = "32 Ko";
+        });
+        _web.Pages.Add(new WebPage("en", "Canon V-20", new Uri("https://en.wikipedia.org/wiki/Canon_V-20"), true));
+        _web.Facts[FactField.Processor] = "NEC 780C @ 3.25 MHz";
+        _web.Facts[FactField.Memory] = "64 Ko";
+        _web.Facts[FactField.Year] = "1983";
+        _web.Facts[FactField.Manufacturer] = "Canon";
+
+        await page.Fill.FillFromWebCommand.ExecuteAsync(null);
+        Assert.True(page.Fill.AsksForInternet);
+        Assert.Equal(0, _web.Calls);
+
+        await page.Fill.AllowInternetCommand.ExecuteAsync(null);
+        Assert.Equal([FactField.Processor, FactField.Memory, FactField.Year], page.Fill.Proposals.Select(row => row.Field));
+        Assert.Equal([true, false, true], page.Fill.Proposals.Select(row => row.IsChosen));
+        Assert.False(page.HasUnsavedChanges);
+        window.UpdateLayout();
+        Screenshot.Save(window, "remplir.png");
+
+        page.Fill.ApplyCommand.Execute(null);
+        Assert.Equal(("NEC 780C @ 3.25 MHz", "32 Ko", 1983m), (page.Editor!.Processor, page.Editor.Memory, page.Editor.Year));
+        Assert.True(page.HasUnsavedChanges);
+        Assert.False(page.Fill.HasProposals);
+
+        _web.Problem = LookupProblem.Unreachable;
+        await page.Fill.FillFromWebCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Get("Fill_Unreachable"), page.Fill.Message);
+        Assert.False(page.Fill.IsBusy);
+    }
+
+    [AvaloniaFact]
+    public async Task Ai_needs_a_model_and_a_late_answer_never_reaches_another_record()
+    {
+        var (window, page) = await OpenAsync();
+        var main = (MainViewModel)window.DataContext!;
+        await AddAsync(page, editor => editor.Name = "Amiga 500");
+        await AddAsync(page, editor => editor.Name = "V-20");
+
+        await page.Fill.FillFromAiCommand.ExecuteAsync(null);
+        Assert.True(page.Fill.AsksForAi);
+        page.Fill.ShowAiSettingsCommand.Execute(null);
+        await main.Settings.FindModelsCommand.ExecuteAsync(null);
+        window.UpdateLayout();
+        main.Settings.Model = "qwen";
+        window.UpdateLayout();
+        Screenshot.Save(window, "configuration-ia.png");
+        main.SelectedSettings = 0;
+        window.UpdateLayout();
+        Screenshot.Save(window, "configuration.png");
+        main.SelectedTab = 0;
+
+        var asked = page.Fill.FillFromAiCommand.ExecuteAsync(null);
+        Assert.True(page.Fill.IsBusy);
+        Assert.Null(_ai.Article);
+        page.Selected = page.Items.Single(item => item.Title == "Amiga 500");
+        await WaitUntilAsync(() => page.Editor?.Name == "Amiga 500");
+        _ai.Answer.SetResult(new FactSheet(new Dictionary<FactField, string> { [FactField.Processor] = "Z80" }));
+        await asked;
+        Assert.False(page.Fill.HasProposals);
+        Assert.False(page.Fill.IsBusy);
+
+        main.Settings.AllowsInternet = true;
+        _web.Pages.Add(new WebPage("en", "Amiga 500", new Uri("https://en.wikipedia.org/wiki/Amiga_500"), true));
+        await page.Fill.FillFromAiCommand.ExecuteAsync(null);
+        Assert.Equal("Texte de l'article", _ai.Article);
+        Assert.Equal("Z80", Assert.Single(page.Fill.Proposals).Proposed);
+        Assert.Equal(Texts.Get("Fill_FromArticle"), page.Fill.Message);
     }
 
     [AvaloniaFact]
@@ -459,7 +541,7 @@ public sealed class HardwarePageTests : IDisposable
             editor.Seller = "Camille";
         });
         var tables = main.Tables;
-        main.SelectedTab = 4;
+        main.SelectedTab = 3;
         window.UpdateLayout();
         Screenshot.Save(window, "tableaux.png");
 
@@ -518,7 +600,8 @@ public sealed class HardwarePageTests : IDisposable
         _platform.PathToPick = Path.Combine(_folder, "photos");
         await main.Collection.MoveFilesCommand.ExecuteAsync(null);
         Assert.Equal(_platform.PathToPick, main.Collection.Paths.Files);
-        main.SelectedTab = 5;
+        main.SelectedTab = 4;
+        main.SelectedSettings = 3;
         window.UpdateLayout();
         Screenshot.Save(window, "emplacements.png");
     }
@@ -598,7 +681,7 @@ public sealed class HardwarePageTests : IDisposable
         await main.Import.ChooseCommand.ExecuteAsync(null);
         main.Import.Password = "une phrase assez longue";
         await main.Import.VerifyCommand.ExecuteAsync(null);
-        main.SelectedTab = 4;
+        main.SelectedTab = 3;
         OpenDatabasePage(window);
         window.UpdateLayout();
         Screenshot.Save(window, "import.png");

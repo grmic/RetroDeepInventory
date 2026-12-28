@@ -3,10 +3,10 @@ using RetroDeepInventory.Application.Storage;
 
 namespace RetroDeepInventory.Files;
 
-/// <summary>Garde les choix d'affichage dans « affichage.json ». Un fichier abîmé rend les choix par défaut.</summary>
+/// <summary>Garde les réglages dans « reglages.json ». Un fichier abîmé rend les choix par défaut.</summary>
 internal sealed class LocalPreferences(string folder) : IPreferences
 {
-    private readonly string _path = Path.Combine(folder, "affichage.json");
+    private readonly string _path = Path.Combine(folder, "reglages.json");
     private readonly Lock _lock = new();
     private Dictionary<string, string>? _values;
 
