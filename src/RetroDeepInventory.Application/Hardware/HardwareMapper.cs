@@ -1,0 +1,156 @@
+using RetroDeepInventory.Application.Attachments;
+using RetroDeepInventory.Domain.Hardware;
+
+namespace RetroDeepInventory.Application.Hardware;
+
+/// <summary>Passe de la fiche saisie aux objets de la collection, et inversement.</summary>
+internal static class HardwareMapper
+{
+    public static HardwareDraft ToTemplate(HardwareModel model) => new()
+    {
+        Kind = model.Kind,
+        Name = model.Name,
+        Manufacturer = model.Manufacturer,
+        Year = model.Year,
+        Family = model.Family?.Name,
+        Category = model.Category?.Name,
+        PeripheralType = model.PeripheralType,
+        Processor = model.Processor,
+        Memory = model.Memory,
+        Display = model.Display,
+        Sound = model.Sound,
+        Ports = model.Ports,
+        BuiltInLanguage = model.BuiltInLanguage,
+        Specs = [.. model.Specs.OrderBy(spec => spec.Order).Select(spec => new SpecDraft(spec.Name, spec.Value))],
+    };
+
+    public static HardwareDraft ToDraft(HardwareItem item) => ToTemplate(item.Model!) with
+    {
+        Id = item.Id,
+        SerialNumber = item.SerialNumber,
+        Working = item.Working,
+        ConditionId = item.ConditionId,
+        HasOriginalBox = item.HasOriginalBox,
+        BoxConditionId = item.BoxConditionId,
+        Modifications = item.Modifications,
+        Location = item.Location?.Name,
+        PurchasePrice = item.PurchasePrice,
+        PurchaseCurrency = item.PurchaseCurrency,
+        PurchaseDate = item.PurchaseDate,
+        Seller = item.Seller,
+        Notes = item.Notes,
+        Accessories = [.. item.Accessories.OrderBy(accessory => accessory.Order).Select(accessory => new AccessoryDraft(
+            accessory.Name, accessory.Quantity, accessory.IsPresent, accessory.ConditionId, accessory.Note))],
+        Estimates = [.. item.Estimates.OrderByDescending(estimate => estimate.Date).ThenByDescending(estimate => estimate.Id)
+            .Select(estimate => new EstimateDraft(
+                estimate.Date, estimate.Low, estimate.High, estimate.Currency, estimate.Country, estimate.Source, estimate.Note))],
+        Attachments = [.. item.Attachments.OrderBy(attachment => attachment.Order).Select(attachment => new AttachmentDraft(
+            attachment.Id, attachment.Kind, attachment.FileName, attachment.IsMain, attachment.Caption))],
+    };
+
+    public static void Apply(HardwareDraft draft, HardwareModel model, Guid? familyId, Guid? categoryId)
+    {
+        model.Name = draft.Name!.Trim();
+        model.Manufacturer = Clean(draft.Manufacturer);
+        model.NormalizedKey = HardwareModel.KeyOf(draft.Manufacturer, draft.Name);
+        model.Year = draft.Year;
+        model.Family = null;
+        model.FamilyId = familyId;
+        model.Category = null;
+        model.CategoryId = categoryId;
+        model.PeripheralType = draft.Kind == HardwareKind.Peripheral ? Clean(draft.PeripheralType) : null;
+        model.Processor = Clean(draft.Processor);
+        model.Memory = Clean(draft.Memory);
+        model.Display = Clean(draft.Display);
+        model.Sound = Clean(draft.Sound);
+        model.Ports = Clean(draft.Ports);
+        model.BuiltInLanguage = Clean(draft.BuiltInLanguage);
+        model.Specs.Clear();
+        model.Specs.AddRange(draft.Specs.Select((spec, index) => new ModelSpec
+        {
+            ModelId = model.Id,
+            Order = index,
+            Name = spec.Name!.Trim(),
+            Value = spec.Value!.Trim(),
+        }));
+    }
+
+    public static HardwareItem ToItem(
+        HardwareDraft draft,
+        Guid modelId,
+        Guid? locationId,
+        HardwareItem? existing,
+        Dictionary<Guid, StoredFile> newFiles)
+    {
+        var item = new HardwareItem
+        {
+            Id = existing?.Id ?? Guid.CreateVersion7(),
+            ModelId = modelId,
+            SerialNumber = Clean(draft.SerialNumber),
+            Working = draft.Working,
+            ConditionId = draft.ConditionId,
+            HasOriginalBox = draft.HasOriginalBox,
+            BoxConditionId = draft.HasOriginalBox ? draft.BoxConditionId : null,
+            Modifications = Clean(draft.Modifications),
+            LocationId = locationId,
+            PurchasePrice = draft.PurchasePrice,
+            PurchaseCurrency = draft.PurchasePrice is null ? null : Code(draft.PurchaseCurrency),
+            PurchaseDate = draft.PurchaseDate,
+            Seller = Clean(draft.Seller),
+            Notes = Clean(draft.Notes),
+        };
+        item.Accessories.AddRange(draft.Accessories.Select((accessory, index) => new Accessory
+        {
+            ItemId = item.Id,
+            Order = index,
+            Name = accessory.Name!.Trim(),
+            Quantity = accessory.Quantity,
+            IsPresent = accessory.IsPresent,
+            ConditionId = accessory.IsPresent ? accessory.ConditionId : null,
+            Note = Clean(accessory.Note),
+        }));
+        item.Estimates.AddRange(draft.Estimates.Select(estimate => new Estimate
+        {
+            ItemId = item.Id,
+            Date = estimate.Date,
+            Low = estimate.Low!.Value,
+            High = estimate.High,
+            Currency = Code(estimate.Currency),
+            Country = estimate.Country!,
+            Source = Clean(estimate.Source),
+            Note = Clean(estimate.Note),
+        }));
+
+        // Une seule photo principale : la première marquée, sinon la première photo.
+        var main = draft.Attachments.FirstOrDefault(attachment => attachment is { Kind: AttachmentKind.Photo, IsMain: true })
+            ?? draft.Attachments.FirstOrDefault(attachment => attachment.Kind == AttachmentKind.Photo);
+        var order = 0;
+        foreach (var attachment in draft.Attachments)
+        {
+            var kept = existing?.Attachments.Find(old => old.Id == attachment.Id);
+            if (!newFiles.TryGetValue(attachment.Id, out var file) && kept is null)
+            {
+                continue;
+            }
+
+            item.Attachments.Add(new Attachment
+            {
+                Id = attachment.Id,
+                ItemId = item.Id,
+                Order = order++,
+                Kind = kept?.Kind ?? attachment.Kind,
+                FileName = kept?.FileName ?? attachment.FileName,
+                StoredName = file?.StoredName ?? kept!.StoredName,
+                Size = file?.Size ?? kept!.Size,
+                IsMain = attachment == main,
+                Caption = Clean(attachment.Caption),
+            });
+        }
+
+        return item;
+    }
+
+    private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    private static string Code(string? code) => code!.Trim().ToUpperInvariant();
+}

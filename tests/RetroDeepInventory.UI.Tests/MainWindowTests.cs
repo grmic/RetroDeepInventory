@@ -2,7 +2,6 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
-using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.Logging.Abstractions;
 using RetroDeepInventory.Application.Storage;
@@ -31,7 +30,7 @@ public class MainWindowTests
         Assert.Contains(main.Families.Items, item => item.Name == "Oric");
         Assert.Equal(Texts.Format("List_Added", "Oric"), Find<TextBlock>(window, "FamiliesView", "MessageText").Text);
         Assert.True(string.IsNullOrEmpty(box.Text));
-        SaveScreenshot(window);
+        Screenshot.Save(window, "listes.png");
     }
 
     [AvaloniaFact]
@@ -90,10 +89,19 @@ public class MainWindowTests
 
     private async Task<(MainWindow Window, MainViewModel Main)> OpenAsync(FakeStorage? storage = null)
     {
-        var main = new MainViewModel(storage ?? new FakeStorage(), _families, _categories, NullLogger<MainViewModel>.Instance);
+        var main = new MainViewModel(
+            storage ?? new FakeStorage(),
+            new EmptyHardware(),
+            _families,
+            _categories,
+            new FakeList<Condition>(),
+            new FakeList<Domain.Location>(),
+            new FakePlatform(),
+            NullLogger<MainViewModel>.Instance);
         var window = new MainWindow { DataContext = main };
         window.Show();
         await main.InitializeAsync();
+        main.SelectedTab = 2;
         window.UpdateLayout();
         return (window, main);
     }
@@ -102,16 +110,4 @@ public class MainWindowTests
         where T : Control =>
         window.GetVisualDescendants().OfType<ReferenceListView>().Single(list => list.Name == view)
             .GetVisualDescendants().OfType<T>().Single(control => control.Name == name);
-
-    /// <summary>Enregistre l'écran si RETRODEEPINVENTORY_SCREENSHOTS désigne un dossier.</summary>
-    private static void SaveScreenshot(MainWindow window)
-    {
-        var folder = Environment.GetEnvironmentVariable("RETRODEEPINVENTORY_SCREENSHOTS");
-        using var frame = window.CaptureRenderedFrame();
-        Assert.NotNull(frame);
-        if (!string.IsNullOrEmpty(folder))
-        {
-            frame.Save(Path.Combine(folder, "listes.png"), PngBitmapEncoderOptions.Default);
-        }
-    }
 }

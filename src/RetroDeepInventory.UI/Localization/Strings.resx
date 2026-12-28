@@ -72,4 +72,334 @@
   <data name="Error_Startup" xml:space="preserve">
     <value>La base de données n’a pas pu être ouverte. Tes données n’ont pas été effacées. Vérifie l’espace libre et les droits du dossier de données, puis relance l’application.</value>
   </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>Enregistrer</value>
+  </data>
+  <data name="Common_Remove" xml:space="preserve">
+    <value>Retirer</value>
+  </data>
+  <data name="Common_Open" xml:space="preserve">
+    <value>Ouvrir</value>
+  </data>
+  <data name="Conditions_Title" xml:space="preserve">
+    <value>États</value>
+  </data>
+  <data name="Conditions_Hint" xml:space="preserve">
+    <value>Du meilleur au moins bon. Un nouvel état se place à la fin.</value>
+  </data>
+  <data name="Locations_Title" xml:space="preserve">
+    <value>Emplacements</value>
+  </data>
+  <data name="Locations_Hint" xml:space="preserve">
+    <value>Pièce, étagère, carton…</value>
+  </data>
+  <data name="Lists_Title" xml:space="preserve">
+    <value>Listes</value>
+  </data>
+  <data name="List_InUse" xml:space="preserve">
+    <value>« {0} » est encore utilisé dans une fiche.</value>
+  </data>
+  <data name="Machines_Title" xml:space="preserve">
+    <value>Machines</value>
+  </data>
+  <data name="Machines_Count" xml:space="preserve">
+    <value>Machines : {0}</value>
+  </data>
+  <data name="Peripherals_Title" xml:space="preserve">
+    <value>Périphériques</value>
+  </data>
+  <data name="Peripherals_Count" xml:space="preserve">
+    <value>Périphériques : {0}</value>
+  </data>
+  <data name="Close_Question" xml:space="preserve">
+    <value>Une fiche contient des modifications non enregistrées.</value>
+  </data>
+  <data name="Close_Discard" xml:space="preserve">
+    <value>Fermer sans enregistrer</value>
+  </data>
+  <data name="Close_Stay" xml:space="preserve">
+    <value>Rester</value>
+  </data>
+  <data name="Hardware_Search" xml:space="preserve">
+    <value>Rechercher</value>
+  </data>
+  <data name="Hardware_Empty" xml:space="preserve">
+    <value>Choisis une fiche dans la liste, ou ajoute-en une.</value>
+  </data>
+  <data name="Hardware_Model" xml:space="preserve">
+    <value>Modèle</value>
+  </data>
+  <data name="Hardware_Name" xml:space="preserve">
+    <value>Nom du modèle</value>
+  </data>
+  <data name="Hardware_Manufacturer" xml:space="preserve">
+    <value>Fabricant</value>
+  </data>
+  <data name="Hardware_Family" xml:space="preserve">
+    <value>Famille</value>
+  </data>
+  <data name="Hardware_Category" xml:space="preserve">
+    <value>Catégorie</value>
+  </data>
+  <data name="Hardware_PeripheralType" xml:space="preserve">
+    <value>Type (moniteur, lecteur, manette…)</value>
+  </data>
+  <data name="Hardware_Year" xml:space="preserve">
+    <value>Année de sortie</value>
+  </data>
+  <data name="Hardware_Specs" xml:space="preserve">
+    <value>Fiche technique</value>
+  </data>
+  <data name="Hardware_SpecsNote" xml:space="preserve">
+    <value>Cette fiche est commune à tous les exemplaires du même modèle.</value>
+  </data>
+  <data name="Hardware_Processor" xml:space="preserve">
+    <value>Processeur</value>
+  </data>
+  <data name="Hardware_Memory" xml:space="preserve">
+    <value>Mémoire</value>
+  </data>
+  <data name="Hardware_Display" xml:space="preserve">
+    <value>Affichage</value>
+  </data>
+  <data name="Hardware_Sound" xml:space="preserve">
+    <value>Son</value>
+  </data>
+  <data name="Hardware_Language" xml:space="preserve">
+    <value>Langage intégré</value>
+  </data>
+  <data name="Hardware_Ports" xml:space="preserve">
+    <value>Ports et connexions</value>
+  </data>
+  <data name="Hardware_SpecName" xml:space="preserve">
+    <value>Autre caractéristique</value>
+  </data>
+  <data name="Hardware_SpecValue" xml:space="preserve">
+    <value>Valeur</value>
+  </data>
+  <data name="Hardware_AddSpec" xml:space="preserve">
+    <value>Ajouter une caractéristique</value>
+  </data>
+  <data name="Hardware_Item" xml:space="preserve">
+    <value>Ton exemplaire</value>
+  </data>
+  <data name="Hardware_Working" xml:space="preserve">
+    <value>Fonctionnement</value>
+  </data>
+  <data name="Hardware_Condition" xml:space="preserve">
+    <value>État</value>
+  </data>
+  <data name="Hardware_Box" xml:space="preserve">
+    <value>Boîte d’origine</value>
+  </data>
+  <data name="Hardware_HasBox" xml:space="preserve">
+    <value>Présente</value>
+  </data>
+  <data name="Hardware_BoxCondition" xml:space="preserve">
+    <value>État de la boîte</value>
+  </data>
+  <data name="Hardware_Serial" xml:space="preserve">
+    <value>Numéro de série</value>
+  </data>
+  <data name="Hardware_Location" xml:space="preserve">
+    <value>Emplacement</value>
+  </data>
+  <data name="Hardware_Modifications" xml:space="preserve">
+    <value>Modifications et réparations</value>
+  </data>
+  <data name="Hardware_Accessories" xml:space="preserve">
+    <value>Accessoires fournis</value>
+  </data>
+  <data name="Hardware_AccessoryName" xml:space="preserve">
+    <value>Accessoire</value>
+  </data>
+  <data name="Hardware_Quantity" xml:space="preserve">
+    <value>Quantité</value>
+  </data>
+  <data name="Hardware_Present" xml:space="preserve">
+    <value>Présent</value>
+  </data>
+  <data name="Hardware_Note" xml:space="preserve">
+    <value>Remarque</value>
+  </data>
+  <data name="Hardware_AddAccessory" xml:space="preserve">
+    <value>Ajouter un accessoire</value>
+  </data>
+  <data name="Hardware_Purchase" xml:space="preserve">
+    <value>Achat</value>
+  </data>
+  <data name="Hardware_PurchasePrice" xml:space="preserve">
+    <value>Prix payé</value>
+  </data>
+  <data name="Hardware_Currency" xml:space="preserve">
+    <value>Monnaie</value>
+  </data>
+  <data name="Hardware_Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Hardware_Seller" xml:space="preserve">
+    <value>Vendeur</value>
+  </data>
+  <data name="Hardware_Estimates" xml:space="preserve">
+    <value>Prix estimé</value>
+  </data>
+  <data name="Hardware_EstimatesNote" xml:space="preserve">
+    <value>Tu saisis le prix toi-même. Les boutons ouvrent une recherche dans ton navigateur. Garde les anciennes estimations pour suivre la valeur.</value>
+  </data>
+  <data name="Hardware_AddEstimate" xml:space="preserve">
+    <value>Nouvelle estimation</value>
+  </data>
+  <data name="Hardware_SearchOn" xml:space="preserve">
+    <value>Chercher sur {0}</value>
+  </data>
+  <data name="Hardware_Low" xml:space="preserve">
+    <value>Prix, ou minimum</value>
+  </data>
+  <data name="Hardware_High" xml:space="preserve">
+    <value>Maximum</value>
+  </data>
+  <data name="Hardware_Country" xml:space="preserve">
+    <value>Pays</value>
+  </data>
+  <data name="Hardware_Source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="Hardware_Photos" xml:space="preserve">
+    <value>Photos</value>
+  </data>
+  <data name="Hardware_AddPhotos" xml:space="preserve">
+    <value>Ajouter des photos</value>
+  </data>
+  <data name="Hardware_Caption" xml:space="preserve">
+    <value>Légende</value>
+  </data>
+  <data name="Hardware_MainPhoto" xml:space="preserve">
+    <value>Photo principale</value>
+  </data>
+  <data name="Hardware_MakeMain" xml:space="preserve">
+    <value>Principale</value>
+  </data>
+  <data name="Hardware_Documents" xml:space="preserve">
+    <value>Documents</value>
+  </data>
+  <data name="Hardware_AddDocuments" xml:space="preserve">
+    <value>Ajouter des documents</value>
+  </data>
+  <data name="Hardware_Notes" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="Hardware_NotSpecified" xml:space="preserve">
+    <value>Non précisé</value>
+  </data>
+  <data name="Hardware_Saved" xml:space="preserve">
+    <value>La fiche est enregistrée.</value>
+  </data>
+  <data name="Hardware_Deleted" xml:space="preserve">
+    <value>La fiche est supprimée.</value>
+  </data>
+  <data name="Hardware_Missing" xml:space="preserve">
+    <value>Cette fiche n’existe plus.</value>
+  </data>
+  <data name="Hardware_ConfirmDelete" xml:space="preserve">
+    <value>Supprimer cette fiche, ses photos et ses documents ?</value>
+  </data>
+  <data name="Hardware_NewFamily" xml:space="preserve">
+    <value>La famille « {0} » n’existe pas encore.</value>
+  </data>
+  <data name="Hardware_NewCategory" xml:space="preserve">
+    <value>La catégorie « {0} » n’existe pas encore.</value>
+  </data>
+  <data name="Hardware_CreateAndSave" xml:space="preserve">
+    <value>Créer et enregistrer</value>
+  </data>
+  <data name="Working_Unknown" xml:space="preserve">
+    <value>Non testé</value>
+  </data>
+  <data name="Working_Yes" xml:space="preserve">
+    <value>Fonctionne</value>
+  </data>
+  <data name="Working_Partly" xml:space="preserve">
+    <value>Fonctionne en partie</value>
+  </data>
+  <data name="Working_No" xml:space="preserve">
+    <value>En panne</value>
+  </data>
+  <data name="File_UnsupportedType" xml:space="preserve">
+    <value>« {0} » n’est pas d’un type accepté.</value>
+  </data>
+  <data name="File_ContentMismatch" xml:space="preserve">
+    <value>Le contenu de « {0} » ne correspond pas à son type. Le fichier est refusé.</value>
+  </data>
+  <data name="File_Empty" xml:space="preserve">
+    <value>« {0} » est vide.</value>
+  </data>
+  <data name="File_TooLarge" xml:space="preserve">
+    <value>« {0} » est trop volumineux.</value>
+  </data>
+  <data name="File_Missing" xml:space="preserve">
+    <value>« {0} » est introuvable dans le dossier de données.</value>
+  </data>
+  <data name="Problem_NameRequired" xml:space="preserve">
+    <value>Le nom du modèle est obligatoire.</value>
+  </data>
+  <data name="Problem_InvalidListName" xml:space="preserve">
+    <value>La famille, la catégorie ou l’emplacement contient un nom trop long ou invalide.</value>
+  </data>
+  <data name="Problem_TextTooLong" xml:space="preserve">
+    <value>Un texte est trop long.</value>
+  </data>
+  <data name="Problem_InvalidYear" xml:space="preserve">
+    <value>L’année doit être comprise entre {0} et {1}.</value>
+  </data>
+  <data name="Problem_InvalidPrice" xml:space="preserve">
+    <value>Le prix payé est invalide.</value>
+  </data>
+  <data name="Problem_InvalidCurrency" xml:space="preserve">
+    <value>La monnaie doit avoir trois lettres, par exemple CHF.</value>
+  </data>
+  <data name="Problem_InvalidCountry" xml:space="preserve">
+    <value>Choisis un pays pour chaque estimation.</value>
+  </data>
+  <data name="Problem_InvalidEstimate" xml:space="preserve">
+    <value>Chaque estimation doit avoir un prix, et un maximum au moins égal au minimum.</value>
+  </data>
+  <data name="Problem_InvalidAccessory" xml:space="preserve">
+    <value>Chaque accessoire doit avoir un nom et une quantité.</value>
+  </data>
+  <data name="Problem_InvalidSpec" xml:space="preserve">
+    <value>Chaque caractéristique ajoutée doit avoir un nom et une valeur.</value>
+  </data>
+  <data name="Problem_TooManyRows" xml:space="preserve">
+    <value>Une fiche accepte au plus {0} lignes par liste.</value>
+  </data>
+  <data name="Country_CH" xml:space="preserve">
+    <value>Suisse</value>
+  </data>
+  <data name="Country_DE" xml:space="preserve">
+    <value>Allemagne</value>
+  </data>
+  <data name="Country_AT" xml:space="preserve">
+    <value>Autriche</value>
+  </data>
+  <data name="Country_BE" xml:space="preserve">
+    <value>Belgique</value>
+  </data>
+  <data name="Country_CA" xml:space="preserve">
+    <value>Canada</value>
+  </data>
+  <data name="Country_ES" xml:space="preserve">
+    <value>Espagne</value>
+  </data>
+  <data name="Country_FR" xml:space="preserve">
+    <value>France</value>
+  </data>
+  <data name="Country_GB" xml:space="preserve">
+    <value>Royaume-Uni</value>
+  </data>
+  <data name="Country_IT" xml:space="preserve">
+    <value>Italie</value>
+  </data>
+  <data name="Country_US" xml:space="preserve">
+    <value>États-Unis</value>
+  </data>
 </root>

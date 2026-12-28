@@ -8,9 +8,6 @@ namespace RetroDeepInventory.Data.Sqlite;
 internal sealed class SqliteReferenceListStore<T>(IDbContextFactory<InventoryDbContext> contexts) : IReferenceListStore<T>
     where T : ReferenceEntry
 {
-    // SQLITE_CONSTRAINT_UNIQUE, https://www.sqlite.org/rescode.html#constraint_unique
-    private const int UniqueConstraintViolation = 2067;
-
     public async Task<IReadOnlyList<T>> ListAsync(CancellationToken cancellationToken)
     {
         await using var context = await contexts.CreateDbContextAsync(cancellationToken);
@@ -37,10 +34,19 @@ internal sealed class SqliteReferenceListStore<T>(IDbContextFactory<InventoryDbC
         return await TrySaveAsync(context, cancellationToken);
     }
 
-    public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<ReferenceListOutcome> DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
         await using var context = await contexts.CreateDbContextAsync(cancellationToken);
-        return await context.Set<T>().Where(entry => entry.Id == id).ExecuteDeleteAsync(cancellationToken) == 1;
+        try
+        {
+            return await context.Set<T>().Where(entry => entry.Id == id).ExecuteDeleteAsync(cancellationToken) == 1
+                ? ReferenceListOutcome.Success
+                : ReferenceListOutcome.NotFound;
+        }
+        catch (SqliteException exception) when (SqliteErrors.IsStillReferenced(exception))
+        {
+            return ReferenceListOutcome.InUse;
+        }
     }
 
     private static async Task<bool> TrySaveAsync(InventoryDbContext context, CancellationToken cancellationToken)
@@ -50,8 +56,7 @@ internal sealed class SqliteReferenceListStore<T>(IDbContextFactory<InventoryDbC
             await context.SaveChangesAsync(cancellationToken);
             return true;
         }
-        catch (DbUpdateException exception)
-            when (exception.InnerException is SqliteException { SqliteExtendedErrorCode: UniqueConstraintViolation })
+        catch (DbUpdateException exception) when (SqliteErrors.IsDuplicate(exception.InnerException))
         {
             return false;
         }

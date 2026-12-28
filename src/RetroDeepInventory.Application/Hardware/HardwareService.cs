@@ -1,0 +1,214 @@
+using RetroDeepInventory.Application.Attachments;
+using RetroDeepInventory.Application.ReferenceLists;
+using RetroDeepInventory.Domain;
+using RetroDeepInventory.Domain.Hardware;
+
+namespace RetroDeepInventory.Application.Hardware;
+
+internal sealed class HardwareService(
+    IHardwareStore store,
+    IReferenceListStore<Family> families,
+    IReferenceListStore<Category> categories,
+    IReferenceListStore<Location> locations,
+    IAttachmentStore files) : IHardwareService
+{
+    public async Task<IReadOnlyList<HardwareSummary>> SearchAsync(
+        HardwareKind kind, string? text, CancellationToken cancellationToken)
+    {
+        var items = await store.ListAsync(kind, cancellationToken);
+        return [.. items
+            .Where(item => SearchText.Matches(text, SearchableTexts(item)))
+            .Select(Summarize)
+            .OrderBy(summary => summary.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(summary => summary.Manufacturer, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(summary => summary.Id)];
+    }
+
+    public async Task<HardwareDraft?> GetAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var item = await store.FindAsync(id, cancellationToken);
+        return item is null ? null : HardwareMapper.ToDraft(item);
+    }
+
+    public async Task<SaveResult> SaveAsync(
+        HardwareDraft draft, bool createMissingEntries, CancellationToken cancellationToken)
+    {
+        var problems = HardwareValidator.Validate(draft);
+        if (problems.Count > 0)
+        {
+            return new SaveResult { Problems = problems };
+        }
+
+        var existing = draft.Id is { } id ? await store.FindAsync(id, cancellationToken) : null;
+        if (draft.Id is not null && existing is null)
+        {
+            return new SaveResult { IsMissing = true };
+        }
+
+        var categoryName = draft.Kind == HardwareKind.Machine ? draft.Category : null;
+        var family = await FindAsync(families, draft.Family, cancellationToken);
+        var category = await FindAsync(categories, categoryName, cancellationToken);
+        if (!createMissingEntries)
+        {
+            var toConfirm = new List<NewEntry>();
+            if (family is null && !string.IsNullOrWhiteSpace(draft.Family))
+            {
+                toConfirm.Add(new NewEntry(NewEntryList.Family, draft.Family.Trim()));
+            }
+
+            if (category is null && !string.IsNullOrWhiteSpace(categoryName))
+            {
+                toConfirm.Add(new NewEntry(NewEntryList.Category, categoryName.Trim()));
+            }
+
+            if (toConfirm.Count > 0)
+            {
+                return new SaveResult { ToConfirm = toConfirm };
+            }
+        }
+
+        var newFiles = new Dictionary<Guid, StoredFile>();
+        try
+        {
+            foreach (var attachment in draft.Attachments)
+            {
+                if (attachment.NewFile is { } source)
+                {
+                    newFiles.Add(attachment.Id, await files.StoreAsync(source, attachment.Kind, cancellationToken));
+                }
+            }
+
+            family ??= await CreateAsync(families, draft.Family, name => new Family(name), cancellationToken);
+            category ??= await CreateAsync(categories, categoryName, name => new Category(name), cancellationToken);
+            var location = await FindAsync(locations, draft.Location, cancellationToken)
+                ?? await CreateAsync(locations, draft.Location, name => new Location(name), cancellationToken);
+
+            var model = await ResolveModelAsync(draft, existing, cancellationToken);
+            HardwareMapper.Apply(draft, model, family?.Id, category?.Id);
+            var item = HardwareMapper.ToItem(draft, model.Id, location?.Id, existing, newFiles);
+            await store.SaveAsync(model, item, cancellationToken);
+
+            foreach (var removed in (existing?.Attachments ?? []).ExceptBy(item.Attachments.Select(kept => kept.Id), old => old.Id))
+            {
+                files.Delete(removed.StoredName);
+            }
+
+            return new SaveResult { Id = item.Id };
+        }
+        catch (Exception exception)
+        {
+            foreach (var file in newFiles.Values)
+            {
+                files.Delete(file.StoredName);
+            }
+
+            if (exception is AttachmentRejectedException rejected)
+            {
+                return new SaveResult { RejectedFile = rejected };
+            }
+
+            throw;
+        }
+    }
+
+    public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var item = await store.FindAsync(id, cancellationToken);
+        if (item is null || !await store.DeleteAsync(id, cancellationToken))
+        {
+            return false;
+        }
+
+        foreach (var attachment in item.Attachments)
+        {
+            files.Delete(attachment.StoredName);
+        }
+
+        return true;
+    }
+
+    public Task<HardwareSuggestions> GetSuggestionsAsync(CancellationToken cancellationToken) =>
+        store.GetSuggestionsAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<KnownModel>> GetKnownModelsAsync(HardwareKind kind, CancellationToken cancellationToken)
+    {
+        var models = await store.ListModelsAsync(kind, cancellationToken);
+        return [.. models
+            .OrderBy(model => model.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(model => new KnownModel(model.Name, model.Manufacturer, HardwareMapper.ToTemplate(model)))];
+    }
+
+    public async Task<string?> FindAttachmentPathAsync(Guid itemId, Guid attachmentId, CancellationToken cancellationToken)
+    {
+        var item = await store.FindAsync(itemId, cancellationToken);
+        var attachment = item?.Attachments.Find(candidate => candidate.Id == attachmentId);
+        return attachment is null ? null : files.FindPath(attachment.StoredName);
+    }
+
+    /// <summary>
+    /// Trouve le modèle saisi. Si le nom est nouveau, corrige le modèle actuel lorsqu'il ne sert qu'à cette fiche,
+    /// sinon en crée un autre pour ne pas renommer les autres exemplaires.
+    /// </summary>
+    private async Task<HardwareModel> ResolveModelAsync(
+        HardwareDraft draft, HardwareItem? existing, CancellationToken cancellationToken)
+    {
+        var key = HardwareModel.KeyOf(draft.Manufacturer, draft.Name!);
+        var models = await store.ListModelsAsync(draft.Kind, cancellationToken);
+        if (models.FirstOrDefault(model => model.NormalizedKey == key) is { } known)
+        {
+            return known;
+        }
+
+        if (existing?.Model is { } current && await store.CountItemsAsync(current.Id, cancellationToken) == 1)
+        {
+            return models.First(model => model.Id == current.Id);
+        }
+
+        return new HardwareModel { Kind = draft.Kind, Name = draft.Name!.Trim(), NormalizedKey = key };
+    }
+
+    private static async Task<T?> FindAsync<T>(
+        IReferenceListStore<T> list, string? name, CancellationToken cancellationToken)
+        where T : ReferenceEntry
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return null;
+        }
+
+        var normalized = ReferenceEntry.Normalize(name);
+        return (await list.ListAsync(cancellationToken)).FirstOrDefault(entry => entry.NormalizedName == normalized);
+    }
+
+    private static async Task<T?> CreateAsync<T>(
+        IReferenceListStore<T> list, string? name, Func<string, T> create, CancellationToken cancellationToken)
+        where T : ReferenceEntry
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return null;
+        }
+
+        var entry = create(name);
+        return await list.TryAddAsync(entry, cancellationToken)
+            ? entry
+            : throw new InvalidOperationException("La liste a changé pendant l'enregistrement.");
+    }
+
+    private static HardwareSummary Summarize(HardwareItem item) => new(
+        item.Id,
+        item.Model!.Name,
+        item.Model.Manufacturer,
+        item.Model.Family?.Name,
+        item.Model.Category?.Name ?? item.Model.PeripheralType,
+        item.Condition?.Name,
+        item.Working);
+
+    private static IEnumerable<string?> SearchableTexts(HardwareItem item) =>
+    [
+        item.Model!.Name, item.Model.Manufacturer, item.Model.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        item.Model.Family?.Name, item.Model.Category?.Name, item.Model.PeripheralType, item.Model.Processor,
+        item.Condition?.Name, item.Location?.Name, item.SerialNumber, item.Seller, item.Modifications, item.Notes,
+        .. item.Attachments.SelectMany(attachment => new[] { attachment.FileName, attachment.Caption }),
+    ];
+}

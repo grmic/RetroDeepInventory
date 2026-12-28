@@ -7,4 +7,5 @@ public enum ReferenceListOutcome
     InvalidName,
     DuplicateName,
     NotFound,
+    InUse,
 }

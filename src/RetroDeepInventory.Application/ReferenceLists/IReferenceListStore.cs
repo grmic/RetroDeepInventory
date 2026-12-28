@@ -16,6 +16,6 @@ public interface IReferenceListStore<T>
     /// <returns><see langword="false"/> si le nom existe déjà.</returns>
     Task<bool> TryUpdateAsync(T entry, CancellationToken cancellationToken);
 
-    /// <returns><see langword="false"/> si l'entrée n'existe plus.</returns>
-    Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken);
+    /// <returns>Succès, entrée disparue ou entrée encore utilisée.</returns>
+    Task<ReferenceListOutcome> DeleteAsync(Guid id, CancellationToken cancellationToken);
 }

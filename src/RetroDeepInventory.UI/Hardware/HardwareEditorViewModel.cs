@@ -1,0 +1,436 @@
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
+using System.Text.Json;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.Pricing;
+using RetroDeepInventory.Application.ReferenceLists;
+using RetroDeepInventory.Domain;
+using RetroDeepInventory.Domain.Hardware;
+using RetroDeepInventory.UI.Localization;
+
+namespace RetroDeepInventory.UI.Hardware;
+
+/// <summary>Fiche ouverte à l'écran. Elle connaît ses valeurs, pas leur enregistrement.</summary>
+public sealed partial class HardwareEditorViewModel : ObservableObject
+{
+    private readonly HardwareDraft _original;
+    private readonly IReadOnlyList<KnownModel> _models;
+    private string _savedState = string.Empty;
+    private bool _isLoading = true;
+    private string? _filledModel;
+
+    [ObservableProperty]
+    private string? _name;
+
+    [ObservableProperty]
+    private string? _manufacturer;
+
+    [ObservableProperty]
+    private decimal? _year;
+
+    [ObservableProperty]
+    private string? _family;
+
+    [ObservableProperty]
+    private string? _category;
+
+    [ObservableProperty]
+    private string? _peripheralType;
+
+    [ObservableProperty]
+    private string? _processor;
+
+    [ObservableProperty]
+    private string? _memory;
+
+    [ObservableProperty]
+    private string? _display;
+
+    [ObservableProperty]
+    private string? _sound;
+
+    [ObservableProperty]
+    private string? _ports;
+
+    [ObservableProperty]
+    private string? _builtInLanguage;
+
+    [ObservableProperty]
+    private string? _serialNumber;
+
+    [ObservableProperty]
+    private Choice<WorkingState>? _working;
+
+    [ObservableProperty]
+    private Choice<Guid?>? _condition;
+
+    [ObservableProperty]
+    private bool _hasOriginalBox;
+
+    [ObservableProperty]
+    private Choice<Guid?>? _boxCondition;
+
+    [ObservableProperty]
+    private string? _modifications;
+
+    [ObservableProperty]
+    private string? _location;
+
+    [ObservableProperty]
+    private decimal? _purchasePrice;
+
+    [ObservableProperty]
+    private string? _purchaseCurrency;
+
+    [ObservableProperty]
+    private DateTime? _purchaseDate;
+
+    [ObservableProperty]
+    private string? _seller;
+
+    [ObservableProperty]
+    private string? _notes;
+
+    [ObservableProperty]
+    private Choice<string> _searchCountry;
+
+    [ObservableProperty]
+    private bool _isDirty;
+
+    public HardwareEditorViewModel(
+        HardwareDraft draft,
+        HardwareSuggestions suggestions,
+        IReadOnlyList<KnownModel> models,
+        IReadOnlyList<ReferenceItem> conditions)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        ArgumentNullException.ThrowIfNull(models);
+        _original = draft;
+        _models = models;
+        Suggestions = suggestions;
+        ModelNames = [.. models.Select(model => model.Name).Distinct(StringComparer.CurrentCultureIgnoreCase)];
+        Conditions =
+        [
+            new Choice<Guid?>(null, Texts.Get("Hardware_NotSpecified")),
+            .. conditions.Select(condition => new Choice<Guid?>(condition.Id, condition.Name)),
+        ];
+        _searchCountry = CountryChoice(suggestions.LastCountry);
+
+        FillModel(draft);
+        _filledModel = draft.Id is null ? null : HardwareModel.KeyOf(draft.Manufacturer, draft.Name ?? string.Empty);
+        SerialNumber = draft.SerialNumber;
+        Working = WorkingStates.First(choice => choice.Value == draft.Working);
+        Condition = ConditionChoice(draft.ConditionId);
+        HasOriginalBox = draft.HasOriginalBox;
+        BoxCondition = ConditionChoice(draft.BoxConditionId);
+        Modifications = draft.Modifications;
+        Location = draft.Location;
+        PurchasePrice = draft.PurchasePrice;
+        PurchaseCurrency = draft.PurchaseCurrency ?? Markets.Find(suggestions.LastCountry).Currency;
+        PurchaseDate = draft.PurchaseDate?.ToDateTime(TimeOnly.MinValue);
+        Seller = draft.Seller;
+        Notes = draft.Notes;
+        foreach (var accessory in draft.Accessories)
+        {
+            Accessories.Add(new AccessoryRow
+            {
+                Name = accessory.Name,
+                Quantity = accessory.Quantity,
+                IsPresent = accessory.IsPresent,
+                Condition = ConditionChoice(accessory.ConditionId),
+                Note = accessory.Note,
+            });
+        }
+
+        foreach (var estimate in draft.Estimates)
+        {
+            Estimates.Add(new EstimateRow
+            {
+                Date = estimate.Date.ToDateTime(TimeOnly.MinValue),
+                Low = estimate.Low,
+                High = estimate.High,
+                Currency = estimate.Currency,
+                Country = CountryChoice(estimate.Country),
+                Source = estimate.Source,
+                Note = estimate.Note,
+                FollowsCountry = true,
+            });
+        }
+
+        foreach (var attachment in draft.Attachments)
+        {
+            ListFor(attachment.Kind).Add(new AttachmentRow(attachment));
+        }
+
+        PropertyChanged += OnValueChanged;
+        Track(Specs);
+        Track(Accessories);
+        Track(Estimates);
+        Track(Photos);
+        Track(Documents);
+        _isLoading = false;
+        _savedState = CurrentState();
+    }
+
+    public static IReadOnlyList<Choice<WorkingState>> WorkingStates { get; } =
+    [
+        new(WorkingState.Unknown, Texts.Get("Working_Unknown")),
+        new(WorkingState.Working, Texts.Get("Working_Yes")),
+        new(WorkingState.PartlyWorking, Texts.Get("Working_Partly")),
+        new(WorkingState.NotWorking, Texts.Get("Working_No")),
+    ];
+
+    public static IReadOnlyList<Choice<string>> Countries { get; } =
+    [
+        new("CH", Texts.Get("Country_CH")),
+        new("DE", Texts.Get("Country_DE")),
+        new("AT", Texts.Get("Country_AT")),
+        new("BE", Texts.Get("Country_BE")),
+        new("CA", Texts.Get("Country_CA")),
+        new("ES", Texts.Get("Country_ES")),
+        new("FR", Texts.Get("Country_FR")),
+        new("GB", Texts.Get("Country_GB")),
+        new("IT", Texts.Get("Country_IT")),
+        new("US", Texts.Get("Country_US")),
+    ];
+
+    public static IReadOnlyList<string> Currencies { get; } =
+        [.. Markets.All.Select(market => market.Currency).Distinct()];
+
+    public static decimal MinYear => HardwareValidator.MinYear;
+
+    public static decimal MaxYear => HardwareValidator.MaxYear;
+
+    public static decimal MaxPrice => HardwareValidator.MaxPrice;
+
+    public static decimal MaxQuantity => HardwareValidator.MaxQuantity;
+
+    public static int MaxListName => ReferenceEntry.MaxNameLength;
+
+    public static int MaxShortText => HardwareValidator.MaxShortText;
+
+    public static int MaxLongText => HardwareValidator.MaxLongText;
+
+    public bool IsNew => _original.Id is null;
+
+    public Guid? Id => _original.Id;
+
+    public bool IsMachine => _original.Kind == HardwareKind.Machine;
+
+    public bool IsPeripheral => !IsMachine;
+
+    public HardwareSuggestions Suggestions { get; }
+
+    public IReadOnlyList<string> ModelNames { get; }
+
+    public IReadOnlyList<Choice<Guid?>> Conditions { get; }
+
+    public ObservableCollection<SpecRow> Specs { get; } = [];
+
+    public ObservableCollection<AccessoryRow> Accessories { get; } = [];
+
+    public ObservableCollection<EstimateRow> Estimates { get; } = [];
+
+    public ObservableCollection<AttachmentRow> Photos { get; } = [];
+
+    public ObservableCollection<AttachmentRow> Documents { get; } = [];
+
+    public IReadOnlyList<SearchSite> SearchSites => Markets.Find(SearchCountry.Value).Sites;
+
+    /// <summary>Mots proposés aux sites d'annonces, sans répéter le fabricant.</summary>
+    public string SearchWords =>
+        Name?.Contains(Manufacturer ?? string.Empty, StringComparison.CurrentCultureIgnoreCase) != false
+            ? Name ?? string.Empty
+            : $"{Manufacturer} {Name}";
+
+    public HardwareDraft ToDraft() => new()
+    {
+        Id = _original.Id,
+        Kind = _original.Kind,
+        Name = Clean(Name),
+        Manufacturer = Clean(Manufacturer),
+        Year = Year is { } year ? decimal.ToInt32(year) : null,
+        Family = Clean(Family),
+        Category = Clean(Category),
+        PeripheralType = Clean(PeripheralType),
+        Processor = Clean(Processor),
+        Memory = Clean(Memory),
+        Display = Clean(Display),
+        Sound = Clean(Sound),
+        Ports = Clean(Ports),
+        BuiltInLanguage = Clean(BuiltInLanguage),
+        Specs = [.. Specs.Select(row => new SpecDraft(Clean(row.Name), Clean(row.Value)))],
+        SerialNumber = Clean(SerialNumber),
+        Working = Working?.Value ?? WorkingState.Unknown,
+        ConditionId = Condition?.Value,
+        HasOriginalBox = HasOriginalBox,
+        BoxConditionId = HasOriginalBox ? BoxCondition?.Value : null,
+        Modifications = Clean(Modifications),
+        Location = Clean(Location),
+        PurchasePrice = PurchasePrice,
+        PurchaseCurrency = PurchasePrice is null ? null : Clean(PurchaseCurrency),
+        PurchaseDate = PurchaseDate is { } date ? DateOnly.FromDateTime(date) : null,
+        Seller = Clean(Seller),
+        Notes = Clean(Notes),
+        Accessories = [.. Accessories.Select(row => new AccessoryDraft(
+            Clean(row.Name), decimal.ToInt32(row.Quantity ?? 0), row.IsPresent, row.IsPresent ? row.Condition?.Value : null, Clean(row.Note)))],
+        Estimates = [.. Estimates.Select(row => new EstimateDraft(
+            DateOnly.FromDateTime(row.Date ?? DateTime.Today), row.Low, row.High, Clean(row.Currency), row.Country?.Value, Clean(row.Source), row.Note))],
+        Attachments = [.. Photos.Concat(Documents).Select(row => row.ToDraft())],
+    };
+
+    public void AddFiles(AttachmentKind kind, IEnumerable<AttachmentRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        foreach (var row in rows)
+        {
+            row.IsMain = kind == AttachmentKind.Photo && Photos.Count == 0;
+            ListFor(kind).Add(row);
+        }
+    }
+
+    // Un modèle connu remplit la fiche technique, pour ne pas la ressaisir ni l'effacer.
+    partial void OnNameChanged(string? value) => FillFromKnownModel();
+
+    partial void OnManufacturerChanged(string? value) => FillFromKnownModel();
+
+    partial void OnSearchCountryChanged(Choice<string> value) => OnPropertyChanged(nameof(SearchSites));
+
+    private void FillFromKnownModel()
+    {
+        if (_isLoading || string.IsNullOrWhiteSpace(Name))
+        {
+            return;
+        }
+
+        var name = ReferenceEntry.Normalize(Name);
+        var matches = _models.Where(model => ReferenceEntry.Normalize(model.Name) == name).ToList();
+        var known = string.IsNullOrWhiteSpace(Manufacturer)
+            ? matches.Count == 1 ? matches[0] : null
+            : matches.Find(model => HardwareModel.KeyOf(model.Manufacturer, model.Name) == HardwareModel.KeyOf(Manufacturer, Name));
+        var key = known is null ? null : HardwareModel.KeyOf(known.Manufacturer, known.Name);
+        if (known is null || key == _filledModel)
+        {
+            return;
+        }
+
+        _filledModel = key;
+        _isLoading = true;
+        FillModel(known.Template);
+        _isLoading = false;
+        UpdateDirty();
+    }
+
+    private void FillModel(HardwareDraft draft)
+    {
+        Name = draft.Name;
+        Manufacturer = draft.Manufacturer;
+        Year = draft.Year;
+        Family = draft.Family;
+        Category = draft.Category;
+        PeripheralType = draft.PeripheralType;
+        Processor = draft.Processor;
+        Memory = draft.Memory;
+        Display = draft.Display;
+        Sound = draft.Sound;
+        Ports = draft.Ports;
+        BuiltInLanguage = draft.BuiltInLanguage;
+        Specs.Clear();
+        foreach (var spec in draft.Specs)
+        {
+            Specs.Add(new SpecRow { Name = spec.Name, Value = spec.Value });
+        }
+    }
+
+    [RelayCommand]
+    private void AddSpec() => Specs.Add(new SpecRow());
+
+    [RelayCommand]
+    private void RemoveSpec(SpecRow row) => Specs.Remove(row);
+
+    [RelayCommand]
+    private void AddAccessory() => Accessories.Add(new AccessoryRow { Condition = Conditions[0] });
+
+    [RelayCommand]
+    private void RemoveAccessory(AccessoryRow row) => Accessories.Remove(row);
+
+    [RelayCommand]
+    private void AddEstimate() => Estimates.Insert(0, new EstimateRow
+    {
+        FollowsCountry = true,
+        Country = SearchCountry,
+    });
+
+    [RelayCommand]
+    private void RemoveEstimate(EstimateRow row) => Estimates.Remove(row);
+
+    [RelayCommand]
+    private void RemoveAttachment(AttachmentRow row)
+    {
+        ListFor(row.Kind).Remove(row);
+        if (row.IsMain && Photos.Count > 0)
+        {
+            Photos[0].IsMain = true;
+        }
+    }
+
+    [RelayCommand]
+    private void MakeMain(AttachmentRow row)
+    {
+        foreach (var photo in Photos)
+        {
+            photo.IsMain = photo == row;
+        }
+    }
+
+    private ObservableCollection<AttachmentRow> ListFor(AttachmentKind kind) =>
+        kind == AttachmentKind.Photo ? Photos : Documents;
+
+    private Choice<Guid?> ConditionChoice(Guid? id) =>
+        Conditions.FirstOrDefault(choice => choice.Value == id) ?? Conditions[0];
+
+    private static Choice<string> CountryChoice(string? country) =>
+        Countries.First(choice => choice.Value == Markets.Find(country).Country);
+
+    private void Track<T>(ObservableCollection<T> rows)
+        where T : INotifyPropertyChanged
+    {
+        foreach (var row in rows)
+        {
+            row.PropertyChanged += OnValueChanged;
+        }
+
+        rows.CollectionChanged += (_, change) =>
+        {
+            foreach (var row in change.Action == NotifyCollectionChangedAction.Add ? change.NewItems!.OfType<T>() : [])
+            {
+                row.PropertyChanged += OnValueChanged;
+            }
+
+            UpdateDirty();
+        };
+    }
+
+    private void OnValueChanged(object? sender, PropertyChangedEventArgs change)
+    {
+        if (change.PropertyName is not (nameof(IsDirty) or nameof(AttachmentRow.Thumbnail)))
+        {
+            UpdateDirty();
+        }
+    }
+
+    private void UpdateDirty()
+    {
+        if (!_isLoading)
+        {
+            IsDirty = CurrentState() != _savedState;
+        }
+    }
+
+    private string CurrentState() => JsonSerializer.Serialize(ToDraft());
+
+    private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+}

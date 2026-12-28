@@ -5,6 +5,7 @@ using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Data.Sqlite;
 using RetroDeepInventory.Domain;
+using RetroDeepInventory.Files;
 
 namespace RetroDeepInventory.Data.Tests;
 
@@ -22,12 +23,18 @@ public sealed class TestDatabase : IDisposable
 
     public IReferenceListService<Family> Families => _services.GetRequiredService<IReferenceListService<Family>>();
 
+    public T Get<T>()
+        where T : notnull => _services.GetRequiredService<T>();
+
+    public string FilesFolder => Path.Combine(Folder, "fichiers");
+
     public IReferenceListService<Category> Categories => _services.GetRequiredService<IReferenceListService<Category>>();
 
     /// <summary>Simule une nouvelle exécution de l'application sur la même base.</summary>
     public ServiceProvider CreateServices() => new ServiceCollection()
         .AddApplicationModule()
         .AddSqliteDataModule(Path.Combine(Folder, "collection.db"))
+        .AddFilesModule(FilesFolder)
         .BuildServiceProvider();
 
     public void Dispose()

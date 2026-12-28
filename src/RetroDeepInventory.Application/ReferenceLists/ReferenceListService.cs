@@ -9,7 +9,8 @@ internal sealed class ReferenceListService<T>(IReferenceListStore<T> store, Func
     {
         var entries = await store.ListAsync(cancellationToken);
         return [.. entries
-            .OrderBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase)
+            .OrderBy(entry => (entry as Condition)?.Rank ?? 0)
+            .ThenBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase)
             .Select(entry => new ReferenceItem(entry.Id, entry.Name))];
     }
 
@@ -44,8 +45,6 @@ internal sealed class ReferenceListService<T>(IReferenceListStore<T> store, Func
             : ReferenceListOutcome.DuplicateName;
     }
 
-    public async Task<ReferenceListOutcome> DeleteAsync(Guid id, CancellationToken cancellationToken) =>
-        await store.DeleteAsync(id, cancellationToken)
-            ? ReferenceListOutcome.Success
-            : ReferenceListOutcome.NotFound;
+    public Task<ReferenceListOutcome> DeleteAsync(Guid id, CancellationToken cancellationToken) =>
+        store.DeleteAsync(id, cancellationToken);
 }

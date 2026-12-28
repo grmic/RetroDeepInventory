@@ -114,6 +114,9 @@ public sealed partial class ReferenceListViewModel(
                     await LoadAsync();
                     Message = Texts.Get("List_NotFound");
                     break;
+                case ReferenceListOutcome.InUse:
+                    Message = Texts.Format("List_InUse", name);
+                    break;
                 default:
                     throw new InvalidOperationException($"Résultat inattendu : {outcome}");
             }

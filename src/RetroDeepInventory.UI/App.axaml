@@ -1,9 +1,10 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:RetroDeepInventory.UI"
              x:Class="RetroDeepInventory.UI.App"
              Name="RetroDeepInventory"
              RequestedThemeVariant="Default">
   <Application.Styles>
-    <FluentTheme />
+    <ui:Theme />
   </Application.Styles>
 </Application>

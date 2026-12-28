@@ -1,0 +1,131 @@
+namespace RetroDeepInventory.Domain.Hardware;
+
+public enum WorkingState
+{
+    Unknown = 0,
+    Working = 1,
+    PartlyWorking = 2,
+    NotWorking = 3,
+}
+
+/// <summary>Exemplaire possédé : une machine ou un périphérique précis de la collection.</summary>
+public sealed class HardwareItem
+{
+    public Guid Id { get; init; } = Guid.CreateVersion7();
+
+    public required Guid ModelId { get; set; }
+
+    public HardwareModel? Model { get; set; }
+
+    public string? SerialNumber { get; set; }
+
+    public WorkingState Working { get; set; }
+
+    public Guid? ConditionId { get; set; }
+
+    public Condition? Condition { get; set; }
+
+    public bool HasOriginalBox { get; set; }
+
+    /// <summary>Vide si la boîte d'origine est absente.</summary>
+    public Guid? BoxConditionId { get; set; }
+
+    public Condition? BoxCondition { get; set; }
+
+    public string? Modifications { get; set; }
+
+    public Guid? LocationId { get; set; }
+
+    public Location? Location { get; set; }
+
+    public decimal? PurchasePrice { get; set; }
+
+    public string? PurchaseCurrency { get; set; }
+
+    public DateOnly? PurchaseDate { get; set; }
+
+    public string? Seller { get; set; }
+
+    public string? Notes { get; set; }
+
+    public List<Accessory> Accessories { get; init; } = [];
+
+    public List<Estimate> Estimates { get; init; } = [];
+
+    public List<Attachment> Attachments { get; init; } = [];
+}
+
+/// <summary>Accessoire fourni avec l'objet, ou qui manque : alimentation, câble, manuel.</summary>
+public sealed class Accessory
+{
+    public Guid Id { get; init; } = Guid.CreateVersion7();
+
+    public Guid ItemId { get; set; }
+
+    public int Order { get; set; }
+
+    public required string Name { get; init; }
+
+    public int Quantity { get; init; } = 1;
+
+    public bool IsPresent { get; init; } = true;
+
+    public Guid? ConditionId { get; init; }
+
+    public Condition? Condition { get; init; }
+
+    public string? Note { get; init; }
+}
+
+/// <summary>Prix estimé, saisi par l'utilisateur. Les anciennes estimations forment l'historique.</summary>
+public sealed class Estimate
+{
+    public Guid Id { get; init; } = Guid.CreateVersion7();
+
+    public Guid ItemId { get; set; }
+
+    public required DateOnly Date { get; init; }
+
+    public required decimal Low { get; init; }
+
+    /// <summary>Haut de la fourchette. Vide pour un prix unique.</summary>
+    public decimal? High { get; init; }
+
+    public required string Currency { get; init; }
+
+    public required string Country { get; init; }
+
+    public string? Source { get; init; }
+
+    public string? Note { get; init; }
+}
+
+public enum AttachmentKind
+{
+    Photo = 1,
+    Document = 2,
+}
+
+/// <summary>Photo ou document. La base garde la référence, le module Fichiers garde le contenu.</summary>
+public sealed class Attachment
+{
+    public Guid Id { get; init; } = Guid.CreateVersion7();
+
+    public Guid ItemId { get; set; }
+
+    public int Order { get; set; }
+
+    public required AttachmentKind Kind { get; init; }
+
+    /// <summary>Nom d'origine, seulement pour l'affichage.</summary>
+    public required string FileName { get; init; }
+
+    /// <summary>Nom créé par l'application dans le dossier des fichiers.</summary>
+    public required string StoredName { get; init; }
+
+    public required long Size { get; init; }
+
+    public bool IsMain { get; init; }
+
+    public string? Caption { get; init; }
+}

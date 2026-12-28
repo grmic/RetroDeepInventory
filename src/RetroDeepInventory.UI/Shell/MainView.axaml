@@ -1,16 +1,39 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:hardware="using:RetroDeepInventory.UI.Hardware"
+             xmlns:l="using:RetroDeepInventory.UI.Localization"
              xmlns:lists="using:RetroDeepInventory.UI.ReferenceLists"
              xmlns:vm="using:RetroDeepInventory.UI.Shell"
              x:Class="RetroDeepInventory.UI.Shell.MainView"
              x:DataType="vm:MainViewModel">
-  <Panel Margin="24">
-    <Grid ColumnDefinitions="*,*" ColumnSpacing="32" IsVisible="{Binding IsReady}">
-      <lists:ReferenceListView Name="FamiliesView" DataContext="{Binding Families}" />
-      <lists:ReferenceListView Name="CategoriesView" Grid.Column="1" DataContext="{Binding Categories}" />
+  <DockPanel Margin="16">
+    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,12,0,0" IsVisible="{Binding IsAskingToClose}">
+      <TextBlock Text="{l:Tr Close_Question}" TextWrapping="Wrap" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Content="{l:Tr Close_Discard}" Command="{Binding ConfirmCloseCommand}" />
+      <Button Grid.Column="2" Content="{l:Tr Close_Stay}" Command="{Binding StayOpenCommand}" Classes="accent" />
     </Grid>
-    <TextBlock Name="StartupErrorText" Text="{Binding StartupError}" TextWrapping="Wrap" MaxWidth="520"
-               HorizontalAlignment="Center" VerticalAlignment="Center"
-               IsVisible="{Binding StartupError, Converter={x:Static ObjectConverters.IsNotNull}}" />
-  </Panel>
+    <Panel>
+      <TabControl Name="Pages" SelectedIndex="{Binding SelectedTab}" IsVisible="{Binding IsReady}">
+        <TabItem Header="{l:Tr Machines_Title}">
+          <hardware:HardwarePageView Name="MachinesPage" DataContext="{Binding Machines}" Margin="0,12,0,0" />
+        </TabItem>
+        <TabItem Header="{l:Tr Peripherals_Title}">
+          <hardware:HardwarePageView Name="PeripheralsPage" DataContext="{Binding Peripherals}" Margin="0,12,0,0" />
+        </TabItem>
+        <TabItem Header="{l:Tr Lists_Title}">
+          <ScrollViewer Margin="0,12,0,0">
+            <UniformGrid Columns="2" ColumnSpacing="32" RowSpacing="24">
+              <lists:ReferenceListView Name="FamiliesView" DataContext="{Binding Families}" Height="420" />
+              <lists:ReferenceListView Name="CategoriesView" DataContext="{Binding Categories}" Height="420" />
+              <lists:ReferenceListView Name="ConditionsView" DataContext="{Binding Conditions}" Height="420" />
+              <lists:ReferenceListView Name="LocationsView" DataContext="{Binding Locations}" Height="420" />
+            </UniformGrid>
+          </ScrollViewer>
+        </TabItem>
+      </TabControl>
+      <TextBlock Name="StartupErrorText" Text="{Binding StartupError}" TextWrapping="Wrap" MaxWidth="520"
+                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                 IsVisible="{Binding StartupError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    </Panel>
+  </DockPanel>
 </UserControl>

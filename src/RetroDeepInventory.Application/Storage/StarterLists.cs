@@ -15,4 +15,8 @@ public static class StarterLists
         "Calculatrice", "Console de jeux", "Console portable", "Machine avec émulation",
         "Micro-ordinateur", "Ordinateur portable", "Station de travail",
     ];
+
+    /// <summary>États, du meilleur au moins bon.</summary>
+    public static IReadOnlyList<string> Conditions { get; } =
+        ["Neuf", "Comme neuf", "Très bon", "Bon", "Usé", "Abîmé", "Pour pièces"];
 }

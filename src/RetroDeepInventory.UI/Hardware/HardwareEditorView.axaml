@@ -1,0 +1,152 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:RetroDeepInventory.UI.Localization"
+             xmlns:pricing="using:RetroDeepInventory.Application.Pricing"
+             xmlns:ui="using:RetroDeepInventory.UI"
+             xmlns:vm="using:RetroDeepInventory.UI.Hardware"
+             x:Class="RetroDeepInventory.UI.Hardware.HardwareEditorView"
+             x:DataType="vm:HardwareEditorViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="0,0,12,0">
+      <TextBlock Classes="section" Text="{l:Tr Hardware_Model}" />
+      <UniformGrid Columns="2">
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Name}"><AutoCompleteBox Name="NameBox" Text="{Binding Name, Mode=TwoWay}" ItemsSource="{Binding ModelNames}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Manufacturer}"><AutoCompleteBox Text="{Binding Manufacturer, Mode=TwoWay}" ItemsSource="{Binding Suggestions.Manufacturers}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Family}"><AutoCompleteBox Text="{Binding Family, Mode=TwoWay}" ItemsSource="{Binding Suggestions.Families}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxListName}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Category}" IsVisible="{Binding IsMachine}"><AutoCompleteBox Text="{Binding Category, Mode=TwoWay}" ItemsSource="{Binding Suggestions.Categories}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxListName}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_PeripheralType}" IsVisible="{Binding IsPeripheral}"><AutoCompleteBox Text="{Binding PeripheralType, Mode=TwoWay}" ItemsSource="{Binding Suggestions.PeripheralTypes}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Year}"><NumericUpDown Value="{Binding Year}" Minimum="{x:Static vm:HardwareEditorViewModel.MinYear}" Maximum="{x:Static vm:HardwareEditorViewModel.MaxYear}" FormatString="0" ShowButtonSpinner="False" /></HeaderedContentControl>
+      </UniformGrid>
+      <TextBlock Classes="section" Text="{l:Tr Hardware_Specs}" />
+      <TextBlock Classes="note" Text="{l:Tr Hardware_SpecsNote}" />
+      <UniformGrid Columns="2">
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Processor}" IsVisible="{Binding IsMachine}"><AutoCompleteBox Text="{Binding Processor, Mode=TwoWay}" ItemsSource="{Binding Suggestions.Processors}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Memory}" IsVisible="{Binding IsMachine}"><TextBox Text="{Binding Memory}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Display}"><TextBox Text="{Binding Display}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Sound}"><TextBox Text="{Binding Sound}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Language}" IsVisible="{Binding IsMachine}"><AutoCompleteBox Text="{Binding BuiltInLanguage, Mode=TwoWay}" ItemsSource="{Binding Suggestions.Languages}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+      </UniformGrid>
+      <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Ports}"><TextBox Text="{Binding Ports}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxLongText}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70" /></HeaderedContentControl>
+      <ItemsControl ItemsSource="{Binding Specs}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:SpecRow">
+            <Grid ColumnDefinitions="*,2*,Auto">
+              <HeaderedContentControl Grid.Column="0" Classes="field" Header="{l:Tr Hardware_SpecName}"><AutoCompleteBox Text="{Binding Name, Mode=TwoWay}" ItemsSource="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).Suggestions.SpecNames}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+              <HeaderedContentControl Grid.Column="1" Classes="field" Header="{l:Tr Hardware_SpecValue}"><TextBox Text="{Binding Value}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxLongText}" /></HeaderedContentControl>
+              <Button Grid.Column="2" Content="{l:Tr Common_Remove}" Command="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).RemoveSpecCommand}" CommandParameter="{Binding}" VerticalAlignment="Bottom" Margin="0,0,0,12" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Button Content="{l:Tr Hardware_AddSpec}" Command="{Binding AddSpecCommand}" />
+      <TextBlock Classes="section" Text="{l:Tr Hardware_Item}" />
+      <UniformGrid Columns="2">
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Working}"><ComboBox SelectedItem="{Binding Working}" ItemsSource="{x:Static vm:HardwareEditorViewModel.WorkingStates}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Condition}"><ComboBox SelectedItem="{Binding Condition}" ItemsSource="{Binding Conditions}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Box}"><CheckBox Name="BoxCheck" IsChecked="{Binding HasOriginalBox}" Content="{l:Tr Hardware_HasBox}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_BoxCondition}" IsEnabled="{Binding HasOriginalBox}"><ComboBox SelectedItem="{Binding BoxCondition}" ItemsSource="{Binding Conditions}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Serial}"><TextBox Text="{Binding SerialNumber}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Location}"><AutoCompleteBox Text="{Binding Location, Mode=TwoWay}" ItemsSource="{Binding Suggestions.Locations}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxListName}" /></HeaderedContentControl>
+      </UniformGrid>
+      <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Modifications}"><TextBox Text="{Binding Modifications}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxLongText}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70" /></HeaderedContentControl>
+      <TextBlock Classes="section" Text="{l:Tr Hardware_Accessories}" />
+      <ItemsControl ItemsSource="{Binding Accessories}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:AccessoryRow">
+            <Grid ColumnDefinitions="2*,80,Auto,1.5*,2*,Auto">
+              <HeaderedContentControl Grid.Column="0" Classes="field" Header="{l:Tr Hardware_AccessoryName}"><AutoCompleteBox Text="{Binding Name, Mode=TwoWay}" ItemsSource="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).Suggestions.Accessories}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+              <HeaderedContentControl Grid.Column="1" Classes="field" Header="{l:Tr Hardware_Quantity}"><NumericUpDown Value="{Binding Quantity}" Minimum="1" Maximum="{x:Static vm:HardwareEditorViewModel.MaxQuantity}" FormatString="0" ShowButtonSpinner="False" /></HeaderedContentControl>
+              <HeaderedContentControl Grid.Column="2" Classes="field" Header="{l:Tr Hardware_Present}"><CheckBox IsChecked="{Binding IsPresent}" /></HeaderedContentControl>
+              <HeaderedContentControl Grid.Column="3" Classes="field" Header="{l:Tr Hardware_Condition}"><ComboBox SelectedItem="{Binding Condition}" ItemsSource="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).Conditions}" IsEnabled="{Binding IsPresent}" /></HeaderedContentControl>
+              <HeaderedContentControl Grid.Column="4" Classes="field" Header="{l:Tr Hardware_Note}"><TextBox Text="{Binding Note}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxLongText}" /></HeaderedContentControl>
+              <Button Grid.Column="5" Content="{l:Tr Common_Remove}" Command="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).RemoveAccessoryCommand}" CommandParameter="{Binding}" VerticalAlignment="Bottom" Margin="0,0,0,12" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Button Name="AddAccessoryButton" Content="{l:Tr Hardware_AddAccessory}" Command="{Binding AddAccessoryCommand}" />
+      <TextBlock Classes="section" Text="{l:Tr Hardware_Purchase}" />
+      <UniformGrid Columns="4">
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_PurchasePrice}"><NumericUpDown Name="PurchasePriceBox" Value="{Binding PurchasePrice}" Minimum="0" Maximum="{x:Static vm:HardwareEditorViewModel.MaxPrice}" TextConverter="{x:Static ui:PriceText.Instance}" ShowButtonSpinner="False" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Currency}"><AutoCompleteBox Text="{Binding PurchaseCurrency, Mode=TwoWay}" ItemsSource="{x:Static vm:HardwareEditorViewModel.Currencies}" MaxLength="3" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Date}"><CalendarDatePicker SelectedDate="{Binding PurchaseDate}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Seller}"><AutoCompleteBox Text="{Binding Seller, Mode=TwoWay}" ItemsSource="{Binding Suggestions.Sellers}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+      </UniformGrid>
+      <TextBlock Classes="section" Text="{l:Tr Hardware_Estimates}" />
+      <TextBlock Classes="note" Text="{l:Tr Hardware_EstimatesNote}" />
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
+        <Button Name="AddEstimateButton" Content="{l:Tr Hardware_AddEstimate}" Command="{Binding AddEstimateCommand}" />
+        <ComboBox SelectedItem="{Binding SearchCountry}" ItemsSource="{x:Static vm:HardwareEditorViewModel.Countries}" MinWidth="150" />
+        <ItemsControl ItemsSource="{Binding SearchSites}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" Spacing="8" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="pricing:SearchSite">
+              <Button Content="{Binding Name, StringFormat={l:Tr Hardware_SearchOn}}"
+                      Command="{Binding $parent[vm:HardwarePageView].((vm:HardwarePageViewModel)DataContext).SearchPricesCommand}" CommandParameter="{Binding}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+      <ItemsControl ItemsSource="{Binding Estimates}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:EstimateRow">
+            <Grid ColumnDefinitions="1.4*,*,*,90,1.3*,1.5*,Auto">
+              <HeaderedContentControl Grid.Column="0" Classes="field" Header="{l:Tr Hardware_Date}"><CalendarDatePicker SelectedDate="{Binding Date}" /></HeaderedContentControl>
+              <HeaderedContentControl Grid.Column="1" Classes="field" Header="{l:Tr Hardware_Low}"><NumericUpDown Value="{Binding Low}" Minimum="0" Maximum="{x:Static vm:HardwareEditorViewModel.MaxPrice}" TextConverter="{x:Static ui:PriceText.Instance}" ShowButtonSpinner="False" /></HeaderedContentControl>
+              <HeaderedContentControl Grid.Column="2" Classes="field" Header="{l:Tr Hardware_High}"><NumericUpDown Value="{Binding High}" Minimum="0" Maximum="{x:Static vm:HardwareEditorViewModel.MaxPrice}" TextConverter="{x:Static ui:PriceText.Instance}" ShowButtonSpinner="False" /></HeaderedContentControl>
+              <HeaderedContentControl Grid.Column="3" Classes="field" Header="{l:Tr Hardware_Currency}"><TextBox Text="{Binding Currency}" MaxLength="3" /></HeaderedContentControl>
+              <HeaderedContentControl Grid.Column="4" Classes="field" Header="{l:Tr Hardware_Country}"><ComboBox SelectedItem="{Binding Country}" ItemsSource="{x:Static vm:HardwareEditorViewModel.Countries}" /></HeaderedContentControl>
+              <HeaderedContentControl Grid.Column="5" Classes="field" Header="{l:Tr Hardware_Source}"><TextBox Text="{Binding Source}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+              <Button Grid.Column="6" Content="{l:Tr Common_Remove}" Command="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).RemoveEstimateCommand}" CommandParameter="{Binding}" VerticalAlignment="Bottom" Margin="0,0,0,12" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Classes="section" Text="{l:Tr Hardware_Photos}" />
+      <ItemsControl ItemsSource="{Binding Photos}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:AttachmentRow">
+            <StackPanel Width="200" Margin="0,0,12,12" Spacing="6">
+              <Border Height="140" Background="{DynamicResource SystemControlBackgroundListLowBrush}" CornerRadius="4" ClipToBounds="True">
+                <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
+              </Border>
+              <TextBox Text="{Binding Caption}" PlaceholderText="{l:Tr Hardware_Caption}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" />
+              <TextBlock Text="{l:Tr Hardware_MainPhoto}" IsVisible="{Binding IsMain}" Opacity="0.7" />
+              <WrapPanel ItemSpacing="6" LineSpacing="6">
+                <Button Content="{l:Tr Common_Open}" IsEnabled="{Binding IsSaved}" Command="{Binding $parent[vm:HardwarePageView].((vm:HardwarePageViewModel)DataContext).OpenAttachmentCommand}" CommandParameter="{Binding}" />
+                <Button Content="{l:Tr Common_Remove}" Command="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).RemoveAttachmentCommand}" CommandParameter="{Binding}" />
+                <Button Content="{l:Tr Hardware_MakeMain}" IsVisible="{Binding !IsMain}" Command="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).MakeMainCommand}" CommandParameter="{Binding}" />
+              </WrapPanel>
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Button Content="{l:Tr Hardware_AddPhotos}" Command="{Binding $parent[vm:HardwarePageView].((vm:HardwarePageViewModel)DataContext).AddPhotosCommand}" />
+      <TextBlock Classes="section" Text="{l:Tr Hardware_Documents}" />
+      <ItemsControl ItemsSource="{Binding Documents}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:AttachmentRow">
+            <Grid ColumnDefinitions="*,*,Auto,Auto">
+              <TextBlock Text="{Binding FileName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,12" />
+              <TextBox Grid.Column="1" Text="{Binding Caption}" PlaceholderText="{l:Tr Hardware_Caption}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" Margin="0,0,12,12" />
+              <Button Grid.Column="2" Content="{l:Tr Common_Open}" IsEnabled="{Binding IsSaved}" Command="{Binding $parent[vm:HardwarePageView].((vm:HardwarePageViewModel)DataContext).OpenAttachmentCommand}" CommandParameter="{Binding}" Margin="0,0,8,12" />
+              <Button Grid.Column="3" Content="{l:Tr Common_Remove}" Command="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).RemoveAttachmentCommand}" CommandParameter="{Binding}" VerticalAlignment="Bottom" Margin="0,0,0,12" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Button Content="{l:Tr Hardware_AddDocuments}" Command="{Binding $parent[vm:HardwarePageView].((vm:HardwarePageViewModel)DataContext).AddDocumentsCommand}" />
+      <TextBlock Classes="section" Text="{l:Tr Hardware_Notes}" />
+      <TextBox Text="{Binding Notes}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxLongText}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="110" Margin="0,0,12,24" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

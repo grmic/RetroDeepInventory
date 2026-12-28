@@ -312,6 +312,13 @@
       "retrodeepinventory.domain": {
         "type": "Project"
       },
+      "retrodeepinventory.files": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "[10.0.16, )",
+          "RetroDeepInventory.Application": "[1.0.0, )"
+        }
+      },
       "Microsoft.EntityFrameworkCore.Sqlite": {
         "type": "CentralTransitive",
         "requested": "[10.0.16, )",

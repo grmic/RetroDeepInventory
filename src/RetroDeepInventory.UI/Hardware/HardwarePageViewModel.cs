@@ -1,0 +1,366 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using Avalonia.Media.Imaging;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
+using RetroDeepInventory.Application.Attachments;
+using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.Pricing;
+using RetroDeepInventory.Application.ReferenceLists;
+using RetroDeepInventory.Domain;
+using RetroDeepInventory.Domain.Hardware;
+using RetroDeepInventory.UI.Localization;
+using RetroDeepInventory.UI.Platform;
+
+namespace RetroDeepInventory.UI.Hardware;
+
+/// <summary>Ligne de la liste, prête à afficher.</summary>
+public sealed record HardwareListItem(Guid Id, string Title, string Details);
+
+/// <summary>Page des machines ou des périphériques : liste, recherche et fiche.</summary>
+public sealed partial class HardwarePageViewModel(
+    HardwareKind kind,
+    IHardwareService service,
+    IReferenceListService<Condition> conditions,
+    IPlatformServices platform,
+    ILogger logger) : ObservableObject
+{
+    private const int ThumbnailWidth = 320;
+
+    private int _searchNumber;
+    private bool _isRefreshing;
+    private Func<Task>? _confirmedAction;
+
+    [ObservableProperty]
+    private string? _searchText;
+
+    [ObservableProperty]
+    private string? _count;
+
+    [ObservableProperty]
+    private HardwareListItem? _selected;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasEditor), nameof(CanBrowse))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(CancelCommand), nameof(CreateCommand), nameof(AskDeleteCommand))]
+    private HardwareEditorViewModel? _editor;
+
+    [ObservableProperty]
+    private string? _question;
+
+    [ObservableProperty]
+    private string? _confirmLabel;
+
+    [ObservableProperty]
+    private string? _message;
+
+    public ObservableCollection<HardwareListItem> Items { get; } = [];
+
+    public bool HasEditor => Editor is not null;
+
+    public bool HasUnsavedChanges => Editor is { IsDirty: true };
+
+    /// <summary>Une fiche modifiée doit être enregistrée ou annulée avant d'en ouvrir une autre.</summary>
+    public bool CanBrowse => !HasUnsavedChanges;
+
+    private bool CanCancel => Editor is { IsDirty: true } or { IsNew: true };
+
+    private bool CanDelete => Editor is { IsNew: false };
+
+    public Task RefreshAsync() => HasUnsavedChanges ? Task.CompletedTask : GuardAsync(async () =>
+    {
+        await LoadListAsync(Editor?.Id);
+        if (Selected is { } selected)
+        {
+            await OpenAsync(selected.Id);
+        }
+    });
+
+    partial void OnSearchTextChanged(string? value) => _ = GuardAsync(() => LoadListAsync(Editor?.Id));
+
+    partial void OnSelectedChanged(HardwareListItem? value)
+    {
+        if (!_isRefreshing && value is not null && value.Id != Editor?.Id)
+        {
+            Message = null;
+            _ = GuardAsync(() => OpenAsync(value.Id));
+        }
+    }
+
+    partial void OnEditorChanged(HardwareEditorViewModel? oldValue, HardwareEditorViewModel? newValue)
+    {
+        CancelQuestion();
+        oldValue?.PropertyChanged -= OnEditorPropertyChanged;
+        newValue?.PropertyChanged += OnEditorPropertyChanged;
+    }
+
+    private void OnEditorPropertyChanged(object? sender, PropertyChangedEventArgs change)
+    {
+        if (change.PropertyName == nameof(HardwareEditorViewModel.IsDirty))
+        {
+            OnPropertyChanged(nameof(CanBrowse));
+            SaveCommand.NotifyCanExecuteChanged();
+            CancelCommand.NotifyCanExecuteChanged();
+            CreateCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanBrowse))]
+    private Task CreateAsync() => GuardAsync(async () =>
+    {
+        Message = null;
+        Selected = null;
+        Editor = await CreateEditorAsync(new HardwareDraft { Kind = kind });
+    });
+
+    [RelayCommand(CanExecute = nameof(HasUnsavedChanges))]
+    private Task SaveAsync() => SaveAsync(createMissingEntries: false);
+
+    private Task SaveAsync(bool createMissingEntries) => GuardAsync(async () =>
+    {
+        var result = await service.SaveAsync(Editor!.ToDraft(), createMissingEntries);
+        if (result.Id is { } id)
+        {
+            await OpenAsync(id);
+            await LoadListAsync(id);
+            Message = Texts.Get("Hardware_Saved");
+        }
+        else if (result.ToConfirm.Count > 0)
+        {
+            Ask(
+                string.Join(' ', result.ToConfirm.Select(entry => Texts.Format(
+                    entry.List == NewEntryList.Family ? "Hardware_NewFamily" : "Hardware_NewCategory", entry.Name))),
+                Texts.Get("Hardware_CreateAndSave"),
+                () => SaveAsync(createMissingEntries: true));
+        }
+        else if (result.IsMissing)
+        {
+            Message = Texts.Get("Hardware_Missing");
+        }
+        else if (result.RejectedFile is { } file)
+        {
+            Message = Texts.Format(file.Problem switch
+            {
+                AttachmentProblem.UnsupportedType => "File_UnsupportedType",
+                AttachmentProblem.ContentMismatch => "File_ContentMismatch",
+                AttachmentProblem.Empty => "File_Empty",
+                _ => "File_TooLarge",
+            }, file.FileName);
+        }
+        else
+        {
+            Message = string.Join('\n', result.Problems.Select(Describe));
+        }
+    });
+
+    [RelayCommand(CanExecute = nameof(CanCancel))]
+    private Task CancelAsync() => GuardAsync(async () =>
+    {
+        Message = null;
+        if (Editor?.Id is { } id)
+        {
+            await OpenAsync(id);
+        }
+        else
+        {
+            Editor = null;
+        }
+    });
+
+    [RelayCommand(CanExecute = nameof(CanDelete))]
+    private void AskDelete()
+    {
+        var id = Editor!.Id!.Value;
+        Ask(Texts.Get("Hardware_ConfirmDelete"), Texts.Get("Common_Delete"), () => GuardAsync(async () =>
+        {
+            await service.DeleteAsync(id);
+            Editor = null;
+            await LoadListAsync(null);
+            Message = Texts.Get("Hardware_Deleted");
+        }));
+    }
+
+    [RelayCommand]
+    private Task ConfirmAsync()
+    {
+        var action = _confirmedAction;
+        CancelQuestion();
+        return action?.Invoke() ?? Task.CompletedTask;
+    }
+
+    [RelayCommand]
+    private void CancelQuestion()
+    {
+        Question = null;
+        _confirmedAction = null;
+    }
+
+    [RelayCommand]
+    private Task AddPhotosAsync() => AddFilesAsync(AttachmentKind.Photo);
+
+    [RelayCommand]
+    private Task AddDocumentsAsync() => AddFilesAsync(AttachmentKind.Document);
+
+    private Task AddFilesAsync(AttachmentKind fileKind) => GuardAsync(async () =>
+    {
+        if (Editor is not { } editor)
+        {
+            return;
+        }
+
+        var rows = (await platform.PickFilesAsync(fileKind))
+            .Select(file => new AttachmentRow(new AttachmentDraft(Guid.CreateVersion7(), fileKind, file.FileName, false, null, file)))
+            .ToList();
+        editor.AddFiles(fileKind, rows);
+        await LoadThumbnailsAsync(editor, rows);
+    });
+
+    [RelayCommand]
+    private Task OpenAttachmentAsync(AttachmentRow row) => GuardAsync(async () =>
+    {
+        var path = Editor?.Id is { } id ? await service.FindAttachmentPathAsync(id, row.Id) : null;
+        if (path is null)
+        {
+            Message = Texts.Format("File_Missing", row.FileName);
+            return;
+        }
+
+        await platform.OpenFileAsync(path);
+    });
+
+    [RelayCommand]
+    private Task SearchPricesAsync(SearchSite site) => GuardAsync(async () =>
+    {
+        if (string.IsNullOrWhiteSpace(Editor?.SearchWords))
+        {
+            Message = Texts.Get("Problem_NameRequired");
+            return;
+        }
+
+        await platform.OpenPageAsync(site.UrlFor(Editor.SearchWords));
+    });
+
+    private void Ask(string question, string confirmLabel, Func<Task> action)
+    {
+        Message = null;
+        ConfirmLabel = confirmLabel;
+        _confirmedAction = action;
+        Question = question;
+    }
+
+    private async Task LoadListAsync(Guid? selectId)
+    {
+        // Une recherche lente ne doit pas remplacer le résultat d'une plus récente.
+        var number = ++_searchNumber;
+        var found = await service.SearchAsync(kind, SearchText);
+        if (number != _searchNumber)
+        {
+            return;
+        }
+
+        _isRefreshing = true;
+        Items.Clear();
+        foreach (var item in found)
+        {
+            Items.Add(new HardwareListItem(item.Id, TitleOf(item), string.Join(" · ", new[]
+            {
+                item.Category,
+                item.Condition,
+                item.Working == WorkingState.Unknown
+                    ? null
+                    : HardwareEditorViewModel.WorkingStates.First(state => state.Value == item.Working).Label,
+            }.OfType<string>())));
+        }
+
+        Selected = Items.FirstOrDefault(item => item.Id == selectId);
+        _isRefreshing = false;
+        Count = Texts.Format(kind == HardwareKind.Machine ? "Machines_Count" : "Peripherals_Count", Items.Count);
+    }
+
+    private async Task OpenAsync(Guid id)
+    {
+        if (await service.GetAsync(id) is not { } draft)
+        {
+            Editor = null;
+            Message = Texts.Get("Hardware_Missing");
+            return;
+        }
+
+        var editor = await CreateEditorAsync(draft);
+        Editor = editor;
+        await LoadThumbnailsAsync(editor, editor.Photos);
+    }
+
+    private async Task<HardwareEditorViewModel> CreateEditorAsync(HardwareDraft draft) => new(
+        draft,
+        await service.GetSuggestionsAsync(),
+        await service.GetKnownModelsAsync(kind),
+        await conditions.ListAsync());
+
+    private async Task LoadThumbnailsAsync(HardwareEditorViewModel editor, IEnumerable<AttachmentRow> rows)
+    {
+        foreach (var row in rows.Where(row => row.Kind == AttachmentKind.Photo).ToList())
+        {
+            try
+            {
+                var path = row.IsSaved && editor.Id is { } id ? await service.FindAttachmentPathAsync(id, row.Id) : null;
+                await using var content = row.NewFile is { } file
+                    ? await file.OpenAsync()
+                    : path is null ? null : File.OpenRead(path);
+                if (content is not null)
+                {
+                    row.Thumbnail = await Task.Run(() => Bitmap.DecodeToWidth(content, ThumbnailWidth));
+                }
+            }
+#pragma warning disable CA1031 // Une image illisible laisse seulement sa vignette vide.
+            catch (Exception exception)
+#pragma warning restore CA1031
+            {
+                LogUnreadablePhoto(logger, exception);
+            }
+        }
+    }
+
+    private async Task GuardAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+#pragma warning disable CA1031 // Une erreur de disque ou de base ne doit pas fermer l'application.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            LogFailure(logger, exception);
+            Message = Texts.Get("Error_Storage");
+        }
+    }
+
+    private static string TitleOf(HardwareSummary item) =>
+        item.Manufacturer is null || item.Name.Contains(item.Manufacturer, StringComparison.CurrentCultureIgnoreCase)
+            ? item.Name
+            : $"{item.Manufacturer} {item.Name}";
+
+    private static string Describe(DraftProblem problem) => problem switch
+    {
+        DraftProblem.NameRequired => Texts.Get("Problem_NameRequired"),
+        DraftProblem.InvalidListName => Texts.Get("Problem_InvalidListName"),
+        DraftProblem.TextTooLong => Texts.Get("Problem_TextTooLong"),
+        DraftProblem.InvalidYear => Texts.Format("Problem_InvalidYear", HardwareValidator.MinYear, HardwareValidator.MaxYear),
+        DraftProblem.InvalidPrice => Texts.Get("Problem_InvalidPrice"),
+        DraftProblem.InvalidCurrency => Texts.Get("Problem_InvalidCurrency"),
+        DraftProblem.InvalidCountry => Texts.Get("Problem_InvalidCountry"),
+        DraftProblem.InvalidEstimate => Texts.Get("Problem_InvalidEstimate"),
+        DraftProblem.InvalidAccessory => Texts.Get("Problem_InvalidAccessory"),
+        DraftProblem.InvalidSpec => Texts.Get("Problem_InvalidSpec"),
+        DraftProblem.TooManyRows => Texts.Format("Problem_TooManyRows", HardwareValidator.MaxRows),
+        _ => throw new ArgumentOutOfRangeException(nameof(problem)),
+    };
+
+    [LoggerMessage(LogLevel.Error, "Échec d'une action sur une fiche")]
+    private static partial void LogFailure(ILogger logger, Exception exception);
+
+    [LoggerMessage(LogLevel.Warning, "Photo illisible")]
+    private static partial void LogUnreadablePhoto(ILogger logger, Exception exception);
+}

@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using RetroDeepInventory.Domain;
+using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Data.Sqlite;
 
@@ -9,13 +11,56 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
 
     public DbSet<Category> Categories => Set<Category>();
 
+    public DbSet<Condition> Conditions => Set<Condition>();
+
+    public DbSet<Location> Locations => Set<Location>();
+
+    public DbSet<HardwareModel> HardwareModels => Set<HardwareModel>();
+
+    public DbSet<HardwareItem> HardwareItems => Set<HardwareItem>();
+
     public DbSet<Setting> Settings => Set<Setting>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ConfigureReferenceList<Family>(modelBuilder, "Families");
         ConfigureReferenceList<Category>(modelBuilder, "Categories");
+        ConfigureReferenceList<Condition>(modelBuilder, "Conditions");
+        ConfigureReferenceList<Location>(modelBuilder, "Locations");
         modelBuilder.Entity<Setting>().HasKey(setting => setting.Key);
+        modelBuilder.Entity<HardwareModel>(ConfigureModel);
+        modelBuilder.Entity<HardwareItem>(ConfigureItem);
+        modelBuilder.Entity<Accessory>(accessory =>
+        {
+            accessory.ToTable("Accessories").Property(row => row.Id).ValueGeneratedNever();
+            accessory.HasOne(row => row.Condition).WithMany()
+                .HasForeignKey(row => row.ConditionId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<ModelSpec>().ToTable("ModelSpecs").Property(row => row.Id).ValueGeneratedNever();
+        modelBuilder.Entity<Estimate>().ToTable("Estimates").Property(row => row.Id).ValueGeneratedNever();
+        modelBuilder.Entity<Attachment>().ToTable("Attachments").Property(row => row.Id).ValueGeneratedNever();
+    }
+
+    // Une valeur de liste encore utilisée ne peut pas être supprimée : Restrict.
+    private static void ConfigureModel(EntityTypeBuilder<HardwareModel> model)
+    {
+        model.Property(row => row.Id).ValueGeneratedNever();
+        model.HasIndex(row => new { row.Kind, row.NormalizedKey }).IsUnique();
+        model.HasOne(row => row.Family).WithMany().HasForeignKey(row => row.FamilyId).OnDelete(DeleteBehavior.Restrict);
+        model.HasOne(row => row.Category).WithMany().HasForeignKey(row => row.CategoryId).OnDelete(DeleteBehavior.Restrict);
+        model.HasMany(row => row.Specs).WithOne().HasForeignKey(row => row.ModelId).OnDelete(DeleteBehavior.Cascade);
+    }
+
+    private static void ConfigureItem(EntityTypeBuilder<HardwareItem> item)
+    {
+        item.Property(row => row.Id).ValueGeneratedNever();
+        item.HasOne(row => row.Model).WithMany().HasForeignKey(row => row.ModelId).OnDelete(DeleteBehavior.Restrict);
+        item.HasOne(row => row.Condition).WithMany().HasForeignKey(row => row.ConditionId).OnDelete(DeleteBehavior.Restrict);
+        item.HasOne(row => row.BoxCondition).WithMany().HasForeignKey(row => row.BoxConditionId).OnDelete(DeleteBehavior.Restrict);
+        item.HasOne(row => row.Location).WithMany().HasForeignKey(row => row.LocationId).OnDelete(DeleteBehavior.Restrict);
+        item.HasMany(row => row.Accessories).WithOne().HasForeignKey(row => row.ItemId).OnDelete(DeleteBehavior.Cascade);
+        item.HasMany(row => row.Estimates).WithOne().HasForeignKey(row => row.ItemId).OnDelete(DeleteBehavior.Cascade);
+        item.HasMany(row => row.Attachments).WithOne().HasForeignKey(row => row.ItemId).OnDelete(DeleteBehavior.Cascade);
     }
 
     private static void ConfigureReferenceList<T>(ModelBuilder modelBuilder, string table)

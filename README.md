@@ -46,6 +46,7 @@ La variable d'environnement `RETRODEEPINVENTORY_DATA` choisit un autre dossier, 
 | `Domain` | Règles de la collection | rien |
 | `Application` | Cas d'usage, interfaces des modules | `Domain` |
 | `Data.Sqlite` | Base de données | `Application` |
+| `Files` | Photos et documents | `Application` |
 | `UI` | Écrans Avalonia, partagés avec la future version Web | `Application` |
 | `Desktop` | Assemble les modules, lance l'application | tous |
 

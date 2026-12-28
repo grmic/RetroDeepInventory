@@ -3,6 +3,6 @@
         xmlns:l="using:RetroDeepInventory.UI.Localization"
         xmlns:shell="using:RetroDeepInventory.UI.Shell"
         x:Class="RetroDeepInventory.UI.Shell.MainWindow"
-        Title="{l:Tr App_Title}" Width="1000" Height="680" MinWidth="720" MinHeight="480">
+        Title="{l:Tr App_Title}" Width="1240" Height="800" MinWidth="900" MinHeight="520">
   <shell:MainView />
 </Window>

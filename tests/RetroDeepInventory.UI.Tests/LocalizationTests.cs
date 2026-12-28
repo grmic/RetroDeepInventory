@@ -59,7 +59,7 @@ public partial class LocalizationTests
     private static string SourceFolder([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
 
     // Une clé a la forme Groupe_Nom, entre guillemets dans le code ou après l:Tr dans un écran.
-    [GeneratedRegex("""(?:l:Tr |")((?:App|Common|Families|Categories|List|Error)_[A-Za-z]+)""")]
+    [GeneratedRegex("""(?:l:Tr |")([A-Z][a-z][A-Za-z]*_[A-Z][A-Za-z]+)(?=["}])""")]
     private static partial Regex UsedKey();
 
     [GeneratedRegex("""\s(?:Text|Content|Title|Header|PlaceholderText|ToolTip\.Tip)="(?!\{)[^"]+"|>\s*[^<>\s][^<>]*</""")]

@@ -2,6 +2,7 @@ using System.Reflection;
 using RetroDeepInventory.Application;
 using RetroDeepInventory.Data.Sqlite;
 using RetroDeepInventory.Domain;
+using RetroDeepInventory.Files;
 using RetroDeepInventory.UI;
 
 namespace RetroDeepInventory.Architecture.Tests;
@@ -27,6 +28,12 @@ public class DependencyTests
     public void Data_depends_only_on_the_core()
     {
         Assert.Empty(Modules(typeof(SqliteDataModule).Assembly).Except([Prefix + "Application", Prefix + "Domain"]));
+    }
+
+    [Fact]
+    public void Files_depend_only_on_the_core()
+    {
+        Assert.Empty(Modules(typeof(FilesModule).Assembly).Except([Prefix + "Application", Prefix + "Domain"]));
     }
 
     [Fact]

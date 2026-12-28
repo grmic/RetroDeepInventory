@@ -1,0 +1,38 @@
+using RetroDeepInventory.Domain.Hardware;
+
+namespace RetroDeepInventory.Application.Hardware;
+
+/// <summary>Stockage des machines et des périphériques. Implémenté par le module de données.</summary>
+public interface IHardwareStore
+{
+    /// <summary>Exemplaires avec leur modèle, leurs états, leur emplacement et leurs pièces jointes.</summary>
+    Task<IReadOnlyList<HardwareItem>> ListAsync(HardwareKind kind, CancellationToken cancellationToken);
+
+    /// <summary>Exemplaire avec toutes ses données liées.</summary>
+    Task<HardwareItem?> FindAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<HardwareModel>> ListModelsAsync(HardwareKind kind, CancellationToken cancellationToken);
+
+    Task<int> CountItemsAsync(Guid modelId, CancellationToken cancellationToken);
+
+    /// <summary>Enregistre le modèle et l'exemplaire ensemble, ou rien.</summary>
+    Task SaveAsync(HardwareModel model, HardwareItem item, CancellationToken cancellationToken);
+
+    Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<HardwareSuggestions> GetSuggestionsAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>Valeurs déjà saisies, pour l'auto-complétion.</summary>
+public sealed record HardwareSuggestions(
+    IReadOnlyList<string> Manufacturers,
+    IReadOnlyList<string> Families,
+    IReadOnlyList<string> Categories,
+    IReadOnlyList<string> PeripheralTypes,
+    IReadOnlyList<string> Processors,
+    IReadOnlyList<string> Languages,
+    IReadOnlyList<string> Locations,
+    IReadOnlyList<string> Sellers,
+    IReadOnlyList<string> Accessories,
+    IReadOnlyList<string> SpecNames,
+    string? LastCountry);

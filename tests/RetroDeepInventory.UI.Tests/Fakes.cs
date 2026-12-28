@@ -1,6 +1,13 @@
+using Avalonia.Headless;
+using Avalonia.Media.Imaging;
+using RetroDeepInventory.Application.Attachments;
+using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Domain;
+using RetroDeepInventory.Domain.Hardware;
+using RetroDeepInventory.UI.Platform;
+using RetroDeepInventory.UI.Shell;
 
 namespace RetroDeepInventory.UI.Tests;
 
@@ -47,4 +54,65 @@ internal sealed class FakeList<T>(params string[] names) : IReferenceListService
         Task.FromResult(_items.RemoveAll(item => item.Id == id) == 1
             ? ReferenceListOutcome.Success
             : ReferenceListOutcome.NotFound);
+}
+
+/// <summary>Collection vide, pour les tests qui ne portent pas sur les fiches.</summary>
+internal sealed class EmptyHardware : IHardwareService
+{
+    public Task<IReadOnlyList<HardwareSummary>> SearchAsync(HardwareKind kind, string? text, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<HardwareSummary>>([]);
+
+    public Task<HardwareDraft?> GetAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<SaveResult> SaveAsync(HardwareDraft draft, bool createMissingEntries, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<HardwareSuggestions> GetSuggestionsAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<IReadOnlyList<KnownModel>> GetKnownModelsAsync(HardwareKind kind, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task<string?> FindAttachmentPathAsync(Guid itemId, Guid attachmentId, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+}
+
+internal sealed class FakePlatform : IPlatformServices
+{
+    public IReadOnlyList<AttachmentSource> FilesToPick { get; set; } = [];
+
+    public List<string> OpenedFiles { get; } = [];
+
+    public List<Uri> OpenedPages { get; } = [];
+
+    public Task<IReadOnlyList<AttachmentSource>> PickFilesAsync(AttachmentKind kind) => Task.FromResult(FilesToPick);
+
+    public Task OpenFileAsync(string path)
+    {
+        OpenedFiles.Add(path);
+        return Task.CompletedTask;
+    }
+
+    public Task OpenPageAsync(Uri address)
+    {
+        OpenedPages.Add(address);
+        return Task.CompletedTask;
+    }
+}
+
+internal static class Screenshot
+{
+    /// <summary>Enregistre l'écran si RETRODEEPINVENTORY_SCREENSHOTS désigne un dossier.</summary>
+    public static void Save(MainWindow window, string name)
+    {
+        var folder = Environment.GetEnvironmentVariable("RETRODEEPINVENTORY_SCREENSHOTS");
+        window.SetRenderScaling(2);
+        using var frame = window.CaptureRenderedFrame();
+        Assert.NotNull(frame);
+        if (!string.IsNullOrEmpty(folder))
+        {
+            frame.Save(Path.Combine(folder, name), PngBitmapEncoderOptions.Default);
+        }
+    }
 }
