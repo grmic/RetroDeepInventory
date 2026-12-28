@@ -1,0 +1,79 @@
+name: Binaires
+
+# Une release publiée reçoit ses binaires. Un changement de la construction est testé sans rien publier.
+on:
+  release:
+    types: [published]
+  push:
+    branches: ["**"]
+    paths:
+      - build/**
+      - .github/workflows/release.yml
+
+permissions:
+  contents: read
+
+env:
+  AVALONIA_TELEMETRY_OPTOUT: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, rid: linux-x64 }
+          - { os: windows-latest, rid: win-x64 }
+          - { os: macos-latest, rid: osx-arm64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Tester
+        if: github.event_name == 'release'
+        run: dotnet test --configuration Release
+      - name: Construire
+        env:
+          TAG: ${{ github.event.release.tag_name || 'v0.0.0-essai' }}
+        run: build/package.sh "${{ matrix.rid }}" "${TAG#v}"
+      - name: Vérifier le démarrage
+        run: build/smoke-test.sh "${{ matrix.rid }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.rid }}
+          path: |
+            artifacts/*.zip
+            artifacts/*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  attach:
+    if: github.event_name == 'release'
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Joindre les binaires et leurs empreintes
+        run: |
+          gh run download "$GITHUB_RUN_ID" --dir binaires
+          mkdir livraison
+          find binaires -type f -exec mv {} livraison/ \;
+          cd livraison
+          sha256sum -- * > SHA256SUMS.txt
+          gh release upload "$TAG" -- *

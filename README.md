@@ -4,13 +4,30 @@ Logiciel d'inventaire pour une collection d'ordinateurs rétro : machines, péri
 
 Le projet débute. Cette première version ouvre une base SQLite et permet de gérer les familles et les catégories.
 
-## Lancer l'application
+## Installer
+
+Chaque [release](https://github.com/grmic/RetroDeepInventory/releases) contient une version prête à l'emploi, sans .NET à installer. `SHA256SUMS.txt` permet de contrôler les fichiers.
+
+| Système | Fichier | Lancement |
+| --- | --- | --- |
+| macOS 14 ou plus, Apple Silicon | `osx-arm64.zip` | Ouvrir `RetroDeepInventory.app` |
+| Windows, 64 bits | `win-x64.zip` | Extraire, puis ouvrir `RetroDeepInventory.exe` |
+| Linux, 64 bits | `linux-x64.tar.gz` | Extraire, puis lancer `RetroDeepInventory/RetroDeepInventory` |
+
+Les fichiers ne sont pas signés par un compte développeur, donc le système affiche un avertissement au premier lancement :
+
+- **macOS :** après un premier essai, ouvrir Réglages Système > Confidentialité et sécurité, puis choisir « Ouvrir quand même ».
+- **Windows :** choisir « Informations complémentaires », puis « Exécuter quand même ».
+
+## Lancer depuis le code
 
 Il faut le [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0), sous Windows, macOS Silicon ou Linux.
 
 ```sh
 dotnet run --project src/RetroDeepInventory.Desktop
 ```
+
+## Données
 
 Les données restent sur ton ordinateur, dans un dossier `RetroDeepInventory` :
 
@@ -44,3 +61,7 @@ dotnet test
 - **Base :** après un changement du modèle, `dotnet tool restore` puis `dotnet ef migrations add NomDuChangement --project src/RetroDeepInventory.Data.Sqlite`.
 - **Paquets :** les versions sont dans `Directory.Packages.props` et figées par les fichiers `packages.lock.json`. Une vulnérabilité connue fait échouer la compilation.
 - **Télémétrie :** les outils de compilation d'Avalonia envoient des statistiques d'usage. `AVALONIA_TELEMETRY_OPTOUT=1` les désactive. L'application elle-même n'envoie rien.
+
+## Publier une release
+
+Sur GitHub, créer une release avec une étiquette comme `v0.1.0`. GitHub teste le code, construit les binaires pour les trois systèmes, vérifie que chacun démarre, puis les joint à la release avec leurs empreintes.
