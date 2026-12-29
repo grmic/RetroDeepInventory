@@ -14,7 +14,7 @@ public static class TableLabels
         Title = TitleOf(kind),
         Language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName,
         Columns = Enum.GetValues<TableColumn>().ToDictionary(column => column, column => ColumnLabel(column, kind)),
-        Working = HardwareEditorViewModel.WorkingStates.ToDictionary(state => state.Value, state => state.Label),
+        Working = Enum.GetValues<WorkingState>().ToDictionary(state => state, HardwareEditorViewModel.WorkingLabel),
         Yes = Texts.Get("Table_Yes"),
         No = Texts.Get("Table_No"),
         Absent = Texts.Get("Table_Absent"),

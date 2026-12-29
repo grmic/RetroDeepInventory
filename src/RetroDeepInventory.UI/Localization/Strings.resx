@@ -1054,7 +1054,7 @@
     <value>Langue</value>
   </data>
   <data name="Settings_LanguageNote" xml:space="preserve">
-    <value>L’anglais sera ajouté quand la version française sera stable.</value>
+    <value>La nouvelle langue s’affiche au prochain lancement. Tes fiches et les choix de tes listes ne sont pas traduits.</value>
   </data>
   <data name="Settings_French" xml:space="preserve">
     <value>Français</value>
@@ -1246,7 +1246,7 @@
     <value>Enregistre d’abord la fiche : la conversation est gardée avec elle.</value>
   </data>
   <data name="Chat_NeedsModel" xml:space="preserve">
-    <value>Choisis d’abord un modèle de LM Studio ou d’Ollama dans Configuration.</value>
+    <value>Choisis d’abord un modèle d’IA dans Configuration.</value>
   </data>
   <data name="Chat_ConfirmDelete" xml:space="preserve">
     <value>Supprimer cette conversation ?</value>
@@ -1502,5 +1502,50 @@
   </data>
   <data name="Backup_RestoreNote" xml:space="preserve">
     <value>Pour revenir à une version : « Export et import », « Base de données », puis importe le fichier .zip. Une copie de sécurité est aussi faite avant chaque import et chaque mise à jour de la base. Ces copies ne comptent pas dans le nombre de versions.</value>
+  </data>
+  <data name="Hardware_UsualConnectors" xml:space="preserve">
+    <value>DE-9 (manette Atari/Commodore)|DE-9 (série RS-232)|DB-25 (série RS-232)|DB-25 (parallèle)|Centronics 36 broches|DIN 5 broches|DIN 6 broches (série Commodore)|Mini-DIN 8 broches|PS/2|ADB|SCSI|Jack 3,5 mm|RCA|Péritel (SCART)|VGA|Port cartouche|USB</value>
+  </data>
+  <data name="Software_UsualTypes" xml:space="preserve">
+    <value>Jeu|Langage|Système d’exploitation|Bureautique|Graphisme|Musique|Éducatif|Utilitaire|Démo</value>
+  </data>
+  <data name="Media_ThreeInch" xml:space="preserve">
+    <value>Disquette 3 pouces</value>
+  </data>
+  <data name="Media_ThreeHalfInch" xml:space="preserve">
+    <value>Disquette 3,5 pouces</value>
+  </data>
+  <data name="Media_FiveInch" xml:space="preserve">
+    <value>Disquette 5,25 pouces</value>
+  </data>
+  <data name="Media_EightInch" xml:space="preserve">
+    <value>Disquette 8 pouces</value>
+  </data>
+  <data name="Media_BeforeDisks" xml:space="preserve">
+    <value>Cassette|Cartouche</value>
+  </data>
+  <data name="Media_AfterDisks" xml:space="preserve">
+    <value>CD-ROM|Carte perforée|Listing imprimé|Fichier</value>
+  </data>
+  <data name="Media_ThreeInchFormats" xml:space="preserve">
+    <value>Amstrad CPC données, 178 Ko par face|Amstrad CPC système, 169 Ko par face|Amstrad PCW et Spectrum +3, 173 Ko par face|Amstrad PCW double densité, 706 Ko</value>
+  </data>
+  <data name="Media_ThreeHalfInchFormats" xml:space="preserve">
+    <value>Amiga double densité, 880 Ko|Amiga haute densité, 1760 Ko|Atari ST simple face, 360 Ko|Atari ST double face, 720 Ko|PC double densité, 720 Ko|PC haute densité, 1,44 Mo|PC extra-haute densité, 2,88 Mo|Macintosh simple face, 400 Ko|Macintosh double face, 800 Ko|Macintosh haute densité, 1,44 Mo|Apple II, 800 Ko|Commodore 1581, 800 Ko|MSX simple face, 360 Ko|MSX double face, 720 Ko|Acorn Archimedes, 800 Ko|Thomson simple face, 320 Ko|Thomson double face, 640 Ko</value>
+  </data>
+  <data name="Media_FiveInchFormats" xml:space="preserve">
+    <value>Commodore 1541, 170 Ko par face|Commodore 1571 double face, 340 Ko|Apple II 13 secteurs, 113 Ko par face|Apple II 16 secteurs, 140 Ko par face|Atari 8 bits simple densité, 90 Ko|Atari 8 bits densité améliorée, 130 Ko|Atari 8 bits double densité, 180 Ko|PC simple face, 160 Ko|PC simple face, 180 Ko|PC double face, 320 Ko|PC double face, 360 Ko|PC haute densité, 1,2 Mo|BBC Micro 40 pistes, 100 Ko|BBC Micro 80 pistes, 200 Ko|Thomson simple densité, 80 Ko|Thomson double densité, 320 Ko</value>
+  </data>
+  <data name="Media_EightInchFormats" xml:space="preserve">
+    <value>Simple face, 250 Ko|Double face double densité, 1232 Ko</value>
+  </data>
+  <data name="Settings_English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Settings_SystemLanguage" xml:space="preserve">
+    <value>Comme cet ordinateur</value>
+  </data>
+  <data name="Settings_LanguageRestart" xml:space="preserve">
+    <value>Quitte puis rouvre RetroDeepInventory pour le voir en français.</value>
   </data>
 </root>

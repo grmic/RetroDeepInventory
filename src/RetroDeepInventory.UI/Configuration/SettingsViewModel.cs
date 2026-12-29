@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RetroDeepInventory.Application.Ai;
+using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.UI.Localization;
@@ -18,6 +20,13 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly IAiLookup _ai;
     private readonly ILogger _logger;
     private bool _isListing;
+
+    [ObservableProperty]
+    private Choice<string?> _language;
+
+    /// <summary>Demande de relancer le logiciel, écrite dans la langue choisie.</summary>
+    [ObservableProperty]
+    private string? _languageMessage;
 
     [ObservableProperty]
     private bool _allowsInternet;
@@ -42,6 +51,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _settings = settings;
         _ai = ai;
         _logger = logger;
+        _language = Languages.First(language => language.Value == settings.Language);
         _allowsInternet = settings.AllowsInternet;
         _server = Servers.FirstOrDefault(server => server.Value == settings.AiAddress) ?? Servers[^1];
         _otherAddress = HasOtherAddress ? settings.AiAddress.AbsoluteUri : null;
@@ -66,7 +76,13 @@ public sealed partial class SettingsViewModel : ObservableObject
         new(null, Texts.Get("Ai_OtherServer")),
     ];
 
-    public static IReadOnlyList<string> Languages { get; } = [Texts.Get("Settings_French")];
+    /// <summary>Chaque langue garde son propre nom, pour être retrouvée par qui ne lit pas l'autre.</summary>
+    public static IReadOnlyList<Choice<string?>> Languages { get; } =
+    [
+        new(null, Texts.Get("Settings_SystemLanguage")),
+        new(AppLanguage.French, Texts.Get("Settings_French")),
+        new(AppLanguage.English, Texts.Get("Settings_English")),
+    ];
 
     public ObservableCollection<string> Models { get; } = [];
 
@@ -78,6 +94,15 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>Internet a pu être autorisé depuis une fiche.</summary>
     public void Refresh() => AllowsInternet = _settings.AllowsInternet;
+
+    partial void OnLanguageChanged(Choice<string?> value)
+    {
+        _settings.Language = value.Value;
+        var next = AppLanguage.Resolve(value.Value, CultureInfo.InstalledUICulture);
+        LanguageMessage = next == CultureInfo.CurrentUICulture.TwoLetterISOLanguageName
+            ? null
+            : AppLanguage.In(next, () => Texts.Get("Settings_LanguageRestart"));
+    }
 
     partial void OnAllowsInternetChanged(bool value) => _settings.AllowsInternet = value;
 

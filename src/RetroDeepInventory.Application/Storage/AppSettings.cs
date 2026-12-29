@@ -1,4 +1,5 @@
 using System.Globalization;
+using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Application.Lookup;
 
 namespace RetroDeepInventory.Application.Storage;
@@ -6,6 +7,7 @@ namespace RetroDeepInventory.Application.Storage;
 /// <summary>Réglages de la page Configuration, gardés sur cet ordinateur.</summary>
 public sealed class AppSettings(IPreferences preferences)
 {
+    private const string LanguageKey = "langue";
     private const string InternetKey = "internet";
     private const string AddressKey = "ia.adresse";
     private const string ModelKey = "ia.modele";
@@ -24,6 +26,13 @@ public sealed class AppSettings(IPreferences preferences)
     public static Uri LmStudioAddress { get; } = new("http://localhost:1234/v1");
 
     public static Uri OllamaAddress { get; } = new("http://localhost:11434/v1");
+
+    /// <summary>Langue choisie, ou <see langword="null"/> pour celle du système. Elle s'applique au lancement.</summary>
+    public string? Language
+    {
+        get => AppLanguage.All.FirstOrDefault(language => language == preferences.Find(LanguageKey));
+        set => preferences.Save(LanguageKey, value ?? string.Empty);
+    }
 
     /// <summary>Internet reste fermé tant que l'utilisateur ne l'a pas autorisé.</summary>
     public bool AllowsInternet

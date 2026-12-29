@@ -17,15 +17,6 @@ namespace RetroDeepInventory.UI.Hardware;
 public sealed partial class HardwareEditorViewModel : ObservableObject
 {
     private static readonly string[] UsualKeyboardLayouts = ["AZERTY", "QWERTY", "QWERTZ"];
-    private static readonly string[] UsualConnectors =
-    [
-        "DE-9 (manette Atari/Commodore)", "DE-9 (série RS-232)", "DB-25 (série RS-232)", "DB-25 (parallèle)",
-        "Centronics 36 broches", "DIN 5 broches", "DIN 6 broches (série Commodore)", "Mini-DIN 8 broches", "PS/2", "ADB",
-        "SCSI", "Jack 3,5 mm", "RCA", "Péritel (SCART)", "VGA", "Port cartouche", "USB",
-    ];
-
-    private static readonly string[] UsualSoftwareTypes =
-        ["Jeu", "Langage", "Système d’exploitation", "Bureautique", "Graphisme", "Musique", "Éducatif", "Utilitaire", "Démo"];
 
     private readonly HardwareDraft _original;
     private readonly IReadOnlyList<KnownModel> _models;
@@ -193,9 +184,9 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         Suggestions = suggestions;
         KeyboardLayouts =
             [.. UsualKeyboardLayouts.Union(suggestions.KeyboardLayouts, StringComparer.CurrentCultureIgnoreCase)];
-        Connectors = [.. UsualConnectors.Union(suggestions.Connectors, StringComparer.CurrentCultureIgnoreCase)];
-        UpkeepTasks = [.. Texts.Get("Upkeep_UsualTasks").Split('|').Union(suggestions.UpkeepTasks, StringComparer.CurrentCultureIgnoreCase)];
-        SoftwareTypes = [.. UsualSoftwareTypes.Union(suggestions.SoftwareTypes, StringComparer.CurrentCultureIgnoreCase)];
+        Connectors = [.. Texts.List("Hardware_UsualConnectors").Union(suggestions.Connectors, StringComparer.CurrentCultureIgnoreCase)];
+        UpkeepTasks = [.. Texts.List("Upkeep_UsualTasks").Union(suggestions.UpkeepTasks, StringComparer.CurrentCultureIgnoreCase)];
+        SoftwareTypes = [.. Texts.List("Software_UsualTypes").Union(suggestions.SoftwareTypes, StringComparer.CurrentCultureIgnoreCase)];
         Media = [.. MediaCatalog.Media.Union(suggestions.Media, StringComparer.CurrentCultureIgnoreCase)];
         ModelNames = NamesOf(models);
         Conditions =
@@ -328,11 +319,17 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     public static IReadOnlyList<Choice<WorkingState>> WorkingStates { get; } =
     [
-        new(WorkingState.Unknown, Texts.Get("Working_Unknown")),
-        new(WorkingState.Working, Texts.Get("Working_Yes")),
-        new(WorkingState.PartlyWorking, Texts.Get("Working_Partly")),
-        new(WorkingState.NotWorking, Texts.Get("Working_No")),
+        .. new[] { WorkingState.Unknown, WorkingState.Working, WorkingState.PartlyWorking, WorkingState.NotWorking }
+            .Select(state => new Choice<WorkingState>(state, WorkingLabel(state))),
     ];
+
+    internal static string WorkingLabel(WorkingState state) => Texts.Get(state switch
+    {
+        WorkingState.Working => "Working_Yes",
+        WorkingState.PartlyWorking => "Working_Partly",
+        WorkingState.NotWorking => "Working_No",
+        _ => "Working_Unknown",
+    });
 
     public static IReadOnlyList<Choice<string>> Countries { get; } =
     [

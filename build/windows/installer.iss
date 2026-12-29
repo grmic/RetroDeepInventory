@@ -22,6 +22,7 @@ OutputDir=..\..\artifacts
 OutputBaseFilename={#AppName}-installeur
 
 [Languages]
+Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
 
 [Files]

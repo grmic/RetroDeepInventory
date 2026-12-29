@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
+using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Domain.Hardware;
 
@@ -97,7 +98,7 @@ internal static partial class InfoboxReader
                 FactField.Year => found.Select(FirstYear).FirstOrDefault(year => year is not null),
                 FactField.BuiltInLanguage => found.Find(ProgrammingLanguage().IsMatch),
                 FactField.Family => found.FirstOrDefault() ?? FamilyIn(document, query),
-                FactField.Memory => found.Select(size => EnglishSize().Replace(size, " $1o")).FirstOrDefault(),
+                FactField.Memory => found.Select(size => AppLanguage.IsEnglish ? size : EnglishSize().Replace(size, " $1o")).FirstOrDefault(),
                 _ => found.FirstOrDefault(),
             };
             if (FactFields.Clean(field, text, query) is { } clean)

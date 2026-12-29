@@ -35,12 +35,12 @@ internal sealed partial class NaturalSearch(IHardwareStore store, IReferenceList
     // Un petit modèle remplit volontiers un critère que la phrase ne contient pas. La question n'est posée
     // que si la phrase contient l'un de ces débuts de mots, en français ou en anglais.
     private static readonly string[] WorkingCues =
-        ["MARCH", "FONCTIONN", "PANNE", "CASSE", "TESTE", "REPAR", "MORT", "HS", "WORK", "BROKEN", "FAULT", "DEAD"];
+        ["MARCH", "FONCTIONN", "PANNE", "CASSE", "TESTE", "REPAR", "MORT", "HS", "WORK", "BROKEN", "FAULT", "DEAD", "REPAIR", "FIXED", "UNTEST"];
 
     private static readonly string[] BoxCues = ["BOIT", "EMBALLAGE", "CARTON", "BOX"];
-    private static readonly string[] LentCues = ["PRET", "EMPRUNT", "EXPO", "LENT", "LOAN"];
+    private static readonly string[] LentCues = ["PRET", "EMPRUNT", "EXPO", "LENT", "LOAN", "EXHIB"];
     private static readonly string[] SoldCues = ["VEND", "SOLD"];
-    private static readonly string[] Negations = ["PAS", "NON", "SANS", "JAMAIS", "PLUS", "AUCUN", "HORS", "NOT", "WITHOUT", "NEVER"];
+    private static readonly string[] Negations = ["PAS", "NON", "SANS", "JAMAIS", "PLUS", "AUCUN", "HORS", "NOT", "NO", "WITHOUT", "NEVER", "MISSING", "DON", "DOESN", "ISN", "AREN", "HAVEN"];
 
     private static readonly HashSet<string> SmallWords =
     [
@@ -48,7 +48,9 @@ internal sealed partial class NaturalSearch(IHardwareStore store, IReferenceList
         "EST", "ONT", "AVEC", "SANS", "MAIS", "DANS", "SUR", "POUR", "PAR", "PAS", "PLUS", "MOINS", "AUX", "SES", "CES", "CETTE", "LEUR", "LEURS",
         "MONTRE", "AFFICHE", "TROUVE", "CHERCHE", "LISTE", "ENCORE", "DONT", "ETAT", "ORIGINE", "DATE", "DATENT", "DATANT", "SORTI", "SORTIS",
         "MACHINE", "MACHINES", "ORDINATEUR", "ORDINATEURS", "RANGE", "RANGES", "RANGEES", "PERIPHERIQUE", "PERIPHERIQUES", "LOGICIEL", "LOGICIELS",
-        "JAI", "COMME", "MATERIEL", "THE", "ALL", "WITH", "WITHOUT", "THAT", "AND", "SHOW", "FIND", "FROM",
+        "JAI", "COMME", "MATERIEL", "THE", "ALL", "WITH", "WITHOUT", "THAT", "WHICH", "AND", "BUT", "FOR", "ARE", "HAVE", "HAS", "DON", "DOESN", "ISN", "AREN", "HAVEN", "NOT",
+        "SHOW", "FIND", "LIST", "FROM", "MADE", "RELEASED", "THEIR", "ITS", "ANY", "STILL", "ORIGINAL", "COMPUTER", "COMPUTERS",
+        "PERIPHERAL", "PERIPHERALS", "SOFTWARE", "STORED", "WHAT", "WHERE", "THEM", "THEY",
     ];
 
     [GeneratedRegex(@"[\p{L}\p{N}]+")]
@@ -60,7 +62,7 @@ internal sealed partial class NaturalSearch(IHardwareStore store, IReferenceList
     [GeneratedRegex(@"\b(?:ANNEES\s+(?:19)?(?<decade>\d)0|(?:19)?(?<decade>\d)0S)\b")]
     private static partial Regex Decade();
 
-    [GeneratedRegex(@"\b(?:(?<word>AVANT|BEFORE|APRES|AFTER|DEPUIS|SINCE|A PARTIR DE|JUSQU.(?:A|EN)|UNTIL)\s+(?:L.ANNEE\s+)?(?<year>\d{4}|[5-9]\d)|(?<word>EN|DE|IN|ANNEE)\s+(?<year>\d{4}))\b")]
+    [GeneratedRegex(@"\b(?:(?<word>AVANT|BEFORE|APRES|AFTER|DEPUIS|SINCE|A PARTIR DE|JUSQU.(?:A|EN)|UNTIL|UP TO|OLDER THAN|EARLIER THAN|NEWER THAN|LATER THAN)\s+(?:L.ANNEE\s+)?(?<year>\d{4}|[5-9]\d)|(?<word>EN|DE|IN|FROM|ANNEE)\s+(?<year>\d{4}))\b")]
     private static partial Regex Year();
 
     public async Task<HardwareFilter> UnderstandAsync(
@@ -148,8 +150,8 @@ internal sealed partial class NaturalSearch(IHardwareStore store, IReferenceList
     {
         var rules = fields.Select(field => field.Name switch
         {
-            WorkingField => $"- {WorkingField} : « qui marche » ou « réparé » donne fonctionne, « cassé » ou « ne marche pas » donne en panne, « à tester » donne pas teste.",
-            BoxField => $"- {BoxField} : non pour « sans boîte », oui pour « avec sa boîte ».",
+            WorkingField => $"- {WorkingField} : « qui marche », « réparé » ou « working » donne fonctionne, « cassé », « ne marche pas » ou « broken » donne en panne, « à tester » ou « untested » donne pas teste.",
+            BoxField => $"- {BoxField} : non pour « sans boîte » ou « no box », oui pour « avec sa boîte » ou « boxed ».",
             LentField => $"- {LentField} : oui si la personne cherche ce qui est prêté ou parti en exposition.",
             SoldField => $"- {SoldField} : oui si la personne cherche ce qui est vendu.",
             _ => $"- {WordsField} : nom ou numéro du modèle ou du titre cherché, s'il y en a un.",
@@ -199,10 +201,10 @@ internal sealed partial class NaturalSearch(IHardwareStore store, IReferenceList
             said.Take(match);
             filter = match.Groups["word"].Value switch
             {
-                "AVANT" or "BEFORE" => filter with { YearTo = year - 1 },
-                "APRES" or "AFTER" => filter with { YearFrom = year + 1 },
+                "AVANT" or "BEFORE" or "OLDER THAN" or "EARLIER THAN" => filter with { YearTo = year - 1 },
+                "APRES" or "AFTER" or "NEWER THAN" or "LATER THAN" => filter with { YearFrom = year + 1 },
                 "DEPUIS" or "SINCE" or "A PARTIR DE" => filter with { YearFrom = year },
-                "EN" or "DE" or "IN" or "ANNEE" => filter with { YearFrom = year, YearTo = year },
+                "EN" or "DE" or "IN" or "FROM" or "ANNEE" => filter with { YearFrom = year, YearTo = year },
                 _ => filter with { YearTo = year },
             };
         }

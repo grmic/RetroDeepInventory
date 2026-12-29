@@ -3,6 +3,8 @@ using Avalonia;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using RetroDeepInventory.Application;
+using RetroDeepInventory.Application.Localization;
+using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Data.Sqlite;
 using RetroDeepInventory.EmbeddedAi;
 using RetroDeepInventory.Files;
@@ -18,9 +20,6 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        // Seule langue disponible pour le moment. Les nombres et les dates suivent le système.
-        CultureInfo.CurrentUICulture = CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("fr");
-
         using var services = new ServiceCollection()
             .AddLogging(logging => logging.AddConsole().SetMinimumLevel(LogLevel.Warning))
             .AddApplicationModule()
@@ -32,6 +31,7 @@ internal static class Program
             .AddUiModule()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
+        AppLanguage.Use(AppLanguage.Resolve(services.GetRequiredService<AppSettings>().Language, CultureInfo.CurrentUICulture));
         return AppBuilder.Configure(() => new App(services))
             .UsePlatformDetect()
             .WithInterFont()

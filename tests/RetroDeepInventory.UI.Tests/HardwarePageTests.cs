@@ -16,6 +16,7 @@ using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Exchange.Tables;
+using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.Pricing;
 using RetroDeepInventory.Application.Storage;
@@ -832,11 +833,41 @@ public sealed class HardwarePageTests : IDisposable
     [AvaloniaFact]
     public void Every_table_column_has_its_own_title()
     {
-        foreach (var kind in Enum.GetValues<HardwareKind>())
+        foreach (var (kind, language) in Enum.GetValues<HardwareKind>().SelectMany(kind => AppLanguage.All.Select(language => (kind, language))))
         {
-            var titles = TableColumns.For(kind).Select(column => TableLabels.ColumnLabel(column, kind)).ToList();
+            var titles = AppLanguage.In(language, () => TableColumns.For(kind).Select(column => TableLabels.ColumnLabel(column, kind)).ToList());
             Assert.Equal(titles.Distinct(StringComparer.OrdinalIgnoreCase), titles);
         }
+    }
+
+    [AvaloniaFact]
+    public async Task A_table_written_in_another_language_can_be_imported()
+    {
+        var (window, page) = await OpenAsync();
+        var main = (MainViewModel)window.DataContext!;
+        _platform.ArchiveToPick = new("machines.csv", () => Task.FromResult<Stream>(
+            new MemoryStream("Name;Manufacturer;Working state;Original box\nZX81;Sinclair;Not working;Yes\n"u8.ToArray())));
+        await main.Tables.ChooseFileCommand.ExecuteAsync(null);
+        await main.Tables.ConfirmImportCommand.ExecuteAsync(null);
+        Assert.Equal("Sinclair ZX81", Assert.Single(page.Items).Title);
+
+        _platform.ArchiveToPick = new("machines.csv", () => Task.FromResult<Stream>(new MemoryStream("Titel\nZX81\n"u8.ToArray())));
+        await main.Tables.ChooseFileCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Get("Table_NoNameColumn"), main.Tables.ImportMessage);
+    }
+
+    [AvaloniaFact]
+    public async Task The_chosen_language_is_kept_for_the_next_start()
+    {
+        var (window, _) = await OpenAsync();
+        var settings = ((MainViewModel)window.DataContext!).Settings;
+        settings.Language = SettingsViewModel.Languages.Single(language => language.Value == AppLanguage.English);
+        Assert.StartsWith("Quit and reopen", settings.LanguageMessage, StringComparison.Ordinal);
+
+        var kept = ((MainViewModel)(await OpenAsync()).Window.DataContext!).Settings;
+        Assert.Equal(AppLanguage.English, kept.Language.Value);
+        kept.Language = SettingsViewModel.Languages.Single(language => language.Value == AppLanguage.French);
+        Assert.Null(kept.LanguageMessage);
     }
 
     [AvaloniaFact]

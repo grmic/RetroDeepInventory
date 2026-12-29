@@ -16,6 +16,9 @@ public static class Texts
         Resources.GetString(key, CultureInfo.CurrentUICulture)
         ?? throw new ArgumentException($"Texte inconnu : {key}", nameof(key));
 
+    /// <summary>Textes d'une liste, séparés par « | ».</summary>
+    public static IReadOnlyList<string> List(string key) => Get(key).Split('|');
+
     public static string Format(string key, params object[] values) =>
         string.Format(CultureInfo.CurrentCulture, Get(key), values);
 }

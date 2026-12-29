@@ -11,7 +11,7 @@ public static class MsxCartridge
     {
         ArgumentNullException.ThrowIfNull(draft);
         return draft.Kind == HardwareKind.Software
-            && StartsWith(draft.Medium, "CARTOUCHE")
+            && (StartsWith(draft.Medium, "CARTOUCHE") || StartsWith(draft.Medium, "CARTRIDGE"))
             && draft.Compatibilities.Any(row => StartsWith(row.Family, "MSX") || StartsWith(row.Machine, "MSX"));
     }
 

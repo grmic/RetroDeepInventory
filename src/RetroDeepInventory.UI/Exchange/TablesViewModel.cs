@@ -1,7 +1,10 @@
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Exchange.Tables;
+using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Domain.Hardware;
 using RetroDeepInventory.UI.Hardware;
 using RetroDeepInventory.UI.Localization;
@@ -148,8 +151,7 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
             return;
         }
 
-        await using var source = await file.OpenAsync();
-        var content = await tables.ReadAsync(source, Kind.Value, TableLabels.For(Kind.Value));
+        var content = await ReadAsync(file);
         if (content.Issues.Count > 0)
         {
             var more = content.Issues.Count - MaxShownIssues;
@@ -168,6 +170,37 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
             : Texts.Format("Table_IgnoredColumns", string.Join(", ", content.IgnoredColumns));
         Question = Texts.Format("Table_ConfirmImport", content.Rows.Count);
     });
+
+    /// <summary>Un tableau écrit dans une autre langue du logiciel est accepté aussi.</summary>
+    private async Task<TableContent> ReadAsync(AttachmentSource file)
+    {
+        async Task<TableContent> ReadWithAsync(TableTexts texts)
+        {
+            await using var source = await file.OpenAsync();
+            return await tables.ReadAsync(source, Kind.Value, texts);
+        }
+
+        try
+        {
+            return await ReadWithAsync(TableLabels.For(Kind.Value));
+        }
+        catch (TableRejectedException exception) when (exception.Problem == TableFileProblem.NoNameColumn)
+        {
+            foreach (var language in AppLanguage.All.Where(language => language != CultureInfo.CurrentUICulture.TwoLetterISOLanguageName))
+            {
+                try
+                {
+                    return await ReadWithAsync(AppLanguage.In(language, () => TableLabels.For(Kind.Value)));
+                }
+                catch (TableRejectedException other) when (other.Problem == TableFileProblem.NoNameColumn)
+                {
+                    // Ce n'est pas non plus cette langue.
+                }
+            }
+
+            throw;
+        }
+    }
 
     [RelayCommand]
     private Task ConfirmImportAsync() => GuardImportAsync(async () =>

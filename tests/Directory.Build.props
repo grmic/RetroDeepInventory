@@ -1,0 +1,7 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+  <ItemGroup>
+    <!-- Les tests lisent les textes en français, quelle que soit la langue de l'ordinateur. -->
+    <Compile Include="$(MSBuildThisFileDirectory)FrenchTests.cs" Link="FrenchTests.cs" />
+  </ItemGroup>
+</Project>

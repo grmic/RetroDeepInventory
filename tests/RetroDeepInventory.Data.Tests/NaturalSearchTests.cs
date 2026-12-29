@@ -48,6 +48,15 @@ public sealed class NaturalSearchTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_English_sentence_is_understood_too()
+    {
+        Answer(("fonctionnement", "fonctionne"), ("boite", "non"));
+        Assert.Equal(
+            new HardwareFilter { Family = "Commodore", YearTo = 1984, Working = WorkingState.Working, HasOriginalBox = false },
+            await UnderstandAsync("my Commodore machines from before 1985 that work but have no box"));
+    }
+
+    [Fact]
     public async Task What_the_sentence_does_not_say_is_ignored()
     {
         Answer(("fonctionnement", "cassé de partout"), ("boite", "non"), ("prete", "oui"), ("vendu", "oui"), ("nom_du_modele", "DROP TABLE Atari"));
@@ -65,6 +74,9 @@ public sealed class NaturalSearchTests : IAsyncLifetime
     [InlineData("MSX d’avant l’année 1985", null, 1984)]
     [InlineData("MSX entre 1987 et 1984", 1984, 1987)]
     [InlineData("MSX après 1983 et avant 1986", 1984, 1985)]
+    [InlineData("MSX older than 1985", null, 1984)]
+    [InlineData("MSX machines from 1984", 1984, 1984)]
+    [InlineData("MSX up to 1985", null, 1985)]
     [InlineData("MSX 1200", null, null)]
     [InlineData("MSX de 1541", null, null)]
     [InlineData("MSX de 9999", null, null)]

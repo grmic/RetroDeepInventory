@@ -167,6 +167,7 @@ public sealed class TableTests : IAsyncLifetime
     [InlineData("MSX", "Cartouche", true)]
     [InlineData("msx2", "cartouche", true)]
     [InlineData(" > MSX 2", "Cartouche", true)]
+    [InlineData("MSX", "Cartridge", true)]
     [InlineData("MSX", "Cassette", false)]
     [InlineData("Atari", "Cartouche", false)]
     public async Task Only_an_msx_cartridge_has_a_sound_chip_and_a_megarom(string machine, string medium, bool expected)

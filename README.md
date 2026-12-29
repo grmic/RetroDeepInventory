@@ -49,6 +49,12 @@ Chaque fiche enregistrée a ses conversations, gardées dans la base. Une fiche 
 
 La page « Configuration » règle Internet, l'IA, les choix proposés et l'emplacement des fichiers.
 
+## Changer de langue
+
+L'interface existe en français et en anglais. Au départ, elle suit la langue de l'ordinateur, et l'anglais s'affiche si cette langue n'est pas traduite. Le choix se fait dans « Configuration », « Général », et s'applique au lancement suivant.
+
+Les fiches et les choix des listes ne sont pas traduits. Une nouvelle base reçoit ses listes de départ dans la langue affichée. Un tableau CSV écrit dans l'autre langue peut être importé.
+
 ## Installer
 
 Chaque [release](https://github.com/grmic/RetroDeepInventory/releases) contient une version prête à l'emploi, sans .NET à installer. `SHA256SUMS.txt` permet de contrôler les fichiers.
@@ -120,7 +126,7 @@ Wikipédia reçoit seulement le nom et le fabricant de l'objet. Pour remplir une
 dotnet test
 ```
 
-- **Textes :** aucun texte dans les écrans. Tout est dans `src/RetroDeepInventory.UI/Localization/Strings.resx`. Une langue s'ajoute avec un fichier `Strings.xx.resx`, et les tests signalent les traductions manquantes.
+- **Textes :** aucun texte dans les écrans. Tout est dans `src/RetroDeepInventory.UI/Localization/Strings.resx`. L'anglais est dans `Strings.en.resx`. Une langue s'ajoute avec un fichier `Strings.xx.resx`, son code dans `AppLanguage.cs`, son nom dans `SettingsViewModel.cs` et ses listes dans `StarterLists.cs`. Les tests signalent les traductions manquantes.
 - **Base :** après un changement du modèle, `dotnet tool restore` puis `dotnet ef migrations add NomDuChangement --project src/RetroDeepInventory.Data.Sqlite`.
 - **Paquets :** les versions sont dans `Directory.Packages.props` et figées par les fichiers `packages.lock.json`. Une vulnérabilité connue fait échouer la compilation.
 - **IA intégrée :** `RETRODEEPINVENTORY_MODELE=/chemin/modele.gguf dotnet test tests/RetroDeepInventory.EmbeddedAi.Tests` ajoute un essai avec un vrai modèle.

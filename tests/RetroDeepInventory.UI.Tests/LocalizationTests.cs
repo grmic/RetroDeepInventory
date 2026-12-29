@@ -19,6 +19,8 @@ public partial class LocalizationTests
         foreach (var file in Directory.GetFiles(folder, "Strings.*.resx"))
         {
             Assert.Equal(french, Keys(file));
+            var (source, translation) = (Values(Path.Combine(folder, "Strings.resx")), Values(file));
+            Assert.All(french, key => Assert.Equal(Marks(source[key]), Marks(translation[key])));
         }
     }
 
@@ -55,6 +57,16 @@ public partial class LocalizationTests
             .Where(data => !string.IsNullOrWhiteSpace(data.Element("value")?.Value))
             .Select(data => data.Attribute("name")!.Value)
             .Order(StringComparer.Ordinal)];
+
+    private static Dictionary<string, string> Values(string file) => XDocument.Load(file).Root!.Elements("data")
+        .ToDictionary(data => data.Attribute("name")!.Value, data => data.Element("value")!.Value);
+
+    /// <summary>Emplacements des valeurs, comme {0}, et nombre de textes d'une liste.</summary>
+    private static string Marks(string text) =>
+        $"{string.Join(' ', Mark().Matches(text).Select(match => match.Value).Order(StringComparer.Ordinal))} {(text.Contains(" | ", StringComparison.Ordinal) ? 0 : text.Count(letter => letter == '|'))}";
+
+    [GeneratedRegex(@"\{\d[^}]*\}")]
+    private static partial Regex Mark();
 
     private static string SourceFolder([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
 
