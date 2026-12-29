@@ -49,7 +49,7 @@ public sealed record HardwareFilter
         return (Family is null || Same(Family, model.Family?.Name) || Same(Family, model.Platform?.Name) || model.Compatibilities.Exists(row => Same(Family, row.Family?.Name)))
             && (Category is null || Same(Category, model.Category?.Name ?? model.PeripheralType?.Name ?? model.SoftwareType?.Name))
             && (Genre is null || Same(Genre, model.SoftwareGenre?.Name))
-            && (Manufacturer is null || Same(Manufacturer, model.Manufacturer))
+            && (Manufacturer is null || Same(Manufacturer, model.Manufacturer?.Name))
             && (YearFrom is null || model.Year >= YearFrom)
             && (YearTo is null || model.Year <= YearTo)
             && (Working is null || item.Working == Working)

@@ -52,7 +52,7 @@ public sealed class HardwareTests : IAsyncLifetime
                 HasOriginalBox = true,
                 Compatibilities = [new("Commodore", "Commodore 64", null)],
             },
-            false,
+            true,
             None);
 
         var loaded = await Service.GetAsync(saved.Id!.Value, None);
@@ -71,9 +71,10 @@ public sealed class HardwareTests : IAsyncLifetime
     {
         var msx = new HardwareDraft { Kind = HardwareKind.Software, Name = "Pac-Man", Manufacturer = "Namco", Platform = "MSX", Medium = "Cartouche", IsMegaRom = true, Year = 1984 };
         var ids = new List<Guid>();
+        Assert.Equal(new NewEntry(NewEntryList.Manufacturer, "Namco"), Assert.Single((await Service.SaveAsync(msx, false, None)).ToConfirm));
         foreach (var draft in new[] { msx, msx, msx with { Platform = "Commodore 64", Medium = "Cassette", IsMegaRom = false, Year = 1983 } })
         {
-            ids.Add((await Service.SaveAsync(draft, false, None)).Id!.Value);
+            ids.Add((await Service.SaveAsync(draft, true, None)).Id!.Value);
         }
 
         Assert.Equal(3, ids.Distinct().Count());
@@ -335,8 +336,24 @@ public sealed class HardwareTests : IAsyncLifetime
         Assert.Empty(await Service.SearchAsync(HardwareKind.Machine, "64 amiga", None));
         Assert.Equal("Lecteur", Assert.Single(await Service.SearchAsync(HardwareKind.Peripheral, "commodore", None)).Category);
         var suggestions = await Service.GetSuggestionsAsync(None);
-        Assert.Equal(["Commodore"], suggestions.Manufacturers);
+        Assert.Equal(["Commodore"], suggestions.UsedManufacturers);
+        Assert.Contains("Sinclair", suggestions.Manufacturers);
         Assert.Contains("Lecteur", suggestions.PeripheralTypes);
+    }
+
+    [Fact]
+    public async Task Renaming_a_manufacturer_updates_its_records()
+    {
+        var id = (await Service.SaveAsync(C64, false, None)).Id!.Value;
+        var list = _database.Get<IReferenceListService<Manufacturer>>();
+        var commodore = (await list.ListAsync(None)).Single(entry => entry.Name == "Commodore");
+        Assert.Equal(ReferenceListOutcome.InUse, await list.DeleteAsync(commodore.Id, None));
+        Assert.Equal(ReferenceListOutcome.Success, await list.RenameAsync(commodore.Id, "Commodore Business Machines", None));
+
+        // Le même modèle est retrouvé sous le nouveau nom, sans doublon.
+        Assert.Equal("Commodore Business Machines", (await Service.GetAsync(id, None))!.Manufacturer);
+        await Service.SaveAsync(C64 with { Manufacturer = "commodore business machines" }, false, None);
+        Assert.Single(await Service.GetKnownModelsAsync(HardwareKind.Machine, None));
     }
 
     [Fact]

@@ -27,6 +27,7 @@ public interface IHardwareStore
 /// <summary>Valeurs déjà saisies, pour l'auto-complétion.</summary>
 public sealed record HardwareSuggestions(
     IReadOnlyList<string> Manufacturers,
+    IReadOnlyList<string> UsedManufacturers,
     IReadOnlyList<string> Families,
     IReadOnlyList<string> Categories,
     IReadOnlyList<string> PeripheralTypes,

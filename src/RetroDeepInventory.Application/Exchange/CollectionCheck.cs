@@ -1,5 +1,6 @@
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Application.Exchange;
@@ -17,7 +18,7 @@ internal static class CollectionCheck
             var isConsistent = problems.Count == 0
                 && Enum.IsDefined(item.Model!.Kind)
                 && Enum.IsDefined(item.Working)
-                && item.Model.NormalizedKey == HardwareModel.KeyOf(item.Model.Manufacturer, item.Model.Name)
+                && item.Model.NormalizedKey == ReferenceEntry.Normalize(item.Model.Name)
                 && item.Attachments.TrueForAll(file => Enum.IsDefined(file.Kind) && AttachmentRules.IsStoredName(file.StoredName));
             if (!isConsistent)
             {

@@ -18,10 +18,12 @@ public sealed class HardwareModel
     public required string Name { get; set; }
 
     /// <summary>Fabricant, ou éditeur d'un logiciel.</summary>
-    public string? Manufacturer { get; set; }
+    public Guid? ManufacturerId { get; set; }
+
+    public Manufacturer? Manufacturer { get; set; }
 
     /// <summary>
-    /// Clé unique par type d'objet, voir <see cref="KeyOf"/>. Un logiciel peut la partager entre plusieurs plates-formes :
+    /// Forme comparable du nom, unique par type d'objet et par fabricant. Un logiciel peut la partager entre plusieurs plates-formes :
     /// Pac-Man sur MSX et Pac-Man sur Commodore 64 sont deux modèles.
     /// </summary>
     public required string NormalizedKey { get; set; }
@@ -88,12 +90,9 @@ public sealed class HardwareModel
             || (machine.Kind == HardwareKind.Machine && Platform is { } platform
                 && !Compatibilities.Exists(row => row.MachineName is not null)
                 && (platform.NormalizedName == machine.Family?.NormalizedName
-                    || $" {ReferenceEntry.Normalize($"{machine.Manufacturer} {machine.Name}")} "
+                    || $" {ReferenceEntry.Normalize($"{machine.Manufacturer?.Name} {machine.Name}")} "
                         .Contains($" {platform.NormalizedName} ", StringComparison.Ordinal)));
     }
-
-    public static string KeyOf(string? manufacturer, string name) =>
-        $"{ReferenceEntry.Normalize(manufacturer ?? string.Empty)}\n{ReferenceEntry.Normalize(name)}";
 }
 
 /// <summary>Caractéristique libre, pour ce que les champs fixes ne prévoient pas.</summary>

@@ -100,7 +100,9 @@ internal sealed partial class NaturalSearch(IHardwareStore store, IReferenceList
             Genre = genre,
             Family = said.Take(families),
             Category = said.Take(types),
-            Manufacturer = said.Take(known.Manufacturers),
+
+            // Un éditeur sans aucune fiche pourrait être un mot du titre cherché, comme « Ocean ».
+            Manufacturer = said.Take(known.UsedManufacturers),
             Medium = kind == HardwareKind.Software ? said.Take(known.Media) : null,
             Condition = said.Take(states),
             Location = said.Take(locations),
@@ -111,7 +113,7 @@ internal sealed partial class NaturalSearch(IHardwareStore store, IReferenceList
         {
             Category = filter.Category ?? said.TakePart(types),
             Family = filter.Family ?? said.TakePart(families),
-            Manufacturer = filter.Manufacturer ?? said.TakePart(known.Manufacturers),
+            Manufacturer = filter.Manufacturer ?? said.TakePart(known.UsedManufacturers),
             Location = filter.Location ?? said.TakePart(locations),
         };
 

@@ -145,7 +145,11 @@ public sealed class ImportTests : IAsyncLifetime
             ALTER TABLE HardwareItems DROP COLUMN SoftwareLanguage;
             DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%Software' OR MigrationId LIKE '%MediumFormats' OR MigrationId LIKE '%PeripheralTypes'
                 OR MigrationId LIKE '%MsxCartridges' OR MigrationId LIKE '%Conversations' OR MigrationId LIKE '%Upkeeps' OR MigrationId LIKE '%SoftwareGenres'
-                OR MigrationId LIKE '%PlatformsAndMedia';
+                OR MigrationId LIKE '%PlatformsAndMedia' OR MigrationId LIKE '%Manufacturers';
+            ALTER TABLE HardwareModels RENAME COLUMN ManufacturerId TO Manufacturer;
+            UPDATE HardwareModels SET
+                NormalizedKey = coalesce((SELECT NormalizedName FROM Manufacturers WHERE Id = Manufacturer), '') || char(10) || NormalizedKey,
+                Manufacturer = (SELECT Name FROM Manufacturers WHERE Id = Manufacturer);
             ALTER TABLE HardwareModels ADD COLUMN PeripheralType TEXT;
             UPDATE HardwareModels SET PeripheralType = ' écran ' WHERE Kind = 2;
             DELETE FROM PeripheralTypes
@@ -172,7 +176,11 @@ public sealed class ImportTests : IAsyncLifetime
             PRAGMA foreign_keys = OFF;
             ALTER TABLE HardwareItems RENAME COLUMN MediumId TO Medium;
             UPDATE HardwareItems SET Medium = (SELECT ' ' || Name FROM SoftwareMedia WHERE Id = Medium);
-            DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%PlatformsAndMedia'
+            ALTER TABLE HardwareModels RENAME COLUMN ManufacturerId TO Manufacturer;
+            UPDATE HardwareModels SET
+                NormalizedKey = coalesce((SELECT NormalizedName FROM Manufacturers WHERE Id = Manufacturer), '') || char(10) || NormalizedKey,
+                Manufacturer = (SELECT Name FROM Manufacturers WHERE Id = Manufacturer);
+            DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%PlatformsAndMedia' OR MigrationId LIKE '%Manufacturers'
             """);
         using var verified = await Import.VerifyAsync(new MemoryStream(archive), null, None);
         await Import.ReplaceCollectionAsync(verified, None);
@@ -186,6 +194,35 @@ public sealed class ImportTests : IAsyncLifetime
         Assert.Equal((null, "Cassette", 2), (elite.Platform, elite.Medium, elite.Compatibilities.Count));
         Assert.NotNull((await service.SaveAsync(elite with { Platform = "BBC Micro" }, true, None)).Id);
         Assert.Equal("BBC Micro", (await OpenAsync("Elite")).Platform);
+    }
+
+    [Fact]
+    public async Task Typed_manufacturers_become_one_list()
+    {
+        await AddAsync(_source, new HardwareDraft { Kind = HardwareKind.Machine, Name = "Élan 128", Manufacturer = "Zéphyr" });
+        await AddAsync(_source, new HardwareDraft { Kind = HardwareKind.Peripheral, Name = "Souris", Manufacturer = "Zéphyr" });
+        await AddAsync(_source, new HardwareDraft { Kind = HardwareKind.Machine, Name = "Sans marque" });
+        var archive = await RewriteAsync("""
+            PRAGMA foreign_keys = OFF;
+            ALTER TABLE HardwareModels RENAME COLUMN ManufacturerId TO Manufacturer;
+            UPDATE HardwareModels SET
+                NormalizedKey = coalesce((SELECT NormalizedName FROM Manufacturers WHERE Id = Manufacturer), '') || char(10) || NormalizedKey,
+                Manufacturer = (SELECT Name FROM Manufacturers WHERE Id = Manufacturer);
+            UPDATE HardwareModels SET Manufacturer = ' zéphyr ' WHERE Name = 'Souris';
+            DELETE FROM Manufacturers;
+            DELETE FROM Settings WHERE Key = 'starter-manufacturers-added';
+            DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%Manufacturers'
+            """);
+        using var verified = await Import.VerifyAsync(new MemoryStream(archive), null, None);
+        await Import.ReplaceCollectionAsync(verified, None);
+
+        var list = await _target.Get<IReferenceListService<Manufacturer>>().ListAsync(None);
+        Assert.Single(list, entry => entry.Name.Equals("Zéphyr", StringComparison.OrdinalIgnoreCase));
+        var service = _target.Get<IHardwareService>();
+        async Task<string?> MakerOfAsync(HardwareKind kind, string name) =>
+            Assert.Single(await service.SearchAsync(kind, name, None)).Manufacturer;
+        Assert.Equal(await MakerOfAsync(HardwareKind.Machine, "Élan"), await MakerOfAsync(HardwareKind.Peripheral, "Souris"));
+        Assert.Null(await MakerOfAsync(HardwareKind.Machine, "Sans marque"));
     }
 
     [Fact]

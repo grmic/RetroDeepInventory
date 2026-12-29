@@ -1945,4 +1945,13 @@ Give it to this person. It will not be shown again, and they will have to replac
   <data name="Web_RequestFailed" xml:space="preserve">
     <value>The request failed. Try again in a moment.</value>
   </data>
+  <data name="Manufacturers_Title" xml:space="preserve">
+    <value>Manufacturers and publishers</value>
+  </data>
+  <data name="Manufacturers_Hint" xml:space="preserve">
+    <value>Commodore, Sinclair, Sony, Konami…</value>
+  </data>
+  <data name="Hardware_NewManufacturer" xml:space="preserve">
+    <value>The manufacturer or publisher “{0}” does not exist yet.</value>
+  </data>
 </root>

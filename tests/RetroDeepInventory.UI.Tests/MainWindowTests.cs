@@ -132,6 +132,7 @@ public class MainWindowTests
         var main = new MainViewModel(
             storage ?? new FakeStorage(),
             new EmptyHardware(),
+            new FakeList<Manufacturer>([.. StarterLists.Manufacturers]),
             _families,
             _categories,
             new FakeList<PeripheralType>([.. StarterLists.PeripheralTypes]),

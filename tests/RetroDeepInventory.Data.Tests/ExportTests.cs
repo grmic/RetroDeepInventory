@@ -164,7 +164,7 @@ public sealed class ExportTests : IAsyncLifetime
         string[] notPersonal =
         [
             "ReferenceEntry.Name", "ReferenceEntry.NormalizedName",
-            "HardwareModel.Name", "HardwareModel.Manufacturer", "HardwareModel.NormalizedKey",
+            "HardwareModel.Name", "HardwareModel.NormalizedKey",
             "HardwareModel.Connector", "HardwareModel.Processor", "HardwareModel.Memory", "HardwareModel.Display",
             "HardwareModel.Sound", "HardwareModel.Ports", "HardwareModel.BuiltInLanguage",
             "ModelSpec.Name", "ModelSpec.Value",

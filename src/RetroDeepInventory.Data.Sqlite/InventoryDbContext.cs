@@ -7,6 +7,8 @@ namespace RetroDeepInventory.Data.Sqlite;
 
 internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> options) : DbContext(options)
 {
+    public DbSet<Manufacturer> Manufacturers => Set<Manufacturer>();
+
     public DbSet<Family> Families => Set<Family>();
 
     public DbSet<Category> Categories => Set<Category>();
@@ -33,6 +35,7 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
 
     /// <summary>Exemplaires avec toutes leurs données liées.</summary>
     public IQueryable<HardwareItem> CompleteItems() => HardwareItems.AsNoTracking().AsSplitQuery()
+            .Include(item => item.Model!.Manufacturer)
             .Include(item => item.Model!.Family)
             .Include(item => item.Model!.Category)
             .Include(item => item.Model!.PeripheralType)
@@ -53,6 +56,7 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        ConfigureReferenceList<Manufacturer>(modelBuilder, "Manufacturers");
         ConfigureReferenceList<Family>(modelBuilder, "Families");
         ConfigureReferenceList<Category>(modelBuilder, "Categories");
         ConfigureReferenceList<PeripheralType>(modelBuilder, "PeripheralTypes");
@@ -106,9 +110,10 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
     private static void ConfigureModel(EntityTypeBuilder<HardwareModel> model)
     {
         model.Property(row => row.Id).ValueGeneratedNever();
-        model.HasIndex(row => new { row.Kind, row.NormalizedKey }).IsUnique().HasFilter($"\"Kind\" <> {(int)HardwareKind.Software}");
-        model.HasIndex(row => new { row.Kind, row.NormalizedKey, row.PlatformId }).IsUnique()
+        model.HasIndex(row => new { row.Kind, row.NormalizedKey, row.ManufacturerId }).IsUnique().HasFilter($"\"Kind\" <> {(int)HardwareKind.Software}");
+        model.HasIndex(row => new { row.Kind, row.NormalizedKey, row.ManufacturerId, row.PlatformId }).IsUnique()
             .HasFilter($"\"Kind\" = {(int)HardwareKind.Software}");
+        model.HasOne(row => row.Manufacturer).WithMany().HasForeignKey(row => row.ManufacturerId).OnDelete(DeleteBehavior.Restrict);
         model.HasOne(row => row.Family).WithMany().HasForeignKey(row => row.FamilyId).OnDelete(DeleteBehavior.Restrict);
         model.HasOne(row => row.Category).WithMany().HasForeignKey(row => row.CategoryId).OnDelete(DeleteBehavior.Restrict);
         model.HasOne(row => row.PeripheralType).WithMany().HasForeignKey(row => row.PeripheralTypeId).OnDelete(DeleteBehavior.Restrict);

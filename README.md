@@ -21,7 +21,7 @@ Deux boutons cherchent les valeurs d'une fiche (année, processeur, mémoire, et
 - **Remplir via Internet :** lit l'encadré d'un article de Wikipédia, en anglais ou en français. Internet est désactivé au départ.
 - **Remplir avec l'IA :** interroge le modèle choisi dans la page « Configuration ». Si Internet est autorisé, l'IA lit d'abord l'article de Wikipédia. Sinon, elle répond de mémoire et se trompe plus souvent, surtout avec un petit modèle.
 
-Un logiciel a une plate-forme (MSX, Amiga, Commodore 64), un type (jeu, utilitaire), un genre (shoot'em up, traitement de textes) et un support (cassette, disquette, cartouche, ROM). Ces listes se modifient dans « Configuration », « Choix proposés ». Le même nom peut exister sur plusieurs plates-formes, et chacune peut avoir plusieurs exemplaires.
+Un logiciel a une plate-forme (MSX, Amiga, Commodore 64), un type (jeu, utilitaire), un genre (shoot'em up, traitement de textes) et un support (cassette, disquette, cartouche, ROM). Ces listes et celle des fabricants et éditeurs se modifient dans « Configuration », « Choix proposés ». Le même nom peut exister sur plusieurs plates-formes, et chacune peut avoir plusieurs exemplaires.
 
 ## Consulter la collection depuis un navigateur
 

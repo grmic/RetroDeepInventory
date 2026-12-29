@@ -28,6 +28,7 @@ internal sealed class SqliteHardwareStore(IDbContextFactory<InventoryDbContext> 
         await using var context = await contexts.CreateDbContextAsync(cancellationToken);
         return await context.HardwareModels.AsNoTracking().AsSplitQuery()
             .Where(model => model.Kind == kind)
+            .Include(model => model.Manufacturer)
             .Include(model => model.Family)
             .Include(model => model.Category)
             .Include(model => model.PeripheralType)
@@ -119,7 +120,8 @@ internal sealed class SqliteHardwareStore(IDbContextFactory<InventoryDbContext> 
         }
 
         return new HardwareSuggestions(
-            Manufacturers: await DistinctAsync(models.Select(model => model.Manufacturer)),
+            Manufacturers: await DistinctAsync(context.Manufacturers.Select(entry => entry.Name)),
+            UsedManufacturers: await DistinctAsync(models.Select(model => model.Manufacturer!.Name)),
             Families: await DistinctAsync(context.Families.Select(entry => entry.Name)),
             Categories: await DistinctAsync(context.Categories.Select(entry => entry.Name)),
             PeripheralTypes: await DistinctAsync(context.PeripheralTypes.Select(entry => entry.Name)),

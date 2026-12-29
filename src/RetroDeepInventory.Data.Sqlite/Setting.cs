@@ -12,6 +12,8 @@ internal sealed class Setting
 
     public const string StarterPlatformsAndMediaAdded = "starter-platforms-and-media-added";
 
+    public const string StarterManufacturersAdded = "starter-manufacturers-added";
+
     public required string Key { get; init; }
 
     public required string Value { get; set; }

@@ -61,6 +61,7 @@
                 <StackPanel Spacing="16">
                   <TextBlock Text="{l:Tr Lists_Hint}" TextWrapping="Wrap" MaxWidth="900" HorizontalAlignment="Left" />
                   <UniformGrid Columns="2" ColumnSpacing="32" RowSpacing="24">
+                    <lists:ReferenceListView Name="ManufacturersView" DataContext="{Binding Manufacturers}" Height="420" />
                     <lists:ReferenceListView Name="FamiliesView" DataContext="{Binding Families}" Height="420" />
                     <lists:ReferenceListView Name="CategoriesView" DataContext="{Binding Categories}" Height="420" />
                     <lists:ReferenceListView Name="PeripheralTypesView" DataContext="{Binding PeripheralTypes}" Height="420" />

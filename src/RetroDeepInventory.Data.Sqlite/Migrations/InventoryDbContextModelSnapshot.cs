@@ -451,7 +451,7 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Property<int>("Kind")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("Manufacturer")
+                    b.Property<Guid?>("ManufacturerId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Memory")
@@ -495,6 +495,8 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
 
                     b.HasIndex("FamilyId");
 
+                    b.HasIndex("ManufacturerId");
+
                     b.HasIndex("PeripheralTypeId");
 
                     b.HasIndex("PlatformId");
@@ -503,11 +505,11 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
 
                     b.HasIndex("SoftwareTypeId");
 
-                    b.HasIndex("Kind", "NormalizedKey")
+                    b.HasIndex("Kind", "NormalizedKey", "ManufacturerId")
                         .IsUnique()
                         .HasFilter("\"Kind\" <> 3");
 
-                    b.HasIndex("Kind", "NormalizedKey", "PlatformId")
+                    b.HasIndex("Kind", "NormalizedKey", "ManufacturerId", "PlatformId")
                         .IsUnique()
                         .HasFilter("\"Kind\" = 3");
 
@@ -676,6 +678,29 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                         .IsUnique();
 
                     b.ToTable("Locations", (string)null);
+                });
+
+            modelBuilder.Entity("RetroDeepInventory.Domain.Manufacturer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("Manufacturers", (string)null);
                 });
 
             modelBuilder.Entity("RetroDeepInventory.Domain.PeripheralType", b =>
@@ -921,6 +946,11 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                         .HasForeignKey("FamilyId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("RetroDeepInventory.Domain.Manufacturer", "Manufacturer")
+                        .WithMany()
+                        .HasForeignKey("ManufacturerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("RetroDeepInventory.Domain.PeripheralType", "PeripheralType")
                         .WithMany()
                         .HasForeignKey("PeripheralTypeId")
@@ -944,6 +974,8 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Navigation("Category");
 
                     b.Navigation("Family");
+
+                    b.Navigation("Manufacturer");
 
                     b.Navigation("PeripheralType");
 

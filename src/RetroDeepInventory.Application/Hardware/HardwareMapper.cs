@@ -11,7 +11,7 @@ internal static class HardwareMapper
     {
         Kind = model.Kind,
         Name = model.Name,
-        Manufacturer = model.Manufacturer,
+        Manufacturer = model.Manufacturer?.Name,
         Year = model.Year,
         Family = model.Family?.Name,
         Category = model.Category?.Name,
@@ -85,12 +85,13 @@ internal static class HardwareMapper
     };
 
     public static void Apply(
-        HardwareDraft draft, HardwareModel model, Func<string?, Guid?> findFamily, Guid? categoryId, Guid? peripheralTypeId,
+        HardwareDraft draft, HardwareModel model, Guid? manufacturerId, Func<string?, Guid?> findFamily, Guid? categoryId, Guid? peripheralTypeId,
         Guid? softwareTypeId, Guid? softwareGenreId, Guid? platformId)
     {
         model.Name = draft.Name!.Trim();
-        model.Manufacturer = Clean(draft.Manufacturer);
-        model.NormalizedKey = HardwareModel.KeyOf(draft.Manufacturer, draft.Name);
+        model.NormalizedKey = ReferenceEntry.Normalize(draft.Name);
+        model.Manufacturer = null;
+        model.ManufacturerId = manufacturerId;
         model.Year = draft.Year;
         model.Family = null;
         model.FamilyId = findFamily(draft.Family);

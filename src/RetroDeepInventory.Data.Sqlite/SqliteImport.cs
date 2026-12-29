@@ -157,6 +157,7 @@ internal sealed class SqliteImport(IDbContextFactory<InventoryDbContext> context
     private static async Task<IReadOnlyList<HardwareItem>> ReadAsync(InventoryDbContext clean, CancellationToken cancellationToken)
     {
         var entries = new List<ReferenceEntry>();
+        entries.AddRange(await clean.Manufacturers.AsNoTracking().ToListAsync(cancellationToken));
         entries.AddRange(await clean.Families.AsNoTracking().ToListAsync(cancellationToken));
         entries.AddRange(await clean.Categories.AsNoTracking().ToListAsync(cancellationToken));
         entries.AddRange(await clean.PeripheralTypes.AsNoTracking().ToListAsync(cancellationToken));

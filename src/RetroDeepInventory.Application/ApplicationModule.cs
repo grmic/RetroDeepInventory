@@ -17,6 +17,7 @@ namespace RetroDeepInventory.Application;
 public static class ApplicationModule
 {
     public static IServiceCollection AddApplicationModule(this IServiceCollection services) => services
+        .AddReferenceList(name => new Manufacturer(name))
         .AddReferenceList(name => new Family(name))
         .AddReferenceList(name => new Category(name))
         .AddReferenceList(name => new PeripheralType(name))

@@ -23,6 +23,7 @@ public static class HardwareLabels
         return Texts.Format(
             entry.List switch
             {
+                NewEntryList.Manufacturer => "Hardware_NewManufacturer",
                 NewEntryList.Family => "Hardware_NewFamily",
                 NewEntryList.Category => "Hardware_NewCategory",
                 NewEntryList.SoftwareType => "Hardware_NewSoftwareType",

@@ -38,6 +38,7 @@ public sealed record KnownModel(string Name, string? Manufacturer, HardwareDraft
 
 public enum NewEntryList
 {
+    Manufacturer,
     Family,
     Category,
     PeripheralType,

@@ -54,14 +54,14 @@ public static class HardwareValidator
 
         Require(!string.IsNullOrWhiteSpace(draft.Name), DraftProblem.NameRequired);
         Require(
-            new[] { draft.Family, draft.Category, draft.PeripheralType, draft.SoftwareType, draft.SoftwareGenre, draft.Platform, draft.Medium, draft.Location }
+            new[] { draft.Manufacturer, draft.Family, draft.Category, draft.PeripheralType, draft.SoftwareType, draft.SoftwareGenre, draft.Platform, draft.Medium, draft.Location }
                 .Concat(draft.Compatibilities.Select(compatibility => compatibility.Family))
                 .All(name => string.IsNullOrWhiteSpace(name) || ReferenceEntry.IsValidName(name)),
             DraftProblem.InvalidListName);
         Require(
             new[]
             {
-                draft.Name, draft.Manufacturer, draft.MediumFormat,
+                draft.Name, draft.MediumFormat,
                 draft.SoftwareVersion, draft.SoftwareLanguage, draft.Connector, draft.Processor, draft.Memory, draft.Display,
                 draft.Sound, draft.BuiltInLanguage, draft.KeyboardLayout, draft.SerialNumber, draft.Seller,
                 draft.Sale?.Buyer, draft.Sale?.Contact,

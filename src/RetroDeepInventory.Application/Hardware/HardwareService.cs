@@ -10,6 +10,7 @@ namespace RetroDeepInventory.Application.Hardware;
 
 internal sealed class HardwareService(
     IHardwareStore store,
+    IReferenceListStore<Manufacturer> manufacturers,
     IReferenceListStore<Family> families,
     IReferenceListStore<Category> categories,
     IReferenceListStore<PeripheralType> peripheralTypes,
@@ -93,6 +94,7 @@ internal sealed class HardwareService(
             .Where(name => !knownFamilies.ContainsKey(ReferenceEntry.Normalize(name)))
             .DistinctBy(ReferenceEntry.Normalize)
             .ToList();
+        var manufacturer = await FindAsync(manufacturers, draft.Manufacturer, cancellationToken);
         var category = await FindAsync(categories, categoryName, cancellationToken);
         var peripheralType = await FindAsync(peripheralTypes, typeName, cancellationToken);
         var softwareType = await FindAsync(softwareTypes, softwareTypeName, cancellationToken);
@@ -102,6 +104,11 @@ internal sealed class HardwareService(
         if (!createMissingEntries)
         {
             var toConfirm = newFamilies.Select(name => new NewEntry(NewEntryList.Family, name)).ToList();
+            if (manufacturer is null && !string.IsNullOrWhiteSpace(draft.Manufacturer))
+            {
+                toConfirm.Add(new NewEntry(NewEntryList.Manufacturer, draft.Manufacturer.Trim()));
+            }
+
             if (category is null && !string.IsNullOrWhiteSpace(categoryName))
             {
                 toConfirm.Add(new NewEntry(NewEntryList.Category, categoryName.Trim()));
@@ -155,6 +162,7 @@ internal sealed class HardwareService(
                 knownFamilies.Add(family!.NormalizedName, family);
             }
 
+            manufacturer ??= await CreateAsync(manufacturers, draft.Manufacturer, name => new Manufacturer(name), cancellationToken);
             category ??= await CreateAsync(categories, categoryName, name => new Category(name), cancellationToken);
             peripheralType ??= await CreateAsync(peripheralTypes, typeName, name => new PeripheralType(name), cancellationToken);
             softwareType ??= await CreateAsync(softwareTypes, softwareTypeName, name => new SoftwareType(name), cancellationToken);
@@ -164,10 +172,11 @@ internal sealed class HardwareService(
             var location = await FindAsync(locations, draft.Location, cancellationToken)
                 ?? await CreateAsync(locations, draft.Location, name => new Location(name), cancellationToken);
 
-            var model = await ResolveModelAsync(draft, platform?.Id, existing, cancellationToken);
+            var model = await ResolveModelAsync(draft, manufacturer?.Id, platform?.Id, existing, cancellationToken);
             HardwareMapper.Apply(
                 draft,
                 model,
+                manufacturer?.Id,
                 name => string.IsNullOrWhiteSpace(name) ? null : knownFamilies[ReferenceEntry.Normalize(name)].Id,
                 category?.Id,
                 peripheralType?.Id,
@@ -224,7 +233,7 @@ internal sealed class HardwareService(
         var models = await store.ListModelsAsync(kind, cancellationToken);
         return [.. models
             .OrderBy(model => model.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Select(model => new KnownModel(model.Name, model.Manufacturer, HardwareMapper.ToTemplate(model)))];
+            .Select(model => new KnownModel(model.Name, model.Manufacturer?.Name, HardwareMapper.ToTemplate(model)))];
     }
 
     public async Task<IReadOnlyList<HardwareSummary>> FindCompatibleAsync(
@@ -254,11 +263,11 @@ internal sealed class HardwareService(
     /// sinon en crée un autre pour ne pas renommer les autres exemplaires.
     /// </summary>
     private async Task<HardwareModel> ResolveModelAsync(
-        HardwareDraft draft, Guid? platformId, HardwareItem? existing, CancellationToken cancellationToken)
+        HardwareDraft draft, Guid? manufacturerId, Guid? platformId, HardwareItem? existing, CancellationToken cancellationToken)
     {
-        var key = HardwareModel.KeyOf(draft.Manufacturer, draft.Name!);
+        var key = ReferenceEntry.Normalize(draft.Name!);
         var models = await store.ListModelsAsync(draft.Kind, cancellationToken);
-        if (models.FirstOrDefault(model => model.NormalizedKey == key && model.PlatformId == platformId) is { } known)
+        if (models.FirstOrDefault(model => model.NormalizedKey == key && model.ManufacturerId == manufacturerId && model.PlatformId == platformId) is { } known)
         {
             return known;
         }
@@ -315,7 +324,7 @@ internal sealed class HardwareService(
     private static HardwareSummary Summarize(HardwareItem item) => new(
         item.Id,
         item.Model!.Name,
-        item.Model.Manufacturer,
+        item.Model.Manufacturer?.Name,
         item.Model.Family?.Name,
         item.Model.Category?.Name ?? item.Model.PeripheralType?.Name ?? item.Model.SoftwareType?.Name,
         item.Condition?.Name,
@@ -335,7 +344,7 @@ internal sealed class HardwareService(
 
     private static IEnumerable<string?> SearchableTexts(HardwareItem item) =>
     [
-        item.Model!.Name, item.Model.Manufacturer, item.Model.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        item.Model!.Name, item.Model.Manufacturer?.Name, item.Model.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture),
         item.Model.Family?.Name, item.Model.Category?.Name, item.Model.PeripheralType?.Name, item.Model.SoftwareType?.Name, item.Model.SoftwareGenre?.Name,
         item.Model.Platform?.Name, item.Medium?.Name, item.MediumFormat, item.HasSccChip ? "SCC" : null, item.IsMegaRom ? "MegaROM" : null, item.SoftwareVersion, item.SoftwareLanguage, item.Model.Connector, item.Model.Processor,
         item.Condition?.Name, item.Location?.Name, item.KeyboardLayout, item.SerialNumber, item.Seller, item.Sale?.Buyer, item.Sale?.Note, item.Modifications, item.Notes,

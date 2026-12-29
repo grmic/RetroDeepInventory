@@ -39,7 +39,7 @@ public sealed record HardwareDraft
     /// Désigne le modèle : le fabricant et le nom, plus la plate-forme d'un logiciel. Deux fiches de même clé sont deux exemplaires.
     /// </summary>
     [JsonIgnore]
-    public string ModelKey => HardwareModel.KeyOf(Manufacturer, Name ?? string.Empty)
+    public string ModelKey => $"{ReferenceEntry.Normalize(Manufacturer ?? string.Empty)}\n{ReferenceEntry.Normalize(Name ?? string.Empty)}"
         + (Kind == HardwareKind.Software ? $"\n{ReferenceEntry.Normalize(Platform ?? string.Empty)}" : string.Empty);
 
     public string? Connector { get; init; }

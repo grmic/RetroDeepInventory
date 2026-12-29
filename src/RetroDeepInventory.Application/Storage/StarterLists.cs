@@ -6,6 +6,15 @@ namespace RetroDeepInventory.Application.Storage;
 /// <summary>Listes d'une nouvelle base, dans la langue de l'interface. L'utilisateur peut ensuite tout modifier.</summary>
 public static class StarterLists
 {
+    /// <summary>Fabricants et éditeurs. Ces noms ne se traduisent pas.</summary>
+    public static IReadOnlyList<string> Manufacturers { get; } =
+    [
+        "Acorn", "Activision", "Amstrad", "Apple", "Atari", "Bandai", "Canon", "Casio", "Coleco", "Commodore", "Compaq", "Electronic Arts",
+        "Epson", "Exelvision", "Hewlett-Packard", "Hitachi", "IBM", "Infogrames", "JVC", "Konami", "Loriciels", "Matra", "Mattel",
+        "Microsoft", "Mitsubishi", "NEC", "Nintendo", "Ocean", "Olivetti", "Oric", "Panasonic", "Philips", "Psion", "Sanyo", "Sega",
+        "Sharp", "Sinclair", "SNK", "Sony", "Spectravideo", "Star", "Tandy", "Texas Instruments", "Thomson", "Toshiba", "Ubisoft", "Yamaha",
+    ];
+
     public static IReadOnlyList<string> Families =>
     [
         "Acorn", "Amstrad", "Apple", "Atari", "Commodore", AppLanguage.IsEnglish ? "IBM PC and compatibles" : "IBM PC et compatibles",

@@ -33,6 +33,7 @@ namespace RetroDeepInventory.UI.Shell;
 public sealed partial class MainViewModel(
     ICollectionManager collection,
     IHardwareService hardware,
+    IReferenceListService<Manufacturer> manufacturers,
     IReferenceListService<Family> families,
     IReferenceListService<Category> categories,
     IReferenceListService<PeripheralType> peripheralTypes,
@@ -107,6 +108,9 @@ public sealed partial class MainViewModel(
         logger);
 
     private HardwarePageViewModel[] Pages => [Machines, Peripherals, Software];
+
+    public ReferenceListViewModel Manufacturers { get; } =
+        new(manufacturers, Texts.Get("Manufacturers_Title"), Texts.Get("Manufacturers_Hint"), logger);
 
     public ReferenceListViewModel Families { get; } =
         new(families, Texts.Get("Families_Title"), Texts.Get("Families_Hint"), logger);
@@ -264,7 +268,7 @@ public sealed partial class MainViewModel(
             await page.RefreshAsync();
         }
 
-        foreach (var list in new[] { Families, Categories, PeripheralTypes, SoftwareTypes, SoftwareGenres, Platforms, SoftwareMedia, Conditions, Locations })
+        foreach (var list in new[] { Manufacturers, Families, Categories, PeripheralTypes, SoftwareTypes, SoftwareGenres, Platforms, SoftwareMedia, Conditions, Locations })
         {
             await list.LoadAsync(list.Selected?.Id);
         }

@@ -469,7 +469,7 @@ public sealed class HardwarePageTests : IDisposable
         await AddAsync(main.Software, editor =>
         {
             editor.Name = "Defender of the Crown";
-            editor.Manufacturer = "Cinemaware";
+            editor.Manufacturer = "Electronic Arts";
             editor.Year = 1986;
             editor.SoftwareType = "Jeu";
             editor.SoftwareGenre = "Aventure";
