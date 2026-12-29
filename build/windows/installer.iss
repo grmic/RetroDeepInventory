@@ -26,7 +26,8 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
 
 [Files]
-Source: "..\..\artifacts\staging\win-x64\RetroDeepInventory\*"; DestDir: "{app}"; Flags: recursesubdirs
+; Sans ignoreversion, Windows garde les fichiers déjà installés de numéro égal ou supérieur.
+Source: "..\..\artifacts\staging\win-x64\RetroDeepInventory\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked

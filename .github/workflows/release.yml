@@ -48,8 +48,10 @@ jobs:
         run: dotnet test --configuration Release
       - name: Construire
         env:
-          TAG: ${{ github.event.release.tag_name || 'v0.0.0-essai' }}
-        run: build/package.sh "${{ matrix.rid }}" "${TAG#v}"
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=${TAG#v}
+          build/package.sh "${{ matrix.rid }}" "${version:-$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)}"
       - name: Vérifier le démarrage
         if: matrix.rid != 'osx-arm64' || runner.arch == 'ARM64'
         run: build/smoke-test.sh "${{ matrix.rid }}"

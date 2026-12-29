@@ -8,7 +8,12 @@ case $1 in
   osx-arm64) command=("artifacts/staging/$1/RetroDeepInventory.app/Contents/MacOS/RetroDeepInventory"); terminal=("${command[@]}") ;;
   win-x64)
     installed="$PWD/artifacts/installe"
+
+    # Une ancienne installation, même de numéro supérieur, doit être remplacée.
+    mkdir -p "$installed"
+    cp /c/Windows/System32/notepad.exe "$installed/RetroDeepInventory.UI.dll"
     MSYS2_ARG_CONV_EXCL='*' artifacts/*-installeur.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=$(cygpath -w "$installed")"
+    cmp "$installed/RetroDeepInventory.UI.dll" artifacts/staging/win-x64/RetroDeepInventory/RetroDeepInventory.UI.dll
     command=("$installed/RetroDeepInventory.exe")
     terminal=("$installed/RetroDeepInventory.com")
     ;;
