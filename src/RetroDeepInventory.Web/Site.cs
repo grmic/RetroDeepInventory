@@ -15,6 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 using RetroDeepInventory.Application.Accounts;
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Web;
@@ -124,6 +125,7 @@ internal static class Site
 
     public static void Map(WebApplication site)
     {
+        site.Use(AccessJournal.WriteAsync);
         site.Use(ProtectAsync);
         site.UseExceptionHandler(error => error.Run(context =>
         {
@@ -135,6 +137,11 @@ internal static class Site
         site.UseRouting();
         site.UseRateLimiter();
         site.UseAuthentication();
+        site.Use((context, next) =>
+        {
+            AuditActor.Current = ActorOf(context, Session.Current(context));
+            return next(context);
+        });
         site.UseAuthorization();
         site.UseAntiforgery();
         site.Use(RequireNewPasswordAsync);
@@ -156,9 +163,10 @@ internal static class Site
             ListView.Keep(context, form);
             return Results.LocalRedirect(SafeReturn(form["retour"]));
         });
-        site.MapPost("/deconnexion", async (HttpContext context, [FromForm] string? _) =>
+        site.MapPost("/deconnexion", async (HttpContext context, IAuditLog audit, [FromForm] string? _) =>
         {
             await context.SignOutAsync();
+            audit.Write(AuditAction.SignedOut);
             return Results.LocalRedirect(SignInPath);
         });
         site.MapPost(PasswordPath, ChangePasswordAsync);
@@ -191,6 +199,9 @@ internal static class Site
         AiPages.Map(site);
         site.MapRazorComponents<App>();
     }
+
+    private static AuditActor ActorOf(HttpContext context, Account? account) =>
+        new(AuditOrigin.Browser, account?.Name, AccessJournal.DeviceOf(context));
 
     /// <summary>Un compte ne peut mener qu'à une page de ce site.</summary>
     public static string SafeReturn(string? address) =>
@@ -286,7 +297,7 @@ internal static class Site
     }
 
     private static async Task<IResult> SignInAsync(
-        [FromForm] string? name, [FromForm] string? password, [FromForm] string? retour, IAccountService accounts, HttpContext context,
+        [FromForm] string? name, [FromForm] string? password, [FromForm] string? retour, IAccountService accounts, IAuditLog audit, HttpContext context,
         CancellationToken cancellationToken)
     {
         // Attente et mot de passe faux donnent la même réponse : elle ne révèle pas quels comptes existent.
@@ -297,6 +308,8 @@ internal static class Site
         }
 
         await context.SignInAsync(Session.Create(account));
+        AuditActor.Current = ActorOf(context, account);
+        audit.Write(AuditAction.SignedIn);
         return Results.LocalRedirect(SafeReturn(retour));
     }
 

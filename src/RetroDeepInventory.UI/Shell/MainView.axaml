@@ -93,6 +93,9 @@
             <TabItem Header="{l:Tr Server_Tab}">
               <settings:ServerView DataContext="{Binding Server}" Margin="0,12,0,0" />
             </TabItem>
+            <TabItem Header="{l:Tr Journal_Title}">
+              <settings:JournalsView DataContext="{Binding Journals}" Margin="0,12,0,0" />
+            </TabItem>
           </TabControl>
         </TabItem>
         <TabItem Name="AboutTab" Header="{l:Tr About_Title}">

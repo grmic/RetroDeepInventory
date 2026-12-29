@@ -1,3 +1,4 @@
+using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Domain;
 
@@ -43,6 +44,7 @@ internal sealed partial class AccountService
                     Rights = AccountRole.Complete(rights & AccountRole.Administration.Rights),
                 },
                 cancellationToken);
+            audit.Write(AuditAction.RoleSaved, name.Trim(), AccountRole.Complete(rights & AccountRole.Administration.Rights).ToString());
             return null;
         },
         cancellationToken);
@@ -60,12 +62,13 @@ internal sealed partial class AccountService
                 return AccountProblem.RoleInUse;
             }
 
-            if ((await store.ListRolesAsync(cancellationToken)).All(role => role.Id != id))
+            if ((await store.ListRolesAsync(cancellationToken)).FirstOrDefault(role => role.Id == id) is not { } removed)
             {
                 return AccountProblem.RoleNotFound;
             }
 
             await store.DeleteRoleAsync(id, cancellationToken);
+            audit.Write(AuditAction.RoleDeleted, removed.Label);
             return null;
         },
         cancellationToken);

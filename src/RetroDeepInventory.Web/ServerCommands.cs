@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
 using RetroDeepInventory.Application.Accounts;
+using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Domain;
@@ -42,6 +43,7 @@ public sealed class ServerCommands(ICollectionManager collection, IAccountServic
     public async Task<int> RunAsync(string[] arguments, ITerminal terminal, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(terminal);
+        AuditActor.Current = new AuditActor(AuditOrigin.CommandLine);
         try
         {
             return arguments switch

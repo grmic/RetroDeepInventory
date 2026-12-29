@@ -1,0 +1,66 @@
+@page "/configuration/sauvegarde"
+@attribute [Authorize(Policy = Session.AdministrationOnly)]
+@inject AppSettings Settings
+@inject SettingsDesk Desk
+<PageTitle>@Texts.Get("Backup_Title")</PageTitle>
+<SettingsMenu />
+@if (_message is not null)
+{
+  <p role="status">@_message</p>
+}
+<form class="card" method="post" @formname="reglages" @onsubmit="Save">
+  <AntiforgeryToken />
+  <h2>@Texts.Get("Backup_Title")</h2>
+  <div class="fields">
+    <label class="check wide"><input type="checkbox" name="active" value="oui" checked="@Settings.BacksUp" />@Texts.Get("Backup_Enable")</label>
+    <label><span>@Texts.Get("Backup_Frequency")</span>
+      <select name="frequence">
+        @foreach (var frequency in Enum.GetValues<BackupFrequency>())
+        {
+          <option value="@frequency" selected="@(frequency == Settings.BackupFrequency)">@SettingLabels.FrequencyLabel(frequency)</option>
+        }
+      </select>
+    </label>
+    <label><span>@Texts.Get("Backup_Count")</span><input type="number" name="versions" value="@Settings.BackupCount" min="1" max="@AppSettings.MaxBackupCount" required /></label>
+    <label class="check wide"><input type="checkbox" name="fichiers" value="oui" checked="@Settings.BackupIncludesFiles" />@Texts.Get("Backup_IncludeFiles")</label>
+  </div>
+  <p class="note">@Texts.Get("Backup_Note")</p>
+  <p class="note">@Texts.Get("Backup_FilesNote")</p>
+  <button class="main">@Texts.Get("Common_Save")</button>
+</form>
+<form class="card" method="post" @formname="maintenant" @onsubmit="RunAsync">
+  <AntiforgeryToken />
+  <h2>@Texts.Get("Backup_Now")</h2>
+  <p>@LastLabel</p>
+  <button>@Texts.Get("Backup_Now")</button>
+</form>
+
+@code {
+  public const string Path = "/configuration/sauvegarde";
+  private string? _message;
+
+  [CascadingParameter]
+  private HttpContext Context { get; set; } = null!;
+
+  private string LastLabel => Desk.FindLastBackup() is { } date ? Texts.Format("Backup_Last", date) : Texts.Get("Backup_None");
+
+  private void Save()
+  {
+    var form = Context.Request.Form;
+    Settings.BacksUp = form["active"] == "oui";
+    Settings.BackupIncludesFiles = form["fichiers"] == "oui";
+    if (Enum.TryParse<BackupFrequency>(form["frequence"], out var frequency) && Enum.IsDefined(frequency))
+    {
+      Settings.BackupFrequency = frequency;
+    }
+
+    if (int.TryParse(form["versions"], NumberStyles.None, CultureInfo.InvariantCulture, out var count))
+    {
+      Settings.BackupCount = count;
+    }
+
+    _message = Texts.Get("Web_SettingsSaved");
+  }
+
+  private async Task RunAsync() => _message = Texts.Get(await Desk.BackUpAsync() ? "Backup_Done" : "Backup_Failed");
+}

@@ -112,7 +112,12 @@ public sealed partial class ServerViewModel(
         }
     }
 
-    public Task RefreshAsync() => GuardAsync(LoadAccountsAsync);
+    public Task RefreshAsync()
+    {
+        Port = settings.ServerPort;
+        StartsWithApp = settings.StartsServer;
+        return GuardAsync(LoadAccountsAsync);
+    }
 
     partial void OnPortChanged(decimal? value)
     {

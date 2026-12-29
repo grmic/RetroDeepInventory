@@ -11,5 +11,6 @@ public static class WebModule
         .AddSingleton<ICertificateManager>(provider => provider.GetRequiredService<CertificateStore>())
         .AddSingleton<ServerCommands>()
         .AddSingleton<AiDesk>()
+        .AddSingleton<SettingsDesk>()
         .AddSingleton<IWebServer, WebServer>();
 }

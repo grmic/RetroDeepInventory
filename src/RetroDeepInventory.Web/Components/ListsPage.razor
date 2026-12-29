@@ -1,0 +1,102 @@
+@page "/configuration/choix"
+@attribute [Authorize(Policy = Session.AdministrationOnly)]
+@inject SettingsDesk Desk
+<PageTitle>@Texts.Get("Lists_Title")</PageTitle>
+<SettingsMenu />
+<p class="note">@Texts.Get("Lists_Hint")</p>
+<div class="menu">
+  @foreach (var (key, _) in Desk.Lists)
+  {
+    <a class="button" href="@AddressOf(key)" aria-current="@(key == List.Key ? "true" : null)">@ListLabels.TitleOf(key)</a>
+  }
+</div>
+<h2>@ListLabels.TitleOf(List.Key)</h2>
+@if (_message is not null)
+{
+  <p class="@(_isRefused ? "problem" : null)" role="status">@_message</p>
+}
+@if (_items.FirstOrDefault(item => item.Id == Entry) is { } chosen)
+{
+  <form class="card" method="post" @formname="changer" @onsubmit="ChangeAsync">
+    <AntiforgeryToken />
+    <h2>@chosen.Name</h2>
+    <div class="fields">
+      <label><span>@Texts.Get("List_NewName")</span><input name="nom" value="@chosen.Name" required maxlength="@ReferenceEntry.MaxNameLength" autocomplete="off" /></label>
+    </div>
+    <div class="actions">
+      <button class="main" name="geste" value="renommer">@Texts.Get("Common_Rename")</button>
+      <details>
+        <summary>@Texts.Get("Common_Delete")</summary>
+        <button name="geste" value="supprimer">@Texts.Format("List_ConfirmDelete", chosen.Name)</button>
+      </details>
+    </div>
+  </form>
+}
+<form class="card" method="post" action="@AddressOf(List.Key)" @formname="ajouter" @onsubmit="AddAsync">
+  <AntiforgeryToken />
+  <div class="fields">
+    <label><span>@Texts.Get("List_NewName")</span><input name="nom" required maxlength="@ReferenceEntry.MaxNameLength" autocomplete="off" /></label>
+    <button class="main">@Texts.Get("Common_Add")</button>
+  </div>
+</form>
+<p class="note">@Texts.Get("Web_ChooseEntry")</p>
+<ul class="items">
+  @foreach (var item in _items)
+  {
+    <li><a href="@($"{AddressOf(List.Key)}&entree={item.Id}")" aria-current="@(item.Id == Entry ? "true" : null)">@item.Name</a></li>
+  }
+</ul>
+
+@code {
+  public const string Path = "/configuration/choix";
+  private IReadOnlyList<ReferenceItem> _items = [];
+  private string? _message;
+  private bool _isRefused;
+
+  [CascadingParameter]
+  private HttpContext Context { get; set; } = null!;
+
+  [SupplyParameterFromQuery(Name = "liste")]
+  private string? Wanted { get; set; }
+
+  [SupplyParameterFromQuery(Name = "entree")]
+  private Guid? Entry { get; set; }
+
+  private (string Key, IReferenceListService Service) List =>
+    Desk.Lists.FirstOrDefault(list => list.Key == Wanted) is { Service: not null } known ? known : Desk.Lists[0];
+
+  private static string AddressOf(string key) => $"{Path}?liste={key}";
+
+  protected override Task OnInitializedAsync() => LoadAsync();
+
+  private async Task LoadAsync() => _items = await List.Service.ListAsync(Context.RequestAborted);
+
+  private Task AddAsync()
+  {
+    var name = NewName;
+    return RunAsync(() => List.Service.AddAsync(name, Context.RequestAborted), name, "List_Added");
+  }
+
+  private Task ChangeAsync()
+  {
+    if (_items.FirstOrDefault(item => item.Id == Entry) is not { } chosen)
+    {
+      return RunAsync(() => Task.FromResult(ReferenceListOutcome.NotFound), string.Empty, "List_Renamed");
+    }
+
+    var name = NewName;
+    return Context.Request.Form["geste"] == "supprimer"
+      ? RunAsync(() => List.Service.DeleteAsync(chosen.Id, Context.RequestAborted), chosen.Name, "List_Deleted")
+      : RunAsync(() => List.Service.RenameAsync(chosen.Id, name, Context.RequestAborted), name, "List_Renamed");
+  }
+
+  private string NewName => Context.Request.Form["nom"].ToString().Trim();
+
+  private async Task RunAsync(Func<Task<ReferenceListOutcome>> change, string name, string success)
+  {
+    var outcome = await change();
+    _isRefused = outcome != ReferenceListOutcome.Success;
+    _message = _isRefused ? ListLabels.Describe(outcome, name) : Texts.Format(success, name);
+    await LoadAsync();
+  }
+}

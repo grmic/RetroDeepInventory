@@ -8,6 +8,7 @@ using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.Overview;
 using RetroDeepInventory.Application.ReferenceLists;
@@ -56,6 +57,8 @@ public sealed partial class MainViewModel(
     INaturalSearch search,
     ModelLibrary library,
     AppSettings settings,
+    IAuditLog audit,
+    IJournalFiles journals,
     IAutomaticBackup backup,
     IWebServer server,
     IAccountService accounts,
@@ -71,6 +74,7 @@ public sealed partial class MainViewModel(
     private const int LabelsSection = 1;
     private const int AiSection = 1;
     private const int BackupSection = 4;
+    private const int JournalSection = 6;
     private static readonly TimeSpan BackupCheckInterval = TimeSpan.FromMinutes(10);
 
     private DispatcherTimer? _backupTimer;
@@ -155,7 +159,7 @@ public sealed partial class MainViewModel(
 
     public TablesViewModel Tables => field ??= new TablesViewModel(tables, platform, logger) { Reload = RefreshAllAsync };
 
-    public LabelsViewModel Labels { get; } = new(tables, preferences, settings, platform, logger);
+    public LabelsViewModel Labels { get; } = new(tables, preferences, settings, audit, platform, logger);
 
     public ExportViewModel Export { get; } = new(export, platform, logger);
 
@@ -184,6 +188,8 @@ public sealed partial class MainViewModel(
     public BackupViewModel Backup { get; } = new(settings, backup, collection, platform, logger);
 
     public ServerViewModel Server { get; } = new(settings, server, accounts, archive, certificates, platform, logger);
+
+    public JournalsViewModel Journals { get; } = new(settings, audit, journals);
 
     public AboutViewModel About { get; } = new(releases, platform, logger);
 
@@ -239,11 +245,20 @@ public sealed partial class MainViewModel(
         return !IsAskingToClose;
     }
 
+    partial void OnSelectedSettingsChanged(int value)
+    {
+        if (value == JournalSection)
+        {
+            Journals.Refresh();
+        }
+    }
+
     // Une famille créée dans une fiche doit apparaître dans les listes, et inversement.
     partial void OnSelectedTabChanged(int value)
     {
         Settings.Refresh();
         Backup.Refresh();
+        OnSelectedSettingsChanged(SelectedSettings);
         _ = Server.RefreshAsync();
         foreach (var page in Pages)
         {

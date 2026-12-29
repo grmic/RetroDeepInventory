@@ -2,6 +2,7 @@ using System.Globalization;
 using Avalonia;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Console;
 using RetroDeepInventory.Application;
 using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Application.Storage;
@@ -22,7 +23,7 @@ internal static class Program
     public static int Main(string[] args)
     {
         using var services = new ServiceCollection()
-            .AddLogging(logging => logging.AddConsole().SetMinimumLevel(LogLevel.Warning))
+            .AddLogging(logging => logging.AddConsole().AddFilter<ConsoleLoggerProvider>(null, LogLevel.Warning).SetMinimumLevel(LogLevel.Debug))
             .AddApplicationModule()
             .AddSqliteDataModule()
             .AddFilesModule(DataFolder.Resolve())

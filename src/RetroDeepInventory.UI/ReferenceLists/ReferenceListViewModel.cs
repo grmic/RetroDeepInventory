@@ -3,7 +3,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RetroDeepInventory.Application.ReferenceLists;
-using RetroDeepInventory.Domain;
 using RetroDeepInventory.Presentation;
 
 namespace RetroDeepInventory.UI.ReferenceLists;
@@ -98,28 +97,19 @@ public sealed partial class ReferenceListViewModel(
         try
         {
             var outcome = await change();
-            switch (outcome)
+            if (outcome == ReferenceListOutcome.Success)
             {
-                case ReferenceListOutcome.Success:
-                    await onSuccess();
-                    Message = Texts.Format(successKey, name);
-                    break;
-                case ReferenceListOutcome.InvalidName:
-                    Message = Texts.Format("List_InvalidName", ReferenceEntry.MaxNameLength);
-                    break;
-                case ReferenceListOutcome.DuplicateName:
-                    Message = Texts.Format("List_DuplicateName", name);
-                    break;
-                case ReferenceListOutcome.NotFound:
-                    await LoadAsync();
-                    Message = Texts.Get("List_NotFound");
-                    break;
-                case ReferenceListOutcome.InUse:
-                    Message = Texts.Format("List_InUse", name);
-                    break;
-                default:
-                    throw new InvalidOperationException($"Résultat inattendu : {outcome}");
+                await onSuccess();
+                Message = Texts.Format(successKey, name);
+                return;
             }
+
+            if (outcome == ReferenceListOutcome.NotFound)
+            {
+                await LoadAsync();
+            }
+
+            Message = ListLabels.Describe(outcome, name);
         }
 #pragma warning disable CA1031 // Une erreur de disque ou de base ne doit pas fermer l'application.
         catch (Exception exception)

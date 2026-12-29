@@ -2149,4 +2149,241 @@ Transmets-le à cette personne. Il ne sera plus affiché, et elle devra le rempl
   <data name="Labels_Nothing" xml:space="preserve">
     <value>Aucun</value>
   </data>
+  <data name="Journal_Title" xml:space="preserve">
+    <value>Journaux</value>
+  </data>
+  <data name="Journal_AuditHeading" xml:space="preserve">
+    <value>Journal d’audit</value>
+  </data>
+  <data name="Journal_AuditNote" xml:space="preserve">
+    <value>Chaque opération est notée : fiches, listes, exportations, sauvegardes, comptes, réglages et connexions. Pour une fiche, le journal donne les champs modifiés, sans leurs valeurs. Il est toujours actif et n’est ni dans la collection, ni dans ses exportations.</value>
+  </data>
+  <data name="Journal_Settings" xml:space="preserve">
+    <value>Réglages des journaux</value>
+  </data>
+  <data name="Journal_LogsAccess" xml:space="preserve">
+    <value>Activer le journal d’accès du serveur web</value>
+  </data>
+  <data name="Journal_AccessNote" xml:space="preserve">
+    <value>Il note chaque page demandée au serveur : date, adresse de l’appareil, compte, page et résultat. Les mots cherchés n’y sont pas.</value>
+  </data>
+  <data name="Journal_Detail" xml:space="preserve">
+    <value>Niveau de détail du journal du logiciel</value>
+  </data>
+  <data name="Journal_Errors" xml:space="preserve">
+    <value>Erreurs seulement</value>
+  </data>
+  <data name="Journal_Warnings" xml:space="preserve">
+    <value>Erreurs et avertissements</value>
+  </data>
+  <data name="Journal_Information" xml:space="preserve">
+    <value>Informations en plus</value>
+  </data>
+  <data name="Journal_Debug" xml:space="preserve">
+    <value>Tout, pour chercher une panne</value>
+  </data>
+  <data name="Journal_Keep" xml:space="preserve">
+    <value>Garder les journaux</value>
+  </data>
+  <data name="Journal_Months" xml:space="preserve">
+    <value>{0} mois</value>
+  </data>
+  <data name="Journal_Always" xml:space="preserve">
+    <value>Toujours</value>
+  </data>
+  <data name="Journal_Folder" xml:space="preserve">
+    <value>Dossier des journaux</value>
+  </data>
+  <data name="Journal_Failed" xml:space="preserve">
+    <value>Le journal ne peut pas être écrit. Vérifie que ce dossier est accessible et qu’il reste de l’espace libre.</value>
+  </data>
+  <data name="Journal_Account" xml:space="preserve">
+    <value>Compte</value>
+  </data>
+  <data name="Journal_AllAccounts" xml:space="preserve">
+    <value>Tous</value>
+  </data>
+  <data name="Journal_Empty" xml:space="preserve">
+    <value>Rien à montrer.</value>
+  </data>
+  <data name="Journal_Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Journal_Who" xml:space="preserve">
+    <value>Qui</value>
+  </data>
+  <data name="Journal_What" xml:space="preserve">
+    <value>Opération</value>
+  </data>
+  <data name="Journal_About" xml:space="preserve">
+    <value>Concerne</value>
+  </data>
+  <data name="Journal_Refresh" xml:space="preserve">
+    <value>Actualiser</value>
+  </data>
+  <data name="Journal_Access" xml:space="preserve">
+    <value>Journal d’accès</value>
+  </data>
+  <data name="Journal_Technical" xml:space="preserve">
+    <value>Journal du logiciel</value>
+  </data>
+  <data name="Journal_Application" xml:space="preserve">
+    <value>Logiciel, sur cet ordinateur</value>
+  </data>
+  <data name="Journal_CommandLine" xml:space="preserve">
+    <value>Ligne de commande</value>
+  </data>
+  <data name="Journal_NoAccount" xml:space="preserve">
+    <value>Sans compte</value>
+  </data>
+  <data name="Journal_Blocked" xml:space="preserve">
+    <value>trop d’essais</value>
+  </data>
+  <data name="Journal_Disabled" xml:space="preserve">
+    <value>compte désactivé</value>
+  </data>
+  <data name="Audit_SignedIn" xml:space="preserve">
+    <value>Connexion</value>
+  </data>
+  <data name="Audit_SignInRefused" xml:space="preserve">
+    <value>Connexion refusée</value>
+  </data>
+  <data name="Audit_SignedOut" xml:space="preserve">
+    <value>Déconnexion</value>
+  </data>
+  <data name="Audit_RecordCreated" xml:space="preserve">
+    <value>Fiche créée</value>
+  </data>
+  <data name="Audit_RecordChanged" xml:space="preserve">
+    <value>Fiche modifiée</value>
+  </data>
+  <data name="Audit_RecordDeleted" xml:space="preserve">
+    <value>Fiche supprimée</value>
+  </data>
+  <data name="Audit_EntryAdded" xml:space="preserve">
+    <value>Choix ajouté</value>
+  </data>
+  <data name="Audit_EntryRenamed" xml:space="preserve">
+    <value>Choix renommé</value>
+  </data>
+  <data name="Audit_EntryDeleted" xml:space="preserve">
+    <value>Choix supprimé</value>
+  </data>
+  <data name="Audit_RecordExported" xml:space="preserve">
+    <value>Fiche exportée</value>
+  </data>
+  <data name="Audit_TableExported" xml:space="preserve">
+    <value>Liste exportée</value>
+  </data>
+  <data name="Audit_LabelsExported" xml:space="preserve">
+    <value>Étiquettes créées</value>
+  </data>
+  <data name="Audit_TableImported" xml:space="preserve">
+    <value>Liste importée</value>
+  </data>
+  <data name="Audit_CollectionExported" xml:space="preserve">
+    <value>Collection exportée</value>
+  </data>
+  <data name="Audit_CollectionReplaced" xml:space="preserve">
+    <value>Collection remplacée par un import</value>
+  </data>
+  <data name="Audit_CollectionCreated" xml:space="preserve">
+    <value>Nouvelle base créée</value>
+  </data>
+  <data name="Audit_CollectionOpened" xml:space="preserve">
+    <value>Base ouverte</value>
+  </data>
+  <data name="Audit_CollectionMoved" xml:space="preserve">
+    <value>Base déplacée</value>
+  </data>
+  <data name="Audit_FilesMoved" xml:space="preserve">
+    <value>Photos et documents déplacés</value>
+  </data>
+  <data name="Audit_BackupsMoved" xml:space="preserve">
+    <value>Dossier des sauvegardes changé</value>
+  </data>
+  <data name="Audit_BackedUp" xml:space="preserve">
+    <value>Collection sauvegardée</value>
+  </data>
+  <data name="Audit_AccountAdded" xml:space="preserve">
+    <value>Compte créé</value>
+  </data>
+  <data name="Audit_AccountDeleted" xml:space="preserve">
+    <value>Compte supprimé</value>
+  </data>
+  <data name="Audit_PasswordChanged" xml:space="preserve">
+    <value>Mot de passe changé</value>
+  </data>
+  <data name="Audit_AccountRoleChanged" xml:space="preserve">
+    <value>Rôle d’un compte changé</value>
+  </data>
+  <data name="Audit_AccountDisabled" xml:space="preserve">
+    <value>Compte désactivé</value>
+  </data>
+  <data name="Audit_AccountEnabled" xml:space="preserve">
+    <value>Compte réactivé</value>
+  </data>
+  <data name="Audit_PersonalDataShown" xml:space="preserve">
+    <value>Données personnelles montrées à un compte</value>
+  </data>
+  <data name="Audit_PersonalDataHidden" xml:space="preserve">
+    <value>Données personnelles cachées à un compte</value>
+  </data>
+  <data name="Audit_RoleSaved" xml:space="preserve">
+    <value>Rôle enregistré</value>
+  </data>
+  <data name="Audit_RoleDeleted" xml:space="preserve">
+    <value>Rôle supprimé</value>
+  </data>
+  <data name="Audit_AccountsExported" xml:space="preserve">
+    <value>Comptes exportés</value>
+  </data>
+  <data name="Audit_AccountsReplaced" xml:space="preserve">
+    <value>Comptes remplacés par un import</value>
+  </data>
+  <data name="Audit_SettingChanged" xml:space="preserve">
+    <value>Réglage changé</value>
+  </data>
+  <data name="Audit_ServerStarted" xml:space="preserve">
+    <value>Serveur web démarré</value>
+  </data>
+  <data name="Audit_ServerStopped" xml:space="preserve">
+    <value>Serveur web arrêté</value>
+  </data>
+  <data name="Audit_CertificateInstalled" xml:space="preserve">
+    <value>Certificat installé</value>
+  </data>
+  <data name="Audit_CertificateRemoved" xml:space="preserve">
+    <value>Certificat retiré</value>
+  </data>
+  <data name="Audit_QuestionAsked" xml:space="preserve">
+    <value>Question posée à l’IA</value>
+  </data>
+  <data name="Audit_ConversationRenamed" xml:space="preserve">
+    <value>Conversation renommée</value>
+  </data>
+  <data name="Audit_ConversationDeleted" xml:space="preserve">
+    <value>Conversation supprimée</value>
+  </data>
+  <data name="Audit_ModelFolder" xml:space="preserve">
+    <value>Dossier des modèles</value>
+  </data>
+  <data name="Web_SettingsSaved" xml:space="preserve">
+    <value>Les réglages sont enregistrés.</value>
+  </data>
+  <data name="Web_NextStart" xml:space="preserve">
+    <value>Ces réglages du serveur s’appliquent à son prochain démarrage.</value>
+  </data>
+  <data name="Web_OnlyOnComputer" xml:space="preserve">
+    <value>Les emplacements, le certificat et les modèles à télécharger se changent seulement dans le logiciel, sur l’ordinateur du serveur.</value>
+  </data>
+  <data name="Web_ChooseEntry" xml:space="preserve">
+    <value>Choisis une entrée pour la renommer ou la supprimer.</value>
+  </data>
+  <data name="Web_ServerLanguage" xml:space="preserve">
+    <value>Langue du logiciel</value>
+  </data>
+  <data name="Web_NoModel" xml:space="preserve">
+    <value>Aucun modèle choisi</value>
+  </data>
 </root>

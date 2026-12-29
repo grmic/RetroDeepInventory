@@ -2,9 +2,7 @@
 @attribute [Authorize(Policy = Session.AdministrationOnly)]
 @inject IAccountService Accounts
 <PageTitle>@Texts.Get("Server_Accounts")</PageTitle>
-<p><a href="/">@Texts.Get("Web_Back")</a></p>
-<h1>@Texts.Get("Server_Accounts")</h1>
-<p><a class="button" href="@RolesPage.Path">@Texts.Get("Role_Title")</a></p>
+<SettingsMenu />
 @if (_problem is { } problem)
 {
   <p class="problem" role="alert">@AccountLabels.Describe(problem)</p>
@@ -73,6 +71,7 @@
 </form>
 
 @code {
+  public const string Path = "/comptes";
   private IReadOnlyList<Account> _accounts = [];
   private IReadOnlyList<AccountRole> _roles = [];
   private AccountProblem? _problem;

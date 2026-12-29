@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using Microsoft.AspNetCore.Builder;
@@ -8,8 +9,10 @@ using Microsoft.Extensions.Logging;
 using RetroDeepInventory.Application.Accounts;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Application.Overview;
 using RetroDeepInventory.Application.ReferenceLists;
+using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Web.Ai;
@@ -17,7 +20,7 @@ using RetroDeepInventory.Web.Ai;
 namespace RetroDeepInventory.Web;
 
 internal sealed class WebServer(
-    IAccountService accounts, ICollectionReader reader, IOverviewReader overview, ITableExchange tables, IHardwareService hardware, IReferenceListService<Condition> conditions, CertificateStore certificates, AiDesk desk, ILoggerFactory logging) : IWebServer, IAsyncDisposable, IDisposable
+    IAccountService accounts, ICollectionReader reader, IOverviewReader overview, ITableExchange tables, IHardwareService hardware, IReferenceListService<Condition> conditions, CertificateStore certificates, AiDesk desk, SettingsDesk settingsDesk, AppSettings settings, IAuditLog audit, IJournalFiles journals, ILoggerFactory logging) : IWebServer, IAsyncDisposable, IDisposable
 {
     /// <summary>Seules les pages de modification acceptent davantage.</summary>
     private const long MaxRequestSize = 64 * 1024;
@@ -70,6 +73,10 @@ internal sealed class WebServer(
             builder.Services.AddSingleton(hardware);
             builder.Services.AddSingleton(conditions);
             builder.Services.AddSingleton(desk);
+            builder.Services.AddSingleton(settingsDesk);
+            builder.Services.AddSingleton(settings);
+            builder.Services.AddSingleton(audit);
+            builder.Services.AddSingleton(journals);
             Site.AddServices(builder.Services);
             var application = builder.Build();
             Site.Map(application);
@@ -92,6 +99,7 @@ internal sealed class WebServer(
             var actual = new Uri(application.Urls.First().Replace("0.0.0.0", "localhost", StringComparison.Ordinal)).Port;
             Addresses = [.. (onlyThisComputer ? [] : CertificateStore.HostNames()).Prepend("localhost").Select(host => new Uri($"https://{host}:{actual}/"))];
             _running = application;
+            audit.Write(AuditAction.ServerStarted, null, actual.ToString(CultureInfo.InvariantCulture));
         }
         finally
         {
@@ -111,6 +119,7 @@ internal sealed class WebServer(
                 await desk.CloseAsync();
                 await application.StopAsync(cancellationToken);
                 await application.DisposeAsync();
+                audit.Write(AuditAction.ServerStopped);
             }
         }
         finally

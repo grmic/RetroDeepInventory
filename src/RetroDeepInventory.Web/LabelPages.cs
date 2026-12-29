@@ -1,8 +1,10 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using RetroDeepInventory.Application.Accounts;
 using RetroDeepInventory.Application.Exchange.Tables;
+using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Application.Labels;
 using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Application.Web;
@@ -61,6 +63,7 @@ internal static class LabelPages
             return Results.BadRequest();
         }
 
+        context.RequestServices.GetRequiredService<IAuditLog>().Write(AuditAction.LabelsExported, null, rows.Count.ToString(CultureInfo.InvariantCulture));
         return Results.File(
             LabelDocument.Write([.. rows.Select(row => LabelFiles.For(row, server))], sheet, format, Math.Min(first, sheet.PerPage)),
             format == LabelFormat.Word ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : "application/vnd.oasis.opendocument.text",

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using RetroDeepInventory.Application.Exchange;
+using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Domain;
 
 namespace RetroDeepInventory.Application.Accounts;
@@ -38,6 +39,7 @@ internal sealed partial class AccountService : IAccountArchive
     {
         using var content = new MemoryStream(await ReadAsync(cancellationToken) ?? throw new InvalidOperationException("Aucun compte."));
         await PasswordProtection.EncryptAsync(content, destination, password, cancellationToken);
+        audit.Write(AuditAction.AccountsExported);
     }
 
     public async Task<AccountImportProblem?> ImportAsync(Stream source, string? password, CancellationToken cancellationToken)
@@ -82,6 +84,7 @@ internal sealed partial class AccountService : IAccountArchive
             async _ =>
             {
                 await store.ReplaceAllAsync(accounts, roles, cancellationToken);
+                audit.Write(AuditAction.AccountsReplaced);
                 return null;
             },
             cancellationToken);

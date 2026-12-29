@@ -1,10 +1,11 @@
 using System.IO.Compression;
 using RetroDeepInventory.Application.Attachments;
+using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Application.Exchange;
 
-internal sealed class CollectionImport(IDatabaseImport database, IAttachmentStore files) : ICollectionImport
+internal sealed class CollectionImport(IDatabaseImport database, IAttachmentStore files, IAuditLog audit) : ICollectionImport
 {
     private const long MaxDatabaseSize = 2L * 1024 * 1024 * 1024;
     private const long MaxTotalSize = 100L * 1024 * 1024 * 1024;
@@ -47,6 +48,7 @@ internal sealed class CollectionImport(IDatabaseImport database, IAttachmentStor
         }
 
         await database.ReplaceAsync(import.DatabasePath, cancellationToken);
+        audit.Write(AuditAction.CollectionReplaced);
         return missing;
     }
 

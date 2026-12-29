@@ -12,6 +12,8 @@ internal sealed class FakeAi : IAiEngine
 
     public LookupProblem? Problem { get; set; }
 
+    public IReadOnlyList<string> Models { get; set; } = [];
+
     /// <summary>La réponse s'arrête après son premier morceau, jusqu'à l'arrêt par la personne.</summary>
     public bool IsEndless { get; set; }
 
@@ -20,7 +22,7 @@ internal sealed class FakeAi : IAiEngine
 
     public bool Runs(Uri address) => true;
 
-    public Task<IReadOnlyList<string>> ListModelsAsync(Uri address, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<IReadOnlyList<string>> ListModelsAsync(Uri address, CancellationToken cancellationToken) => Task.FromResult(Models);
 
     public Task<string> FillAsync(
         AiServer server, IReadOnlyList<ChatTurn> turns, IReadOnlyList<AiField> fields, int maxTokens, CancellationToken cancellationToken)
@@ -54,4 +56,9 @@ internal sealed class FakeInternet : IWebLookup
 
     public Task<FactSheet> ReadAsync(WebPage page, FactQuery query, CancellationToken cancellationToken) =>
         Task.FromResult(new FactSheet(new Dictionary<FactField, string> { [FactField.Year] = "1988", [FactField.Processor] = $"Z80 selon {page.Title}" }));
+}
+
+internal sealed class NoModelSource : IModelSource
+{
+    public Task<Stream> OpenAsync(CatalogModel model, long offset, CancellationToken cancellationToken) => throw new NotSupportedException();
 }

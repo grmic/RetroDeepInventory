@@ -4,12 +4,13 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using RetroDeepInventory.Application.Accounts;
+using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Application.Web;
 
 namespace RetroDeepInventory.Web;
 
 /// <summary>Certificat du serveur, dans un dossier que seul l'utilisateur peut lire. Sans certificat personnel, il en crée un.</summary>
-internal sealed class CertificateStore(ServerFolder folder, TimeProvider clock) : ICertificateManager
+internal sealed class CertificateStore(ServerFolder folder, TimeProvider clock, IAuditLog audit) : ICertificateManager
 {
     /// <summary>Les appareils Apple refusent un certificat valable plus de 825 jours.</summary>
     private const int ValidDays = 800;
@@ -92,10 +93,15 @@ internal sealed class CertificateStore(ServerFolder folder, TimeProvider clock) 
         }
 
         WritePrivate(PersonalPath, all.Export(X509ContentType.Pfx)!);
+        audit.Write(AuditAction.CertificateInstalled);
         return null;
     }
 
-    public void RemovePersonal() => File.Delete(PersonalPath);
+    public void RemovePersonal()
+    {
+        File.Delete(PersonalPath);
+        audit.Write(AuditAction.CertificateRemoved);
+    }
 
     private static X509Certificate2Collection Read(string path, string? password)
     {

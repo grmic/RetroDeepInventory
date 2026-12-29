@@ -5,6 +5,7 @@ using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.Overview;
 using RetroDeepInventory.Application.ReferenceLists;
@@ -28,6 +29,7 @@ public static class ApplicationModule
         .AddReferenceList(name => new SoftwareMedium(name))
         .AddReferenceList(name => new Condition(name))
         .AddReferenceList(name => new Location(name))
+        .AddSingleton<IAuditLog, AuditLog>()
         .AddSingleton<AppSettings>()
         .AddSingleton<AccountService>()
         .AddSingleton<IAccountService>(provider => provider.GetRequiredService<AccountService>())
@@ -52,5 +54,5 @@ public static class ApplicationModule
     private static IServiceCollection AddReferenceList<T>(this IServiceCollection services, Func<string, T> create)
         where T : ReferenceEntry =>
         services.AddSingleton<IReferenceListService<T>>(provider =>
-            new ReferenceListService<T>(provider.GetRequiredService<IReferenceListStore<T>>(), create));
+            new ReferenceListService<T>(provider.GetRequiredService<IReferenceListStore<T>>(), create, provider.GetRequiredService<IAuditLog>()));
 }

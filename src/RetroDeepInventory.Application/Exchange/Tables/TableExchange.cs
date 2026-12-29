@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Text;
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Application.Web;
@@ -16,7 +18,8 @@ internal sealed class TableExchange(
     IDatabaseImport database,
     IAttachmentStore files,
     IRecordPdf pdf,
-    IPhotoResizer resizer) : ITableExchange
+    IPhotoResizer resizer,
+    IAuditLog audit) : ITableExchange
 {
     private const int MaxFileSize = 20 * 1024 * 1024;
     private const int MaxRows = 10_000;
@@ -47,14 +50,18 @@ internal sealed class TableExchange(
             destination, request.Texts, request.Columns,
             [.. rows.Select(row => (IReadOnlyList<object?>)[.. request.Columns.Select(column => TableColumns.Read(column, row.Draft, context))])],
             request.WithPhotos ? [.. rows.Select(row => row.Photo)] : [], request.Format, cancellationToken);
+        audit.Write(AuditAction.TableExported, request.Texts.Title, request.Format.ToString());
     }
 
-    public Task WriteRowsAsync(
+    public async Task WriteRowsAsync(
         Stream destination, IReadOnlyList<TableRow> rows, IReadOnlyList<TableColumn> columns, TableFormat format, TableTexts texts, bool withPhotos,
-        CancellationToken cancellationToken) =>
-        WriteAsync(
+        CancellationToken cancellationToken)
+    {
+        await WriteAsync(
             destination, texts, columns, [.. rows.Select(row => (IReadOnlyList<object?>)[.. columns.Select(column => row.Cells[column])])],
             withPhotos ? [.. rows.Select(row => row.MainPhoto)] : [], format, cancellationToken);
+        audit.Write(AuditAction.TableExported, texts.Title, format.ToString());
+    }
 
     public async Task<IReadOnlyList<TableRow>> ListAsync(
         HardwareKind kind, HardwareFilter filter, bool includesSold, TableTexts texts, CancellationToken cancellationToken)
@@ -97,6 +104,7 @@ internal sealed class TableExchange(
                     .ToList();
             var content = await Task.Run(() => RecordExport.Write(draft, request, context, photos, pdf), cancellationToken);
             await destination.WriteAsync(content, cancellationToken);
+            audit.Write(AuditAction.RecordExported, draft.Name, request.Format.ToString());
             return;
         }
 
@@ -105,6 +113,7 @@ internal sealed class TableExchange(
         await WriteAsync(
             destination, request.Texts, columns, [[.. columns.Select(column => TableColumns.Read(column, draft, context))]],
             request.WithoutPersonalData ? [] : [MainPhotoOf(item)], request.Format, cancellationToken);
+        audit.Write(AuditAction.RecordExported, draft.Name, request.Format.ToString());
     }
 
     public Task WriteTemplateAsync(
@@ -185,6 +194,8 @@ internal sealed class TableExchange(
                 var result = await hardware.SaveAsync(draft, createMissingEntries: true, cancellationToken);
                 created.Add(result.Id ?? throw new InvalidOperationException("Une ligne vérifiée est refusée."));
             }
+
+            audit.Write(AuditAction.TableImported, null, created.Count.ToString(CultureInfo.InvariantCulture));
         }
         catch
         {

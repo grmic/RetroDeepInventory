@@ -10,6 +10,7 @@ using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.Overview;
 using RetroDeepInventory.Application.ReferenceLists;
@@ -142,6 +143,29 @@ internal sealed class FakePreferences : IPreferences
     public string? Find(string key) => _values.GetValueOrDefault(key);
 
     public void Save(string key, string value) => _values[key] = value;
+}
+
+internal sealed class FakeJournals : IJournalFiles
+{
+    public string Folder => "/journaux";
+
+    public bool HasFailed => false;
+
+    public void Append(JournalKind kind, string line)
+    {
+    }
+
+    public IReadOnlyList<string> ReadLast(JournalKind kind, int count, Func<string, bool>? filter) => [];
+}
+
+internal sealed class FakeAudit : IAuditLog
+{
+    public List<AuditEntry> Entries { get; } = [];
+
+    public void Write(AuditAction action, string? target, string? detail) =>
+        Entries.Insert(0, new AuditEntry(DateTimeOffset.Now, AuditOrigin.Application, null, null, action, target, detail));
+
+    public IReadOnlyList<AuditEntry> Read(int count, string? account) => [.. Entries.Take(count)];
 }
 
 internal sealed class NoOverview : IOverviewReader
@@ -431,7 +455,7 @@ internal sealed class FakeAccounts : IAccountStore
     public static AccountServices CreateService()
     {
         var services = new ServiceCollection()
-        .AddApplicationModule().AddSingleton<IAccountStore>(new FakeAccounts()).BuildServiceProvider();
+        .AddApplicationModule().AddSingleton<IJournalFiles>(new FakeJournals()).AddSingleton<IAccountStore>(new FakeAccounts()).BuildServiceProvider();
         return new(services.GetRequiredService<IAccountService>(), services.GetRequiredService<IAccountArchive>());
     }
 

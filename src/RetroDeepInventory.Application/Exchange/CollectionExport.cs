@@ -1,9 +1,10 @@
 using System.IO.Compression;
 using RetroDeepInventory.Application.Attachments;
+using RetroDeepInventory.Application.Journals;
 
 namespace RetroDeepInventory.Application.Exchange;
 
-internal sealed class CollectionExport(IDatabaseSnapshot database, IAttachmentStore files) : ICollectionExport
+internal sealed class CollectionExport(IDatabaseSnapshot database, IAttachmentStore files, IAuditLog audit) : ICollectionExport
 {
     public async Task<ExportResult> WriteAsync(
         Stream destination, ExportOptions options, string? password, CancellationToken cancellationToken)
@@ -48,6 +49,7 @@ internal sealed class CollectionExport(IDatabaseSnapshot database, IAttachmentSt
             }
 
             await destination.FlushAsync(cancellationToken);
+            audit.Write(options.IsBackup ? AuditAction.BackedUp : AuditAction.CollectionExported);
             return new ExportResult(missing);
         }
         finally

@@ -24,7 +24,7 @@ public sealed class TestSite : IAsyncLifetime
 
     public TestSite() => _services = new ServiceCollection()
         .AddLogging().AddApplicationModule().AddSqliteDataModule().AddFilesModule(_folder).AddPdfModule().AddWebModule()
-        .AddSingleton<IAiEngine>(Ai).AddSingleton<IWebLookup>(Internet).BuildServiceProvider();
+        .AddSingleton<IAiEngine>(Ai).AddSingleton<IWebLookup>(Internet).AddSingleton<IModelSource, NoModelSource>().BuildServiceProvider();
 
 
     internal FakeAi Ai { get; } = new();

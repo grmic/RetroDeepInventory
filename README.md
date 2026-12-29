@@ -52,7 +52,7 @@ Le mode serveur donne accès à la collection depuis un téléphone, une tablett
 | Chercher avec une phrase et l'IA | oui | oui | oui |
 | Discuter avec l'IA | non | oui | oui |
 
-Dans « Configuration », « Serveur », « Rôles », ou dans la page « Comptes » du navigateur, un administrateur crée des rôles et coche leurs droits. Le changement agit tout de suite. Seul le rôle Administration est fixe : il garde tous les droits et gère seul les comptes et les rôles.
+Dans « Configuration », « Serveur », « Rôles », ou dans « Configuration », « Rôles » dans le navigateur, un administrateur crée des rôles et coche leurs droits. Le changement agit tout de suite. Seul le rôle Administration est fixe : il garde tous les droits et gère seul les comptes et les rôles.
 
 Les conversations d'un compte qui peut modifier les fiches sont dans la base, comme celles du logiciel. Celles des autres comptes restent en mémoire, et disparaissent à l'arrêt du serveur. L'IA ne reçoit alors que ce que ce compte peut voir.
 
@@ -72,6 +72,20 @@ Depuis le code source, remplace `RetroDeepInventory` par `dotnet run --project s
 - **Certificat :** le serveur crée le sien. Le navigateur affiche donc un avertissement à la première visite. Pour l'éviter, installe ton propre certificat avec sa clé privée (`.pfx`, `.p12` ou `.pem`).
 - **Sauvegarde :** les sauvegardes automatiques copient aussi les comptes et les rôles, dans un fichier `.comptes` à part, sans aucun mot de passe lisible. La page « Serveur » les importe, et exporte les comptes dans un fichier chiffré.
 - **Fichiers :** les comptes et le certificat sont dans le sous-dossier `serveur` du dossier de l'application, jamais dans la collection ni dans ses exports.
+
+### Configurer depuis le navigateur
+
+Un compte Administration trouve « Configuration » dans le menu du navigateur : langue du logiciel, Internet, IA, choix proposés, sauvegarde, port du serveur, comptes, rôles et journaux. Pour la sécurité, les emplacements des fichiers, le certificat et le téléchargement des modèles se changent seulement dans le logiciel, sur l'ordinateur du serveur.
+
+## Suivre les opérations dans les journaux
+
+« Configuration », « Journaux » montre qui a fait quoi, et quand. Trois journaux existent, dans le dossier `journaux` des données :
+
+- **Audit**, toujours actif : fiches, listes, exportations, sauvegardes, comptes, réglages, connexions acceptées et refusées, dans le logiciel, le navigateur et la ligne de commande. Pour une fiche, il donne les champs modifiés, jamais leurs valeurs. Il n'est ni dans la collection, ni dans ses exportations.
+- **Accès**, à activer : chaque demande reçue par le serveur web, avec l'adresse de l'appareil et le compte. Les mots cherchés n'y sont pas.
+- **Logiciel** : messages techniques, avec quatre niveaux de détail. Le changement agit tout de suite.
+
+Les journaux sont gardés 12 mois. Tu peux choisir 1 mois, 3 mois ou toujours.
 
 ## Choisir une IA
 

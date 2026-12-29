@@ -1,10 +1,11 @@
 using System.Text;
+using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Application.Chat;
 
-internal sealed class ChatService(IConversationStore store, IAiChat ai, IWebLookup web) : IChatService
+internal sealed class ChatService(IConversationStore store, IAiChat ai, IWebLookup web, IAuditLog audit) : IChatService
 {
     private const int TitleLength = 60;
     private const string ThinkingStart = "<think>";
@@ -21,11 +22,17 @@ internal sealed class ChatService(IConversationStore store, IAiChat ai, IWebLook
     public Task<IReadOnlyList<ConversationMessage>> ReadAsync(Guid conversationId, CancellationToken cancellationToken) =>
         store.ReadAsync(conversationId, cancellationToken);
 
-    public Task RenameAsync(Guid conversationId, string title, CancellationToken cancellationToken) =>
-        store.RenameAsync(conversationId, TitleFrom(title, Conversation.MaxTitleLength), cancellationToken);
+    public async Task RenameAsync(Guid conversationId, string title, CancellationToken cancellationToken)
+    {
+        await store.RenameAsync(conversationId, TitleFrom(title, Conversation.MaxTitleLength), cancellationToken);
+        audit.Write(AuditAction.ConversationRenamed);
+    }
 
-    public Task DeleteAsync(Guid conversationId, CancellationToken cancellationToken) =>
-        store.DeleteAsync(conversationId, cancellationToken);
+    public async Task DeleteAsync(Guid conversationId, CancellationToken cancellationToken)
+    {
+        await store.DeleteAsync(conversationId, cancellationToken);
+        audit.Write(AuditAction.ConversationDeleted);
+    }
 
     public async Task<ChatAnswer> AskAsync(ChatRequest request, Action<ChatProgress> report, CancellationToken cancellationToken)
     {
@@ -56,6 +63,7 @@ internal sealed class ChatService(IConversationStore store, IAiChat ai, IWebLook
 
             // Une réponse déjà lue par l'utilisateur est gardée, même s'il vient d'arrêter la suite.
             await store.AppendAsync(conversation, [asked, answer], CancellationToken.None);
+            audit.Write(AuditAction.QuestionAsked, request.Record.Name);
             return new ChatAnswer(conversation.Id, answer);
         }
 

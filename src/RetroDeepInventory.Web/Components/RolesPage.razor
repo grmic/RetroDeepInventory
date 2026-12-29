@@ -2,8 +2,7 @@
 @attribute [Authorize(Policy = Session.AdministrationOnly)]
 @inject IAccountService Accounts
 <PageTitle>@Texts.Get("Role_Title")</PageTitle>
-<p><a href="/comptes">@Texts.Get("Server_Accounts")</a></p>
-<h1>@Texts.Get("Role_Title")</h1>
+<SettingsMenu />
 <p class="note">@Texts.Get("Role_Note")</p>
 @if (_problem is { } problem)
 {

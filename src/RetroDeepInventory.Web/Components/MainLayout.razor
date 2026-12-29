@@ -11,7 +11,7 @@
       }
       @if (Current.IsAdministrator)
       {
-        <a href="/comptes" aria-current="@(IsCurrent("/comptes") ? "page" : null)">@Texts.Get("Server_Accounts")</a>
+        <a href="@SettingsPage.Path" aria-current="@(SettingsMenu.Holds(Context.Request.Path) ? "page" : null)">@Texts.Get("Settings_Title")</a>
       }
     </nav>
   }

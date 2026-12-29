@@ -134,6 +134,7 @@ internal sealed class AutomaticBackup(
                     new ExportOptions(Enum.GetValues<PersonalData>().ToDictionary(group => group, _ => PersonalDataTreatment.Keep), string.Empty)
                     {
                         IncludesFiles = settings.BackupIncludesFiles,
+                        IsBackup = true,
                     },
                     null,
                     cancellationToken);

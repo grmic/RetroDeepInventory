@@ -3,5 +3,6 @@
     <ProjectReference Include="../RetroDeepInventory.Application/RetroDeepInventory.Application.csproj" />
     <PackageReference Include="Magick.NET-Q8-AnyCPU" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
   </ItemGroup>
 </Project>

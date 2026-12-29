@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RetroDeepInventory.Application.Exchange.Tables;
+using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Application.Labels;
 using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Application.Storage;
@@ -24,7 +26,7 @@ public sealed partial class LabelRow(TableRow row) : ObservableObject
 }
 
 /// <summary>Étiquettes avec un code QR, dans un fichier Word ou LibreOffice.</summary>
-public sealed partial class LabelsViewModel(ITableExchange tables, IPreferences preferences, AppSettings settings, IPlatformServices platform, ILogger logger) : ObservableObject
+public sealed partial class LabelsViewModel(ITableExchange tables, IPreferences preferences, AppSettings settings, IAuditLog audit, IPlatformServices platform, ILogger logger) : ObservableObject
 {
     private const string AddressKey = "etiquettes.adresse";
     private const string SheetKey = "etiquettes.planche";
@@ -148,6 +150,7 @@ public sealed partial class LabelsViewModel(ITableExchange tables, IPreferences 
             {
                 var (sheet, format, first) = (Sheet.Value, Format.Value, (int)Math.Clamp(FirstPosition ?? 1, 1, LastPosition));
                 await destination.WriteAsync(await Task.Run(() => LabelDocument.Write(labels, sheet, format, first)));
+                audit.Write(AuditAction.LabelsExported, null, labels.Count.ToString(CultureInfo.InvariantCulture));
                 preferences.Save(AddressKey, Address!.Trim());
                 preferences.Save(SheetKey, sheet.Key);
                 preferences.Save(FormatKey, format.ToString());

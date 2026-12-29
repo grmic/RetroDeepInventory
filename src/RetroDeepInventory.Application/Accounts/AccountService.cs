@@ -1,8 +1,9 @@
+using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Domain;
 
 namespace RetroDeepInventory.Application.Accounts;
 
-internal sealed partial class AccountService(IAccountStore store, TimeProvider clock) : IAccountService, IDisposable
+internal sealed partial class AccountService(IAccountStore store, TimeProvider clock, IAuditLog audit) : IAccountService, IDisposable
 {
     private const int FreeAttempts = 5;
     private const int MaxDelayMinutes = 60;
@@ -60,6 +61,7 @@ internal sealed partial class AccountService(IAccountStore store, TimeProvider c
                         Stamp = Guid.NewGuid(),
                     },
                     cancellationToken);
+                audit.Write(AuditAction.AccountAdded, name.Trim(), known.Label);
                 return null;
             },
             cancellationToken);
@@ -93,22 +95,26 @@ internal sealed partial class AccountService(IAccountStore store, TimeProvider c
                 BlockedUntil = null,
                 Stamp = Guid.NewGuid(),
             },
+            AuditAction.PasswordChanged,
+            null,
             cancellationToken);
     }
 
     public async Task<AccountProblem?> SetRoleAsync(Guid id, AccountRole role, CancellationToken cancellationToken) =>
         await FindRoleAsync(role, cancellationToken) is { } known
-            ? await ChangeAsync(id, account => account with { Role = known, Stamp = Guid.NewGuid() }, cancellationToken)
+            ? await ChangeAsync(id, account => account with { Role = known, Stamp = Guid.NewGuid() }, AuditAction.AccountRoleChanged, known.Label, cancellationToken)
             : AccountProblem.RoleNotFound;
 
     public Task<AccountProblem?> SetDisabledAsync(Guid id, bool isDisabled, CancellationToken cancellationToken) =>
         ChangeAsync(
             id,
             account => account with { IsDisabled = isDisabled, Failures = 0, BlockedUntil = null, Stamp = Guid.NewGuid() },
+            isDisabled ? AuditAction.AccountDisabled : AuditAction.AccountEnabled,
+            null,
             cancellationToken);
 
     public Task<AccountProblem?> SetPersonalDataAsync(Guid id, bool isShown, CancellationToken cancellationToken) =>
-        ChangeAsync(id, account => account with { ShowsPersonalData = isShown }, cancellationToken);
+        ChangeAsync(id, account => account with { ShowsPersonalData = isShown }, isShown ? AuditAction.PersonalDataShown : AuditAction.PersonalDataHidden, null, cancellationToken);
 
     public Task<AccountProblem?> DeleteAsync(Guid id, CancellationToken cancellationToken) => RunAsync(
         async accounts =>
@@ -124,6 +130,7 @@ internal sealed partial class AccountService(IAccountStore store, TimeProvider c
             }
 
             await store.DeleteAsync(id, cancellationToken);
+            audit.Write(AuditAction.AccountDeleted, removed.Name);
             return null;
         },
         cancellationToken);
@@ -139,17 +146,21 @@ internal sealed partial class AccountService(IAccountStore store, TimeProvider c
         var known = (await store.ListAsync(cancellationToken)).FirstOrDefault(account => HasName(account, name));
         if (known?.BlockedUntil > Now)
         {
+            audit.Write(AuditAction.SignInRefused, known.Name, "Blocked");
             return new SignInResult(SignInOutcome.Blocked);
         }
 
         var isRight = await Task.Run(() => PasswordHash.Verify(known?.PasswordHash, password), cancellationToken);
         if (known is null)
         {
+            // Le nom saisi n'est pas noté : certains y tapent leur mot de passe par erreur.
+            audit.Write(AuditAction.SignInRefused);
             return new SignInResult(SignInOutcome.Refused);
         }
 
         if (!isRight)
         {
+            audit.Write(AuditAction.SignInRefused, known.Name);
             await RunAsync(
                 async accounts =>
                 {
@@ -167,6 +178,7 @@ internal sealed partial class AccountService(IAccountStore store, TimeProvider c
 
         if (known.IsDisabled)
         {
+            audit.Write(AuditAction.SignInRefused, known.Name, "Disabled");
             return new SignInResult(SignInOutcome.Refused);
         }
 
@@ -183,6 +195,8 @@ internal sealed partial class AccountService(IAccountStore store, TimeProvider c
                     BlockedUntil = null,
                     PasswordHash = account.PasswordHash == known.PasswordHash ? renewed : account.PasswordHash,
                 },
+                null,
+                null,
                 cancellationToken);
         }
 
@@ -199,7 +213,8 @@ internal sealed partial class AccountService(IAccountStore store, TimeProvider c
     private static bool HasName(Account account, string name) =>
         ReferenceEntry.Normalize(account.Name) == ReferenceEntry.Normalize(name);
 
-    private Task<AccountProblem?> ChangeAsync(Guid id, Func<Account, Account> change, CancellationToken cancellationToken) => RunAsync(
+    private Task<AccountProblem?> ChangeAsync(
+        Guid id, Func<Account, Account> change, AuditAction? action, string? detail, CancellationToken cancellationToken) => RunAsync(
         async accounts =>
         {
             if (accounts.FirstOrDefault(account => account.Id == id) is not { } current)
@@ -214,6 +229,11 @@ internal sealed partial class AccountService(IAccountStore store, TimeProvider c
             }
 
             await store.SaveAsync(changed, cancellationToken);
+            if (action is { } done)
+            {
+                audit.Write(done, current.Name, detail);
+            }
+
             return null;
         },
         cancellationToken);

@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using RetroDeepInventory.Application.Attachments;
+using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Domain;
@@ -19,7 +21,8 @@ internal sealed class HardwareService(
     IReferenceListStore<Platform> platforms,
     IReferenceListStore<SoftwareMedium> media,
     IReferenceListStore<Location> locations,
-    IAttachmentStore files) : IHardwareService, IDisposable
+    IAttachmentStore files,
+    IAuditLog audit) : IHardwareService, IDisposable
 {
     // Le logiciel et le serveur web enregistrent dans la même base.
     private readonly SemaphoreSlim _saving = new(1);
@@ -83,6 +86,7 @@ internal sealed class HardwareService(
             return new SaveResult { IsOutdated = true };
         }
 
+        var before = existing is null ? null : HardwareMapper.ToDraft(existing);
         var categoryName = draft.Kind == HardwareKind.Machine ? draft.Category : null;
         var typeName = draft.Kind == HardwareKind.Peripheral ? draft.PeripheralType : null;
         var softwareTypeName = draft.Kind == HardwareKind.Software ? draft.SoftwareType : null;
@@ -191,6 +195,15 @@ internal sealed class HardwareService(
                 files.Delete(removed.StoredName);
             }
 
+            if (before is null)
+            {
+                audit.Write(AuditAction.RecordCreated, model.Name);
+            }
+            else if (await store.FindAsync(item.Id, cancellationToken) is { } saved && ChangedFields(before, HardwareMapper.ToDraft(saved)) is { Length: > 0 } fields)
+            {
+                audit.Write(AuditAction.RecordChanged, model.Name, fields);
+            }
+
             return new SaveResult { Id = item.Id };
         }
         catch (Exception exception)
@@ -222,7 +235,15 @@ internal sealed class HardwareService(
             files.Delete(attachment.StoredName);
         }
 
+        audit.Write(AuditAction.RecordDeleted, item.Model!.Name);
         return true;
+    }
+
+    /// <summary>Noms des champs changés, jamais leurs valeurs : certaines sont personnelles.</summary>
+    private static string ChangedFields(HardwareDraft before, HardwareDraft after)
+    {
+        var (old, current) = (JsonSerializer.SerializeToNode(before)!.AsObject(), JsonSerializer.SerializeToNode(after)!.AsObject());
+        return string.Join(',', current.Where(field => field.Key != nameof(HardwareDraft.ModelKey) && !JsonNode.DeepEquals(field.Value, old[field.Key])).Select(field => field.Key));
     }
 
     public Task<HardwareSuggestions> GetSuggestionsAsync(CancellationToken cancellationToken) =>
@@ -308,7 +329,7 @@ internal sealed class HardwareService(
             ?? entries.FirstOrDefault(entry => Simple(entry.NormalizedName) == Simple(normalized));
     }
 
-    private static async Task<T?> CreateAsync<T>(
+    private async Task<T?> CreateAsync<T>(
         IReferenceListStore<T> list, string? name, Func<string, T> create, CancellationToken cancellationToken)
         where T : ReferenceEntry
     {
@@ -318,9 +339,13 @@ internal sealed class HardwareService(
         }
 
         var entry = create(name);
-        return await list.TryAddAsync(entry, cancellationToken)
-            ? entry
-            : throw new InvalidOperationException("La liste a changé pendant l'enregistrement.");
+        if (!await list.TryAddAsync(entry, cancellationToken))
+        {
+            throw new InvalidOperationException("La liste a changé pendant l'enregistrement.");
+        }
+
+        audit.Write(AuditAction.EntryAdded, entry.Name, typeof(T).Name);
+        return entry;
     }
 
     private static HardwareSummary Summarize(HardwareItem item) => new(

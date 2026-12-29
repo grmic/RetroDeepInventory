@@ -1,0 +1,106 @@
+@page "/configuration/ia"
+@attribute [Authorize(Policy = Session.AdministrationOnly)]
+@inject AppSettings Settings
+@inject SettingsDesk Desk
+<PageTitle>@Texts.Get("Ai_Title")</PageTitle>
+<SettingsMenu />
+@if (_message is not null)
+{
+  <p role="status">@_message</p>
+}
+<form class="card" method="post" @formname="serveur" @onsubmit="FindAsync">
+  <AntiforgeryToken />
+  <h2>@Texts.Get("Ai_Server")</h2>
+  <p class="note">@Texts.Get("Ai_Hint")</p>
+  <div class="fields">
+    <label><span>@Texts.Get("Ai_Server")</span>
+      <select name="serveur">
+        @foreach (var server in SettingLabels.Servers)
+        {
+          <option value="@(server?.AbsoluteUri ?? string.Empty)" selected="@(server == Known)">@SettingLabels.ServerLabel(server)</option>
+        }
+      </select>
+    </label>
+    <label><span>@Texts.Get("Ai_OtherServer")</span>
+      <input type="url" name="adresse" value="@(Known is null ? _address.AbsoluteUri : null)" placeholder="@Texts.Get("Ai_AddressExample")" maxlength="300" />
+    </label>
+  </div>
+  <p class="note">@Texts.Get("Ai_AddressNote")</p>
+  <button class="main">@Texts.Get("Ai_FindModels")</button>
+</form>
+<form class="card" method="post" @formname="modele" @onsubmit="ChooseAsync">
+  <AntiforgeryToken />
+  <h2>@Texts.Get("Ai_Heading")</h2>
+  <p>@($"{SettingLabels.ServerLabel(Settings.AiAddress)} · {Settings.AiModel ?? Texts.Get("Web_NoModel")}")</p>
+  @if (_models.Count > 0)
+  {
+    <div class="fields">
+      <label><span>@Texts.Get("Ai_Model")</span>
+        <select name="modele">
+          @foreach (var model in _models)
+          {
+            <option value="@model" selected="@(model == Settings.AiModel)">@model</option>
+          }
+        </select>
+      </label>
+      <input type="hidden" name="adresse" value="@_address.AbsoluteUri" />
+      <button class="main">@Texts.Get("Common_Save")</button>
+    </div>
+  }
+</form>
+
+@code {
+  public const string Path = "/configuration/ia";
+  private Uri _address = AppSettings.EmbeddedAddress;
+  private IReadOnlyList<string> _models = [];
+  private string? _message;
+
+  [CascadingParameter]
+  private HttpContext Context { get; set; } = null!;
+
+  private Uri? Known => SettingLabels.Servers.FirstOrDefault(server => server == _address);
+
+  protected override async Task OnInitializedAsync()
+  {
+    _address = Settings.AiAddress;
+    if (_address == AppSettings.EmbeddedAddress)
+    {
+      (_models, _) = await Desk.ListModelsAsync(_address, Context.RequestAborted);
+    }
+  }
+
+  private Task FindAsync()
+  {
+    var chosen = Context.Request.Form["serveur"].ToString();
+    return ListAsync(chosen.Length > 0 ? chosen : Context.Request.Form["adresse"].ToString());
+  }
+
+  private async Task ChooseAsync()
+  {
+    // Le modèle doit exister sur son serveur, et les deux changent ensemble.
+    var model = Context.Request.Form["modele"].ToString();
+    if (await ListAsync(Context.Request.Form["adresse"].ToString()) && _models.Contains(model))
+    {
+      Settings.AiAddress = _address;
+      Settings.AiModel = model;
+      _message = Texts.Get("Web_SettingsSaved");
+    }
+  }
+
+  private async Task<bool> ListAsync(string text)
+  {
+    _models = [];
+    if ((text == AppSettings.EmbeddedAddress.AbsoluteUri ? AppSettings.EmbeddedAddress : AppSettings.ParseAddress(text)) is not { } address)
+    {
+      _message = Texts.Get("Ai_InvalidAddress");
+      return false;
+    }
+
+    _address = address;
+    (_models, var problem) = await Desk.ListModelsAsync(address, Context.RequestAborted);
+    _message = problem is not null ? LookupLabels.Describe(problem, isAi: true)
+      : _models.Count == 0 ? Texts.Get("Ai_NoModel")
+      : Texts.Format("Ai_Connected", _models.Count);
+    return problem is null;
+  }
+}

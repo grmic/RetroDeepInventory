@@ -21,6 +21,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly ILogger _logger;
     private bool _isListing;
 
+    /// <summary>Dernier choix écrit ou lu ici. S'il diffère des réglages, le navigateur l'a changé.</summary>
+    private (Uri Address, string? Model) _known;
+
     [ObservableProperty]
     private Choice<string?> _language;
 
@@ -56,6 +59,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _server = Servers.FirstOrDefault(server => server.Value == settings.AiAddress) ?? Servers[^1];
         _otherAddress = HasOtherAddress ? settings.AiAddress.AbsoluteUri : null;
         _model = settings.AiModel;
+        _known = (settings.AiAddress, settings.AiModel);
         if (_model is not null)
         {
             Models.Add(_model);
@@ -69,20 +73,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     public static IReadOnlyList<Choice<Uri?>> Servers { get; } =
-    [
-        new(AppSettings.EmbeddedAddress, Texts.Get("Ai_Embedded")),
-        new(AppSettings.LmStudioAddress, "LM Studio"),
-        new(AppSettings.OllamaAddress, "Ollama"),
-        new(null, Texts.Get("Ai_OtherServer")),
-    ];
+        [.. SettingLabels.Servers.Select(address => new Choice<Uri?>(address, SettingLabels.ServerLabel(address)))];
 
-    /// <summary>Chaque langue garde son propre nom, pour être retrouvée par qui ne lit pas l'autre.</summary>
     public static IReadOnlyList<Choice<string?>> Languages { get; } =
-    [
-        new(null, Texts.Get("Settings_SystemLanguage")),
-        new(AppLanguage.French, Texts.Get("Settings_French")),
-        new(AppLanguage.English, Texts.Get("Settings_English")),
-    ];
+        [.. new[] { null, AppLanguage.French, AppLanguage.English }.Select(language => new Choice<string?>(language, SettingLabels.LanguageLabel(language)))];
 
     public ObservableCollection<string> Models { get; } = [];
 
@@ -92,8 +86,38 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public bool HasOtherAddress => Server.Value is null;
 
-    /// <summary>Internet a pu être autorisé depuis une fiche.</summary>
-    public void Refresh() => AllowsInternet = _settings.AllowsInternet;
+    /// <summary>Un réglage a pu changer depuis une fiche ou depuis le navigateur.</summary>
+    public void Refresh()
+    {
+        AllowsInternet = _settings.AllowsInternet;
+        if (_settings.Language != Language.Value)
+        {
+            Language = Languages.First(language => language.Value == _settings.Language);
+        }
+
+        if (_known == (_settings.AiAddress, _settings.AiModel))
+        {
+            return;
+        }
+
+        _known = (_settings.AiAddress, _settings.AiModel);
+        _isListing = true;
+        Server = Servers.FirstOrDefault(server => server.Value == _known.Address) ?? Servers[^1];
+        OtherAddress = HasOtherAddress ? _known.Address.AbsoluteUri : null;
+        Message = null;
+        Models.Clear();
+        if (_known.Model is { } model)
+        {
+            Models.Add(model);
+        }
+
+        Model = _known.Model;
+        _isListing = false;
+        if (IsEmbedded)
+        {
+            Embedded.Refresh();
+        }
+    }
 
     partial void OnLanguageChanged(Choice<string?> value)
     {
@@ -108,10 +132,16 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     partial void OnServerChanged(Choice<Uri?> value)
     {
+        if (_isListing)
+        {
+            return;
+        }
+
         ForgetModels();
         if (value.Value is { } address)
         {
             _settings.AiAddress = address;
+            Remember();
         }
 
         if (IsEmbedded)
@@ -120,15 +150,24 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
-    partial void OnOtherAddressChanged(string? value) => ForgetModels();
+    partial void OnOtherAddressChanged(string? value)
+    {
+        if (!_isListing)
+        {
+            ForgetModels();
+        }
+    }
 
     partial void OnModelChanged(string? value)
     {
         if (!_isListing)
         {
             _settings.AiModel = value;
+            Remember();
         }
     }
+
+    private void Remember() => _known = (_settings.AiAddress, _settings.AiModel);
 
     /// <summary>Un modèle appartient à son serveur.</summary>
     private void ForgetModels()
@@ -150,6 +189,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _isListing = false;
         Model = found.FirstOrDefault(model => model == chosen);
         _settings.AiModel = Model;
+        Remember();
     }
 
     [RelayCommand]
