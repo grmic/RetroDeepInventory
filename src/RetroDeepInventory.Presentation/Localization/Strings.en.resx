@@ -1824,8 +1824,8 @@ Give it to this person. It will not be shown again, and they will have to replac
   <data name="Web_InvalidValue" xml:space="preserve">
     <value>A number or a date cannot be read.</value>
   </data>
-  <data name="Web_PhotosRefused" xml:space="preserve">
-    <value>The photos could not be added.</value>
+  <data name="Web_FilesRefused" xml:space="preserve">
+    <value>The files could not be added.</value>
   </data>
   <data name="Server_AccountsFile" xml:space="preserve">
     <value>Web access accounts</value>

@@ -52,15 +52,25 @@ internal sealed class CollectionReader(
         var context = CellContext.Create(table, await conditions.ListAsync(cancellationToken));
         return new RecordView(
             kind,
-            RecordExport.Describe(HardwareMapper.ToDraft(item), request, context, []),
+            RecordExport.Describe(HardwareMapper.ToDraft(item) with { Attachments = [] }, request, context, []),
             [.. item.Attachments.Where(file => file.Kind == AttachmentKind.Photo).OrderByDescending(file => file.IsMain).ThenBy(file => file.Order)
-                .Select(file => new PhotoLink(file.Id, file.Caption))]);
+                .Select(file => new PhotoLink(file.Id, file.Caption))],
+            [.. item.Attachments.Where(file => file.Kind == AttachmentKind.Document).OrderBy(file => file.Order)
+                .Select(file => new DocumentLink(file.Id, file.FileName, file.Caption))]);
     }
 
     public async Task<HardwareDraft?> ReadDraftAsync(Guid id, bool seesPersonalData, CancellationToken cancellationToken) =>
         await store.FindAsync(id, cancellationToken) is { } item
             ? HardwareMapper.ToDraft(seesPersonalData ? item : PersonalDataEraser.Erase(item))
             : null;
+
+    public async Task<DocumentFile?> FindDocumentAsync(Guid itemId, Guid documentId, bool seesPersonalData, CancellationToken cancellationToken)
+    {
+        // Une facture porte un nom et une adresse.
+        var item = seesPersonalData ? await store.FindAsync(itemId, cancellationToken) : null;
+        var document = item?.Attachments.Find(file => file.Id == documentId && file.Kind == AttachmentKind.Document);
+        return document is not null && files.FindPath(document.StoredName) is { } path ? new DocumentFile(path, document.FileName) : null;
+    }
 
     public async Task<byte[]?> ReadPhotoAsync(Guid itemId, Guid photoId, int maxSide, CancellationToken cancellationToken)
     {

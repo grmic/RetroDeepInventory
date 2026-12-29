@@ -50,6 +50,7 @@ RetroDeepInventory serveur
 
 Depuis le code source, remplace `RetroDeepInventory` par `dotnet run --project src/RetroDeepInventory.Desktop --`.
 
+- **Photos et documents :** un compte qui peut modifier les fiches y ajoute aussi des photos et des documents, par exemple une facture. Un PDF ou une image s'ouvre dans le navigateur, les autres documents se téléchargent. Seuls les comptes qui voient les données personnelles ont accès aux documents.
 - **Exporter :** la liste affichée, avec sa recherche et son tri, se télécharge en Excel, LibreOffice, CSV, HTML ou texte, et une fiche aussi en PDF. Les listes Excel, LibreOffice et HTML peuvent contenir la photo principale de chaque objet. Un compte qui ne voit pas les données personnelles obtient un fichier sans elles, et des fiches sans photos. L'export de la base entière se fait dans le logiciel.
 - **Comptes :** le serveur refuse de démarrer sans compte Administration, et aucun mot de passe n'existe au départ. Sans le droit de les voir, un compte n'a pas accès aux données personnelles : prix, propriétaires, vendeurs, emplacements, numéros de série, notes, pannes, prêts et documents. Le logiciel lui-même reste sans mot de passe.
 - **Réseau :** le serveur écoute sur `0.0.0.0`, port 8443, donc sur toutes les cartes réseau. `--port` change le port et `--local` refuse les autres appareils.

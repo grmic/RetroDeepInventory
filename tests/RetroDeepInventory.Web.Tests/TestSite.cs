@@ -176,12 +176,12 @@ public sealed partial class Browser(Uri address) : IDisposable
         return await SendAsync(page, [.. values.Select(entry => (entry.Key, entry.Value))]);
     }
 
-    public async Task<HttpResponseMessage> SendPhotoAsync(string page, string path, string fileName, byte[] content)
+    public async Task<HttpResponseMessage> SendPhotoAsync(string page, string path, string fileName, byte[] content, string field = "photos")
     {
         using var form = new MultipartFormDataContent
         {
             { new StringContent(Token().Match(await ReadRawAsync(page)).Groups[1].Value), "__RequestVerificationToken" },
-            { new ByteArrayContent(content), "photos", fileName },
+            { new ByteArrayContent(content), field, fileName },
         };
         return await _client.PostAsync(new Uri(path, UriKind.Relative), form);
     }

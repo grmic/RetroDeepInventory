@@ -188,6 +188,47 @@ public sealed class EditTests : IAsyncLifetime
         Assert.Null(await Hardware.GetAsync(id, None));
     }
 
+    [Fact]
+    public async Task Documents_are_added_and_opened_only_by_accounts_that_see_personal_data()
+    {
+        var id = await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "C64" });
+        using var browser = await _site.SignInAsync("Zem");
+        var (page, address) = ($"/fiche/{id}", $"/fiche/{id}/documents");
+        var pdf = "%PDF-1.4 essai"u8.ToArray();
+        await AssertSavedAsync(await browser.SendPhotoAsync(page, address, "Facture été.pdf", pdf, "documents"), id);
+        await AssertSavedAsync(await browser.SendPhotoAsync(page, address, "note.txt", "<script>alert(1)</script>"u8.ToArray(), "documents"), id);
+        var refused = await browser.SendPhotoAsync(page, address, "page.html", "<html>"u8.ToArray(), "documents");
+        Assert.Contains("refus=UnsupportedType", refused.Headers.Location!.OriginalString, StringComparison.Ordinal);
+
+        var files = (await Hardware.GetAsync(id, None))!.Attachments;
+        Assert.All(files, file => Assert.Equal((AttachmentKind.Document, false), (file.Kind, file.IsMain)));
+        string Link(int index) => $"{page}/document/{files[index].Id}";
+        var record = await browser.ReadAsync(page);
+        Assert.Contains(Link(0), record, StringComparison.Ordinal);
+        Assert.Contains("Facture été.pdf", record, StringComparison.Ordinal);
+
+        var opened = await browser.GetAsync(Link(0));
+        Assert.Equal(pdf, await opened.Content.ReadAsByteArrayAsync(None));
+        Assert.Equal(("application/pdf", "inline", "Facture été.pdf"),
+            (opened.Content.Headers.ContentType!.MediaType, opened.Content.Headers.ContentDisposition!.DispositionType, opened.Content.Headers.ContentDisposition.FileNameStar));
+        var text = await browser.GetAsync(Link(1));
+        Assert.Equal(("application/octet-stream", "attachment"), (text.Content.Headers.ContentType!.MediaType, text.Content.Headers.ContentDisposition!.DispositionType));
+        Assert.Equal("nosniff", Assert.Single(text.Headers.GetValues("X-Content-Type-Options")));
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"{page}/photo/{files[0].Id}")).StatusCode);
+
+        using var visitor = await _site.SignInAsync("Visiteur");
+        Assert.DoesNotContain("Facture", await visitor.ReadAsync(page), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(Link(0))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await visitor.SendPhotoAsync("/mot-de-passe", address, "a.pdf", pdf, "documents")).StatusCode);
+        using var stranger = _site.Open();
+        Assert.Equal(HttpStatusCode.Redirect, (await stranger.GetAsync(Link(0))).StatusCode);
+
+        await AssertSavedAsync(await browser.SubmitAsync($"{page}/modifier", null,
+            ($"fichier.{files[0].Id}.legende", "Achat"), ($"fichier.{files[1].Id}.retirer", "oui")), id);
+        Assert.Equal("Achat", Assert.Single((await Hardware.GetAsync(id, None))!.Attachments).Caption);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync(Link(1))).StatusCode);
+    }
+
     private static async Task AssertSavedAsync(HttpResponseMessage answer, Guid id)
     {
         Assert.True(answer.StatusCode == HttpStatusCode.Redirect, await answer.Content.ReadAsStringAsync(None));

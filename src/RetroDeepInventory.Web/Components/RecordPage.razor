@@ -36,6 +36,11 @@ else
         <label><span>@Texts.Get("Hardware_AddPhotos")</span><input type="file" name="photos" multiple required accept="@string.Join(',', AttachmentRules.PhotoExtensions)" /></label>
         <button>@Texts.Get("Web_Send")</button>
       </form>
+      <form method="post" action="/fiche/@Id/documents" enctype="multipart/form-data">
+        <AntiforgeryToken />
+        <label><span>@Texts.Get("Hardware_AddDocuments")</span><input type="file" name="documents" multiple required accept="@string.Join(',', AttachmentRules.DocumentExtensions)" /></label>
+        <button>@Texts.Get("Web_Send")</button>
+      </form>
     </div>
   }
   @if (Me.Can(AccountRights.Export))
@@ -83,6 +88,22 @@ else
       <div><dt>@field.Label</dt><dd>@field.Value</dd></div>
     }
   </dl>
+  @if (_record.Documents.Count > 0)
+  {
+    <h2>@Texts.Get("Hardware_Documents")</h2>
+    <ul class="card documents">
+      @foreach (var document in _record.Documents)
+      {
+        <li>
+          <a href="/fiche/@Id/document/@document.Id">@document.FileName</a>
+          @if (!string.IsNullOrWhiteSpace(document.Caption))
+          {
+            <span class="note">@document.Caption</span>
+          }
+        </li>
+      }
+    </ul>
+  }
   @foreach (var list in _record.Document.Lists)
   {
     <h2>@list.Title</h2>
@@ -115,7 +136,7 @@ else
 
   private string Refusal => Enum.TryParse<AttachmentProblem>(Failed, out var problem) && Enum.IsDefined(problem)
     ? HardwareLabels.Describe(problem, FileName ?? string.Empty)
-    : Texts.Get("Web_PhotosRefused");
+    : Texts.Get("Web_FilesRefused");
 
   [CascadingParameter]
   private HttpContext Context { get; set; } = null!;
