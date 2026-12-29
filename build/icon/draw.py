@@ -1,6 +1,6 @@
 """Dessine l'icône de l'application, à la manière d'un croquis à l'encre, et ses formats.
 
-L'ordinateur est inspiré d'une photo prise par l'auteur du logiciel.
+L'ordinateur est inspiré d'une photo prise par l'auteur du logiciel. Aucune marque n'y figure.
 Usage : python3 build/icon/draw.py (il faut Pillow).
 """
 import math
@@ -141,22 +141,13 @@ def draw(detailed) -> Image.Image:
     # Bandeau
     band = slab((172, 852, 362), (158, 866, 474))
     sketch.shape([band(0.02, 0), band(0.98, 0), band(1, 0.2), band(1, 1), band(0, 1), band(0, 0.2)], BODY_LIGHT, line)
-    # « MSX » en grosses lettres anguleuses, dessinées pour cette icône dans l'esprit du logo du standard
-    letters = [
-        [(0, 1), (0.1, 0), (0.34, 0), (0.5, 0.46), (0.68, 0), (0.92, 0), (1, 1), (0.74, 1), (0.71, 0.5), (0.57, 0.86), (0.43, 0.86), (0.3, 0.5), (0.26, 1)],
-        [(1.14, 0), (1.94, 0), (1.98, 0.25), (1.38, 0.25), (1.38, 0.37), (1.88, 0.37), (2.02, 0.52), (2.04, 1), (1.12, 1), (1.12, 0.75), (1.76, 0.75),
-         (1.76, 0.62), (1.24, 0.62), (1.12, 0.48)],
-        [(2.1, 0), (2.42, 0), (2.64, 0.3), (2.88, 0), (3.2, 0), (2.82, 0.5), (3.24, 1), (2.9, 1), (2.64, 0.7), (2.4, 1), (2.06, 1), (2.46, 0.5)],
-    ]
-    for letter in letters:
-        points = [band(0.045 + x * (0.3 if detailed else 0.42) / 3.24, 0.24 + y * 0.56) for x, y in letter]
-        if detailed:
-            sketch.shape(points, GOLD, 7, 0.7)
-        else:
-            sketch.canvas.polygon([(x * SCALE, y * SCALE) for x, y in points], fill=GOLD)
+    # Trois traits dorés, à la place du nom de la machine
+    for stripe in range(3):
+        u = 0.055 + stripe * 0.06
+        sketch.stroke([band(u, 0.7), band(u + 0.05, 0.34)], 14 if detailed else 22, GOLD, strength=1)
     if detailed:
-        sketch.shape(quad(band, 0.39, 0.4, 0.515, 0.62), WELL, 5)
-        sketch.shape(quad(band, 0.455, 0.3, 0.49, 0.72), CREAM, 5, 1)
+        sketch.shape(quad(band, 0.3, 0.4, 0.5, 0.62), WELL, 5)
+        sketch.shape(quad(band, 0.42, 0.3, 0.46, 0.72), CREAM, 5, 1)
     lamps = 5 if detailed else 3
     for lamp in range(lamps):
         u = 0.55 + lamp * 0.4 / lamps
