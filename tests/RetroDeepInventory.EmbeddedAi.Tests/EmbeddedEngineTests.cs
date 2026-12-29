@@ -65,6 +65,7 @@ public sealed class EmbeddedEngineTests : IDisposable
     [InlineData("abîmé.gguf", "GGUF et du bruit qui n'est pas un modèle")]
     [InlineData("texte.gguf", "Un simple texte")]
     [InlineData("../dehors.gguf", "GGUF")]
+    [InlineData("éditeur/../../dehors.gguf", null)]
     public async Task An_unusable_file_is_explained(string name, string? content)
     {
         if (content is not null)
@@ -104,6 +105,30 @@ public sealed class EmbeddedEngineTests : IDisposable
 
         var huge = model with { FileName = "énorme.gguf", Size = long.MaxValue / 2 };
         Assert.Equal(ModelProblem.NotEnoughSpace, (await Assert.ThrowsAsync<ModelException>(() => Library.DownloadAsync(huge, null, None))).Problem);
+    }
+
+    [Fact]
+    public async Task Models_in_subfolders_are_listed_and_found()
+    {
+        foreach (var name in new[]
+        {
+            "racine.gguf", "éditeur/essai/essai.gguf", "éditeur/essai/mmproj-essai.gguf",
+            "éditeur/grand/grand-00001-of-00002.gguf", "éditeur/grand/grand-00002-of-00002.gguf", "éditeur/lisez-moi.txt",
+        })
+        {
+            var path = Path.Combine(Library.Folder, name);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            await File.WriteAllTextAsync(path, "GGUF", None);
+        }
+
+        if (!OperatingSystem.IsWindows())
+        {
+            Directory.CreateSymbolicLink(Path.Combine(Library.Folder, "éditeur", "boucle"), Library.Folder);
+        }
+
+        Assert.Equal(["éditeur/essai/essai.gguf", "éditeur/grand/grand-00001-of-00002.gguf", "racine.gguf"], Library.List().Order(StringComparer.InvariantCulture));
+        Assert.All(Library.List(), name => Assert.True(File.Exists(Library.Find(name))));
+        Assert.Null(Library.Find(Path.Combine(Library.Folder, "racine.gguf")));
     }
 
     [Theory]

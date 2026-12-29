@@ -30,7 +30,10 @@ public interface IModelFiles
 {
     string DefaultFolder { get; }
 
-    /// <returns>Noms des modèles GGUF lisibles, dans l'ordre alphabétique. Vide si le dossier est absent.</returns>
+    /// <returns>
+    /// Modèles GGUF lisibles du dossier et de ses sous-dossiers, dans l'ordre alphabétique, comme « éditeur/modèle.gguf ».
+    /// Vide si le dossier est absent.
+    /// </returns>
     IReadOnlyList<string> List(string folder);
 
     /// <returns>Chemin du modèle, ou <see langword="null"/> s'il est absent.</returns>

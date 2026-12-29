@@ -1339,7 +1339,7 @@
     <value>Choisir un dossier…</value>
   </data>
   <data name="Models_FolderNote" xml:space="preserve">
-    <value>Les fichiers GGUF déjà présents dans ce dossier sont reconnus. Changer de dossier ne déplace pas les modèles existants.</value>
+    <value>Les fichiers GGUF déjà présents dans ce dossier et ses sous-dossiers sont reconnus. Changer de dossier ne déplace pas les modèles existants.</value>
   </data>
   <data name="Models_Advice" xml:space="preserve">
     <value>Cet ordinateur a {0} Go de mémoire. Modèle conseillé : {1}.</value>

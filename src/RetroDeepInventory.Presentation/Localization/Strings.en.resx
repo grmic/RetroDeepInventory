@@ -1339,7 +1339,7 @@
     <value>Choose a folder…</value>
   </data>
   <data name="Models_FolderNote" xml:space="preserve">
-    <value>GGUF files already in this folder are recognised. Changing the folder does not move existing models.</value>
+    <value>GGUF files already in this folder and its subfolders are recognised. Changing the folder does not move existing models.</value>
   </data>
   <data name="Models_Advice" xml:space="preserve">
     <value>This computer has {0} GB of memory. Recommended model: {1}.</value>

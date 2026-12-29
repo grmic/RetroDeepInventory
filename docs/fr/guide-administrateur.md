@@ -237,7 +237,7 @@ jq -c 'select(.Action == "SignInRefused") | [.At, .Target, .Device]' journaux/au
 | [Ollama](https://ollama.com) | Adresse : `http://localhost:11434/v1` |
 | Autre adresse | Un serveur compatible avec l'API d'OpenAI, sans clé, par exemple LM Studio sur un autre ordinateur |
 
-Un modèle de 7 milliards de paramètres ou plus remplit mieux les fiches. L'IA intégrée recommande 8 Go de mémoire pour son petit modèle et 16 Go pour le grand. Elle reconnaît aussi un fichier GGUF placé dans son dossier de modèles, et libère la mémoire après cinq minutes sans question.
+Un modèle de 7 milliards de paramètres ou plus remplit mieux les fiches. L'IA intégrée recommande 8 Go de mémoire pour son petit modèle et 16 Go pour le grand. Elle reconnaît aussi les fichiers GGUF placés dans son dossier de modèles et ses sous-dossiers : tu peux donc choisir le dossier des modèles de LM Studio. Elle libère la mémoire après cinq minutes sans question.
 
 Vers une autre machine en `http://`, les demandes ne sont pas chiffrées : reste sur un réseau de confiance.
 

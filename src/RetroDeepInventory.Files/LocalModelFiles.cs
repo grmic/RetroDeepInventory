@@ -1,10 +1,11 @@
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 using RetroDeepInventory.Application.Ai;
 
 namespace RetroDeepInventory.Files;
 
 /// <summary>Modèles rangés dans un dossier choisi par l'utilisateur, par exemple sur un disque externe.</summary>
-internal sealed class LocalModelFiles(string folder) : IModelFiles
+internal sealed partial class LocalModelFiles(string folder) : IModelFiles
 {
     private const string Extension = ".gguf";
     private const string PartialSuffix = ".partiel";
@@ -12,15 +13,19 @@ internal sealed class LocalModelFiles(string folder) : IModelFiles
     // De la place reste pour la base et ses photos.
     private const long Margin = 1L << 30;
 
+    // Le dossier peut être choisi par erreur, comme un disque entier : la page ne doit pas se figer.
+    private const int MaxFolders = 5_000;
+
     public string DefaultFolder { get; } = Path.Combine(folder, "modeles");
 
     public IReadOnlyList<string> List(string folder)
     {
         try
         {
-            return [.. Directory.EnumerateFiles(folder)
-                .Where(IsModel)
-                .Select(path => Path.GetFileName(path))
+            return [.. FoldersOf(folder)
+                .SelectMany(path => Directory.EnumerateFiles(path, "*", new EnumerationOptions()))
+                .Where(path => !Companion().IsMatch(Path.GetFileName(path)) && IsModel(path))
+                .Select(path => Path.GetRelativePath(folder, path).Replace(Path.DirectorySeparatorChar, '/'))
                 .Order(StringComparer.OrdinalIgnoreCase)];
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -33,8 +38,13 @@ internal sealed class LocalModelFiles(string folder) : IModelFiles
     public string? Find(string folder, string name)
     {
         // Le nom vient des réglages : il ne doit pas sortir du dossier.
-        var path = Path.Combine(folder, Path.GetFileName(name));
-        return Path.GetFileName(name) == name && IsModel(path) ? path : null;
+        if (Path.IsPathRooted(name) || name.Split('/', '\\').Any(part => part is "" or "." or ".."))
+        {
+            return null;
+        }
+
+        var path = Path.Combine(folder, name.Replace('/', Path.DirectorySeparatorChar));
+        return IsModel(path) ? path : null;
     }
 
     public async Task SaveAsync(
@@ -80,6 +90,23 @@ internal sealed class LocalModelFiles(string folder) : IModelFiles
         {
             throw new ModelException(ModelProblem.FolderUnusable, exception);
         }
+    }
+
+    /// <summary>Partie « image » d'un modèle, ou suite d'un modèle en plusieurs fichiers : inutilisables seules.</summary>
+    [GeneratedRegex(@"^mmproj|-(?!00001-)\d{5}-of-\d{5}\.gguf$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Companion();
+
+    /// <returns>Le dossier et ses sous-dossiers, les plus proches d'abord. Un lien vers un dossier peut tourner en rond : il n'est pas suivi.</returns>
+    private static List<string> FoldersOf(string root)
+    {
+        var options = new EnumerationOptions { AttributesToSkip = FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint };
+        List<string> folders = [root];
+        for (var index = 0; index < folders.Count && folders.Count < MaxFolders; index++)
+        {
+            folders.AddRange(Directory.EnumerateDirectories(folders[index], "*", options).Take(MaxFolders - folders.Count));
+        }
+
+        return folders;
     }
 
     private static async Task DownloadAsync(

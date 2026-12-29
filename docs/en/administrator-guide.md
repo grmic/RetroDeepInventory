@@ -237,7 +237,7 @@ jq -c 'select(.Action == "SignInRefused") | [.At, .Target, .Device]' journaux/au
 | [Ollama](https://ollama.com) | Address: `http://localhost:11434/v1` |
 | Other address | A server compatible with the OpenAI API, without a key, for example LM Studio on another computer |
 
-A model with 7 billion parameters or more fills in records better. The built-in AI recommends 8 GB of memory for its small model and 16 GB for the large one. It also recognises a GGUF file placed in its model folder, and frees the memory after five minutes without a question.
+A model with 7 billion parameters or more fills in records better. The built-in AI recommends 8 GB of memory for its small model and 16 GB for the large one. It also recognises GGUF files placed in its model folder and its subfolders, so you can choose the LM Studio model folder. It frees the memory after five minutes without a question.
 
 Requests to another machine over `http://` are not encrypted: stay on a network you trust.
 

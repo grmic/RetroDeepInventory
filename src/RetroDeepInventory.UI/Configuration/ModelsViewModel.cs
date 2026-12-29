@@ -76,7 +76,7 @@ public sealed partial class ModelsViewModel : ObservableObject
         var found = _library.List();
         foreach (var row in Rows)
         {
-            row.IsInstalled = found.Contains(row.Model.FileName);
+            row.IsInstalled = found.Any(name => name.Split('/')[^1] == row.Model.FileName);
         }
 
         Show(found, chosen);
