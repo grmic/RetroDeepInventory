@@ -26,10 +26,12 @@ internal sealed partial class AiDesk(
 
     public bool HasModel => settings.Ai is not null;
 
+    public bool CanSearch(Account account) => HasModel && account.Can(AccountRights.SearchWithAi);
+
     public bool AllowsInternet => settings.AllowsInternet;
 
-    /// <summary>Un compte qui lit seulement garde ses conversations hors de la base.</summary>
-    public IChatService ChatsOf(Account account) => account.IsAdministrator ? chats : temporary.For(account.Id);
+    /// <summary>Un compte qui ne modifie pas la base garde ses conversations hors d'elle.</summary>
+    public IChatService ChatsOf(Account account) => account.Can(AccountRights.Edit) ? chats : temporary.For(account.Id);
 
     /// <returns><see langword="null"/> si la demande a expiré ou vient d'un autre compte.</returns>
     public AiRequest? Find(Account account, string? id) =>

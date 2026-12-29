@@ -46,8 +46,8 @@ namespace RetroDeepInventory.Data.Sqlite.Accounts.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("Role")
-                        .HasColumnType("INTEGER");
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("TEXT");
 
                     b.Property<bool>("ShowsPersonalData")
                         .HasColumnType("INTEGER");
@@ -60,7 +60,34 @@ namespace RetroDeepInventory.Data.Sqlite.Accounts.Migrations
                     b.HasIndex("NormalizedName")
                         .IsUnique();
 
+                    b.HasIndex("RoleId");
+
                     b.ToTable("Accounts", (string)null);
+                });
+
+            modelBuilder.Entity("RetroDeepInventory.Application.Accounts.AccountRole", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Rights")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Roles", (string)null);
+                });
+
+            modelBuilder.Entity("RetroDeepInventory.Application.Accounts.Account", b =>
+                {
+                    b.HasOne("RetroDeepInventory.Application.Accounts.AccountRole", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

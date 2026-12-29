@@ -406,6 +406,7 @@ internal sealed record AccountServices(IAccountService Accounts, IAccountArchive
 internal sealed class FakeAccounts : IAccountStore
 {
     private readonly Dictionary<Guid, Account> _accounts = [];
+    private readonly Dictionary<Guid, AccountRole> _roles = AccountRole.BuiltIn.ToDictionary(role => role.Id);
 
     /// <summary>Vrai service, comptes en mémoire.</summary>
     public static AccountServices CreateService()
@@ -415,8 +416,14 @@ internal sealed class FakeAccounts : IAccountStore
         return new(services.GetRequiredService<IAccountService>(), services.GetRequiredService<IAccountArchive>());
     }
 
-    public Task ReplaceAllAsync(IReadOnlyList<Account> accounts, CancellationToken cancellationToken)
+    public Task ReplaceAllAsync(IReadOnlyList<Account> accounts, IReadOnlyList<AccountRole> roles, CancellationToken cancellationToken)
     {
+        _roles.Clear();
+        foreach (var role in roles)
+        {
+            _roles.Add(role.Id, role);
+        }
+
         _accounts.Clear();
         foreach (var account in accounts)
         {
@@ -428,7 +435,7 @@ internal sealed class FakeAccounts : IAccountStore
 
 
     public Task<IReadOnlyList<Account>> ListAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<Account>>([.. _accounts.Values]);
+        Task.FromResult<IReadOnlyList<Account>>([.. _accounts.Values.Select(account => account with { Role = _roles[account.Role.Id] })]);
 
     public Task SaveAsync(Account account, CancellationToken cancellationToken)
     {
@@ -439,6 +446,21 @@ internal sealed class FakeAccounts : IAccountStore
     public Task DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
         _accounts.Remove(id);
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<AccountRole>> ListRolesAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<AccountRole>>([.. _roles.Values]);
+
+    public Task SaveRoleAsync(AccountRole role, CancellationToken cancellationToken)
+    {
+        _roles[role.Id] = role;
+        return Task.CompletedTask;
+    }
+
+    public Task DeleteRoleAsync(Guid id, CancellationToken cancellationToken)
+    {
+        _roles.Remove(id);
         return Task.CompletedTask;
     }
 }

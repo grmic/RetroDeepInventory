@@ -1,6 +1,6 @@
 @page "/fiche/{Id:guid}/discussion"
 @page "/fiche/{Id:guid}/discussion/{Conversation:guid}"
-@attribute [Authorize(Roles = AiPages.TalkRoles)]
+@attribute [Authorize(Policy = nameof(AccountRights.TalkToAi))]
 @inject AiDesk Desk
 @inject ICollectionReader Reader
 @if (_record is null)
@@ -47,7 +47,7 @@ else
     </details>
   }
   <p class="note">@Texts.Get("Chat_Welcome")</p>
-  @if (!_account.IsAdministrator)
+  @if (!_account.Can(AccountRights.Edit))
   {
     <p class="note">@Texts.Get("Web_ChatNotKept")</p>
   }

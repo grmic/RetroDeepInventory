@@ -806,10 +806,10 @@ public sealed class HardwarePageTests : IDisposable
         main.SelectedTab = 4;
         main.SelectedSettings = 5;
         main.Server.NewName = "Visiteur";
-        main.Server.NewRole = ServerViewModel.Roles[1];
+        main.Server.NewRole = main.Server.Roles[1];
         await main.Server.AddAccountCommand.ExecuteAsync(null);
         main.Server.NewName = "Zem";
-        main.Server.NewRole = ServerViewModel.Roles[0];
+        main.Server.NewRole = main.Server.Roles[0];
         await main.Server.AddAccountCommand.ExecuteAsync(null);
         await main.Server.StartCommand.ExecuteAsync(null);
         main.Server.Selected = main.Server.Accounts.Single(account => account.Name == "Visiteur");
@@ -820,6 +820,12 @@ public sealed class HardwarePageTests : IDisposable
         Assert.Equal(main.Server.Addresses, _platform.OpenedPages);
         Assert.Equal(2, window.GetVisualDescendants().OfType<ListBox>().Single(list => list.Name == "AccountList").ItemCount);
         Screenshot.Save(window, "serveur.png");
+
+        main.Server.RoleEditor.Selected = main.Server.RoleEditor.Roles[1];
+        window.UpdateLayout();
+        window.GetVisualDescendants().OfType<Avalonia.Controls.StackPanel>().Single(panel => panel.Name == "RolesPanel").BringIntoView();
+        window.UpdateLayout();
+        Screenshot.Save(window, "roles.png");
     }
 
     [AvaloniaFact]

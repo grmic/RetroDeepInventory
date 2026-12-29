@@ -95,7 +95,8 @@ internal static class Site
                 return Task.CompletedTask;
             };
         });
-        services.AddAuthorizationBuilder().SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+        Session.AddPolicies(
+            services.AddAuthorizationBuilder().SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build()));
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -169,13 +170,13 @@ internal static class Site
             return Results.Bytes(content, "image/jpeg");
         });
         site.MapPost("/fiche/{id:guid}/photos", AddPhotosAsync)
-            .RequireAuthorization(OnlyAdministration).WithMetadata(new RequestSizeLimitAttribute(MaxUploadSize));
+            .RequireAuthorization(nameof(AccountRights.Edit)).WithMetadata(new RequestSizeLimitAttribute(MaxUploadSize));
         site.MapPost("/fiche/{id:guid}/supprimer", async (
             Guid id, [FromForm] string? _, IHardwareService hardware, CancellationToken cancellationToken) =>
         {
             await hardware.DeleteAsync(id, cancellationToken);
             return Results.LocalRedirect("/");
-        }).RequireAuthorization(OnlyAdministration);
+        }).RequireAuthorization(nameof(AccountRights.Delete));
         ExportPages.Map(site);
         AiPages.Map(site);
         site.MapRazorComponents<App>();
@@ -187,8 +188,6 @@ internal static class Site
         && !address.Any(char.IsControl)
             ? address
             : "/";
-
-    private static void OnlyAdministration(AuthorizationPolicyBuilder policy) => policy.RequireRole(nameof(AccountRole.Administration));
 
     private static async Task<IResult> AddPhotosAsync(Guid id, IFormFileCollection photos, IHardwareService hardware, CancellationToken cancellationToken)
     {

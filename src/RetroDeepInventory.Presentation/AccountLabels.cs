@@ -5,15 +5,26 @@ namespace RetroDeepInventory.Presentation;
 /// <summary>Messages sur les comptes de l'accès web.</summary>
 public static class AccountLabels
 {
-    /// <summary>Rôles à proposer, du plus limité au plus étendu.</summary>
-    public static IReadOnlyList<AccountRole> Roles { get; } = [AccountRole.Consultation, AccountRole.ConsultationIa, AccountRole.Administration];
-
-    public static string RoleLabel(AccountRole role) => Texts.Get(role switch
+    public static string RightLabel(AccountRights right) => Texts.Get(right switch
     {
-        AccountRole.Administration => "Web_RoleAdministration",
-        AccountRole.ConsultationIa => "Web_RoleAiReader",
-        _ => "Web_RoleConsultation",
+        AccountRights.Edit => "Right_Edit",
+        AccountRights.Delete => "Right_Delete",
+        AccountRights.Fill => "Right_Fill",
+        AccountRights.PersonalData => "Right_PersonalData",
+        AccountRights.Export => "Right_Export",
+        AccountRights.SearchWithAi => "Right_SearchWithAi",
+        AccountRights.TalkToAi => "Right_TalkToAi",
+        _ => "Right_None",
     });
+
+    /// <summary>Droits d'un rôle, sur une ligne.</summary>
+    public static string Details(AccountRole role)
+    {
+        ArgumentNullException.ThrowIfNull(role);
+        return role.IsAdministration ? Texts.Get("Right_All")
+            : role.Rights == AccountRights.None ? RightLabel(AccountRights.None)
+            : string.Join(" · ", AccountRole.Choices.Where(right => role.Allows(right)).Select(RightLabel));
+    }
 
     /// <summary>Rôle et réglages d'un compte, sur une ligne.</summary>
     public static string Details(Account account)
@@ -21,8 +32,8 @@ public static class AccountLabels
         ArgumentNullException.ThrowIfNull(account);
         return string.Join(" · ", new[]
         {
-            RoleLabel(account.Role),
-            account is { IsAdministrator: false, ShowsPersonalData: true } ? Texts.Get("Server_SeesPersonalData") : null,
+            account.Role.Label,
+            account.ShowsPersonalData && !account.Can(AccountRights.PersonalData) ? Texts.Get("Server_SeesPersonalData") : null,
             account.IsDisabled ? Texts.Get("Web_Disabled") : null,
         }.Where(text => text is not null));
     }
@@ -41,6 +52,9 @@ public static class AccountLabels
         AccountProblem.PasswordLength => Texts.Format("Web_PasswordLength", PasswordRules.MinLength, PasswordRules.MaxLength),
         AccountProblem.PasswordTooCommon => Texts.Get("Web_PasswordTooCommon"),
         AccountProblem.SamePassword => Texts.Get("Web_SamePassword"),
+        AccountProblem.RoleNotFound => Texts.Get("Role_NotFound"),
+        AccountProblem.RoleInUse => Texts.Get("Role_InUse"),
+        AccountProblem.FixedRole => Texts.Get("Role_Fixed"),
         AccountProblem.LastAdministrator => Texts.Get("Web_LastAdministrator"),
         _ => Texts.Get("Web_AccountNotFound"),
     };

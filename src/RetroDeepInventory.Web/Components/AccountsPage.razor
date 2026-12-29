@@ -1,9 +1,10 @@
 @page "/comptes"
-@attribute [Authorize(Roles = nameof(AccountRole.Administration))]
+@attribute [Authorize(Policy = Session.AdministrationOnly)]
 @inject IAccountService Accounts
 <PageTitle>@Texts.Get("Server_Accounts")</PageTitle>
 <p><a href="/">@Texts.Get("Web_Back")</a></p>
 <h1>@Texts.Get("Server_Accounts")</h1>
+<p><a class="button" href="@RolesPage.Path">@Texts.Get("Role_Title")</a></p>
 @if (_problem is { } problem)
 {
   <p class="problem" role="alert">@AccountLabels.Describe(problem)</p>
@@ -27,7 +28,7 @@
       else
       {
         <button name="geste" value="mot-de-passe">@Texts.Get("Server_NewPassword")</button>
-        @if (!account.IsAdministrator)
+        @if (!account.Can(AccountRights.PersonalData))
         {
           <button name="geste" value="donnees">@Texts.Get("Server_PersonalData")</button>
         }
@@ -36,9 +37,9 @@
           <summary>@Texts.Get("Server_ChangeRole")</summary>
           <div class="actions">
             <select name="role" aria-label="@Texts.Get("Server_Role")">
-              @foreach (var role in AccountLabels.Roles)
+              @foreach (var role in _roles)
               {
-                <option value="@role" selected="@(role == account.Role)">@AccountLabels.RoleLabel(role)</option>
+                <option value="@role.Key" selected="@(role.Id == account.Role.Id)">@role.Label</option>
               }
             </select>
             <button name="geste" value="role">@Texts.Get("Server_ChangeRole")</button>
@@ -61,9 +62,9 @@
     <label>
       <span>@Texts.Get("Server_Role")</span>
       <select name="role">
-        @foreach (var role in AccountLabels.Roles)
+        @foreach (var role in _roles)
         {
-          <option value="@role">@AccountLabels.RoleLabel(role)</option>
+          <option value="@role.Key">@role.Label</option>
         }
       </select>
     </label>
@@ -73,25 +74,30 @@
 
 @code {
   private IReadOnlyList<Account> _accounts = [];
+  private IReadOnlyList<AccountRole> _roles = [];
   private AccountProblem? _problem;
   private string? _newPassword;
 
   [CascadingParameter]
   private HttpContext Context { get; set; } = null!;
 
-  // Un rôle inconnu donne le moins de droits.
-  private AccountRole ChosenRole =>
-    Enum.TryParse<AccountRole>(Context.Request.Form["role"], out var chosen) && Enum.IsDefined(chosen) ? chosen : AccountRole.Consultation;
+  private AccountRole? ChosenRole => _roles.FirstOrDefault(role => role.Key == Context.Request.Form["role"]);
 
   private Account Me => Session.Current(Context)!;
 
-  protected override async Task OnInitializedAsync() => _accounts = await Accounts.ListAsync(Context.RequestAborted);
+  protected override async Task OnInitializedAsync()
+  {
+    _accounts = await Accounts.ListAsync(Context.RequestAborted);
+    _roles = await Accounts.ListRolesAsync(Context.RequestAborted);
+  }
 
   private async Task AddAsync()
   {
     var name = Context.Request.Form["nom"].ToString().Trim();
     var password = PasswordRules.Generate();
-    _problem = await Accounts.AddAsync(name, ChosenRole, password, isTemporary: true, Context.RequestAborted);
+    _problem = ChosenRole is { } role
+      ? await Accounts.AddAsync(name, role, password, isTemporary: true, Context.RequestAborted)
+      : AccountProblem.RoleNotFound;
     Show(name, password);
     _accounts = await Accounts.ListAsync(Context.RequestAborted);
   }
@@ -110,7 +116,7 @@
     _problem = action switch
     {
       "mot-de-passe" => await Accounts.SetPasswordAsync(id, password, isTemporary: true, Context.RequestAborted),
-      "role" => await Accounts.SetRoleAsync(id, ChosenRole, Context.RequestAborted),
+      "role" => ChosenRole is { } role ? await Accounts.SetRoleAsync(id, role, Context.RequestAborted) : AccountProblem.RoleNotFound,
       "etat" => await Accounts.SetDisabledAsync(id, !account.IsDisabled, Context.RequestAborted),
       "donnees" => await Accounts.SetPersonalDataAsync(id, !account.ShowsPersonalData, Context.RequestAborted),
       "supprimer" => await Accounts.DeleteAsync(id, Context.RequestAborted),

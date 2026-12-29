@@ -322,6 +322,83 @@ public sealed class SiteTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Each_right_opens_only_its_own_pages()
+    {
+        await _site.StartAsync();
+        _site.ChooseModel();
+        var id = await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "Amiga 500", Notes = "secret" });
+        await _site.Accounts.SaveRoleAsync(null, "Essai", AccountRights.None, None);
+        var role = (await _site.Accounts.ListRolesAsync(None)).Single(entry => entry.Label == "Essai");
+        await _site.Accounts.AddAsync("Lina", role, TestSite.Password, false, None);
+        using var browser = await _site.SignInAsync("Lina");
+
+        async Task<bool> OpensAsync(string path) => (await browser.GetAsync(path)).StatusCode != HttpStatusCode.Forbidden;
+        async Task<bool> SendsAsync(string path) => (await browser.PostAsync("/", path)).StatusCode != HttpStatusCode.Forbidden;
+        foreach (var right in AccountRole.Choices.Prepend(AccountRights.None))
+        {
+            // La même connexion reste ouverte : le changement agit tout de suite.
+            Assert.Null(await _site.Accounts.SaveRoleAsync(role.Id, "Essai", right, None));
+            var rights = AccountRole.Complete(right);
+            Assert.Equal(rights.HasFlag(AccountRights.Edit), await OpensAsync($"/fiche/{id}/modifier"));
+            Assert.Equal(rights.HasFlag(AccountRights.Edit), (await browser.SendPhotoAsync("/mot-de-passe", $"/fiche/{id}/photos", "a.txt", [1])).StatusCode != HttpStatusCode.Forbidden);
+            Assert.Equal(rights.HasFlag(AccountRights.Export), await OpensAsync("/exporter/machines?fichier=csv"));
+            Assert.Equal(rights.HasFlag(AccountRights.Export), await OpensAsync($"/fiche/{id}/exporter?fichier=csv"));
+            Assert.Equal(rights.HasFlag(AccountRights.TalkToAi), await OpensAsync($"/fiche/{id}/discussion"));
+            Assert.False(await OpensAsync("/comptes") || await OpensAsync("/roles"));
+            Assert.False(await SendsAsync("/roles"));
+
+            var record = await browser.ReadAsync($"/fiche/{id}");
+            Assert.Equal(rights.HasFlag(AccountRights.PersonalData), record.Contains("secret", StringComparison.Ordinal));
+            Assert.Equal(rights.HasFlag(AccountRights.Edit), record.Contains("/modifier", StringComparison.Ordinal));
+            Assert.Equal(rights.HasFlag(AccountRights.Export), record.Contains("/exporter", StringComparison.Ordinal));
+            Assert.Equal(rights.HasFlag(AccountRights.TalkToAi), record.Contains("/discussion", StringComparison.Ordinal));
+            Assert.Equal(rights.HasFlag(AccountRights.SearchWithAi), (await browser.ReadAsync("/")).Contains("value=\"ia\"", StringComparison.Ordinal));
+            if (rights.HasFlag(AccountRights.Edit))
+            {
+                var form = await browser.ReadAsync($"/fiche/{id}/modifier");
+                Assert.Equal(rights.HasFlag(AccountRights.Fill), form.Contains("name=\"remplir\"", StringComparison.Ordinal));
+                Assert.Equal(rights.HasFlag(AccountRights.Delete), form.Contains("/supprimer", StringComparison.Ordinal));
+            }
+
+            if (!rights.HasFlag(AccountRights.Delete))
+            {
+                Assert.False(await SendsAsync($"/fiche/{id}/supprimer"));
+            }
+        }
+
+        Assert.NotNull(await _site.Get<IHardwareService>().GetAsync(id, None));
+    }
+
+    [Fact]
+    public async Task An_administrator_manages_the_roles()
+    {
+        await _site.StartAsync();
+        using var browser = await _site.SignInAsync("Zem");
+        async Task<string> SendAsync(string handler, params (string Name, string Value)[] fields)
+        {
+            var answer = await browser.PostAsync("/roles", "/roles", [("_handler", handler), .. fields]);
+            Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
+            return WebUtility.HtmlDecode(await answer.Content.ReadAsStringAsync(None));
+        }
+
+        async Task<AccountRole?> FindAsync(string name) => (await _site.Accounts.ListRolesAsync(None)).FirstOrDefault(role => role.Label == name);
+        Assert.Contains("role=\"status\"", await SendAsync("nouveau", ("nom", "Aide"), ("droits", "Edit"), ("droits", "Export")), StringComparison.Ordinal);
+        var role = (await FindAsync("Aide"))!;
+        Assert.Equal(AccountRights.Edit | AccountRights.PersonalData | AccountRights.Export, role.Rights);
+        Assert.Contains($"value=\"{role.Id}\"", await browser.ReadAsync("/comptes"), StringComparison.Ordinal);
+
+        await SendAsync($"role-{role.Key}", ("id", role.Id.ToString()), ("geste", "enregistrer"), ("nom", "Amis"));
+        Assert.Equal(AccountRights.None, (await FindAsync("Amis"))!.Rights);
+        await SendAsync($"role-{role.Key}", ("id", role.Id.ToString()), ("geste", "supprimer"));
+        Assert.Null(await FindAsync("Amis"));
+
+        // Une demande fabriquée ne peut pas changer Administration.
+        var other = AccountRole.Consultation;
+        Assert.Contains("role=\"alert\"",
+            await SendAsync($"role-{other.Key}", ("id", AccountRole.Administration.Id.ToString()), ("geste", "enregistrer"), ("nom", "Chef")), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Each_browser_has_its_language()
     {
         await _site.StartAsync();

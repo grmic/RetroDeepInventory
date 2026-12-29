@@ -1,18 +1,5 @@
 namespace RetroDeepInventory.Application.Accounts;
 
-/// <summary>Droits d'un compte de l'accès web. Le client lourd n'a pas de compte.</summary>
-public enum AccountRole
-{
-    /// <summary>Lecture seule.</summary>
-    Consultation,
-
-    /// <summary>Lecture et écriture, comptes et serveur.</summary>
-    Administration,
-
-    /// <summary>Lecture seule de la collection, et dialogue avec l'IA. Ses conversations n'entrent pas dans la base.</summary>
-    ConsultationIa,
-}
-
 public enum AccountProblem
 {
     InvalidName,
@@ -26,6 +13,13 @@ public enum AccountProblem
     /// <summary>Il doit toujours rester un compte Administration actif.</summary>
     LastAdministrator,
     NotFound,
+    RoleNotFound,
+
+    /// <summary>Un compte a encore ce rôle.</summary>
+    RoleInUse,
+
+    /// <summary>Le rôle Administration garde tous ses droits : sinon, plus personne ne pourrait les rendre.</summary>
+    FixedRole,
 }
 
 public sealed record Account
@@ -43,7 +37,7 @@ public sealed record Account
 
     public bool IsDisabled { get; init; }
 
-    /// <summary>Un compte qui lit seulement ne voit pas les données personnelles, sauf accord.</summary>
+    /// <summary>Accord donné à ce compte, même si son rôle ne montre pas les données personnelles.</summary>
     public bool ShowsPersonalData { get; init; }
 
     /// <summary>Change avec le mot de passe, le rôle ou l'état du compte : les connexions ouvertes sont alors fermées.</summary>
@@ -53,11 +47,11 @@ public sealed record Account
 
     public DateTime? BlockedUntil { get; init; }
 
-    public bool IsAdministrator => Role == AccountRole.Administration;
+    public bool IsAdministrator => Role.IsAdministration;
 
-    public bool TalksToAi => Role is AccountRole.Administration or AccountRole.ConsultationIa;
+    public bool SeesPersonalData => Can(AccountRights.PersonalData) || ShowsPersonalData;
 
-    public bool SeesPersonalData => IsAdministrator || ShowsPersonalData;
+    public bool Can(AccountRights rights) => Role.Allows(rights);
 }
 
 public enum SignInOutcome
@@ -101,6 +95,19 @@ public interface IAccountService
 
     Task<AccountProblem?> DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 
+    /// <returns>Rôles, du plus limité au plus étendu : les rôles fournis, ceux de l'utilisateur, puis Administration.</returns>
+    Task<IReadOnlyList<AccountRole>> ListRolesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Crée ou change un rôle. L'effet est immédiat, même pour les personnes déjà connectées.</summary>
+    /// <param name="id">Rôle à changer, ou <see langword="null"/> pour en créer un.</param>
+    /// <param name="name">Nom unique.</param>
+    /// <param name="rights">Droits. Ceux dont ils dépendent sont ajoutés.</param>
+    /// <param name="cancellationToken">Annulation.</param>
+    /// <returns><see langword="null"/> si le rôle est enregistré.</returns>
+    Task<AccountProblem?> SaveRoleAsync(Guid? id, string? name, AccountRights rights, CancellationToken cancellationToken = default);
+
+    Task<AccountProblem?> DeleteRoleAsync(Guid id, CancellationToken cancellationToken = default);
+
     Task<SignInResult> SignInAsync(string? name, string? password, CancellationToken cancellationToken = default);
 }
 
@@ -114,6 +121,14 @@ public interface IAccountStore
 
     Task DeleteAsync(Guid id, CancellationToken cancellationToken);
 
-    /// <summary>Remplace tous les comptes en une fois, ou n'en change aucun.</summary>
-    Task ReplaceAllAsync(IReadOnlyList<Account> accounts, CancellationToken cancellationToken);
+    /// <summary>Remplace tous les rôles et tous les comptes en une fois, ou n'en change aucun.</summary>
+    Task ReplaceAllAsync(IReadOnlyList<Account> accounts, IReadOnlyList<AccountRole> roles, CancellationToken cancellationToken);
+
+    /// <returns>Tous les rôles, Administration compris, dans un ordre quelconque.</returns>
+    Task<IReadOnlyList<AccountRole>> ListRolesAsync(CancellationToken cancellationToken);
+
+    /// <summary>Crée ou remplace un rôle.</summary>
+    Task SaveRoleAsync(AccountRole role, CancellationToken cancellationToken);
+
+    Task DeleteRoleAsync(Guid id, CancellationToken cancellationToken);
 }

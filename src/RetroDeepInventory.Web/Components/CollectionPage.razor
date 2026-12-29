@@ -6,7 +6,7 @@
 @inject AiDesk Desk
 <PageTitle>@TableLabels.TitleOf(_kind)</PageTitle>
 <h1>@TableLabels.TitleOf(_kind)</h1>
-@if (Session.Current(Context) is { IsAdministrator: true })
+@if (Me.Can(AccountRights.Edit))
 {
   <p><a class="button" href="/nouvelle-fiche@(Paths.First(entry => entry.Kind == _kind).Path)">@Texts.Get("Web_NewRecord")</a></p>
 }
@@ -15,13 +15,13 @@
   <input type="hidden" name="page" value="@PagePath" />
   <input type="search" name="mots" value="@(Sentence ?? _filter.Words)" aria-label="@Texts.Get("Hardware_Search")" placeholder="@Texts.Get("Hardware_Search")" maxlength="@MaxSearchLength" />
   <button class="main">@Texts.Get("Hardware_Search")</button>
-  @if (Desk.HasModel)
+  @if (Desk.CanSearch(Me))
   {
     <button name="avec" value="ia">@Texts.Get("Search_WithAi")</button>
   }
   <label class="check"><input type="checkbox" name="vendus" value="true" checked="@(Sold == true)" />@Texts.Get("Hardware_ShowSold")</label>
 </form>
-@if (Desk.HasModel && _filter == HardwareFilter.Empty)
+@if (Desk.CanSearch(Me) && _filter == HardwareFilter.Empty)
 {
   <p class="note">@Texts.Get("Search_Example")</p>
 }
@@ -65,7 +65,7 @@
       </form>
     </details>
   }
-  @if (_count > 0)
+  @if (_count > 0 && Me.Can(AccountRights.Export))
   {
     <details>
       <summary>@Texts.Get("Web_Export")</summary>
@@ -89,7 +89,7 @@
               <option value="@ExportPages.ShownColumns" selected="@_showsTable">@Texts.Get("Web_ShownColumns")</option>
             </select>
           </label>
-          @if (Session.Current(Context)!.SeesPersonalData)
+          @if (Me.SeesPersonalData)
           {
             <label class="check"><input type="checkbox" name="@ExportPages.WithoutPersonalData" value="true" />@Texts.Get("Table_WithoutPersonalData")</label>
           }
@@ -199,6 +199,8 @@ else
 
   [SupplyParameterFromQuery(Name = ListView.Sort)]
   private string? Sort { get; set; }
+
+  private Account Me => Session.Current(Context)!;
 
   private string Address => Context.Request.Path + Context.Request.QueryString;
 

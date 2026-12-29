@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using RetroDeepInventory.Application.Accounts;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Domain.Hardware;
@@ -9,7 +10,7 @@ using RetroDeepInventory.Web.Components;
 
 namespace RetroDeepInventory.Web;
 
-/// <summary>Fichiers à télécharger. Un compte n'exporte que ce qu'il peut lire : sans les données personnelles, sauf Administration.</summary>
+/// <summary>Fichiers à télécharger. Un compte n'exporte que ce qu'il peut lire : sans les données personnelles si son rôle les cache.</summary>
 internal static class ExportPages
 {
     public const string Format = "fichier";
@@ -28,10 +29,10 @@ internal static class ExportPages
         foreach (var (kind, page) in CollectionPage.Paths)
         {
             site.MapGet(ListPath(page), (HttpContext context, ICollectionReader reader, ITableExchange tables) =>
-                WriteListAsync(kind, context, reader, tables));
+                WriteListAsync(kind, context, reader, tables)).RequireAuthorization(nameof(AccountRights.Export));
         }
 
-        site.MapGet("/fiche/{id:guid}" + Path, WriteRecordAsync);
+        site.MapGet("/fiche/{id:guid}" + Path, WriteRecordAsync).RequireAuthorization(nameof(AccountRights.Export));
     }
 
     private static async Task<IResult> WriteListAsync(HardwareKind kind, HttpContext context, ICollectionReader reader, ITableExchange tables)

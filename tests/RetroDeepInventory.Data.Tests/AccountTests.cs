@@ -1,4 +1,8 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using RetroDeepInventory.Application.Accounts;
+using RetroDeepInventory.Data.Sqlite.Accounts;
 
 namespace RetroDeepInventory.Data.Tests;
 
@@ -100,6 +104,63 @@ public sealed class AccountTests : IDisposable
 
     [Fact]
     public void A_generated_password_follows_the_rules() => Assert.Null(PasswordRules.Check(PasswordRules.Generate(), "Zem"));
+
+    [Fact]
+    public async Task Roles_are_free_except_administration()
+    {
+        Assert.Equal(AccountRole.BuiltIn, await Accounts.ListRolesAsync(None));
+        Assert.False(File.Exists(FilePath));
+        Assert.Null(await Accounts.SaveRoleAsync(null, " Aide ", AccountRights.Fill | AccountRights.Delete, None));
+        var role = (await Accounts.ListRolesAsync(None))[2];
+        Assert.Equal(("Aide", AccountRights.Fill | AccountRights.Delete | AccountRights.Edit | AccountRights.PersonalData), (role.Name, role.Rights));
+
+        foreach (var name in new[] { "aide", "Administration", "consultation", "Read only" })
+        {
+            Assert.Equal(AccountProblem.DuplicateName, await Accounts.SaveRoleAsync(null, name, AccountRights.None, None));
+        }
+
+        Assert.Equal(AccountProblem.InvalidName, await Accounts.SaveRoleAsync(null, " ", AccountRights.None, None));
+        Assert.Equal(AccountProblem.RoleNotFound, await Accounts.SaveRoleAsync(Guid.NewGuid(), "Autre", AccountRights.None, None));
+        Assert.Equal(AccountProblem.FixedRole, await Accounts.SaveRoleAsync(AccountRole.Administration.Id, "Chef", AccountRights.None, None));
+        Assert.Equal(AccountProblem.FixedRole, await Accounts.DeleteRoleAsync(AccountRole.Administration.Id, None));
+
+        await AddAsync("Lina", role);
+        Assert.Equal(AccountProblem.RoleInUse, await Accounts.DeleteRoleAsync(role.Id, None));
+        Assert.Null(await Accounts.SaveRoleAsync(role.Id, "Invités", AccountRights.Export, None));
+        var account = Assert.Single(await Accounts.ListAsync(None));
+        Assert.True(account.Can(AccountRights.Export) && !account.Can(AccountRights.Edit) && !account.SeesPersonalData);
+        Assert.Null(await Accounts.SetRoleAsync(account.Id, AccountRole.Consultation, None));
+        Assert.Null(await Accounts.DeleteRoleAsync(role.Id, None));
+        Assert.Equal(AccountProblem.RoleNotFound, await Accounts.SetRoleAsync(account.Id, role, None));
+        Assert.Equal(AccountProblem.RoleNotFound, await Accounts.AddAsync("Autre", role, Password, false, None));
+
+        // Un rôle fourni garde son nom dans les deux langues tant qu'il n'est pas renommé.
+        Assert.Null(await Accounts.SaveRoleAsync(AccountRole.Consultation.Id, "Consultation", AccountRights.None, None));
+        Assert.Null((await Accounts.ListRolesAsync(None))[0].Name);
+        Assert.False(Assert.Single(await Accounts.ListAsync(None)).Can(AccountRights.Export));
+    }
+
+    [Fact]
+    public async Task Accounts_created_before_the_roles_keep_their_role()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+        var options = new DbContextOptionsBuilder<AccountDbContext>().UseSqlite($"Data Source={FilePath};Pooling=False").Options;
+        await using (var context = new AccountDbContext(options))
+        {
+            await context.GetService<IMigrator>().MigrateAsync("20261229061834_Accounts", None);
+            foreach (var (name, role) in new[] { ("a", 0), ("b", 1), ("c", 2) })
+            {
+                await context.Database.ExecuteSqlAsync(
+                    $"""
+                    INSERT INTO "Accounts" ("Id", "Name", "NormalizedName", "PasswordHash", "Role", "Stamp", "Failures", "IsDisabled", "MustChangePassword", "ShowsPersonalData")
+                    VALUES ({Guid.NewGuid()}, {name}, {name}, 'x', {role}, {Guid.NewGuid()}, 0, 0, 0, 0)
+                    """,
+                    None);
+            }
+        }
+
+        Assert.Equal([AccountRole.Consultation, AccountRole.Administration, AccountRole.ConsultationIa], (await Accounts.ListAsync(None)).Select(account => account.Role));
+    }
 
     private async Task AddAsync(string name, AccountRole role, bool isTemporary = false) =>
         Assert.Null(await Accounts.AddAsync(name, role, Password, isTemporary, None));

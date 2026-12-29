@@ -1599,12 +1599,6 @@
   <data name="Web_PasswordRule" xml:space="preserve">
     <value>Au moins {0} caractères. Plusieurs mots sans rapport entre eux sont faciles à retenir.</value>
   </data>
-  <data name="Web_RoleAdministration" xml:space="preserve">
-    <value>Administration</value>
-  </data>
-  <data name="Web_RoleConsultation" xml:space="preserve">
-    <value>Consultation</value>
-  </data>
   <data name="Web_InvalidName" xml:space="preserve">
     <value>Le nom est vide ou trop long.</value>
   </data>
@@ -1694,6 +1688,8 @@ RetroDeepInventory serveur               Démarre le serveur web
 RetroDeepInventory utilisateur ajouter NOM --role administration
 RetroDeepInventory utilisateur ajouter NOM --role consultation
 RetroDeepInventory utilisateur ajouter NOM --role consultation-ia
+RetroDeepInventory utilisateur ajouter NOM --role "NOM DU RÔLE"
+RetroDeepInventory utilisateur roles     Affiche les rôles et leurs droits
 RetroDeepInventory utilisateur mot-de-passe NOM
 RetroDeepInventory utilisateur supprimer NOM
 RetroDeepInventory utilisateur liste</value>
@@ -1729,7 +1725,7 @@ RetroDeepInventory utilisateur liste</value>
     <value>Comptes</value>
   </data>
   <data name="Server_AccountsNote" xml:space="preserve">
-    <value>Un compte Consultation lit la collection sans les données personnelles : prix, vendeurs, emplacements, notes, pannes, prêts. Un compte « Lecteur et utilisateur IA » peut en plus discuter avec l’IA.</value>
+    <value>Chaque compte a un rôle, qui donne ses droits.</value>
   </data>
   <data name="Server_Role" xml:space="preserve">
     <value>Rôle</value>
@@ -1915,9 +1911,6 @@ Transmets-le à cette personne. Il ne sera plus affiché, et elle devra le rempl
   <data name="Web_ShowColumns" xml:space="preserve">
     <value>Afficher ces colonnes</value>
   </data>
-  <data name="Web_RoleAiReader" xml:space="preserve">
-    <value>Lecteur et utilisateur IA</value>
-  </data>
   <data name="Web_NeedsModel" xml:space="preserve">
     <value>Aucun modèle d’IA n’est choisi. Il se règle dans Configuration &gt; IA, sur l’ordinateur du serveur.</value>
   </data>
@@ -1983,5 +1976,65 @@ Transmets-le à cette personne. Il ne sera plus affiché, et elle devra le rempl
   </data>
   <data name="Web_Columns" xml:space="preserve">
     <value>Colonnes</value>
+  </data>
+  <data name="Right_Edit" xml:space="preserve">
+    <value>Créer et modifier les fiches et les photos</value>
+  </data>
+  <data name="Right_Delete" xml:space="preserve">
+    <value>Supprimer des fiches</value>
+  </data>
+  <data name="Right_Fill" xml:space="preserve">
+    <value>Remplir une fiche avec l’IA ou via Internet</value>
+  </data>
+  <data name="Right_PersonalData" xml:space="preserve">
+    <value>Voir les données personnelles</value>
+  </data>
+  <data name="Right_Export" xml:space="preserve">
+    <value>Exporter les listes et les fiches</value>
+  </data>
+  <data name="Right_SearchWithAi" xml:space="preserve">
+    <value>Chercher avec une phrase et l’IA</value>
+  </data>
+  <data name="Right_TalkToAi" xml:space="preserve">
+    <value>Discuter avec l’IA</value>
+  </data>
+  <data name="Right_None" xml:space="preserve">
+    <value>Lire la collection</value>
+  </data>
+  <data name="Right_All" xml:space="preserve">
+    <value>Tous les droits, avec les comptes et les rôles</value>
+  </data>
+  <data name="Role_Title" xml:space="preserve">
+    <value>Rôles</value>
+  </data>
+  <data name="Role_Note" xml:space="preserve">
+    <value>Chaque rôle peut lire la collection. Coche ce qu’il peut faire en plus. Le changement agit tout de suite, même pour une personne déjà connectée. Modifier une fiche demande de voir les données personnelles ; supprimer et remplir demandent de pouvoir modifier.</value>
+  </data>
+  <data name="Role_Name" xml:space="preserve">
+    <value>Nom du rôle</value>
+  </data>
+  <data name="Role_New" xml:space="preserve">
+    <value>Nouveau rôle</value>
+  </data>
+  <data name="Role_Save" xml:space="preserve">
+    <value>Enregistrer le rôle</value>
+  </data>
+  <data name="Role_Delete" xml:space="preserve">
+    <value>Supprimer le rôle</value>
+  </data>
+  <data name="Role_ConfirmDelete" xml:space="preserve">
+    <value>Supprimer définitivement ce rôle</value>
+  </data>
+  <data name="Role_Saved" xml:space="preserve">
+    <value>Le rôle est enregistré.</value>
+  </data>
+  <data name="Role_NotFound" xml:space="preserve">
+    <value>Ce rôle n’existe pas.</value>
+  </data>
+  <data name="Role_InUse" xml:space="preserve">
+    <value>Un compte a encore ce rôle. Change d’abord son rôle.</value>
+  </data>
+  <data name="Role_Fixed" xml:space="preserve">
+    <value>Le rôle Administration a toujours tous les droits. Il ne se modifie pas.</value>
   </data>
 </root>

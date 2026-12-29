@@ -111,6 +111,9 @@ public sealed class AutomaticBackupTests : IAsyncLifetime
         var accounts = _database.Get<IAccountService>();
         var archive = _database.Get<IAccountArchive>();
         await accounts.AddAsync("Zem", AccountRole.Administration, password, false, None);
+        Assert.Null(await accounts.SaveRoleAsync(null, "Famille", AccountRights.Edit, None));
+        var family = (await accounts.ListRolesAsync(None)).Single(role => role.Label == "Famille");
+        await accounts.AddAsync("Lina", family, password, false, None);
         using var file = new MemoryStream();
         await archive.ExportAsync(file, "phrase de passe", None);
         Assert.DoesNotContain("Zem", Encoding.UTF8.GetString(file.ToArray()), StringComparison.Ordinal);
@@ -127,15 +130,29 @@ public sealed class AutomaticBackupTests : IAsyncLifetime
         {
             string.Empty, "null", "{}", "[1]", new string('[', 100_000), plain.Replace("\"Administration\"", "7", StringComparison.Ordinal),
             plain.Replace("pbkdf2-sha512$300000", "pbkdf2-sha512$900000000", StringComparison.Ordinal),
-            plain.Replace("\"Version\": 1", "\"Version\": 2", StringComparison.Ordinal), plain.Replace("\"Zem\"", "null", StringComparison.Ordinal),
+            plain.Replace("\"Version\": 2", "\"Version\": 3", StringComparison.Ordinal), plain.Replace("\"Zem\"", "null", StringComparison.Ordinal),
             new string(' ', 5_000_000) + plain,
+            plain.Replace("\"Famille\"", "\"administration\"", StringComparison.Ordinal), plain.Replace("\"Famille\"", "null", StringComparison.Ordinal),
+            plain.Replace($"\"Role\": \"{family.Id}\"", $"\"Role\": \"{Guid.Empty}\"", StringComparison.Ordinal),
+            plain.Replace("Edit, PersonalData", "Tout", StringComparison.Ordinal),
         })
         {
             Assert.Equal(AccountImportProblem.Invalid, await ImportAsync(Encoding.UTF8.GetBytes(bad)));
         }
 
         Assert.Equal(known, (await accounts.ListAsync(None))[0].Id);
+        await accounts.SaveRoleAsync(family.Id, "Famille", AccountRights.None, None);
         Assert.Null(await ImportAsync(file.ToArray(), "phrase de passe"));
+        Assert.Equal(family, (await accounts.ListAsync(None)).Single(account => account.Name == "Lina").Role);
+
+        // Un fichier d'avant les rôles modifiables.
+        var old = System.Text.Json.Nodes.JsonNode.Parse(plain)!.AsObject();
+        old.Remove("Roles");
+        old["Version"] = 1;
+        old["Accounts"]!.AsArray().Single(account => (string?)account!["Name"] == "Lina")!["Role"] = "ConsultationIa";
+        Assert.Null(await ImportAsync(Encoding.UTF8.GetBytes(old.ToJsonString())));
+        Assert.Equal(["Lecteur et utilisateur IA", "Administration"], (await accounts.ListAsync(None)).Select(account => account.Role.Label));
+        Assert.Equal(3, (await accounts.ListRolesAsync(None)).Count);
     }
 
     [Fact]

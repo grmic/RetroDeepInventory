@@ -242,7 +242,7 @@ public sealed class AiTests : IAsyncLifetime
         await _site.Get<IAccountArchive>().ExportAsync(archive, TestSite.Password, None);
         archive.Position = 0;
         Assert.Null(await _site.Get<IAccountArchive>().ImportAsync(archive, TestSite.Password, None));
-        Assert.Contains(await _site.Accounts.ListAsync(None), account => account is { Name: "Curieux", TalksToAi: true, IsAdministrator: false, SeesPersonalData: false });
+        Assert.Contains(await _site.Accounts.ListAsync(None), account => account.Can(AccountRights.TalkToAi) && account is { Name: "Curieux", IsAdministrator: false, SeesPersonalData: false });
     }
 
     private async Task<Guid> AddAsync(HardwareDraft draft) => (await Hardware.SaveAsync(draft, true, None)).Id!.Value;

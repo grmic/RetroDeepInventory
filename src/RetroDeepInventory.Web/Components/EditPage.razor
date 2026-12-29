@@ -1,6 +1,6 @@
 @page "/fiche/{Id:guid}/modifier"
 @page "/nouvelle-fiche/{Group}"
-@attribute [Authorize(Roles = nameof(AccountRole.Administration))]
+@attribute [Authorize(Policy = nameof(AccountRights.Edit))]
 @attribute [RequestSizeLimit(Site.MaxFormSize)]
 @inject IHardwareService Service
 @inject IReferenceListService<Condition> Conditions
@@ -30,57 +30,60 @@ else
     {
       <p><button class="main" name="creer" value="@FormValues.Checked">@Texts.Get("Hardware_CreateAndSave")</button></p>
     }
-    <div class="fill">
-      <div class="actions">
-        <button name="remplir" value="ia">@Texts.Get("Fill_FromAi")</button>
-        <button name="remplir" value="internet">@Texts.Get("Fill_FromWeb")</button>
-      </div>
-      @if (_message is not null)
-      {
-        <p role="status">@_message</p>
-      }
-      @if (_finding is { Pages.Count: > 0 })
-      {
+    @if (Me.Can(AccountRights.Fill))
+    {
+      <div class="fill">
         <div class="actions">
-          <label>
-            <span>@Texts.Get("Fill_Page")</span>
-            <select name="article">
-              @foreach (var (index, entry) in _finding.Pages.Index())
-              {
-                <option value="@index" selected="@(entry == _finding.Page)">@entry.Title (@entry.Language)</option>
-              }
-            </select>
-          </label>
-          <button name="remplir" value="article">@Texts.Get("Web_ReadPage")</button>
-          @if (_finding.Page is { } read)
-          {
-            <a href="@read.Address.AbsoluteUri" target="_blank" rel="noopener noreferrer">@Texts.Get("Fill_OpenPage")</a>
-          }
+          <button name="remplir" value="ia">@Texts.Get("Fill_FromAi")</button>
+          <button name="remplir" value="internet">@Texts.Get("Fill_FromWeb")</button>
         </div>
-      }
-      @if (_proposals.Count > 0)
-      {
-        <fieldset class="card">
-          <legend>@Texts.Get("Web_Proposals")</legend>
-          <p class="note">@Texts.Get("Web_ReplacesTyped")</p>
-          @foreach (var (field, value, current) in _proposals)
-          {
-            <label class="check proposal">
-              <input type="checkbox" name="@RecordForm.ProposalKey(field)" value="@value" checked="@(current is null)" />
-              <span>
-                <small>@LookupLabels.LabelOf(field, _original.Kind)</small>
-                <strong>@value</strong>
-                @if (current is not null)
+        @if (_message is not null)
+        {
+          <p role="status">@_message</p>
+        }
+        @if (_finding is { Pages.Count: > 0 })
+        {
+          <div class="actions">
+            <label>
+              <span>@Texts.Get("Fill_Page")</span>
+              <select name="article">
+                @foreach (var (index, entry) in _finding.Pages.Index())
                 {
-                  <small>@Texts.Format("Fill_Replaces", current)</small>
+                  <option value="@index" selected="@(entry == _finding.Page)">@entry.Title (@entry.Language)</option>
                 }
-              </span>
+              </select>
             </label>
-          }
-          <button class="main" name="remplir" value="accepter">@Texts.Get("Fill_Apply")</button>
-        </fieldset>
-      }
-    </div>
+            <button name="remplir" value="article">@Texts.Get("Web_ReadPage")</button>
+            @if (_finding.Page is { } read)
+            {
+              <a href="@read.Address.AbsoluteUri" target="_blank" rel="noopener noreferrer">@Texts.Get("Fill_OpenPage")</a>
+            }
+          </div>
+        }
+        @if (_proposals.Count > 0)
+        {
+          <fieldset class="card">
+            <legend>@Texts.Get("Web_Proposals")</legend>
+            <p class="note">@Texts.Get("Web_ReplacesTyped")</p>
+            @foreach (var (field, value, current) in _proposals)
+            {
+              <label class="check proposal">
+                <input type="checkbox" name="@RecordForm.ProposalKey(field)" value="@value" checked="@(current is null)" />
+                <span>
+                  <small>@LookupLabels.LabelOf(field, _original.Kind)</small>
+                  <strong>@value</strong>
+                  @if (current is not null)
+                  {
+                    <small>@Texts.Format("Fill_Replaces", current)</small>
+                  }
+                </span>
+              </label>
+            }
+            <button class="main" name="remplir" value="accepter">@Texts.Get("Fill_Apply")</button>
+          </fieldset>
+        }
+      </div>
+    }
     @foreach (var part in _sections)
     {
       <fieldset class="card">
@@ -161,7 +164,7 @@ else
     }
     <p class="actions"><button class="main">@Texts.Get("Common_Save")</button></p>
   </form>
-  @if (Id is not null)
+  @if (Id is not null && Me.Can(AccountRights.Delete))
   {
     <details>
       <summary>@Texts.Get("Common_Delete")</summary>
@@ -201,6 +204,8 @@ else
   [CascadingParameter]
   private HttpContext Context { get; set; } = null!;
 
+  private Account Me => Session.Current(Context)!;
+
   private string Title => _original?.Name ?? Texts.Get("Web_NewRecord");
 
   private string BackAddress => Id is { } id ? $"/fiche/{id}" : $"/{Group}";
@@ -229,7 +234,7 @@ else
     _sections = RecordForm.Describe(
       _original.Kind, _known, _models, machines, await Conditions.ListAsync(Context.RequestAborted));
     _values = RecordForm.ValuesOf(_original);
-    _request = Desk.Find(Session.Current(Context)!, Request);
+    _request = Desk.Find(Me, Request);
     if (_request?.Values is { } typed)
     {
       _values = typed;
@@ -256,7 +261,7 @@ else
     RecordForm.AcceptProposals(_values, _original.Kind);
     var pages = _finding?.Pages ?? [];
     (_message, _finding, _proposals) = (null, null, []);
-    if (_values.Text("remplir") is { } way)
+    if (_values.Text("remplir") is { } way && Me.Can(AccountRights.Fill))
     {
       Fill(way, pages);
       return;
@@ -311,7 +316,7 @@ else
     };
     var index = way == "article" ? _values.Whole("article") : null;
     var request = Desk.Fill(
-      Session.Current(Context)!, query, _values, Context.Request.Path, isAi, index >= 0 && index < pages.Count ? (pages, pages[index.Value]) : null);
+      Me, query, _values, Context.Request.Path, isAi, index >= 0 && index < pages.Count ? (pages, pages[index.Value]) : null);
     Navigation.NavigateTo(AiPages.AddressOf(request));
   }
 

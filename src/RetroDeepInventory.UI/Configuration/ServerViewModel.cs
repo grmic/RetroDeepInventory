@@ -38,7 +38,8 @@ public sealed partial class ServerViewModel(
     private string? _newName;
 
     [ObservableProperty]
-    private Choice<AccountRole> _newRole = Roles[0];
+    [NotifyCanExecuteChangedFor(nameof(AddAccountCommand))]
+    private AccountRole? _newRole = AccountRole.Administration;
 
     /// <summary>Montré une seule fois, après la création d'un compte ou d'un mot de passe.</summary>
     [ObservableProperty]
@@ -69,8 +70,11 @@ public sealed partial class ServerViewModel(
     [ObservableProperty]
     private string? _certificateMessage;
 
-    public static IReadOnlyList<Choice<AccountRole>> Roles { get; } =
-        [.. AccountLabels.Roles.Reverse().Select(role => new Choice<AccountRole>(role, AccountLabels.RoleLabel(role)))];
+    /// <summary>Rôles à donner, du plus étendu au plus limité.</summary>
+    [ObservableProperty]
+    private IReadOnlyList<AccountRole> _roles = [.. AccountRole.BuiltIn.Reverse()];
+
+    public RolesViewModel RoleEditor => field ??= new RolesViewModel(accounts, GuardAsync, LoadAccountsAsync);
 
     public ObservableCollection<AccountRow> Accounts { get; } = [];
 
@@ -82,7 +86,7 @@ public sealed partial class ServerViewModel(
 
     public IReadOnlyList<Uri> Addresses => server.Addresses;
 
-    public bool IsReader => Selected is { Account.IsAdministrator: false };
+    public bool IsReader => Selected is { } row && !row.Account.Can(AccountRights.PersonalData);
 
     public string Certificate => certificates.Find() switch
     {
@@ -97,7 +101,7 @@ public sealed partial class ServerViewModel(
 
     private bool HasSelected => Selected is not null;
 
-    private bool CanAdd => !string.IsNullOrWhiteSpace(NewName);
+    private bool CanAdd => !string.IsNullOrWhiteSpace(NewName) && NewRole is not null;
 
     /// <summary>Démarre le serveur si l'utilisateur l'a demandé pour chaque ouverture.</summary>
     public async Task InitializeAsync()
@@ -140,7 +144,7 @@ public sealed partial class ServerViewModel(
     private Task AddAccountAsync() => GuardAsync(async () =>
     {
         var (name, password) = (NewName!.Trim(), PasswordRules.Generate());
-        if (Report(await accounts.AddAsync(name, NewRole.Value, password, isTemporary: true)))
+        if (Report(await accounts.AddAsync(name, NewRole!, password, isTemporary: true)))
         {
             TemporaryPassword = Texts.Format("Server_TemporaryPassword", name, password);
             NewName = null;
@@ -159,7 +163,7 @@ public sealed partial class ServerViewModel(
     });
 
     [RelayCommand(CanExecute = nameof(HasSelected))]
-    private Task ChangeRoleAsync(Choice<AccountRole> role) => ChangeAsync(account => accounts.SetRoleAsync(account.Id, role.Value));
+    private Task ChangeRoleAsync(AccountRole role) => ChangeAsync(account => accounts.SetRoleAsync(account.Id, role));
 
     [RelayCommand(CanExecute = nameof(HasSelected))]
     private Task ToggleDisabledAsync() => ChangeAsync(account => accounts.SetDisabledAsync(account.Id, !account.IsDisabled));
@@ -292,6 +296,10 @@ public sealed partial class ServerViewModel(
         }
 
         Selected = Accounts.FirstOrDefault(row => row.Account.Id == selected);
+        var (roles, chosen) = (await accounts.ListRolesAsync(), NewRole?.Id);
+        Roles = [.. roles.Reverse()];
+        NewRole = Roles.FirstOrDefault(role => role.Id == chosen) ?? Roles[0];
+        RoleEditor.Show(roles, RoleEditor.Selected?.Role.Id);
     }
 
     private async Task GuardAsync(Func<Task> action)

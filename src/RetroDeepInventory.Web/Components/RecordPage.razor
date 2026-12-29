@@ -19,15 +19,18 @@ else
   {
     <p class="problem" role="alert">@Refusal</p>
   }
-  @if (Session.Current(Context) is { TalksToAi: true, IsAdministrator: false })
+  @if (Me.Can(AccountRights.TalkToAi) && !Me.Can(AccountRights.Edit))
   {
     <p><a class="button" href="@AiPages.ChatPath(Id)">@Texts.Get("Chat_Open")</a></p>
   }
-  @if (Session.Current(Context) is { IsAdministrator: true })
+  @if (Me.Can(AccountRights.Edit))
   {
     <div class="actions">
       <a class="button" href="/fiche/@Id/modifier">@Texts.Get("Web_Edit")</a>
-      <a class="button" href="@AiPages.ChatPath(Id)">@Texts.Get("Chat_Open")</a>
+      @if (Me.Can(AccountRights.TalkToAi))
+      {
+        <a class="button" href="@AiPages.ChatPath(Id)">@Texts.Get("Chat_Open")</a>
+      }
       <form method="post" action="/fiche/@Id/photos" enctype="multipart/form-data">
         <AntiforgeryToken />
         <label><span>@Texts.Get("Hardware_AddPhotos")</span><input type="file" name="photos" multiple required accept="@string.Join(',', AttachmentRules.PhotoExtensions)" /></label>
@@ -35,27 +38,30 @@ else
       </form>
     </div>
   }
-  <details>
-    <summary>@Texts.Get("Web_ExportRecord")</summary>
-    <form class="card" method="get" action="@ExportPages.RecordPath(Id)">
-      <div class="fields">
-        <label><span>@Texts.Get("Table_Format")</span>
-          <select name="@ExportPages.Format">
-            @foreach (var format in TableFiles.RecordFormats)
-            {
-              <option value="@format">@TableFiles.LabelOf(format)</option>
-            }
-          </select>
-        </label>
-        @if (Session.Current(Context)!.SeesPersonalData)
-        {
-          <label class="check"><input type="checkbox" name="@ExportPages.WithoutPersonalData" value="true" />@Texts.Get("Table_WithoutPersonalData")</label>
-        }
-      </div>
-      <p class="note">@Texts.Get(Session.Current(Context)!.SeesPersonalData ? "Web_RecordNote" : "Web_RecordNoteReader")</p>
-      <button class="main">@Texts.Get("Web_Download")</button>
-    </form>
-  </details>
+  @if (Me.Can(AccountRights.Export))
+  {
+    <details>
+      <summary>@Texts.Get("Web_ExportRecord")</summary>
+      <form class="card" method="get" action="@ExportPages.RecordPath(Id)">
+        <div class="fields">
+          <label><span>@Texts.Get("Table_Format")</span>
+            <select name="@ExportPages.Format">
+              @foreach (var format in TableFiles.RecordFormats)
+              {
+                <option value="@format">@TableFiles.LabelOf(format)</option>
+              }
+            </select>
+          </label>
+          @if (Me.SeesPersonalData)
+          {
+            <label class="check"><input type="checkbox" name="@ExportPages.WithoutPersonalData" value="true" />@Texts.Get("Table_WithoutPersonalData")</label>
+          }
+        </div>
+        <p class="note">@Texts.Get(Me.SeesPersonalData ? "Web_RecordNote" : "Web_RecordNoteReader")</p>
+        <button class="main">@Texts.Get("Web_Download")</button>
+      </form>
+    </details>
+  }
   @if (_record.Photos.Count > 0)
   {
     <div class="photos">
@@ -114,11 +120,13 @@ else
   [CascadingParameter]
   private HttpContext Context { get; set; } = null!;
 
+  private Account Me => Session.Current(Context)!;
+
   protected override async Task OnInitializedAsync()
   {
     _record = await Reader.OpenAsync(
       Id,
-      Session.Current(Context)!.SeesPersonalData,
+      Me.SeesPersonalData,
       kind => new RecordTexts(TableLabels.For(kind), TableLabels.ForRecord(kind)),
       Context.RequestAborted);
     if (_record is null)

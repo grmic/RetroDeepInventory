@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using RetroDeepInventory.Application.Accounts;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Web;
+using RetroDeepInventory.Domain;
 using RetroDeepInventory.Presentation;
 
 namespace RetroDeepInventory.Web;
@@ -39,6 +40,7 @@ public sealed class ServerCommands(ICollectionManager collection, IAccountServic
             {
                 ["serveur" or "server", .. var options] => await ServeAsync(options, terminal, cancellationToken),
                 ["utilisateur" or "user", "liste" or "list"] => await ListAsync(terminal, cancellationToken),
+                ["utilisateur" or "user", "roles"] => await ListRolesAsync(terminal, cancellationToken),
                 ["utilisateur" or "user", "ajouter" or "add", var name, "--role", var role] => await AddAsync(name, role, terminal, cancellationToken),
                 ["utilisateur" or "user", "mot-de-passe" or "password", var name] => await ChangePasswordAsync(name, terminal, cancellationToken),
                 ["utilisateur" or "user", "supprimer" or "delete", var name] => await DeleteAsync(name, terminal, cancellationToken),
@@ -151,7 +153,7 @@ public sealed class ServerCommands(ICollectionManager collection, IAccountServic
         var known = await accounts.ListAsync(cancellationToken);
         foreach (var account in known)
         {
-            terminal.Write($"{account.Name}  ({AccountLabels.RoleLabel(account.Role)}{(account.IsDisabled ? ", " + Texts.Get("Web_Disabled") : null)})");
+            terminal.Write($"{account.Name}  ({account.Role.Label}{(account.IsDisabled ? ", " + Texts.Get("Web_Disabled") : null)})");
         }
 
         if (known.Count == 0)
@@ -162,12 +164,28 @@ public sealed class ServerCommands(ICollectionManager collection, IAccountServic
         return Success;
     }
 
+    private async Task<int> ListRolesAsync(ITerminal terminal, CancellationToken cancellationToken)
+    {
+        foreach (var role in await accounts.ListRolesAsync(cancellationToken))
+        {
+            terminal.Write($"{role.Label}  ({AccountLabels.Details(role)})");
+        }
+
+        return Success;
+    }
+
     private async Task<int> AddAsync(string name, string roleName, ITerminal terminal, CancellationToken cancellationToken)
     {
         // « consultation-ia » s'écrit sans tiret dans le code.
-        if (!Enum.TryParse<AccountRole>(roleName.Replace("-", string.Empty, StringComparison.Ordinal), ignoreCase: true, out var role) || !Enum.IsDefined(role))
+        var key = roleName.Replace("-", string.Empty, StringComparison.Ordinal);
+        var known = await accounts.ListRolesAsync(cancellationToken);
+        var role = known.FirstOrDefault(entry => string.Equals(entry.Key, key, StringComparison.OrdinalIgnoreCase))
+            ?? known.FirstOrDefault(entry => ReferenceEntry.Normalize(entry.Label) == ReferenceEntry.Normalize(roleName));
+        if (role is null)
         {
-            return ShowHelp(terminal, WrongUsage);
+            terminal.WriteError(AccountLabels.Describe(AccountProblem.RoleNotFound));
+            await ListRolesAsync(terminal, cancellationToken);
+            return WrongUsage;
         }
 
         return ReadNewPassword(terminal) is { } password

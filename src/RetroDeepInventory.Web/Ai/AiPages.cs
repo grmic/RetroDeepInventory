@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using RetroDeepInventory.Application.Accounts;
@@ -17,7 +16,6 @@ internal static class AiPages
 {
     public const string SearchPath = "/recherche";
     public const string RequestPath = "/demande";
-    public const string TalkRoles = $"{nameof(AccountRole.Administration)},{nameof(AccountRole.ConsultationIa)}";
 
     public static string ChatPath(Guid itemId) => $"/fiche/{itemId}/discussion";
 
@@ -35,7 +33,7 @@ internal static class AiPages
 
             return Results.LocalRedirect($"{RequestPath}/{Uri.EscapeDataString(id)}");
         });
-        site.MapPost("/fiche/{id:guid}/discussion", AskAsync).RequireAuthorization(OnlyTalkers);
+        site.MapPost("/fiche/{id:guid}/discussion", AskAsync).RequireAuthorization(nameof(AccountRights.TalkToAi));
         site.MapPost("/fiche/{id:guid}/discussion/{conversation:guid}/renommer", (Guid id, Guid conversation, IFormCollection form, AiDesk desk, HttpContext context) =>
             ChangeAsync(id, conversation, desk, context, async chats =>
             {
@@ -45,16 +43,14 @@ internal static class AiPages
                 }
 
                 return $"{ChatPath(id)}/{conversation}";
-            })).RequireAuthorization(OnlyTalkers);
+            })).RequireAuthorization(nameof(AccountRights.TalkToAi));
         site.MapPost("/fiche/{id:guid}/discussion/{conversation:guid}/supprimer", (Guid id, Guid conversation, IFormCollection _, AiDesk desk, HttpContext context) =>
             ChangeAsync(id, conversation, desk, context, async chats =>
             {
                 await chats.DeleteAsync(conversation);
                 return ChatPath(id);
-            })).RequireAuthorization(OnlyTalkers);
+            })).RequireAuthorization(nameof(AccountRights.TalkToAi));
     }
-
-    private static void OnlyTalkers(AuthorizationPolicyBuilder policy) => policy.RequireRole(TalkRoles.Split(','));
 
     private static IResult SearchAsync(IFormCollection form, AiDesk desk, HttpContext context)
     {
@@ -62,7 +58,7 @@ internal static class AiPages
         var includesSold = form["vendus"] == "true";
         var text = form["mots"].ToString().Trim();
         text = text[..Math.Min(text.Length, CollectionPage.MaxSearchLength)];
-        return Results.LocalRedirect(form["avec"] == "ia" && desk.HasModel && text.Length > 0
+        return Results.LocalRedirect(form["avec"] == "ia" && desk.CanSearch(Session.Current(context)!) && text.Length > 0
             ? AddressOf(desk.Search(Session.Current(context)!, kind, text, page, includesSold))
             : FilterAddress.Write(page, new HardwareFilter { Words = text.Length > 0 ? text : null }, null, includesSold));
     }

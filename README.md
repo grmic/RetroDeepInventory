@@ -25,32 +25,36 @@ Un logiciel a une plate-forme (MSX, Amiga, Commodore 64), un type (jeu, utilitai
 
 ## Consulter la collection depuis un navigateur
 
-Le mode serveur donne accès à la collection depuis un téléphone, une tablette ou un autre ordinateur, toujours en HTTPS. Un compte Administration y ajoute, modifie et supprime des fiches et des photos ; un compte Consultation lit seulement ; un compte « Lecteur et utilisateur IA » lit seulement lui aussi, mais peut discuter avec l'IA.
+Le mode serveur donne accès à la collection depuis un téléphone, une tablette ou un autre ordinateur, toujours en HTTPS. Chaque compte a un rôle, et tous les rôles peuvent lire la collection. Au départ, il y en a trois :
 
-Les fonctions IA marchent aussi dans le navigateur, avec le modèle choisi dans le logiciel et sur l'ordinateur du serveur :
-
-| Fonction | Consultation | Lecteur et utilisateur IA | Administration |
+| Droit | Consultation | Lecteur et utilisateur IA | Administration |
 |---|---|---|---|
-| Recherche par phrase | oui | oui | oui |
-| Discussion sur une fiche | non | oui | oui |
-| Remplir avec l'IA ou via Internet | non | non | oui |
+| Créer et modifier les fiches et les photos | non | non | oui |
+| Supprimer des fiches | non | non | oui |
+| Remplir une fiche avec l'IA ou via Internet | non | non | oui |
+| Voir les données personnelles | non | non | oui |
+| Exporter les listes et les fiches | oui | oui | oui |
+| Chercher avec une phrase et l'IA | oui | oui | oui |
+| Discuter avec l'IA | non | oui | oui |
 
-Les conversations d'un compte Administration sont dans la base, comme celles du logiciel. Celles d'un « Lecteur et utilisateur IA » restent en mémoire, et disparaissent à l'arrêt du serveur. L'IA ne reçoit alors que ce que ce compte peut voir.
+Dans « Configuration », « Serveur », « Rôles », ou dans la page « Comptes » du navigateur, un administrateur crée des rôles et coche leurs droits. Le changement agit tout de suite. Seul le rôle Administration est fixe : il garde tous les droits et gère seul les comptes et les rôles.
+
+Les conversations d'un compte qui peut modifier les fiches sont dans la base, comme celles du logiciel. Celles des autres comptes restent en mémoire, et disparaissent à l'arrêt du serveur. L'IA ne reçoit alors que ce que ce compte peut voir.
 
 La page « Configuration », partie « Serveur », crée les comptes, démarre et arrête le serveur, et installe un certificat. Sans interface, deux commandes suffisent :
 
 ```bash
-RetroDeepInventory utilisateur ajouter NOM --role administration      # ou consultation, ou consultation-ia
+RetroDeepInventory utilisateur ajouter NOM --role administration      # ou un autre rôle, par exemple consultation
 RetroDeepInventory serveur
 ```
 
 Depuis le code source, remplace `RetroDeepInventory` par `dotnet run --project src/RetroDeepInventory.Desktop --`.
 
-- **Exporter :** la liste affichée, avec sa recherche et son tri, se télécharge en Excel, LibreOffice, CSV, HTML ou texte, et une fiche aussi en PDF. Un compte qui lit seulement obtient un fichier sans données personnelles ni photos. L'export de la base entière se fait dans le logiciel.
-- **Comptes :** le serveur refuse de démarrer sans compte Administration, et aucun mot de passe n'existe au départ. Les comptes qui lisent seulement ne voient pas les données personnelles : prix, propriétaires, vendeurs, emplacements, numéros de série, notes, pannes, prêts et documents. Le logiciel lui-même reste sans mot de passe.
+- **Exporter :** la liste affichée, avec sa recherche et son tri, se télécharge en Excel, LibreOffice, CSV, HTML ou texte, et une fiche aussi en PDF. Un compte qui ne voit pas les données personnelles obtient un fichier sans elles et sans photos. L'export de la base entière se fait dans le logiciel.
+- **Comptes :** le serveur refuse de démarrer sans compte Administration, et aucun mot de passe n'existe au départ. Sans le droit de les voir, un compte n'a pas accès aux données personnelles : prix, propriétaires, vendeurs, emplacements, numéros de série, notes, pannes, prêts et documents. Le logiciel lui-même reste sans mot de passe.
 - **Réseau :** le serveur écoute sur `0.0.0.0`, port 8443, donc sur toutes les cartes réseau. `--port` change le port et `--local` refuse les autres appareils.
 - **Certificat :** le serveur crée le sien. Le navigateur affiche donc un avertissement à la première visite. Pour l'éviter, installe ton propre certificat avec sa clé privée (`.pfx`, `.p12` ou `.pem`).
-- **Sauvegarde :** les sauvegardes automatiques copient aussi les comptes, dans un fichier `.comptes` à part, sans aucun mot de passe lisible. La page « Serveur » les importe, et exporte les comptes dans un fichier chiffré.
+- **Sauvegarde :** les sauvegardes automatiques copient aussi les comptes et les rôles, dans un fichier `.comptes` à part, sans aucun mot de passe lisible. La page « Serveur » les importe, et exporte les comptes dans un fichier chiffré.
 - **Fichiers :** les comptes et le certificat sont dans le sous-dossier `serveur` du dossier de l'application, jamais dans la collection ni dans ses exports.
 
 ## Choisir une IA

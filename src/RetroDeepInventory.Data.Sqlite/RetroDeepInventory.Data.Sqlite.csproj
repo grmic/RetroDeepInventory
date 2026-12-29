@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <InternalsVisibleTo Include="RetroDeepInventory.Data.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../RetroDeepInventory.Application/RetroDeepInventory.Application.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />

@@ -44,12 +44,17 @@ internal sealed partial class AccountService(IAccountStore store, TimeProvider c
                     return AccountProblem.DuplicateName;
                 }
 
+                if (await FindRoleAsync(role, cancellationToken) is not { } known)
+                {
+                    return AccountProblem.RoleNotFound;
+                }
+
                 await store.SaveAsync(
                     new Account
                     {
                         Id = Guid.CreateVersion7(),
                         Name = name!.Trim(),
-                        Role = role,
+                        Role = known,
                         PasswordHash = hash,
                         MustChangePassword = isTemporary,
                         Stamp = Guid.NewGuid(),
@@ -91,8 +96,10 @@ internal sealed partial class AccountService(IAccountStore store, TimeProvider c
             cancellationToken);
     }
 
-    public Task<AccountProblem?> SetRoleAsync(Guid id, AccountRole role, CancellationToken cancellationToken) =>
-        ChangeAsync(id, account => account with { Role = role, Stamp = Guid.NewGuid() }, cancellationToken);
+    public async Task<AccountProblem?> SetRoleAsync(Guid id, AccountRole role, CancellationToken cancellationToken) =>
+        await FindRoleAsync(role, cancellationToken) is { } known
+            ? await ChangeAsync(id, account => account with { Role = known, Stamp = Guid.NewGuid() }, cancellationToken)
+            : AccountProblem.RoleNotFound;
 
     public Task<AccountProblem?> SetDisabledAsync(Guid id, bool isDisabled, CancellationToken cancellationToken) =>
         ChangeAsync(

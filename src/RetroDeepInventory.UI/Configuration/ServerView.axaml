@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l="using:RetroDeepInventory.UI.Localization"
+             xmlns:accounts="using:RetroDeepInventory.Application.Accounts"
              xmlns:vm="using:RetroDeepInventory.UI.Configuration"
              x:Class="RetroDeepInventory.UI.Configuration.ServerView"
              x:DataType="vm:ServerViewModel"
@@ -45,10 +46,10 @@
         <DropDownButton Name="RoleButton" Content="{l:Tr Server_ChangeRole}">
           <DropDownButton.Flyout>
             <Flyout>
-              <ItemsControl ItemsSource="{x:Static vm:ServerViewModel.Roles}">
+              <ItemsControl ItemsSource="{Binding Roles}">
                 <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <Button Content="{Binding}" CommandParameter="{Binding}" HorizontalAlignment="Stretch" Margin="0,2"
+                  <DataTemplate x:DataType="accounts:AccountRole">
+                    <Button Content="{Binding Label}" CommandParameter="{Binding}" HorizontalAlignment="Stretch" Margin="0,2"
                             Command="{Binding #Root.((vm:ServerViewModel)DataContext).ChangeRoleCommand}" />
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -68,9 +69,51 @@
           <TextBox Name="NewAccountBox" Text="{Binding NewName}" MaxLength="100" Width="240" />
         </HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Server_Role}">
-          <ComboBox ItemsSource="{x:Static vm:ServerViewModel.Roles}" SelectedItem="{Binding NewRole}" Width="260" />
+          <ComboBox ItemsSource="{Binding Roles}" SelectedItem="{Binding NewRole}" Width="260">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="accounts:AccountRole">
+                <TextBlock Text="{Binding Label}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
         </HeaderedContentControl>
         <Button Content="{l:Tr Server_AddAccount}" Command="{Binding AddAccountCommand}" VerticalAlignment="Bottom" Margin="0,0,0,12" />
+      </StackPanel>
+
+      <StackPanel Name="RolesPanel" DataContext="{Binding RoleEditor}">
+        <TextBlock Classes="section" Text="{l:Tr Role_Title}" Margin="0,24,0,10" />
+        <TextBlock Classes="note" Text="{l:Tr Role_Note}" />
+        <ListBox Name="RoleList" ItemsSource="{Binding Roles}" SelectedItem="{Binding Selected}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:RoleRow">
+              <StackPanel>
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Details}" Opacity="0.7" TextWrapping="Wrap" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <Button Content="{l:Tr Role_New}" Command="{Binding CreateCommand}" Margin="0,12,0,0" IsVisible="{Binding !IsNew}" />
+        <TextBlock Text="{l:Tr Role_Fixed}" TextWrapping="Wrap" Margin="0,12,0,0" IsVisible="{Binding IsFixed}" />
+        <StackPanel IsVisible="{Binding CanEdit}" Margin="0,16,0,0">
+          <HeaderedContentControl Classes="field" Header="{l:Tr Role_Name}">
+            <TextBox Name="RoleNameBox" Text="{Binding Name}" MaxLength="100" Width="300" HorizontalAlignment="Left" />
+          </HeaderedContentControl>
+          <ItemsControl ItemsSource="{Binding Rights}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:RightRow">
+                <CheckBox IsChecked="{Binding IsAllowed}" Content="{Binding Label}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="0,12,0,0">
+            <Button Content="{l:Tr Role_Save}" Command="{Binding SaveCommand}" />
+            <Button Content="{l:Tr Role_Delete}" Command="{Binding AskToDeleteCommand}" IsVisible="{Binding CanDelete}" />
+            <Button Content="{l:Tr Role_ConfirmDelete}" Command="{Binding DeleteCommand}" IsVisible="{Binding IsAskingToDelete}" />
+          </WrapPanel>
+        </StackPanel>
+        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,8,0,0"
+                   IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       </StackPanel>
 
       <TextBlock Classes="section" Text="{l:Tr Server_AccountsCopy}" Margin="0,24,0,10" />

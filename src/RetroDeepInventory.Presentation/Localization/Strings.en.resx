@@ -1599,12 +1599,6 @@
   <data name="Web_PasswordRule" xml:space="preserve">
     <value>At least {0} characters. Several unrelated words are easy to remember.</value>
   </data>
-  <data name="Web_RoleAdministration" xml:space="preserve">
-    <value>Administration</value>
-  </data>
-  <data name="Web_RoleConsultation" xml:space="preserve">
-    <value>Read only</value>
-  </data>
   <data name="Web_InvalidName" xml:space="preserve">
     <value>The name is empty or too long.</value>
   </data>
@@ -1694,6 +1688,8 @@ RetroDeepInventory server                Starts the web server
 RetroDeepInventory user add NAME --role administration
 RetroDeepInventory user add NAME --role consultation
 RetroDeepInventory user add NAME --role consultation-ia
+RetroDeepInventory user add NAME --role "ROLE NAME"
+RetroDeepInventory user roles            Lists the roles and their rights
 RetroDeepInventory user password NAME
 RetroDeepInventory user delete NAME
 RetroDeepInventory user list</value>
@@ -1729,7 +1725,7 @@ RetroDeepInventory user list</value>
     <value>Accounts</value>
   </data>
   <data name="Server_AccountsNote" xml:space="preserve">
-    <value>A read-only account reads the collection without personal data: prices, sellers, locations, notes, faults, loans. A “Reader and AI user” account can also chat with the AI.</value>
+    <value>Each account has a role, which sets its rights.</value>
   </data>
   <data name="Server_Role" xml:space="preserve">
     <value>Role</value>
@@ -1915,9 +1911,6 @@ Give it to this person. It will not be shown again, and they will have to replac
   <data name="Web_ShowColumns" xml:space="preserve">
     <value>Show these columns</value>
   </data>
-  <data name="Web_RoleAiReader" xml:space="preserve">
-    <value>Reader and AI user</value>
-  </data>
   <data name="Web_NeedsModel" xml:space="preserve">
     <value>No AI model is chosen. Set it in Settings &gt; AI, on the server computer.</value>
   </data>
@@ -1983,5 +1976,65 @@ Give it to this person. It will not be shown again, and they will have to replac
   </data>
   <data name="Web_Columns" xml:space="preserve">
     <value>Columns</value>
+  </data>
+  <data name="Right_Edit" xml:space="preserve">
+    <value>Create and edit records and photos</value>
+  </data>
+  <data name="Right_Delete" xml:space="preserve">
+    <value>Delete records</value>
+  </data>
+  <data name="Right_Fill" xml:space="preserve">
+    <value>Fill in a record with AI or from the Internet</value>
+  </data>
+  <data name="Right_PersonalData" xml:space="preserve">
+    <value>See personal data</value>
+  </data>
+  <data name="Right_Export" xml:space="preserve">
+    <value>Export lists and records</value>
+  </data>
+  <data name="Right_SearchWithAi" xml:space="preserve">
+    <value>Search with a sentence and AI</value>
+  </data>
+  <data name="Right_TalkToAi" xml:space="preserve">
+    <value>Talk with AI</value>
+  </data>
+  <data name="Right_None" xml:space="preserve">
+    <value>Read the collection</value>
+  </data>
+  <data name="Right_All" xml:space="preserve">
+    <value>All rights, including accounts and roles</value>
+  </data>
+  <data name="Role_Title" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="Role_Note" xml:space="preserve">
+    <value>Every role can read the collection. Tick what else it can do. A change takes effect at once, even for a person already signed in. Editing a record requires seeing personal data; deleting and filling in require editing.</value>
+  </data>
+  <data name="Role_Name" xml:space="preserve">
+    <value>Role name</value>
+  </data>
+  <data name="Role_New" xml:space="preserve">
+    <value>New role</value>
+  </data>
+  <data name="Role_Save" xml:space="preserve">
+    <value>Save the role</value>
+  </data>
+  <data name="Role_Delete" xml:space="preserve">
+    <value>Delete the role</value>
+  </data>
+  <data name="Role_ConfirmDelete" xml:space="preserve">
+    <value>Delete this role permanently</value>
+  </data>
+  <data name="Role_Saved" xml:space="preserve">
+    <value>The role is saved.</value>
+  </data>
+  <data name="Role_NotFound" xml:space="preserve">
+    <value>This role does not exist.</value>
+  </data>
+  <data name="Role_InUse" xml:space="preserve">
+    <value>An account still has this role. Change its role first.</value>
+  </data>
+  <data name="Role_Fixed" xml:space="preserve">
+    <value>The Administration role always has all rights. It cannot be changed.</value>
   </data>
 </root>

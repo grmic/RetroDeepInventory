@@ -102,3 +102,12 @@ progress { width: 100%; accent-color: var(--accent); }
 .links a { display: flex; align-items: center; min-height: 2.75rem; }
 .links a[aria-current] { font-weight: 600; }
 .chips .button::after { content: "✕" / ""; }
+
+.check input {
+  flex-shrink: 0;
+}
+
+.card .fields + .actions,
+.card .fields + button {
+  margin-top: 1rem;
+}

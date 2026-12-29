@@ -34,7 +34,7 @@ public sealed class ServerPageTests
         await page.DeleteCommand.ExecuteAsync(null);
         Assert.Equal(AccountLabels.Describe(AccountProblem.LastAdministrator), page.Message);
 
-        (page.NewName, page.NewRole) = ("Visiteur", ServerViewModel.Roles[2]);
+        (page.NewName, page.NewRole) = ("Visiteur", page.Roles[2]);
         await page.AddAccountCommand.ExecuteAsync(null);
         page.Selected = page.Accounts.Single(account => account.Name == "Visiteur");
         await page.TogglePersonalDataCommand.ExecuteAsync(null);
@@ -43,13 +43,49 @@ public sealed class ServerPageTests
         Assert.True(page.Selected!.Account.IsDisabled);
         await page.ResetPasswordCommand.ExecuteAsync(null);
         Assert.Contains("Visiteur", page.TemporaryPassword, StringComparison.Ordinal);
-        await page.ChangeRoleCommand.ExecuteAsync(ServerViewModel.Roles[1]);
+        await page.ChangeRoleCommand.ExecuteAsync(page.Roles[1]);
         Assert.Equal(AccountRole.ConsultationIa, page.Selected!.Account.Role);
         page.AskToDeleteCommand.Execute(null);
         Assert.True(page.IsAskingToDelete);
         await page.DeleteCommand.ExecuteAsync(null);
         Assert.Equal("Zem", Assert.Single(page.Accounts).Name);
         Assert.Null(page.TemporaryPassword);
+    }
+
+    [Fact]
+    public async Task Roles_are_created_changed_and_deleted()
+    {
+        var page = Open();
+        await page.RefreshAsync();
+        var editor = page.RoleEditor;
+        editor.Selected = editor.Roles.Single(row => row.Role.IsAdministration);
+        Assert.True(editor is { IsFixed: true, CanEdit: false, CanDelete: false });
+
+        RightRow Row(AccountRights right) => editor.Rights.Single(row => row.Right == right);
+        editor.CreateCommand.Execute(null);
+        Assert.False(editor.SaveCommand.CanExecute(null));
+        editor.Name = "Aide";
+        Row(AccountRights.Delete).IsAllowed = true;
+        Assert.True(Row(AccountRights.Edit).IsAllowed && Row(AccountRights.PersonalData).IsAllowed);
+        Assert.Equal("Aide", editor.Name);
+        Row(AccountRights.PersonalData).IsAllowed = false;
+        Assert.DoesNotContain(editor.Rights, row => row.IsAllowed);
+        Row(AccountRights.Fill).IsAllowed = true;
+        await editor.SaveCommand.ExecuteAsync(null);
+        Assert.Equal((Texts.Get("Role_Saved"), "Aide"), (editor.Message, editor.Selected?.Name));
+
+        (page.NewName, page.NewRole) = ("Lina", page.Roles.Single(role => role.Label == "Aide"));
+        await page.AddAccountCommand.ExecuteAsync(null);
+        await editor.DeleteCommand.ExecuteAsync(null);
+        Assert.Equal(AccountLabels.Describe(AccountProblem.RoleInUse), editor.Message);
+
+        editor.Name = "Aide-soignant";
+        await editor.SaveCommand.ExecuteAsync(null);
+        Assert.StartsWith("Aide-soignant", Assert.Single(page.Accounts).Details, StringComparison.Ordinal);
+        page.Selected = page.Accounts[0];
+        await page.DeleteCommand.ExecuteAsync(null);
+        await editor.DeleteCommand.ExecuteAsync(null);
+        Assert.Equal(3, editor.Roles.Count);
     }
 
     [Fact]

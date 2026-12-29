@@ -20,7 +20,10 @@ internal sealed class SqliteAccountStore(ServerFolder folder) : IAccountStore, I
         }
 
         await using var context = await OpenAsync(cancellationToken);
-        return await context.Accounts.AsNoTracking().OrderBy(row => EF.Property<string>(row, AccountDbContext.NormalizedName)).ToListAsync(cancellationToken);
+        var roles = (await ReadRolesAsync(context, cancellationToken)).ToDictionary(role => role.Id);
+        var rows = await context.Accounts.AsNoTracking().OrderBy(row => EF.Property<string>(row, AccountDbContext.NormalizedName))
+            .Select(row => new { Account = row, RoleId = EF.Property<Guid>(row, AccountDbContext.RoleId) }).ToListAsync(cancellationToken);
+        return [.. rows.Select(row => row.Account with { Role = roles[row.RoleId] })];
     }
 
     public async Task SaveAsync(Account account, CancellationToken cancellationToken)
@@ -29,7 +32,7 @@ internal sealed class SqliteAccountStore(ServerFolder folder) : IAccountStore, I
         var entry = await context.Accounts.AnyAsync(row => row.Id == account.Id, cancellationToken)
             ? context.Update(account)
             : context.Add(account);
-        entry.Property(AccountDbContext.NormalizedName).CurrentValue = ReferenceEntry.Normalize(account.Name);
+        Complete(entry);
         await context.SaveChangesAsync(cancellationToken);
     }
 
@@ -39,18 +42,55 @@ internal sealed class SqliteAccountStore(ServerFolder folder) : IAccountStore, I
         await context.Accounts.Where(row => row.Id == id).ExecuteDeleteAsync(cancellationToken);
     }
 
-    public async Task ReplaceAllAsync(IReadOnlyList<Account> accounts, CancellationToken cancellationToken)
+    public async Task ReplaceAllAsync(IReadOnlyList<Account> accounts, IReadOnlyList<AccountRole> roles, CancellationToken cancellationToken)
     {
         await using var context = await OpenAsync(cancellationToken);
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await context.Accounts.ExecuteDeleteAsync(cancellationToken);
+        await context.Roles.ExecuteDeleteAsync(cancellationToken);
+        context.AddRange(roles);
         foreach (var account in accounts)
         {
-            context.Add(account).Property(AccountDbContext.NormalizedName).CurrentValue = ReferenceEntry.Normalize(account.Name);
+            Complete(context.Add(account));
         }
 
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<AccountRole>> ListRolesAsync(CancellationToken cancellationToken)
+    {
+        if (!File.Exists(folder.Accounts))
+        {
+            return AccountRole.BuiltIn;
+        }
+
+        await using var context = await OpenAsync(cancellationToken);
+        return await ReadRolesAsync(context, cancellationToken);
+    }
+
+    public async Task SaveRoleAsync(AccountRole role, CancellationToken cancellationToken)
+    {
+        await using var context = await OpenAsync(cancellationToken);
+        context.Entry(role).State = await context.Roles.AnyAsync(row => row.Id == role.Id, cancellationToken) ? EntityState.Modified : EntityState.Added;
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task DeleteRoleAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await using var context = await OpenAsync(cancellationToken);
+        await context.Roles.Where(row => row.Id == id).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    /// <summary>Les droits d'Administration viennent du code : un droit ajouté plus tard lui revient aussi.</summary>
+    private static async Task<List<AccountRole>> ReadRolesAsync(AccountDbContext context, CancellationToken cancellationToken) =>
+        [.. (await context.Roles.AsNoTracking().ToListAsync(cancellationToken))
+            .Select(role => role.IsAdministration ? AccountRole.Administration : role)];
+
+    private static void Complete(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Account> entry)
+    {
+        entry.Property(AccountDbContext.NormalizedName).CurrentValue = ReferenceEntry.Normalize(entry.Entity.Name);
+        entry.Property(AccountDbContext.RoleId).CurrentValue = entry.Entity.Role.Id;
     }
 
     private async Task<AccountDbContext> OpenAsync(CancellationToken cancellationToken)
