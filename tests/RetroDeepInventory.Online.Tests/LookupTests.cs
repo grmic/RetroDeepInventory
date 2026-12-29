@@ -40,15 +40,16 @@ public class LookupTests
     public async Task Wikipedia_receives_only_the_name_and_gives_the_exact_article_first()
     {
         using var handler = new Handler(request => Search(request.RequestUri!.Host.StartsWith("en", StringComparison.Ordinal)
-            ? ["Canon EOS", "Canon V-20"]
-            : ["Canon (artillerie)"]));
+            ? ["Canon EOS", "Canon V-20 (computer)"]
+            : ["Canon (artillerie)", "Canon V-20"]));
         using var services = Create(handler);
 
         var pages = await services.GetRequiredService<IWebLookup>().SearchAsync(Query, None);
 
-        Assert.Equal(["Canon V-20", "Canon EOS", "Canon (artillerie)"], pages.Select(page => page.Title));
-        Assert.Equal([true, false, false], pages.Select(page => page.IsLikely));
-        Assert.Equal("https://en.wikipedia.org/wiki/Canon_V-20", pages[0].Address.AbsoluteUri);
+        Assert.Equal(["Canon V-20 (computer)", "Canon EOS", "Canon (artillerie)"], pages.Where(page => page.Title != "Canon V-20").Select(page => page.Title));
+        Assert.Equal("Canon V-20", pages[1].Title);
+        Assert.Equal([true, true, false, false], pages.Select(page => page.IsLikely));
+        Assert.Equal("https://en.wikipedia.org/wiki/Canon_V-20_(computer)", pages[0].Address.OriginalString.Replace("%28", "(", StringComparison.Ordinal).Replace("%29", ")", StringComparison.Ordinal));
         Assert.Equal(["en.wikipedia.org", "fr.wikipedia.org"], handler.Requests.Select(request => request.Address.Host));
         Assert.All(handler.Requests, request =>
         {
@@ -97,12 +98,13 @@ public class LookupTests
         using var services = Create(handler);
         var search = services.GetRequiredService<IWebSearch>();
 
-        var found = await search.SearchAsync("tvly-cle", "Canon V-20", None);
+        var found = await search.SearchAsync("tvly-cle", "Canon V-20", isDeep: true, None);
         Assert.Equal("Un résumé", found.Summary);
         Assert.Equal([new FoundPage("Un", new Uri("https://a.test/1"), "Extrait\nPage entière")], found.Pages);
         Assert.Equal(new SearchCredits(7, 1000), await search.CheckAsync("tvly-cle", None));
         Assert.Equal(["https://api.tavily.com/search", "https://api.tavily.com/usage"], handler.Requests.Select(request => request.Address.AbsoluteUri));
         Assert.Equal("Canon V-20", JsonNode.Parse(handler.Requests[0].Body!)!["query"]!.GetValue<string>());
+        Assert.Equal("advanced", JsonNode.Parse(handler.Requests[0].Body!)!["search_depth"]!.GetValue<string>());
         Assert.DoesNotContain("tvly-cle", handler.Requests[0].Body, StringComparison.Ordinal);
         Assert.All(handler.Keys, key => Assert.Equal("Bearer tvly-cle", key));
     }
@@ -117,7 +119,7 @@ public class LookupTests
         using var handler = new Handler(_ => "[]") { Status = (HttpStatusCode)status };
         using var services = Create(handler);
         Assert.Equal(expected, (await Assert.ThrowsAsync<LookupException>(() =>
-            services.GetRequiredService<IWebSearch>().SearchAsync("tvly-cle", "Canon", None))).Problem);
+            services.GetRequiredService<IWebSearch>().SearchAsync("tvly-cle", "Canon", isDeep: false, None))).Problem);
     }
 
     [Theory]

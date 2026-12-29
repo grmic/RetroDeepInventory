@@ -38,7 +38,7 @@ internal sealed class WikipediaLookup(HttpClient client) : IWebLookup
                 .ToList()));
         }
 
-        return [.. pages.OrderBy(page => Rank(Simplify(page.Title), name, Simplify(query.Manufacturer)))];
+        return [.. pages.OrderBy(page => Rank(Simplify(WithoutPrecision(page.Title)), name, Simplify(query.Manufacturer)))];
     }
 
     public async Task<FactSheet> ReadAsync(WebPage page, FactQuery query, CancellationToken cancellationToken) =>
@@ -56,6 +56,10 @@ internal sealed class WikipediaLookup(HttpClient client) : IWebLookup
             cancellationToken);
         return Read(answer, root => root.GetProperty("parse").GetProperty("text").GetString()!);
     }
+
+    /// <summary>« Salamander (video game) » porte exactement le nom « Salamander ».</summary>
+    private static string WithoutPrecision(string title) =>
+        title.EndsWith(')') && title.LastIndexOf(" (", StringComparison.Ordinal) is > 0 and var start ? title[..start] : title;
 
     /// <summary>Le titre exact, puis un titre qui contient le nom, puis le reste.</summary>
     private static int Rank(string title, string name, string manufacturer) =>

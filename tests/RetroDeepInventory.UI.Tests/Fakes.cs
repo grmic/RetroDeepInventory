@@ -538,7 +538,7 @@ internal sealed class FakeSearch : IWebSearch
     /// <summary>Clé et mots reçus.</summary>
     public List<(string Key, string? Words)> Received { get; } = [];
 
-    public Task<SearchResult> SearchAsync(string key, string words, CancellationToken cancellationToken)
+    public Task<SearchResult> SearchAsync(string key, string words, bool isDeep, CancellationToken cancellationToken)
     {
         Received.Add((key, words));
         return Problem is { } problem ? throw new LookupException(problem) : Task.FromResult(new SearchResult("Résumé du service", [.. Pages]));

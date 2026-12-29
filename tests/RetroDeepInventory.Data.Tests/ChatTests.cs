@@ -158,6 +158,12 @@ public sealed class ChatTests : IAsyncLifetime
         Assert.Equal(2, _database.Search.Received.Count);
         await AskAsync("Cherche les versions sur Internet", searchesWeb: true);
         Assert.Equal(3, _database.Search.Received.Count);
+
+        // Chaque BASIC a ses commandes : la recherche part même si le modèle croit savoir.
+        await AskAsync("Comment dessiner un cercle en BASIC ?", searchesWeb: true);
+        Assert.Equal(4, _database.Search.Received.Count);
+        await AskAsync("Comment dessiner un cercle en Visual Basic ?", searchesWeb: true);
+        Assert.Equal(4, _database.Search.Received.Count);
     }
 
     [Fact]
@@ -169,12 +175,17 @@ public sealed class ChatTests : IAsyncLifetime
         _database.Ai.Review = "la réponse ne donne pas ce qui est demandé";
         var nothing = await AskAsync("Combien de versions ?", searchesWeb: true);
         Assert.Equal(("Un 68000.", 0, 1), (nothing.Message.Text, nothing.Search!.PageCount, _database.Ai.Answered.Count));
+        Assert.Equal(2, _database.Search.Received.Count);
+        Assert.StartsWith("+ ", _database.Search.Received[^1].Words, StringComparison.Ordinal);
 
+        // La même page revient à la deuxième recherche : elle n'est pas relue.
         _database.Search.Pages.Add(new("Test", new Uri("https://retro.example/amiga"), "Douze versions."));
         var found = await AskAsync("Combien de versions ?", searchesWeb: true);
         Assert.Equal((1, "https://retro.example/amiga", 3), (found.Search!.PageCount, found.Message.Source, _database.Ai.Answered.Count));
         Assert.Contains("Résumé du service", _database.Ai.Answered[^1][0].Text, StringComparison.Ordinal);
         Assert.Contains("Douze versions.", _database.Ai.Answered[^1][0].Text, StringComparison.Ordinal);
+
+        Assert.Equal(4, _database.Search.Received.Count);
 
         // La deuxième réponse échoue : la première reste.
         _database.Ai.FailsAfter = 4;
@@ -240,7 +251,9 @@ public sealed class ChatTests : IAsyncLifetime
 
         var turns = _database.Ai.Answered[^1];
         Assert.Equal(3, turns.Count(turn => turn.Role == ChatTurnRole.Assistant));
-        Assert.Equal("Question 7", turns[^1].Text);
+        // L'objet de la fiche est rappelé juste avant la question, pas dans les échanges gardés.
+        Assert.Equal("[Commodore Amiga 500]\nQuestion 7", turns[^1].Text);
+        Assert.DoesNotContain(turns.Skip(1).SkipLast(1), turn => turn.Text.Contains("[Commodore", StringComparison.Ordinal));
     }
 
     private Task<ChatAnswer> AskAsync(string question, Guid? conversation = null, bool readsWikipedia = false, bool searchesWeb = false) =>
@@ -332,9 +345,9 @@ internal sealed class FakeSearch : IWebSearch
     /// <summary>Clé et mots reçus.</summary>
     public List<(string Key, string? Words)> Received { get; } = [];
 
-    public Task<SearchResult> SearchAsync(string key, string words, CancellationToken cancellationToken)
+    public Task<SearchResult> SearchAsync(string key, string words, bool isDeep, CancellationToken cancellationToken)
     {
-        Received.Add((key, words));
+        Received.Add((key, isDeep ? $"+ {words}" : words));
         return Problem is { } problem ? throw new LookupException(problem) : Task.FromResult(new SearchResult("Résumé du service", [.. Pages]));
     }
 

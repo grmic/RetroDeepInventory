@@ -6,7 +6,7 @@ using RetroDeepInventory.Application.Lookup;
 
 namespace RetroDeepInventory.Online;
 
-/// <summary>Cherche avec Tavily, qui rend le texte des pages. Une recherche simple compte pour un crédit.</summary>
+/// <summary>Cherche avec Tavily, qui rend le texte des pages. Une recherche simple compte pour un crédit, une recherche poussée pour deux.</summary>
 internal sealed class TavilySearch(HttpClient client) : IWebSearch
 {
     private const int MaxPages = 8;
@@ -17,12 +17,12 @@ internal sealed class TavilySearch(HttpClient client) : IWebSearch
     private const int MaxTextLength = 100_000;
     private static readonly Uri Site = new("https://api.tavily.com/");
 
-    public async Task<SearchResult> SearchAsync(string key, string words, CancellationToken cancellationToken)
+    public async Task<SearchResult> SearchAsync(string key, string words, bool isDeep, CancellationToken cancellationToken)
     {
         using var content = JsonContent.Create(new
         {
             query = words,
-            search_depth = "basic",
+            search_depth = isDeep ? "advanced" : "basic",
             max_results = MaxPages,
             include_raw_content = "text",
             include_answer = "basic",

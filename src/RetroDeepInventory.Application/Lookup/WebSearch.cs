@@ -21,7 +21,11 @@ public sealed record SearchCredits(long? Used, long? Limit);
 /// </summary>
 public interface IWebSearch
 {
-    Task<SearchResult> SearchAsync(string key, string words, CancellationToken cancellationToken = default);
+    /// <param name="key">Clé du compte.</param>
+    /// <param name="words">Question à poser.</param>
+    /// <param name="isDeep">Recherche plus poussée, qui coûte deux crédits au lieu d'un.</param>
+    /// <param name="cancellationToken">Arrête la demande.</param>
+    Task<SearchResult> SearchAsync(string key, string words, bool isDeep, CancellationToken cancellationToken = default);
 
     /// <summary>Vérifie une clé sans faire de recherche.</summary>
     Task<SearchCredits> CheckAsync(string key, CancellationToken cancellationToken = default);
