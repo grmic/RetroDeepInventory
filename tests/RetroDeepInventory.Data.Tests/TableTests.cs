@@ -151,6 +151,14 @@ public sealed class TableTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_old_title_of_the_machine_column_is_still_read()
+    {
+        var content = await Tables.ReadAsync(new MemoryStream("Name;Famille\nVG-8020;MSX\n"u8.ToArray()), HardwareKind.Machine, Labels, None);
+        Assert.Empty(content.IgnoredColumns);
+        Assert.Equal("MSX", Assert.Single(content.Rows).Family);
+    }
+
+    [Fact]
     public async Task Software_compatibilities_are_imported()
     {
         var content = await Tables.ReadAsync(

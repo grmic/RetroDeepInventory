@@ -91,7 +91,7 @@ internal static class RecordForm
                 (true, Of("nom", "Hardware_Name", NamesOf(models)) with { IsTyped = true }),
                 (isSoftware, Of("plate-forme", "Software_PlatformField", known.Platforms)),
                 (true, Of("fabricant", isSoftware ? "Software_Publisher" : "Hardware_Manufacturer", known.Manufacturers)),
-                (!isSoftware, Of("famille", isPeripheral ? "Peripheral_Machine" : "Hardware_Family", known.Families)),
+                (!isSoftware, Of("famille", "Hardware_Family", known.Families)),
                 (isMachine, Of("categorie", "Hardware_Category", known.Categories)),
                 (isPeripheral, Of("type-peripherique", "Hardware_PeripheralType", known.PeripheralTypes)),
                 (isPeripheral, Of("connecteur", "Hardware_Connector", Join(Texts.List("Hardware_UsualConnectors"), known.Connectors))),

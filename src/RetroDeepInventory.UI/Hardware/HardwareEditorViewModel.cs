@@ -374,9 +374,6 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     public bool HasCompatibilities => !IsMachine;
 
-    /// <summary>La famille d'un périphérique est celle de la machine à laquelle il se branche.</summary>
-    public string FamilyLabel => Texts.Get(IsPeripheral ? "Peripheral_Machine" : "Hardware_Family");
-
     public string ManufacturerLabel => Texts.Get(IsSoftware ? "Software_Publisher" : "Hardware_Manufacturer");
 
     public string SpecsTitle => Texts.Get(IsSoftware ? "Software_Requirements" : "Hardware_Specs");

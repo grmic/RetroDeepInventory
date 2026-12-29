@@ -20,6 +20,9 @@ internal sealed class TableExchange(
     private const int MaxRows = 10_000;
     private const int MaxIssues = 100;
 
+    // Titres de la colonne « Machine » dans les fichiers écrits par les premières versions.
+    private static readonly string[] OldMachineTitles = ["Famille", "Family"];
+
     public async Task WriteAsync(Stream destination, TableRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(destination);
@@ -99,6 +102,11 @@ internal sealed class TableExchange(
 
         var known = TableColumns.For(kind).Where(TableColumns.CanImport)
             .ToDictionary(column => ReferenceEntry.Normalize(texts.Columns[column]));
+        foreach (var title in known.ContainsValue(TableColumn.Family) ? OldMachineTitles : [])
+        {
+            known.TryAdd(ReferenceEntry.Normalize(title), TableColumn.Family);
+        }
+
         var headers = lines[0].Cells;
         var columns = headers
             .Select(header => known.TryGetValue(ReferenceEntry.Normalize(header), out var column) ? column : (TableColumn?)null)

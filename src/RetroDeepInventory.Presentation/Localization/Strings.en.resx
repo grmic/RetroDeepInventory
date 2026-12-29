@@ -136,7 +136,7 @@
     <value>Manufacturer</value>
   </data>
   <data name="Hardware_Family" xml:space="preserve">
-    <value>Family</value>
+    <value>Machine</value>
   </data>
   <data name="Hardware_Category" xml:space="preserve">
     <value>Category</value>
@@ -304,7 +304,7 @@
     <value>Delete this record, its photos and its documents?</value>
   </data>
   <data name="Hardware_NewFamily" xml:space="preserve">
-    <value>The machine family “{0}” does not exist yet.</value>
+    <value>The machine “{0}” is not in the suggested choices yet.</value>
   </data>
   <data name="Hardware_NewCategory" xml:space="preserve">
     <value>The category “{0}” does not exist yet.</value>
@@ -343,7 +343,7 @@
     <value>The name is required.</value>
   </data>
   <data name="Problem_InvalidListName" xml:space="preserve">
-    <value>The name of the family, category or location is too long or invalid.</value>
+    <value>The name of the machine, category or location is too long or invalid.</value>
   </data>
   <data name="Problem_TextTooLong" xml:space="preserve">
     <value>A text is too long.</value>
@@ -406,10 +406,10 @@
     <value>Compatible with</value>
   </data>
   <data name="Hardware_CompatibilityNote" xml:space="preserve">
-    <value>Add one row per family or model. Without a model, the whole family is compatible.</value>
+    <value>Add one row per machine or model. Without a model, every model of this machine is compatible.</value>
   </data>
   <data name="Hardware_CompatibleMachine" xml:space="preserve">
-    <value>Machine model</value>
+    <value>Model</value>
   </data>
   <data name="Hardware_AddCompatibility" xml:space="preserve">
     <value>Add a compatibility</value>
@@ -418,7 +418,7 @@
     <value>Compatible peripherals in your collection</value>
   </data>
   <data name="Problem_InvalidCompatibility" xml:space="preserve">
-    <value>Each compatibility needs a family or a model.</value>
+    <value>Each compatibility needs a machine or a model.</value>
   </data>
   <data name="Hardware_Keyboard" xml:space="preserve">
     <value>Keyboard (empty if there is none)</value>
@@ -814,7 +814,7 @@
     <value>Import a CSV</value>
   </data>
   <data name="Table_ImportHint" xml:space="preserve">
-    <value>Each line creates a record of the type chosen above. Save a template first: it contains the expected headings. Only the name is required. In a cell, separate several values with “|”, for example “Mouse | 2 x Joystick | Manual (missing)”. A compatibility is written “Family &gt; Model”.</value>
+    <value>Each line creates a record of the type chosen above. Save a template first: it contains the expected headings. Only the name is required. In a cell, separate several values with “|”, for example “Mouse | 2 x Joystick | Manual (missing)”. A compatibility is written “Machine &gt; Model”.</value>
   </data>
   <data name="Table_SaveTemplate" xml:space="preserve">
     <value>Save a template…</value>
@@ -1913,8 +1913,5 @@ Give it to this person. It will not be shown again, and they will have to replac
   </data>
   <data name="Web_ShowColumns" xml:space="preserve">
     <value>Show these columns</value>
-  </data>
-  <data name="Peripheral_Machine" xml:space="preserve">
-    <value>Machine</value>
   </data>
 </root>

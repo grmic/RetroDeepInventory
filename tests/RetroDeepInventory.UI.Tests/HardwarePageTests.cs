@@ -1202,7 +1202,7 @@ public sealed class HardwarePageTests : IDisposable
         window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
         await WaitUntilAsync(() => search.HasFilter && page.Items.Count == 1);
         Assert.Equal("Amiga 500", Assert.Single(page.Items).Title);
-        Assert.Equal(["Famille : Commodore", "Jusqu’à 1989", "Sans boîte d’origine"], search.Chips.Select(chip => chip.Label));
+        Assert.Equal(["Machine : Commodore", "Jusqu’à 1989", "Sans boîte d’origine"], search.Chips.Select(chip => chip.Label));
         Screenshot.Save(window, "recherche-ia.png");
 
         search.RemoveCommand.Execute(search.Chips[1]);
