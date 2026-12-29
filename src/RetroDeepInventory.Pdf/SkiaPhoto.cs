@@ -19,7 +19,7 @@ internal sealed class SkiaPhoto : IPhotoResizer
     {
         using var data = SKData.Create(path);
         using var codec = data is null ? null : SKCodec.Create(data);
-        using var source = codec is null ? null : SKBitmap.Decode(codec);
+        using var source = codec is null ? null : Decode(codec, maxSide);
         if (source is null)
         {
             return null;
@@ -37,6 +37,22 @@ internal sealed class SkiaPhoto : IPhotoResizer
         using var image = SKImage.FromBitmap(source);
         canvas.DrawImage(image, 0, 0, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
         return surface.Snapshot();
+    }
+
+    /// <summary>Un JPEG se lit directement en plus petit : une photo de 48 millions de points prendrait sinon 200 Mo de mémoire.</summary>
+    private static SKBitmap? Decode(SKCodec codec, int maxSide)
+    {
+        var full = codec.Info;
+        var size = codec.GetScaledDimensions(Math.Min(1f, (float)maxSide / Math.Max(full.Width, full.Height)));
+
+        // Le codec choisit la taille la plus proche, parfois trop petite pour rester nette.
+        if (Math.Max(size.Width, size.Height) < Math.Min(maxSide, Math.Max(full.Width, full.Height)))
+        {
+            size = codec.GetScaledDimensions(Math.Min(1f, 2f * maxSide / Math.Max(full.Width, full.Height)));
+        }
+
+        var alpha = full.AlphaType == SKAlphaType.Unpremul ? SKAlphaType.Premul : full.AlphaType;
+        return SKBitmap.Decode(codec, full.WithSize(size.Width, size.Height).WithAlphaType(alpha));
     }
 
     /// <summary>Un téléphone enregistre souvent la photo couchée, avec le sens à appliquer à côté.</summary>

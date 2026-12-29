@@ -44,6 +44,12 @@ public sealed partial class ReferenceListViewModel(
     public async Task LoadAsync(Guid? selectId = null)
     {
         var items = await service.ListAsync();
+        if (Items.SequenceEqual(items) && Selected?.Id == selectId)
+        {
+            // Rien n'a changé : un nom en cours de saisie reste en place.
+            return;
+        }
+
         Items.Clear();
         foreach (var item in items)
         {

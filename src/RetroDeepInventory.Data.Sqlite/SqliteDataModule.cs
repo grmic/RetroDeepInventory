@@ -21,6 +21,7 @@ public static class SqliteDataModule
         services.AddSingleton<IConversationStore, SqliteConversationStore>();
         services.AddSingleton<IAccountStore, SqliteAccountStore>();
         services.AddSingleton<SqliteBackup>();
+        services.AddSingleton<ICollectionWatcher, SqliteCollectionWatcher>();
         services.AddSingleton<IDatabaseImport, SqliteImport>();
         services.AddSingleton<IDatabaseSnapshot, SqliteSnapshot>();
         services.AddSingleton<IStorageInitializer, SqliteStorageInitializer>();

@@ -116,6 +116,7 @@ Le programme affiche les adresses à ouvrir, comme `https://mon-ordinateur:8443/
 - **Réseau** : le serveur écoute sur toutes les cartes réseau (`0.0.0.0`), port 8443. Un changement de port dans la configuration s'applique au prochain démarrage du serveur. Un port inférieur à 1024 est souvent refusé par le système.
 - **Pare-feu** : autorise le port TCP choisi pour le réseau local. Avec `ufw` sous Ubuntu : `sudo ufw allow 8443/tcp`.
 - **Internet** : ce serveur est conçu pour le réseau local. N'ouvre pas son port sur ta box. Pour un accès de l'extérieur, passe par un VPN.
+- **Veille** : sous macOS et Windows, le serveur empêche la veille automatique de l'ordinateur tant qu'il fonctionne. L'écran peut s'éteindre. Fermer un portable ou choisir « Suspendre l'activité » le met quand même en veille, et le serveur ne répond plus. Sur batterie, l'ordinateur se décharge donc plus vite : décoche « Empêcher la veille de cet ordinateur… » si tu préfères. Sous Linux, règle la veille dans les paramètres du système.
 - **Démarrage avec l'ordinateur** : cette version n'installe pas de service. Ajoute le logiciel aux applications ouvertes à la connexion, avec « Démarrer le serveur avec le logiciel ».
 
 Le logiciel et une commande `server` peuvent utiliser la même collection. Arrête cependant cette commande avant d'importer, d'ouvrir ou de déplacer une base dans le logiciel.
@@ -295,6 +296,8 @@ Désinstaller le logiciel ne supprime pas la collection. Pour tout effacer, supp
 | « Crée d'abord un compte Administration » | `user add NAME --role administration` |
 | « Un autre programme utilise déjà ce port » | Le serveur fonctionne peut-être déjà, dans le logiciel ou un terminal. Sinon, change de port |
 | Un téléphone n'atteint pas le serveur | Même réseau Wi-Fi ? Pare-feu ouvert ? Adresse en `https://` avec le port ? Serveur lancé sans `--local` ? Un réseau « invité » isole souvent les appareils |
+| Le serveur ne répond plus, puis revient quand on touche à l'ordinateur | L'ordinateur s'est mis en veille. Vérifie « Empêcher la veille de cet ordinateur… », puis redémarre le serveur |
+| « Cette page a expiré » dans le navigateur | Le serveur a redémarré depuis l'ouverture de la page. Ouvre-la de nouveau et connecte-toi |
 | Mot de passe d'administrateur perdu | Sur l'ordinateur du serveur : `user password NAME` |
 | Compte bloqué après des échecs | Attendre, ou `user password NAME` |
 | « La base est introuvable » | Rebrancher son disque, ou ouvrir une autre base |

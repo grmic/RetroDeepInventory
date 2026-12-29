@@ -65,6 +65,14 @@ public sealed partial class HardwareTableViewModel : ObservableObject
             return;
         }
 
+        // Une liste identique reste en place : elle garde sa position.
+        if (Rows.Count == rows.Count && Rows.Zip(rows).All(pair =>
+            pair.First.Id == pair.Second.Id && pair.First.Cells.Count == pair.Second.Cells.Count
+            && pair.First.Cells.All(cell => pair.Second.Cells.TryGetValue(cell.Key, out var value) && Equals(cell.Value, value))))
+        {
+            return;
+        }
+
         var selected = Selected?.Id;
         Rows.Clear();
         foreach (var row in rows)

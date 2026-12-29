@@ -27,6 +27,7 @@ internal sealed class WebServer(
 
     private readonly SemaphoreSlim _single = new(1);
     private WebApplication? _running;
+    private WakeLock? _wake;
 
     public bool IsRunning => _running is not null;
 
@@ -99,6 +100,7 @@ internal sealed class WebServer(
             var actual = new Uri(application.Urls.First().Replace("0.0.0.0", "localhost", StringComparison.Ordinal)).Port;
             Addresses = [.. (onlyThisComputer ? [] : CertificateStore.HostNames()).Prepend("localhost").Select(host => new Uri($"https://{host}:{actual}/"))];
             _running = application;
+            _wake = settings.KeepsAwake ? WakeLock.TryTake() : null;
             audit.Write(AuditAction.ServerStarted, null, actual.ToString(CultureInfo.InvariantCulture));
         }
         finally
@@ -116,6 +118,8 @@ internal sealed class WebServer(
             {
                 _running = null;
                 Addresses = [];
+                _wake?.Dispose();
+                _wake = null;
                 await desk.CloseAsync();
                 await application.StopAsync(cancellationToken);
                 await application.DisposeAsync();

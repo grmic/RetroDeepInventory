@@ -10,6 +10,7 @@ using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Domain.Hardware;
+using RetroDeepInventory.Presentation;
 using SkiaSharp;
 
 namespace RetroDeepInventory.Web.Tests;
@@ -62,6 +63,84 @@ public sealed class SiteTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_refused_request_explains_itself_instead_of_an_empty_page()
+    {
+        await _site.StartAsync();
+        using var owner = await _site.SignInAsync("Zem");
+        using var visitor = await _site.SignInAsync("Visiteur");
+        using var before = _site.Open();
+        owner.Speak("fr");
+        visitor.Speak("fr");
+        before.Speak("fr");
+
+        // Un redémarrage du serveur rend inutilisable une page de connexion restée ouverte.
+        var expired = await before.SendAsync("/connexion", ("name", "Zem"), ("password", TestSite.Password));
+        var id = await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "C64" });
+        foreach (var (answer, status, text) in new[]
+        {
+            (expired, HttpStatusCode.BadRequest, "Web_ProblemExpired"),
+            (await owner.GetAsync("/n/existe/pas"), HttpStatusCode.NotFound, "Web_ProblemMissing"),
+            (await visitor.GetAsync($"/fiche/{id}/modifier"), HttpStatusCode.Forbidden, "Web_ProblemForbidden"),
+        })
+        {
+            Assert.Equal(status, answer.StatusCode);
+            Assert.Contains(Texts.Get(text), WebUtility.HtmlDecode(await answer.Content.ReadAsStringAsync(None)), StringComparison.Ordinal);
+            Assert.Contains("default-src 'none'", string.Join(' ', answer.Headers.GetValues("Content-Security-Policy")), StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task The_computer_stays_awake_where_the_system_allows_it()
+    {
+        using var wake = WakeLock.TryTake();
+        Assert.Equal(!OperatingSystem.IsLinux(), wake is not null);
+        if (wake is null)
+        {
+            return;
+        }
+
+        Assert.True(wake.IsActive);
+        if (OperatingSystem.IsMacOS())
+        {
+            // « pmset » montre ce que macOS a vraiment accepté.
+            var accepted = string.Empty;
+            for (var tries = 0; tries < 50 && !accepted.Contains("caffeinate", StringComparison.Ordinal); tries++)
+            {
+                await Task.Delay(100, None);
+                using var tool = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("/usr/bin/pmset", ["-g", "assertions"]) { RedirectStandardOutput = true })!;
+                accepted = await tool.StandardOutput.ReadToEndAsync(None);
+            }
+
+            Assert.Contains("caffeinate", accepted, StringComparison.Ordinal);
+        }
+
+        wake.Dispose();
+        Assert.False(OperatingSystem.IsWindows() && wake.IsActive);
+    }
+
+    [Fact]
+    public async Task Many_large_photos_are_all_shown()
+    {
+        await _site.StartAsync();
+        using var bitmap = new SKBitmap(4000, 3000);
+        bitmap.Erase(SKColors.SteelBlue);
+        using var encoded = bitmap.Encode(SKEncodedImageFormat.Jpeg, 80);
+        var photos = Enumerable.Range(0, 12).Select(index => new AttachmentDraft(
+            Guid.CreateVersion7(), AttachmentKind.Photo, $"{index}.jpg", index == 0, null, Source($"{index}.jpg", encoded.ToArray()))).ToList();
+        var id = await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "C64", Attachments = photos });
+        using var owner = await _site.SignInAsync("Zem");
+        foreach (var (query, side) in new[] { ("?mini=true", 320), (string.Empty, 1600) })
+        {
+            var answers = await Task.WhenAll(photos.Select(photo => owner.GetAsync($"/fiche/{id}/photo/{photo.Id}{query}")));
+            foreach (var answer in answers)
+            {
+                using var shown = SKBitmap.Decode(await answer.Content.ReadAsByteArrayAsync(None));
+                Assert.Equal((side, side * 3 / 4), (shown.Width, shown.Height));
+            }
+        }
+    }
+
+    [Fact]
     public async Task Answers_carry_the_security_rules()
     {
         await _site.StartAsync();
@@ -76,7 +155,7 @@ public sealed class SiteTests : IAsyncLifetime
 
         var opened = await browser.PostAsync("/connexion", "/connexion", ("name", "Zem"), ("password", TestSite.Password));
         var cookie = opened.Headers.GetValues("Set-Cookie").Single(text => text.StartsWith("__Host-session=", StringComparison.Ordinal));
-        Assert.All(["secure", "httponly", "samesite=strict"], rule => Assert.Contains(rule, cookie, StringComparison.OrdinalIgnoreCase));
+        Assert.All(["secure", "httponly", "samesite=lax"], rule => Assert.Contains(rule, cookie, StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

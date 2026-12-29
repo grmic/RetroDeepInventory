@@ -9,7 +9,7 @@
     <!-- Systèmes livrés dans une release. Voir build/package.sh. -->
     <RuntimeIdentifiers>linux-x64;osx-arm64;win-x64</RuntimeIdentifiers>
     <!-- Version des essais. Une release donne la sienne, tirée de son étiquette. -->
-    <Version>0.6.2-essai</Version>
+    <Version>0.6.3-essai</Version>
     <Authors>Micg</Authors>
     <NeutralLanguage>fr</NeutralLanguage>
     <!-- Sécurité : versions figées et vulnérabilités connues bloquantes, dépendances indirectes comprises. -->

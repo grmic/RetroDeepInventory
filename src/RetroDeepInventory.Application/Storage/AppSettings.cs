@@ -26,6 +26,7 @@ public sealed class AppSettings(IPreferences preferences, IAuditLog? audit = nul
 
     private const string ServerPortKey = "serveur.port";
     private const string StartsServerKey = "serveur.auto";
+    private const string KeepsAwakeKey = "serveur.eveil";
 
     private const string LogsAccessKey = "journal.acces";
     private const string LogDetailKey = "journal.niveau";
@@ -174,6 +175,13 @@ public sealed class AppSettings(IPreferences preferences, IAuditLog? audit = nul
     {
         get => preferences.Find(StartsServerKey) == "oui";
         set => Save(StartsServerKey, value ? "oui" : "non", StartsServer ? "oui" : "non");
+    }
+
+    /// <summary>L'ordinateur ne se met pas en veille tout seul tant que le serveur fonctionne.</summary>
+    public bool KeepsAwake
+    {
+        get => preferences.Find(KeepsAwakeKey) != "non";
+        set => Save(KeepsAwakeKey, value ? "oui" : "non", KeepsAwake ? "oui" : "non");
     }
 
     /// <summary>Port HTTPS du serveur web.</summary>

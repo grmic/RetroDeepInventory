@@ -43,6 +43,11 @@ internal sealed class FakeStorage(Exception? failure = null) : ICollectionManage
     public void MoveBackups(string folder) => throw new NotSupportedException();
 }
 
+internal sealed class NoWatcher : ICollectionWatcher
+{
+    public Task<bool> HasChangedAsync(CancellationToken cancellationToken) => Task.FromResult(false);
+}
+
 internal sealed class NoBackup : IAutomaticBackup
 {
     public DateTime? FindLast() => null;

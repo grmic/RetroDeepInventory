@@ -160,6 +160,37 @@ public sealed partial class HardwarePageViewModel(
         }
     });
 
+    /// <summary>Montre un changement fait ailleurs, par exemple dans le navigateur. Une saisie en cours n'est jamais remplacée.</summary>
+    public Task FollowAsync() => GuardAsync(async () =>
+    {
+        await LoadListAsync(Editor?.Id);
+        if (Editor is not { IsDirty: false, Id: { } id } shown)
+        {
+            return;
+        }
+
+        var current = await service.GetAsync(id);
+        if (current?.Version == shown.Version)
+        {
+            return;
+        }
+
+        var editor = current is null ? null : await CreateEditorAsync(current);
+
+        // La personne a pu commencer à écrire ou ouvrir une autre fiche entre-temps.
+        if (Editor != shown || shown.IsDirty)
+        {
+            return;
+        }
+
+        Editor = editor;
+        Message = Texts.Get(editor is null ? "Hardware_Missing" : "Hardware_ChangedElsewhere");
+        if (editor is not null)
+        {
+            await LoadThumbnailsAsync(editor, editor.Photos);
+        }
+    });
+
     partial void OnSearchTextChanged(string? value)
     {
         SmartSearch.CloseCommand.Execute(null);
@@ -429,11 +460,8 @@ public sealed partial class HardwarePageViewModel(
         }
 
         DueUpkeepCount = due;
-        _isRefreshing = true;
-        Items.Clear();
-        foreach (var item in found.Where(item => includesSold || !item.IsSold))
-        {
-            Items.Add(new HardwareListItem(item.Id, TitleOf(item, kind), string.Join(" · ", new[]
+        var items = found.Where(item => includesSold || !item.IsSold).Select(item =>
+            new HardwareListItem(item.Id, TitleOf(item, kind), string.Join(" · ", new[]
             {
                 item.IsSold ? Texts.Get("Hardware_Sold") : null,
                 item.LentTo is null ? null : Texts.Format("Hardware_LentTo", item.LentTo),
@@ -446,7 +474,17 @@ public sealed partial class HardwarePageViewModel(
                 item.Working == WorkingState.Unknown
                     ? null
                     : HardwareEditorViewModel.WorkingStates.First(state => state.Value == item.Working).Label,
-            }.Where(text => !string.IsNullOrEmpty(text)))));
+            }.Where(text => !string.IsNullOrEmpty(text))))).ToList();
+        _isRefreshing = true;
+
+        // Une liste identique reste en place : elle garde sa position.
+        if (!Items.SequenceEqual(items))
+        {
+            Items.Clear();
+            foreach (var item in items)
+            {
+                Items.Add(item);
+            }
         }
 
         Selected = Items.FirstOrDefault(item => item.Id == selectId);

@@ -1653,6 +1653,27 @@
   <data name="Web_Back" xml:space="preserve">
     <value>Retour à la collection</value>
   </data>
+  <data name="Web_ProblemTitle" xml:space="preserve">
+    <value>La page ne peut pas s’afficher</value>
+  </data>
+  <data name="Web_ProblemExpired" xml:space="preserve">
+    <value>Cette page a expiré, par exemple après un redémarrage du serveur. Rien n’a été enregistré. Ouvre de nouveau la page, puis recommence.</value>
+  </data>
+  <data name="Web_ProblemForbidden" xml:space="preserve">
+    <value>Ton compte n’a pas le droit de faire cela.</value>
+  </data>
+  <data name="Web_ProblemMissing" xml:space="preserve">
+    <value>Cette adresse n’existe pas, ou l’élément a été supprimé.</value>
+  </data>
+  <data name="Web_ProblemTooLarge" xml:space="preserve">
+    <value>L’envoi est trop gros. Envoie moins de fichiers à la fois.</value>
+  </data>
+  <data name="Web_ProblemTooMany" xml:space="preserve">
+    <value>Trop d’essais de connexion. Attends une minute, puis recommence.</value>
+  </data>
+  <data name="Web_ProblemUnknown" xml:space="preserve">
+    <value>Le serveur fonctionne toujours, mais cette demande a échoué. Recommence. Si l’erreur revient, le journal du logiciel en donne la cause.</value>
+  </data>
   <data name="Web_NoAdministrator" xml:space="preserve">
     <value>Crée d’abord un compte Administration.</value>
   </data>
@@ -1718,6 +1739,9 @@ RetroDeepInventory help</value>
   </data>
   <data name="Server_StartWithApp" xml:space="preserve">
     <value>Démarrer le serveur avec le logiciel</value>
+  </data>
+  <data name="Server_KeepAwake" xml:space="preserve">
+    <value>Empêcher la veille de cet ordinateur tant que le serveur fonctionne (au prochain démarrage du serveur)</value>
   </data>
   <data name="Server_Start" xml:space="preserve">
     <value>Démarrer</value>
@@ -1809,6 +1833,9 @@ Transmets-le à cette personne. Il ne sera plus affiché, et elle devra le rempl
   </data>
   <data name="Web_CertificateExpired" xml:space="preserve">
     <value>Ce certificat a expiré.</value>
+  </data>
+  <data name="Hardware_ChangedElsewhere" xml:space="preserve">
+    <value>Cette fiche a été modifiée ailleurs. Voici sa dernière version.</value>
   </data>
   <data name="Hardware_Outdated" xml:space="preserve">
     <value>Cette fiche a été modifiée ailleurs depuis son ouverture. Rien n’est enregistré : ouvre-la de nouveau pour voir les changements.</value>

@@ -166,6 +166,7 @@ public class MainWindowTests
         var accounts = FakeAccounts.CreateService();
         var main = new MainViewModel(
             storage ?? new FakeStorage(),
+            new NoWatcher(),
             new EmptyHardware(),
             new FakeList<Manufacturer>([.. StarterLists.Manufacturers]),
             _families,
