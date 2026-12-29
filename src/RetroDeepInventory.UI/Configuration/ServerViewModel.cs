@@ -31,6 +31,9 @@ public sealed partial class ServerViewModel(
     private bool _startsWithApp = settings.StartsServer;
 
     [ObservableProperty]
+    private bool _keepsAwake = settings.KeepsAwake;
+
+    [ObservableProperty]
     private string? _message;
 
     [ObservableProperty]
@@ -116,6 +119,7 @@ public sealed partial class ServerViewModel(
     {
         Port = settings.ServerPort;
         StartsWithApp = settings.StartsServer;
+        KeepsAwake = settings.KeepsAwake;
         return GuardAsync(LoadAccountsAsync);
     }
 
@@ -129,6 +133,8 @@ public sealed partial class ServerViewModel(
     }
 
     partial void OnStartsWithAppChanged(bool value) => settings.StartsServer = value;
+
+    partial void OnKeepsAwakeChanged(bool value) => settings.KeepsAwake = value;
 
     partial void OnSelectedChanged(AccountRow? value) => IsAskingToDelete = false;
 

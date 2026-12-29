@@ -35,6 +35,7 @@ namespace RetroDeepInventory.UI.Shell;
 
 public sealed partial class MainViewModel(
     ICollectionManager collection,
+    ICollectionWatcher watcher,
     IHardwareService hardware,
     IReferenceListService<Manufacturer> manufacturers,
     IReferenceListService<Family> families,
@@ -78,7 +79,11 @@ public sealed partial class MainViewModel(
     private const int JournalSection = 6;
     private static readonly TimeSpan BackupCheckInterval = TimeSpan.FromMinutes(10);
 
+    private static readonly TimeSpan ChangeCheckInterval = TimeSpan.FromSeconds(2);
+
     private DispatcherTimer? _backupTimer;
+    private DispatcherTimer? _changeTimer;
+    private bool _isFollowing;
 
     [ObservableProperty]
     private bool _isReady;
@@ -198,6 +203,7 @@ public sealed partial class MainViewModel(
     public void Dispose()
     {
         _backupTimer?.Stop();
+        _changeTimer?.Stop();
         Import.ResetCommand.Execute(null);
     }
 
@@ -206,6 +212,7 @@ public sealed partial class MainViewModel(
         try
         {
             await collection.StartAsync();
+            await watcher.HasChangedAsync();
             await RefreshAllAsync();
             IsReady = true;
         }
@@ -221,6 +228,10 @@ public sealed partial class MainViewModel(
             LogStartupFailure(logger, exception);
             StartupError = Texts.Get("Error_Startup");
         }
+
+        // Les fiches modifiées dans le navigateur apparaissent ici sans changer de page.
+        _changeTimer ??= new DispatcherTimer(ChangeCheckInterval, DispatcherPriority.Background, (_, _) => _ = FollowChangesAsync());
+        _changeTimer.Start();
 
         // Au-delà de ce point, l'application s'utilise pendant la sauvegarde.
         if (IsReady)
@@ -283,8 +294,44 @@ public sealed partial class MainViewModel(
         }
     }
 
+    /// <summary>Relit la collection si elle a changé. L'écran ne perd ni sa position ni une saisie en cours.</summary>
+    public async Task FollowChangesAsync()
+    {
+        if (!IsReady || _isFollowing)
+        {
+            return;
+        }
+
+        _isFollowing = true;
+        try
+        {
+            if (await watcher.HasChangedAsync())
+            {
+                await Overview.RefreshAsync();
+                await Labels.RefreshAsync();
+                foreach (var page in Pages)
+                {
+                    await page.FollowAsync();
+                }
+
+                await RefreshListsAsync();
+            }
+        }
+#pragma warning disable CA1031 // La page garde ses dernières valeurs si la base ne répond pas.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            LogRefreshFailure(logger, exception);
+        }
+        finally
+        {
+            _isFollowing = false;
+        }
+    }
+
     private async Task ReloadAsync()
     {
+        await watcher.HasChangedAsync();
         foreach (var page in Pages)
         {
             await page.ResetAsync();
@@ -302,6 +349,11 @@ public sealed partial class MainViewModel(
             await page.RefreshAsync();
         }
 
+        await RefreshListsAsync();
+    }
+
+    private async Task RefreshListsAsync()
+    {
         foreach (var list in new[] { Manufacturers, Families, Categories, PeripheralTypes, SoftwareTypes, SoftwareGenres, Platforms, SoftwareMedia, Conditions, Locations })
         {
             await list.LoadAsync(list.Selected?.Id);

@@ -18,6 +18,7 @@
         <Button Content="{l:Tr Server_Stop}" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}" VerticalAlignment="Bottom" Margin="0,0,0,12" />
       </StackPanel>
       <CheckBox IsChecked="{Binding StartsWithApp}" Content="{l:Tr Server_StartWithApp}" />
+      <CheckBox IsChecked="{Binding KeepsAwake}" Content="{l:Tr Server_KeepAwake}" />
       <TextBlock Name="ServerStatus" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,12,0,4" />
       <ItemsControl ItemsSource="{Binding Addresses}">
         <ItemsControl.ItemTemplate>

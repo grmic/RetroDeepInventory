@@ -112,6 +112,7 @@ public sealed class ServerCommands(ICollectionManager collection, IAccountServic
 
         using var interrupt = PosixSignalRegistration.Create(PosixSignal.SIGINT, Stop);
         using var terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, Stop);
+        using var closed = PosixSignalRegistration.Create(PosixSignal.SIGHUP, Stop);
         using var cancelled = cancellationToken.Register(() => stop.TrySetResult());
         await server.StartAsync(port, onlyThisComputer, cancellationToken);
         terminal.Write(Texts.Get("Web_Started"));
@@ -143,7 +144,9 @@ public sealed class ServerCommands(ICollectionManager collection, IAccountServic
                 {
                     await backup.RunIfDueAsync(isStartup, cancellationToken);
                 }
-                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+#pragma warning disable CA1031 // Une sauvegarde impossible ne doit arrêter ni le serveur, ni les sauvegardes suivantes.
+                catch (Exception exception) when (exception is not OperationCanceledException)
+#pragma warning restore CA1031
                 {
                     terminal.WriteError(Texts.Format("Web_BackupFailed", exception.Message));
                 }

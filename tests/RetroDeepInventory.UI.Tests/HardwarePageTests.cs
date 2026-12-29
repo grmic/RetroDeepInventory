@@ -18,6 +18,7 @@ using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Exchange.Tables;
+using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.Pricing;
@@ -1460,6 +1461,41 @@ public sealed class HardwarePageTests : IDisposable
         search.CloseCommand.Execute(null);
         await stopped;
         Assert.Equal((false, null), (search.IsBusy, search.Message));
+    }
+
+    [AvaloniaFact]
+    public async Task A_change_made_in_the_browser_appears_without_changing_page()
+    {
+        var (_, page) = await OpenAsync();
+        await AddAsync(page, editor => editor.Name = "Amiga 500");
+        var main = _services.GetRequiredService<MainViewModel>();
+        await main.FollowChangesAsync();
+        var shown = page.Editor;
+        await main.FollowChangesAsync();
+        Assert.Same(shown, page.Editor);
+
+        // Le serveur web enregistre avec le même service.
+        var service = _services.GetRequiredService<IHardwareService>();
+        async Task ChangeAsync(string notes) => Assert.NotNull((await service.SaveAsync(
+            (await service.GetAsync(shown!.Id!.Value))! with { Notes = notes, Name = "Amiga " + notes }, createMissingEntries: false)).Id);
+        await ChangeAsync("600");
+        await WaitUntilAsync(() => page.Items.Any(item => item.Title == "Amiga 600"));
+        await WaitUntilAsync(() => page.Editor?.Notes == "600");
+        Assert.Equal((Texts.Get("Hardware_ChangedElsewhere"), "Amiga 600"), (page.Message, page.Selected?.Title));
+
+        // Une saisie en cours reste, et l'enregistrement refuse d'écraser l'autre version.
+        page.Editor!.Notes = "ma saisie";
+        await ChangeAsync("1200");
+        await WaitUntilAsync(() => page.Items.Any(item => item.Title == "Amiga 1200"));
+        Assert.Equal("ma saisie", page.Editor!.Notes);
+        await page.SaveCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Get("Hardware_Outdated"), page.Message);
+
+        await page.CancelCommand.ExecuteAsync(null);
+        await service.DeleteAsync(shown!.Id!.Value);
+        await WaitUntilAsync(() => page.Editor is null);
+        Assert.Empty(page.Items);
+        Assert.Equal(Texts.Get("Hardware_Missing"), page.Message);
     }
 
     private async Task<(MainWindow Window, HardwarePageViewModel Page)> OpenAsync()

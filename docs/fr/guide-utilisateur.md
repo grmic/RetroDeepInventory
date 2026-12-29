@@ -137,6 +137,7 @@ Demande à l'administrateur l'adresse, ton nom de compte et ton mot de passe pro
 - **Exporter** télécharge les fiches affichées, avec la recherche et le tri en cours.
 - **Conversations avec l'IA** : si ton compte ne peut pas modifier les fiches, elles disparaissent à l'arrêt du serveur.
 - **Fiche modifiée ailleurs** : si quelqu'un a changé la fiche depuis que tu l'as ouverte, rien n'est enregistré. Ouvre-la de nouveau pour voir les changements.
+- **Dans le logiciel**, une fiche modifiée dans un navigateur apparaît en quelques secondes. Une saisie en cours reste en place. Une page déjà ouverte dans un navigateur, elle, doit être rechargée.
 
 Après plusieurs mots de passe refusés, attends quelques minutes. Si tu l'as oublié, l'administrateur peut t'en donner un nouveau.
 

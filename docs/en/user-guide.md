@@ -137,6 +137,7 @@ Ask the administrator for the address, your account name and your temporary pass
 - **Exporting** downloads the records on screen, with the current search and sorting.
 - **AI conversations**: if your account cannot edit records, they disappear when the server stops.
 - **Record changed elsewhere**: if someone changed the record after you opened it, nothing is saved. Open it again to see the changes.
+- **In the desktop software**, a record changed in a browser appears within a few seconds. What you are typing stays in place. A page already open in a browser must be reloaded.
 
 After several refused passwords, wait a few minutes. If you forgot yours, the administrator can give you a new one.
 

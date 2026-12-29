@@ -52,6 +52,9 @@ public sealed class SettingsTests : IAsyncLifetime
         await SendAsync(browser, "/configuration", "serveur", ("port", "9443"), ("auto", "oui"));
         await SendAsync(browser, "/configuration", "serveur", ("port", "99999"));
         Assert.Equal((AppLanguage.English, true, 9443, true), (Settings.Language, Settings.AllowsInternet, Settings.ServerPort, Settings.StartsServer));
+        Assert.False(Settings.KeepsAwake);
+        await SendAsync(browser, "/configuration", "serveur", ("port", "9443"), ("eveil", "oui"));
+        Assert.True(Settings.KeepsAwake);
 
         await SendAsync(browser, "/configuration/sauvegarde", "reglages", ("frequence", "Weekly"), ("versions", "3"), ("fichiers", "oui"));
         Assert.Equal((false, BackupFrequency.Weekly, 3, true), (Settings.BacksUp, Settings.BackupFrequency, Settings.BackupCount, Settings.BackupIncludesFiles));

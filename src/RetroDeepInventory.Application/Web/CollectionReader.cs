@@ -9,8 +9,15 @@ using RetroDeepInventory.Domain.Hardware;
 namespace RetroDeepInventory.Application.Web;
 
 internal sealed class CollectionReader(
-    IHardwareStore store, IReferenceListStore<Condition> conditions, IAttachmentStore files, IPhotoResizer resizer) : ICollectionReader
+    IHardwareStore store, IReferenceListStore<Condition> conditions, IAttachmentStore files, IPhotoResizer resizer) : ICollectionReader, IDisposable
 {
+    /// <summary>Une liste demande toutes ses photos à la fois. Les préparer ensemble remplirait la mémoire.</summary>
+    private const int MaxPhotosAtOnce = 3;
+
+    private readonly SemaphoreSlim _photos = new(MaxPhotosAtOnce);
+
+    public void Dispose() => _photos.Dispose();
+
     public async Task<IReadOnlyList<HardwareSummary>> FindAsync(
         HardwareKind kind, HardwareFilter filter, bool seesPersonalData, CancellationToken cancellationToken)
     {
@@ -77,8 +84,19 @@ internal sealed class CollectionReader(
         // Un document n'est jamais servi par cette voie : une facture peut être une image.
         var item = await store.FindAsync(itemId, cancellationToken);
         var photo = item?.Attachments.Find(file => file.Id == photoId && file.Kind == AttachmentKind.Photo);
-        return photo is not null && files.FindPath(photo.StoredName) is { } path
-            ? await Task.Run(() => resizer.ToJpeg(path, maxSide)?.Content, cancellationToken)
-            : null;
+        if (photo is null || files.FindPath(photo.StoredName) is not { } path)
+        {
+            return null;
+        }
+
+        await _photos.WaitAsync(cancellationToken);
+        try
+        {
+            return await Task.Run(() => resizer.ToJpeg(path, maxSide)?.Content, cancellationToken);
+        }
+        finally
+        {
+            _photos.Release();
+        }
     }
 }

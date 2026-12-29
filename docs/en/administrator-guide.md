@@ -116,6 +116,7 @@ The program shows the addresses to open, such as `https://my-computer:8443/`. On
 - **Network**: the server listens on every network interface (`0.0.0.0`), port 8443. A port changed in the settings applies the next time the server starts. The system often refuses a port below 1024.
 - **Firewall**: allow the chosen TCP port on the local network. With `ufw` on Ubuntu: `sudo ufw allow 8443/tcp`.
 - **Internet**: this server is designed for the local network. Do not open its port on your router. For access from outside, use a VPN.
+- **Sleep**: on macOS and Windows, the server keeps the computer from falling asleep on its own while it runs. The screen can still turn off. Closing a laptop or choosing "Sleep" still puts it to sleep, and the server stops answering. On battery, the computer therefore runs down faster: untick "Keep this computer awake…" if you prefer. On Linux, set this in the system settings.
 - **Starting with the computer**: this version does not install a service. Add the software to the applications opened at sign-in, with "Start the server with the application".
 
 The software and a `server` command can use the same collection. However, stop that command before you import, open or move a database in the software.
@@ -295,6 +296,8 @@ Uninstalling the software does not delete the collection. To erase everything, a
 | "First create an Administration account" | `user add NAME --role administration` |
 | "Another program already uses this port" | The server may already be running, in the software or a terminal. Otherwise, change the port |
 | A phone cannot reach the server | Same Wi-Fi network? Firewall open? Address in `https://` with the port? Server started without `--local`? A guest network often isolates devices |
+| The server stops answering, then comes back when someone touches the computer | The computer fell asleep. Check "Keep this computer awake…", then restart the server |
+| "This page has expired" in the browser | The server restarted after the page was opened. Open it again and sign in |
 | Administrator password lost | On the server's computer: `user password NAME` |
 | Account blocked after failures | Wait, or `user password NAME` |
 | "The database cannot be found" | Plug its disk back in, or open another database |

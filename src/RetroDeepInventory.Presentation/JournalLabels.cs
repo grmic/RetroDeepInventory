@@ -144,6 +144,7 @@ public static class JournalLabels
         "sauvegarde.fichiers" => Texts.Get("Backup_IncludeFiles"),
         "serveur.port" => Texts.Get("Server_Port"),
         "serveur.auto" => Texts.Get("Server_StartWithApp"),
+        "serveur.eveil" => Texts.Get("Server_KeepAwake"),
         "journal.acces" => Texts.Get("Journal_LogsAccess"),
         "journal.niveau" => Texts.Get("Journal_Detail"),
         "journal.mois" => Texts.Get("Journal_Keep"),

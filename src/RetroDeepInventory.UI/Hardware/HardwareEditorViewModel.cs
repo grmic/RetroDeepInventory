@@ -387,6 +387,9 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     public Guid? Id => _original.Id;
 
+    /// <summary>Empreinte de la fiche au moment de son ouverture.</summary>
+    public string? Version => _original.Version;
+
     public bool IsMachine => _original.Kind == HardwareKind.Machine;
 
     public bool IsPeripheral => _original.Kind == HardwareKind.Peripheral;
@@ -477,7 +480,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     private HardwareDraft ReadFields() => new()
     {
         Id = _original.Id,
-        Version = _original.Version,
+        Version = Version,
         Kind = _original.Kind,
         Name = Clean(Name),
         Manufacturer = Clean(Manufacturer),

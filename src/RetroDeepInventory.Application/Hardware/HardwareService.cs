@@ -194,16 +194,18 @@ internal sealed class HardwareService(
             var item = HardwareMapper.ToItem(draft, model.Id, location?.Id, medium?.Id, existing, newFiles);
             await store.SaveAsync(model, item, cancellationToken);
 
+            // La fiche est enregistrée : même si le navigateur coupe maintenant, ses nouveaux fichiers doivent rester.
+            newFiles.Clear();
             foreach (var removed in (existing?.Attachments ?? []).ExceptBy(item.Attachments.Select(kept => kept.Id), old => old.Id))
             {
-                files.Delete(removed.StoredName);
+                DeleteFile(removed.StoredName);
             }
 
             if (before is null)
             {
                 audit.Write(AuditAction.RecordCreated, model.Name);
             }
-            else if (await store.FindAsync(item.Id, cancellationToken) is { } saved && ChangedFields(
+            else if (await store.FindAsync(item.Id, CancellationToken.None) is { } saved && ChangedFields(
                 choosesUpdate ? before : before with { UpdatedOn = saved.UpdatedOn }, HardwareMapper.ToDraft(saved)) is { Length: > 0 } fields)
             {
                 audit.Write(AuditAction.RecordChanged, model.Name, fields);
@@ -215,7 +217,7 @@ internal sealed class HardwareService(
         {
             foreach (var file in newFiles.Values)
             {
-                files.Delete(file.StoredName);
+                DeleteFile(file.StoredName);
             }
 
             if (exception is AttachmentRejectedException rejected)
@@ -237,11 +239,24 @@ internal sealed class HardwareService(
 
         foreach (var attachment in item.Attachments)
         {
-            files.Delete(attachment.StoredName);
+            DeleteFile(attachment.StoredName);
         }
 
         audit.Write(AuditAction.RecordDeleted, item.Model!.Name);
         return true;
+    }
+
+    /// <summary>Un fichier encore ouvert ailleurs reste sur le disque : la fiche, elle, est déjà à jour.</summary>
+    private void DeleteFile(string storedName)
+    {
+        try
+        {
+            files.Delete(storedName);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // Rien d'autre à faire : ce fichier n'est plus lié à aucune fiche.
+        }
     }
 
     /// <summary>Noms des champs changés, jamais leurs valeurs : certaines sont personnelles.</summary>

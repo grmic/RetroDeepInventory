@@ -41,6 +41,7 @@
   <div class="fields">
     <label><span>@Texts.Get("Server_Port")</span><input type="number" name="port" value="@Settings.ServerPort" min="1" max="65535" required /></label>
     <label class="check wide"><input type="checkbox" name="auto" value="oui" checked="@Settings.StartsServer" />@Texts.Get("Server_StartWithApp")</label>
+    <label class="check wide"><input type="checkbox" name="eveil" value="oui" checked="@Settings.KeepsAwake" />@Texts.Get("Server_KeepAwake")</label>
   </div>
   <p class="note">@Texts.Get("Web_NextStart")</p>
   <button class="main">@Texts.Get("Common_Save")</button>
@@ -86,6 +87,7 @@
     {
       Settings.ServerPort = port;
       Settings.StartsServer = Context.Request.Form["auto"] == "oui";
+      Settings.KeepsAwake = Context.Request.Form["eveil"] == "oui";
       _isSaved = true;
     }
   }

@@ -1653,6 +1653,27 @@
   <data name="Web_Back" xml:space="preserve">
     <value>Back to the collection</value>
   </data>
+  <data name="Web_ProblemTitle" xml:space="preserve">
+    <value>The page cannot be shown</value>
+  </data>
+  <data name="Web_ProblemExpired" xml:space="preserve">
+    <value>This page has expired, for example after the server restarted. Nothing was saved. Open the page again, then retry.</value>
+  </data>
+  <data name="Web_ProblemForbidden" xml:space="preserve">
+    <value>Your account is not allowed to do this.</value>
+  </data>
+  <data name="Web_ProblemMissing" xml:space="preserve">
+    <value>This address does not exist, or the item was deleted.</value>
+  </data>
+  <data name="Web_ProblemTooLarge" xml:space="preserve">
+    <value>The upload is too large. Send fewer files at a time.</value>
+  </data>
+  <data name="Web_ProblemTooMany" xml:space="preserve">
+    <value>Too many sign-in attempts. Wait one minute, then try again.</value>
+  </data>
+  <data name="Web_ProblemUnknown" xml:space="preserve">
+    <value>The server is still running, but this request failed. Try again. If the error comes back, the application log gives the cause.</value>
+  </data>
   <data name="Web_NoAdministrator" xml:space="preserve">
     <value>First create an Administration account.</value>
   </data>
@@ -1718,6 +1739,9 @@ RetroDeepInventory help</value>
   </data>
   <data name="Server_StartWithApp" xml:space="preserve">
     <value>Start the server with the application</value>
+  </data>
+  <data name="Server_KeepAwake" xml:space="preserve">
+    <value>Keep this computer awake while the server is running (from the next server start)</value>
   </data>
   <data name="Server_Start" xml:space="preserve">
     <value>Start</value>
@@ -1809,6 +1833,9 @@ Give it to this person. It will not be shown again, and they will have to replac
   </data>
   <data name="Web_CertificateExpired" xml:space="preserve">
     <value>This certificate has expired.</value>
+  </data>
+  <data name="Hardware_ChangedElsewhere" xml:space="preserve">
+    <value>This record was changed elsewhere. Here is its latest version.</value>
   </data>
   <data name="Hardware_Outdated" xml:space="preserve">
     <value>This record was changed elsewhere since you opened it. Nothing is saved: open it again to see the changes.</value>

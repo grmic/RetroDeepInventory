@@ -89,7 +89,10 @@ internal static class Site
         {
             options.Cookie.Name = "__Host-session";
             options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-            options.Cookie.SameSite = SameSiteMode.Strict;
+
+            // « Strict » : Safari n'envoie pas la connexion quand la page s'ouvre depuis un code QR ou un onglet restauré.
+            // Un autre site ne peut toujours rien modifier : chaque formulaire demande son jeton.
+            options.Cookie.SameSite = SameSiteMode.Lax;
             options.Cookie.HttpOnly = true;
             options.Cookie.Path = "/";
             options.ExpireTimeSpan = TimeSpan.FromHours(12);
@@ -130,13 +133,14 @@ internal static class Site
     {
         site.Use(AccessJournal.WriteAsync);
         site.Use(ProtectAsync);
+        site.UseRequestLocalization();
+        site.UseStatusCodePages(context => ProblemPage.WriteAsync(context.HttpContext));
         site.UseExceptionHandler(error => error.Run(context =>
         {
             // Le détail d'une erreur reste dans le journal, jamais dans la page.
             context.Response.StatusCode = StatusCodes.Status500InternalServerError;
             return Task.CompletedTask;
         }));
-        site.UseRequestLocalization();
         site.Use((context, next) =>
         {
             var chosen = DateFormats.Known(context.Request.Cookies[DatesCookie]) ?? context.RequestServices.GetRequiredService<AppSettings>().DateFormat;
@@ -279,9 +283,15 @@ internal static class Site
         return Results.LocalRedirect($"/fiche/{id}{answer}");
     }
 
-    private static async Task ProtectAsync(HttpContext context, RequestDelegate next)
+    private static Task ProtectAsync(HttpContext context, RequestDelegate next)
     {
-        var headers = context.Response.Headers;
+        Protect(context.Response.Headers);
+        return next(context);
+    }
+
+    /// <summary>Une erreur efface les en-têtes de la réponse : sa page les remet.</summary>
+    public static void Protect(IHeaderDictionary headers)
+    {
         headers.ContentSecurityPolicy = ContentPolicy;
         headers.XContentTypeOptions = "nosniff";
         headers["Referrer-Policy"] = "same-origin";
@@ -289,7 +299,6 @@ internal static class Site
         headers["Cross-Origin-Opener-Policy"] = "same-origin";
         headers["Cross-Origin-Resource-Policy"] = "same-origin";
         headers.CacheControl = "no-cache, no-store";
-        await next(context);
     }
 
     private static Task RequireNewPasswordAsync(HttpContext context, RequestDelegate next)
