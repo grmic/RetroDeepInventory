@@ -48,7 +48,11 @@ case $rid in
       [[ $attempt -lt 3 ]] || exit 1
       sleep 5
     done
-    hdiutil verify "artifacts/$name.dmg"
+    # L'application doit sortir intacte de l'image.
+    mounted=$(mktemp -d)
+    hdiutil attach "artifacts/$name.dmg" -nobrowse -readonly -mountpoint "$mounted"
+    codesign --verify --deep --strict "$mounted/RetroDeepInventory.app"
+    hdiutil detach "$mounted"
     ;;
   win-x64)
     publish "$staging/RetroDeepInventory"

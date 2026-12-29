@@ -1,13 +1,20 @@
 #!/usr/bin/env bash
-# Lance l'application construite par package.sh et vérifie qu'elle crée sa base sans se fermer.
+# Lance l'application construite par package.sh, installée si le système a un installeur, et vérifie qu'elle crée sa base sans se fermer.
 # Usage : build/smoke-test.sh <linux-x64|osx-arm64|win-x64>
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 case $1 in
   osx-arm64) command=("artifacts/staging/$1/RetroDeepInventory.app/Contents/MacOS/RetroDeepInventory") ;;
-  win-x64) command=("artifacts/staging/$1/RetroDeepInventory/RetroDeepInventory.exe") ;;
-  *) command=(xvfb-run -a "artifacts/staging/$1/RetroDeepInventory/RetroDeepInventory") ;;
+  win-x64)
+    installed="$PWD/artifacts/installe"
+    MSYS2_ARG_CONV_EXCL='*' artifacts/*-installeur.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=$(cygpath -w "$installed")"
+    command=("$installed/RetroDeepInventory.exe")
+    ;;
+  *)
+    sudo apt-get install -y ./artifacts/*.deb
+    command=(xvfb-run -a retrodeepinventory)
+    ;;
 esac
 
 export RETRODEEPINVENTORY_DATA="$PWD/artifacts/smoke/$1"
