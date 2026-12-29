@@ -1,0 +1,153 @@
+# User guide
+
+[Français](../fr/guide-utilisateur.md) · [Administrator guide](administrator-guide.md) · [Home](../../README.en.md)
+
+RetroDeepInventory keeps the inventory of your retro computer collection: machines, peripherals, software, photos, documents and prices. Everything stays on your computer. This guide covers everyday use. Installation, the web server, accounts and backups are described in the [administrator guide](administrator-guide.md).
+
+- [First steps](#first-steps)
+- [Dashboard](#dashboard)
+- [Fill in a record](#fill-in-a-record)
+- [Find an item](#find-an-item)
+- [Follow the life of an item](#follow-the-life-of-an-item)
+- [Get help from the AI](#get-help-from-the-ai)
+- [Export and import](#export-and-import)
+- [Print labels](#print-labels)
+- [Use a browser, a phone or a tablet](#use-a-browser-a-phone-or-a-tablet)
+- [Change the language](#change-the-language)
+- [Frequently asked questions](#frequently-asked-questions)
+
+## First steps
+
+1. [Install the software](administrator-guide.md#install), then open it. An empty collection is created.
+2. Open "Machines", "Peripherals" or "Software", then click "Add".
+3. Enter at least a name, then click "Save". Everything else is optional and can wait.
+
+Your data is backed up once a day when it has changed. **Photos and documents are not in this backup at first**: tick "Also back up photos and documents" in "Settings", "Backup" to protect them too.
+
+## Dashboard
+
+![Dashboard](../images/dashboard.en.png)
+
+It opens at startup and shows:
+
+- the number of machines, peripherals and software titles;
+- the estimated value and the price paid, currency by currency;
+- current loans, faults, and maintenance for the next 30 days, with late items first.
+
+Click a line to open its record. Sold items are not counted.
+
+## Fill in a record
+
+![A machine's record](../images/record.en.png)
+
+Drop-down lists suggest values, but you can always type something else. If a value does not exist yet, "Create and save" adds it to the list. To rename or delete a value, open "Settings", "Suggested values". A value used in a record cannot be deleted.
+
+| Part | What goes there |
+|---|---|
+| Model | Name, manufacturer, machine (Commodore, MSX, Atari…), category, year |
+| Technical sheet | Processor, memory, display, sound, ports and other specifications |
+| Your item | Working state, condition, original box, keyboard, serial number, location, owner |
+| Accessories and cables | What comes with the item, what it is for, and what is missing |
+| Purchase and estimated price | Price paid, seller, and your estimates. Buttons open a price search in your browser |
+| Photos and documents | Photos, invoices, manuals |
+
+The technical sheet is shared by all items of the same model. If you own two Commodore 64s, create two records with the same name and manufacturer: each keeps its own condition, photos and price.
+
+**Peripherals.** Enter the type, the connector, and the compatible machines or models. A machine's record then shows the compatible peripherals and software in your collection.
+
+**Software.** Enter the platform (MSX, Amiga…), the type, the genre and the media, with their number, format and capacity. An MSX cartridge can also have an SCC sound chip or be a MegaROM. The same title can exist on several platforms.
+
+**Photos and documents.** A photo can be a JPEG, PNG, WebP or HEIC (iPhone) file, up to 50 MB. A HEIC photo is converted to JPEG, without the place where it was taken, and the original is not kept. A document can be a PDF, text, Markdown, CSV, RTF, Word, Excel, LibreOffice or image file, up to 500 MB. Choose the main photo: it appears in lists and exports.
+
+## Find an item
+
+![List view](../images/list.en.png)
+
+- **By words**: type in "Search". The list narrows as you type.
+- **"Records" or "List" view**: in the "List" view, "Columns…" chooses what is shown. Click a heading to sort, drag its edge to resize it, or drag the heading to move the column. Double-click to open a record.
+- **Sold items**: they are hidden. Tick "Also show sold items" to see them.
+- **By sentence**: once an AI is chosen, type for example "my Commodores from before 1985 that work but have no box", then click "Search with AI". The criteria it understood are shown, and a click removes any of them. Results always come from your collection. A synonym that is not in your lists, such as "screen" for "Monitor", is not recognised.
+
+## Follow the life of an item
+
+- **Fault**: "Describe a fault" keeps the date, the problem, what you already tried and the solution. Tick "Repaired" when it is fixed.
+- **Maintenance**: note a job to do, such as removing a battery, with a date. On that date, "Maintenance due" appears above the list. Without a date, the job is due at once.
+- **Loan**: note who, why, the dates, and the condition before and after. Keep finished loans: they form the history of the item.
+- **Sale**: tick "This item has been sold", then note the date, price, fees and buyer. The record stays in the collection, with the sold items.
+
+## Get help from the AI
+
+The AI and the Internet are optional. The AI is chosen once in ["Settings", "AI"](administrator-guide.md#choose-an-ai).
+
+- **Fill in from the Internet** reads a Wikipedia article and suggests values. Internet access is off at first: the software asks for your permission the first time.
+- **Fill in with AI** asks the chosen model. If Internet access is allowed, the AI reads the Wikipedia article first. Otherwise it answers from memory and is wrong more often.
+- **Chat with the AI** answers questions about a saved record. In a fault, "Ask the AI for help" helps to find the cause. The AI turns down topics unrelated to the collection or to computing.
+
+Tick only the values you accept, then check the record and save it. **The AI can be wrong**: always check, especially before working on an open device.
+
+| Function | What is sent |
+|---|---|
+| Fill in from the Internet | To Wikipedia: the name and the manufacturer |
+| Fill in with AI | To the AI: the name, the manufacturer and the suggested values |
+| Search with AI | To the AI: your sentence |
+| Chat with the AI | To the AI: your question, the technical sheet, modifications, accessories and faults. Never prices, people, places, the serial number or notes |
+
+With the built-in AI, or LM Studio or Ollama on your computer, these requests do not leave your machine.
+
+## Export and import
+
+| You want to | Do this |
+|---|---|
+| Print or send a record | "Export the record…", then PDF. HTML and text also contain the whole record |
+| Get a table of your collection | "Export and import", "Tables". Choose Excel, LibreOffice, CSV, HTML or text, then the columns |
+| Give a list with nothing personal | The same, with "Without personal data" |
+| Copy the whole collection | "Database", "Keep everything (backup)" |
+| Share the collection | "Database", "Protect my data (sharing)". Each group of data is kept, anonymised or excluded |
+| Add many items at once | "Tables", "Save a template…", fill in that CSV, then "Choose a CSV…" |
+
+- The main photo can be included in Excel, LibreOffice and HTML tables.
+- A database export can be encrypted with a password of at least 12 characters. **Without that password, nobody can open the file again, not even you.**
+- A CSV is fully checked before the import. If it contains an error, nothing is created and the errors are listed. Importing the same file twice creates duplicates. The limit is 20 MB and 10,000 lines.
+- **Importing a database replaces your collection.** A copy of the old one is kept in the backup folder.
+
+## Print labels
+
+A label shows the item's name, manufacturer, year and a QR code. A phone that reads the code opens the record in its browser.
+
+1. Open "Export and import", "Labels", and tick the items.
+2. Choose Word or LibreOffice, then your A4 sheet: 63.5 × 33.9 mm (24 per page), 63.5 × 38.1 mm (21), 70 × 37 mm (24), 99.1 × 38.1 mm (14) or 99.1 × 57 mm (10).
+3. If the sheet is partly used, enter the first free label.
+4. Check the web server address, then click "Export…".
+5. Print at 100%, without "fit to page". Try it on plain paper first.
+
+In the browser, "Labels with a QR code" does the same for the records on screen.
+
+For the code to work, the [web server](administrator-guide.md#open-web-access) must be running and the phone must be on the same network. If the computer's name or the port changes, labels already in place stop working.
+
+## Use a browser, a phone or a tablet
+
+![The collection on a phone](../images/phone.en.png)
+
+Ask the administrator for the address, your account name and your temporary password. At the first sign-in, you choose your own password, with at least 12 characters.
+
+- **Browser warning**: it is normal on the first visit when the server uses the certificate created by the software. Check that the address is the one the administrator gave you before you continue.
+- **What you can do depends on your role**: a missing button is an action your role does not allow. A read-only account does not see personal data.
+- **Exporting** downloads the records on screen, with the current search and sorting.
+- **AI conversations**: if your account cannot edit records, they disappear when the server stops.
+- **Record changed elsewhere**: if someone changed the record after you opened it, nothing is saved. Open it again to see the changes.
+
+After several refused passwords, wait a few minutes. If you forgot yours, the administrator can give you a new one.
+
+## Change the language
+
+Open "Settings", "General", "Language". At first, the software uses the language of your system, or French if that language is not translated: the menu is then "Configuration", "Général", "Langue". A change applies the next time the software starts. In the browser, the "English" or "Français" button acts at once. Your records and the values in the lists are not translated.
+
+## Frequently asked questions
+
+**An item has disappeared from the list.** Clear the search and the criteria, then tick "Also show sold items".
+
+**I deleted a record by mistake.** A [backup](administrator-guide.md#restore-a-backup) can bring it back, but the whole collection then returns to that date.
+
+**The AI is very slow.** The first request loads the model and can take several minutes. On Windows and Linux, the built-in AI uses only the processor: LM Studio or Ollama are faster with a graphics card.
+
+**How do I know if there is a new version?** "About", "Check for updates". Nothing installs itself.

@@ -1,0 +1,153 @@
+# Guide de l'utilisateur
+
+[English](../en/user-guide.md) · [Guide de l'administrateur](guide-administrateur.md) · [Accueil](../../README.md)
+
+RetroDeepInventory garde l'inventaire de ta collection d'ordinateurs rétro : machines, périphériques, logiciels, photos, documents et prix. Tout reste sur ton ordinateur. Ce guide explique l'usage de tous les jours. L'installation, le serveur web, les comptes et les sauvegardes sont détaillés dans le [guide de l'administrateur](guide-administrateur.md).
+
+- [Premiers pas](#premiers-pas)
+- [Tableau de bord](#tableau-de-bord)
+- [Remplir une fiche](#remplir-une-fiche)
+- [Retrouver un objet](#retrouver-un-objet)
+- [Suivre la vie d'un objet](#suivre-la-vie-dun-objet)
+- [Se faire aider par l'IA](#se-faire-aider-par-lia)
+- [Exporter et importer](#exporter-et-importer)
+- [Imprimer des étiquettes](#imprimer-des-étiquettes)
+- [Utiliser un navigateur, un téléphone ou une tablette](#utiliser-un-navigateur-un-téléphone-ou-une-tablette)
+- [Changer de langue](#changer-de-langue)
+- [Questions fréquentes](#questions-fréquentes)
+
+## Premiers pas
+
+1. [Installe le logiciel](guide-administrateur.md#installer), puis ouvre-le. Une collection vide est créée.
+2. Ouvre « Machines », « Périphériques » ou « Logiciels », puis clique sur « Ajouter ».
+3. Écris au moins un nom, puis clique sur « Enregistrer ». Tout le reste est facultatif et peut attendre.
+
+Tes données sont sauvegardées une fois par jour quand elles ont changé. **Les photos et documents ne sont pas dans cette sauvegarde au départ** : coche « Sauvegarder aussi les photos et documents » dans « Configuration », « Sauvegarde » si tu veux les protéger aussi.
+
+## Tableau de bord
+
+![Tableau de bord](../images/dashboard.fr.png)
+
+Il s'ouvre au démarrage et montre :
+
+- le nombre de machines, de périphériques et de logiciels ;
+- la valeur estimée et le prix payé, monnaie par monnaie ;
+- les prêts en cours, les pannes et les entretiens des 30 prochains jours, avec les retards en tête.
+
+Un clic ouvre la fiche. Les objets vendus ne sont pas comptés.
+
+## Remplir une fiche
+
+![Fiche d'une machine](../images/record.fr.png)
+
+Les listes déroulantes proposent des choix, mais tu peux toujours écrire autre chose. Si une valeur n'existe pas encore, « Créer et enregistrer » l'ajoute à la liste. Pour renommer ou supprimer un choix, ouvre « Configuration », « Choix proposés ». Un choix utilisé dans une fiche ne peut pas être supprimé.
+
+| Partie | Ce que tu y mets |
+|---|---|
+| Modèle | Nom, fabricant, machine (Commodore, MSX, Atari…), catégorie, année |
+| Fiche technique | Processeur, mémoire, affichage, son, ports et autres caractéristiques |
+| Ton exemplaire | Fonctionnement, état, boîte d'origine, clavier, numéro de série, emplacement, propriétaire |
+| Accessoires et câbles | Ce qui va avec l'objet, sa fonction, et ce qui manque |
+| Achat et prix estimé | Prix payé, vendeur, et tes estimations. Des boutons ouvrent une recherche de prix dans ton navigateur |
+| Photos et documents | Photos, factures, manuels |
+
+La fiche technique est commune à tous les exemplaires du même modèle. Si tu as deux Commodore 64, crée deux fiches de même nom et de même fabricant : chacune garde son état, ses photos et son prix.
+
+**Périphériques.** Indique le type, le connecteur et les machines ou modèles compatibles. La fiche d'une machine montre ensuite les périphériques et logiciels compatibles de ta collection.
+
+**Logiciels.** Indique la plate-forme (MSX, Amiga…), le type, le genre et le support, avec le nombre, le format et la capacité. Une cartouche MSX peut aussi avoir une puce sonore SCC ou être une MegaROM. Le même nom peut exister sur plusieurs plates-formes.
+
+**Photos et documents.** Une photo peut être en JPEG, PNG, WebP ou HEIC (iPhone), jusqu'à 50 Mo. Une photo HEIC est convertie en JPEG, sans le lieu de prise de vue, et l'original n'est pas gardé. Un document peut être en PDF, texte, Markdown, CSV, RTF, Word, Excel, LibreOffice ou image, jusqu'à 500 Mo. Choisis la photo principale : elle s'affiche dans les listes et les exportations.
+
+## Retrouver un objet
+
+![Vue Liste](../images/list.fr.png)
+
+- **Par mots** : écris dans « Rechercher ». La liste se réduit pendant la saisie.
+- **Vue « Fiches » ou « Liste »** : dans la vue « Liste », « Colonnes… » choisit ce qui s'affiche. Clique sur un titre pour trier, fais glisser son bord pour changer la largeur, ou le titre pour déplacer la colonne. Un double-clic ouvre la fiche.
+- **Objets vendus** : ils sont cachés. Coche « Afficher aussi les objets vendus » pour les voir.
+- **Par phrase** : avec une IA choisie, écris par exemple « mes Commodore d'avant 1985 qui marchent mais sans boîte », puis clique sur « Chercher avec l'IA ». Les critères compris s'affichent, et chacun se retire d'un clic. Les résultats viennent toujours de ta collection. Un synonyme absent de tes listes, comme « écran » pour « Moniteur », n'est pas reconnu.
+
+## Suivre la vie d'un objet
+
+- **Panne** : « Décrire une panne » garde la date, le problème, les essais déjà faits et la solution. Coche « Réparée » quand c'est réglé.
+- **Entretien** : note un travail à faire, comme retirer une pile, avec une date. À cette date, « Entretien à faire » apparaît au-dessus de la liste. Sans date, le travail est à faire tout de suite.
+- **Prêt** : note à qui, pourquoi, les dates, et l'état avant et après. Garde les prêts terminés : ils forment l'historique de l'objet.
+- **Vente** : coche « Cet objet est vendu », puis note la date, le prix, les frais et l'acheteur. La fiche reste dans la collection, avec les objets vendus.
+
+## Se faire aider par l'IA
+
+L'IA et Internet sont facultatifs. L'IA se choisit une fois dans [« Configuration », « IA »](guide-administrateur.md#choisir-une-ia).
+
+- **Remplir via Internet** lit un article de Wikipédia et propose des valeurs. Internet est désactivé au départ : le logiciel te demande ton accord la première fois.
+- **Remplir avec l'IA** interroge le modèle choisi. Si Internet est autorisé, l'IA lit d'abord l'article de Wikipédia. Sinon, elle répond de mémoire et se trompe plus souvent.
+- **Discuter avec l'IA** pose des questions sur une fiche enregistrée. Dans une panne, « Demander l'aide de l'IA » l'aide à en chercher la cause. L'IA écarte les sujets sans rapport avec la collection ou l'informatique.
+
+Coche seulement les valeurs que tu acceptes, puis relis la fiche et enregistre. **L'IA peut se tromper** : vérifie toujours, surtout avant d'intervenir sur un appareil ouvert.
+
+| Fonction | Ce qui est envoyé |
+|---|---|
+| Remplir via Internet | À Wikipédia : le nom et le fabricant |
+| Remplir avec l'IA | À l'IA : le nom, le fabricant et les choix proposés |
+| Chercher avec l'IA | À l'IA : ta phrase |
+| Discuter avec l'IA | À l'IA : ta question, la fiche technique, les modifications, les accessoires et les pannes. Jamais les prix, les personnes, les lieux, le numéro de série ni les notes |
+
+Avec l'IA intégrée, LM Studio ou Ollama sur ton ordinateur, ces demandes ne sortent pas de ta machine.
+
+## Exporter et importer
+
+| Tu veux | Fais ceci |
+|---|---|
+| Imprimer ou envoyer une fiche | « Exporter la fiche… », puis PDF. HTML et texte contiennent aussi la fiche entière |
+| Avoir un tableau de ta collection | « Export et import », « Tableaux ». Choisis Excel, LibreOffice, CSV, HTML ou texte, puis les colonnes |
+| Donner une liste sans rien de personnel | La même chose, avec « Sans données personnelles » |
+| Copier toute la collection | « Base de données », « Tout garder (sauvegarde) » |
+| Partager la collection | « Base de données », « Protéger mes données (partage) ». Chaque groupe de données se garde, s'anonymise ou s'exclut |
+| Ajouter beaucoup d'objets d'un coup | « Tableaux », « Enregistrer un modèle… », remplis ce CSV, puis « Choisir un CSV… » |
+
+- La photo principale peut être dans les tableaux Excel, LibreOffice et HTML.
+- Un export de la base peut être chiffré par un mot de passe d'au moins 12 caractères. **Sans ce mot de passe, personne ne peut rouvrir le fichier, pas même toi.**
+- Un CSV est vérifié en entier avant l'import. S'il contient une erreur, rien n'est créé et la liste des erreurs s'affiche. Importer deux fois le même fichier crée des doublons. La limite est de 20 Mo et de 10 000 lignes.
+- **Importer une base remplace ta collection.** Une copie de l'ancienne est gardée dans le dossier des sauvegardes.
+
+## Imprimer des étiquettes
+
+Une étiquette porte le nom de l'objet, son fabricant, son année et un code QR. Un téléphone qui lit ce code ouvre la fiche dans son navigateur.
+
+1. Ouvre « Export et import », « Étiquettes », et coche les objets.
+2. Choisis Word ou LibreOffice, puis ta planche A4 : 63,5 × 33,9 mm (24 par page), 63,5 × 38,1 mm (21), 70 × 37 mm (24), 99,1 × 38,1 mm (14) ou 99,1 × 57 mm (10).
+3. Si la planche est entamée, indique la première étiquette libre.
+4. Vérifie l'adresse du serveur web, puis clique sur « Exporter… ».
+5. Imprime à 100 %, sans « ajuster à la page ». Fais un premier essai sur du papier ordinaire.
+
+Dans le navigateur, « Étiquettes avec code QR » fait la même chose pour les fiches affichées.
+
+Pour que le code fonctionne, le [serveur web](guide-administrateur.md#ouvrir-laccès-web) doit être démarré et le téléphone doit être sur le même réseau. Si l'ordinateur change de nom ou si le port change, les étiquettes déjà collées ne marchent plus.
+
+## Utiliser un navigateur, un téléphone ou une tablette
+
+![La collection sur un téléphone](../images/phone.fr.png)
+
+Demande à l'administrateur l'adresse, ton nom de compte et ton mot de passe provisoire. À la première connexion, tu choisis ton propre mot de passe, d'au moins 12 caractères.
+
+- **Avertissement du navigateur** : il est normal à la première visite si le serveur utilise le certificat créé par le logiciel. Vérifie que l'adresse est bien celle donnée par l'administrateur avant de continuer.
+- **Ce que tu peux faire dépend de ton rôle** : un bouton absent est une action que ton rôle ne permet pas. Un compte de lecture ne voit pas les données personnelles.
+- **Exporter** télécharge les fiches affichées, avec la recherche et le tri en cours.
+- **Conversations avec l'IA** : si ton compte ne peut pas modifier les fiches, elles disparaissent à l'arrêt du serveur.
+- **Fiche modifiée ailleurs** : si quelqu'un a changé la fiche depuis que tu l'as ouverte, rien n'est enregistré. Ouvre-la de nouveau pour voir les changements.
+
+Après plusieurs mots de passe refusés, attends quelques minutes. Si tu l'as oublié, l'administrateur peut t'en donner un nouveau.
+
+## Changer de langue
+
+Ouvre « Configuration », « Général », « Langue ». Au départ, le logiciel prend la langue du système si elle est traduite, sinon le français. Un changement s'applique au lancement suivant. Dans le navigateur, le bouton « English » ou « Français » agit tout de suite. Tes fiches et les choix des listes ne sont pas traduits.
+
+## Questions fréquentes
+
+**Un objet a disparu de la liste.** Efface la recherche et les critères, puis coche « Afficher aussi les objets vendus ».
+
+**J'ai supprimé une fiche par erreur.** Une [sauvegarde](guide-administrateur.md#revenir-à-une-sauvegarde) peut la rendre, mais toute la collection revient alors à cette date.
+
+**L'IA est très lente.** La première demande charge le modèle et peut prendre plusieurs minutes. Sous Windows et Linux, l'IA intégrée n'utilise que le processeur : LM Studio ou Ollama sont plus rapides avec une carte graphique.
+
+**Comment savoir si une nouvelle version existe ?** « À propos », « Rechercher une mise à jour ». Rien ne s'installe tout seul.

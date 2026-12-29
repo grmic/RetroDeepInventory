@@ -1913,10 +1913,10 @@ Give it to this person. It will not be shown again, and they will have to replac
     <value>Show these columns</value>
   </data>
   <data name="Web_NeedsModel" xml:space="preserve">
-    <value>No AI model is chosen. Set it in Settings &gt; AI, on the server computer.</value>
+    <value>No AI model is chosen. An administrator chooses it in Settings &gt; AI.</value>
   </data>
   <data name="Web_InternetClosed" xml:space="preserve">
-    <value>Internet searches are not allowed. Turn them on in Settings, on the server computer.</value>
+    <value>Internet searches are not allowed. An administrator turns them on in Settings.</value>
   </data>
   <data name="Web_ReadPage" xml:space="preserve">
     <value>Read this article</value>
