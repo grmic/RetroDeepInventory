@@ -18,6 +18,7 @@ using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Application.ReferenceLists;
+using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Domain.Hardware;
 using RetroDeepInventory.Web.Ai;
@@ -40,6 +41,8 @@ internal static class Site
     public const long MaxFormSize = 8 * 1024 * 1024;
     public const long MaxUploadSize = 200L * 1024 * 1024;
     private const string LanguageCookie = "__Host-langue";
+    internal const string DatesCookie = "__Host-dates";
+    internal const string DatesPath = "/dates";
     private const int ThumbnailSide = 320;
     private const int PhotoSide = 1600;
     private const int SignInsPerMinute = 10;
@@ -134,6 +137,12 @@ internal static class Site
             return Task.CompletedTask;
         }));
         site.UseRequestLocalization();
+        site.Use((context, next) =>
+        {
+            var chosen = DateFormats.Known(context.Request.Cookies[DatesCookie]) ?? context.RequestServices.GetRequiredService<AppSettings>().DateFormat;
+            CultureInfo.CurrentCulture = DateFormats.In(CultureInfo.CurrentCulture, chosen);
+            return next(context);
+        });
         site.UseRouting();
         site.UseRateLimiter();
         site.UseAuthentication();
@@ -158,6 +167,7 @@ internal static class Site
         }).AllowAnonymous();
         site.MapPost(SignInPath, SignInAsync).AllowAnonymous();
         site.MapPost("/langue", ChooseLanguage).AllowAnonymous();
+        site.MapPost(DatesPath, ChooseDates);
         site.MapPost(ListView.Path, (IFormCollection form, HttpContext context) =>
         {
             ListView.Keep(context, form);
@@ -350,6 +360,21 @@ internal static class Site
         }
 
         return Results.LocalRedirect(SafeReturn(retour));
+    }
+
+    private static IResult ChooseDates([FromForm] string? format, HttpContext context)
+    {
+        var options = new CookieOptions { Secure = true, HttpOnly = true, SameSite = SameSiteMode.Strict, Path = "/", MaxAge = TimeSpan.FromDays(365) };
+        if (DateFormats.Known(format) is { } known)
+        {
+            context.Response.Cookies.Append(DatesCookie, known, options);
+        }
+        else
+        {
+            context.Response.Cookies.Delete(DatesCookie, options);
+        }
+
+        return Results.LocalRedirect(PasswordPath);
     }
 
     private static byte[] ReadAsset(string name)

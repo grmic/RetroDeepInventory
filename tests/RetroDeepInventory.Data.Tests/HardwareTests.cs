@@ -95,6 +95,26 @@ public sealed class HardwareTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Record_dates_fill_themselves_unless_chosen()
+    {
+        var today = DateOnly.FromDateTime(_database.Clock.GetLocalNow().DateTime);
+        async Task<HardwareDraft> SaveAsync(HardwareDraft draft) =>
+            (await Service.GetAsync((await Service.SaveAsync(draft, false, None)).Id!.Value, None))!;
+        var saved = await SaveAsync(C64);
+        Assert.Equal((today, today), (saved.EnteredOn, saved.UpdatedOn));
+
+        _database.Clock.Shift = TimeSpan.FromDays(3);
+        saved = await SaveAsync(saved with { Notes = "Nettoyé", EnteredOn = null });
+        Assert.Equal((today, today.AddDays(3)), (saved.EnteredOn, saved.UpdatedOn));
+
+        var (entered, updated) = (new DateOnly(2019, 5, 6), new DateOnly(2020, 7, 8));
+        saved = await SaveAsync(saved with { EnteredOn = entered, UpdatedOn = updated });
+        Assert.Equal((entered, updated), (saved.EnteredOn, saved.UpdatedOn));
+        saved = await SaveAsync(saved with { Notes = "Vendu bientôt" });
+        Assert.Equal((entered, today.AddDays(3)), (saved.EnteredOn, saved.UpdatedOn));
+    }
+
+    [Fact]
     public async Task Complete_record_survives_saving_and_editing()
     {
         var states = await _database.Get<IReferenceListService<Condition>>().ListAsync(None);
@@ -102,12 +122,15 @@ public sealed class HardwareTests : IAsyncLifetime
         var draft = C64 with
         {
             SerialNumber = "WG 12345",
+            Reference = "RC-742",
             Owner = "Alix",
             KeyboardLayout = "QWERTZ",
             Working = WorkingState.Working,
             ConditionId = states[3].Id,
             HasOriginalBox = true,
             BoxConditionId = states[4].Id,
+            HasOriginalManual = true,
+            ManualConditionId = states[3].Id,
             Location = "Étagère 2",
             PurchasePrice = 120.50m,
             PurchaseCurrency = "chf",
@@ -137,6 +160,8 @@ public sealed class HardwareTests : IAsyncLifetime
         Assert.Equal(draft.PurchaseDate, loaded.PurchaseDate);
         Assert.Equal("Étagère 2", loaded.Location);
         Assert.Equal(states[4].Id, loaded.BoxConditionId);
+        Assert.Equal("RC-742", loaded.Reference);
+        Assert.Equal((true, states[3].Id), (loaded.HasOriginalManual, loaded.ManualConditionId));
         Assert.Equal(draft.Faults, loaded.Faults);
         Assert.Equal(draft.Accessories, loaded.Accessories);
         Assert.Equal(draft.Estimates, loaded.Estimates);
@@ -146,12 +171,13 @@ public sealed class HardwareTests : IAsyncLifetime
         Assert.Equal(Png, await File.ReadAllBytesAsync(path!, None));
 
         // Deux enregistrements de suite ne doublent rien, et retirer la boîte efface son état.
-        var edited = loaded with { HasOriginalBox = false, Accessories = [], Attachments = [] };
+        var edited = loaded with { HasOriginalBox = false, HasOriginalManual = false, Accessories = [], Attachments = [] };
         Assert.Equal(saved.Id, (await Service.SaveAsync(edited, false, None)).Id);
         Assert.True((await Service.SaveAsync(edited, false, None)).IsOutdated);
         Assert.Equal(saved.Id, (await Service.SaveAsync(edited with { Version = null }, false, None)).Id);
         var again = await Service.GetAsync(saved.Id.Value, None);
         Assert.Null(again!.BoxConditionId);
+        Assert.Null(again.ManualConditionId);
         Assert.Empty(again.Accessories);
         Assert.Single(again.Faults);
         Assert.Single(again.Specs);

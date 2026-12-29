@@ -22,7 +22,8 @@ internal sealed class HardwareService(
     IReferenceListStore<SoftwareMedium> media,
     IReferenceListStore<Location> locations,
     IAttachmentStore files,
-    IAuditLog audit) : IHardwareService, IDisposable
+    IAuditLog audit,
+    TimeProvider clock) : IHardwareService, IDisposable
 {
     // Le logiciel et le serveur web enregistrent dans la même base.
     private readonly SemaphoreSlim _saving = new(1);
@@ -87,6 +88,9 @@ internal sealed class HardwareService(
         }
 
         var before = existing is null ? null : HardwareMapper.ToDraft(existing);
+        var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
+        var choosesUpdate = draft.UpdatedOn is not null && draft.UpdatedOn != before?.UpdatedOn;
+        draft = draft with { EnteredOn = draft.EnteredOn ?? before?.EnteredOn ?? today, UpdatedOn = choosesUpdate ? draft.UpdatedOn : today };
         var categoryName = draft.Kind == HardwareKind.Machine ? draft.Category : null;
         var typeName = draft.Kind == HardwareKind.Peripheral ? draft.PeripheralType : null;
         var softwareTypeName = draft.Kind == HardwareKind.Software ? draft.SoftwareType : null;
@@ -199,7 +203,8 @@ internal sealed class HardwareService(
             {
                 audit.Write(AuditAction.RecordCreated, model.Name);
             }
-            else if (await store.FindAsync(item.Id, cancellationToken) is { } saved && ChangedFields(before, HardwareMapper.ToDraft(saved)) is { Length: > 0 } fields)
+            else if (await store.FindAsync(item.Id, cancellationToken) is { } saved && ChangedFields(
+                choosesUpdate ? before : before with { UpdatedOn = saved.UpdatedOn }, HardwareMapper.ToDraft(saved)) is { Length: > 0 } fields)
             {
                 audit.Write(AuditAction.RecordChanged, model.Name, fields);
             }
@@ -374,7 +379,7 @@ internal sealed class HardwareService(
         item.Model!.Name, item.Model.Manufacturer?.Name, item.Model.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture),
         item.Model.Family?.Name, item.Model.Category?.Name, item.Model.PeripheralType?.Name, item.Model.SoftwareType?.Name, item.Model.SoftwareGenre?.Name,
         item.Model.Platform?.Name, item.Medium?.Name, item.MediumFormat, item.HasSccChip ? "SCC" : null, item.IsMegaRom ? "MegaROM" : null, item.SoftwareVersion, item.SoftwareLanguage, item.Model.Connector, item.Model.Processor,
-        item.Condition?.Name, item.Location?.Name, item.KeyboardLayout, item.SerialNumber, item.Owner, item.Seller, item.Sale?.Buyer, item.Sale?.Note, item.Modifications, item.Notes,
+        item.Condition?.Name, item.Location?.Name, item.KeyboardLayout, item.Reference, item.SerialNumber, item.Owner, item.Seller, item.Sale?.Buyer, item.Sale?.Note, item.Modifications, item.Notes,
         .. item.Model.Compatibilities.SelectMany(row => new[] { row.Family?.Name, row.MachineName }),
         .. item.Faults.SelectMany(row => new[] { row.Problem, row.Attempts, row.Solution }),
         .. item.Upkeeps.SelectMany(row => new[] { row.Task, row.Note }),

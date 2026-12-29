@@ -198,6 +198,18 @@
   <data name="Hardware_BoxCondition" xml:space="preserve">
     <value>Box condition</value>
   </data>
+  <data name="Hardware_Manual" xml:space="preserve">
+    <value>Original manual</value>
+  </data>
+  <data name="Hardware_HasManual" xml:space="preserve">
+    <value>Included</value>
+  </data>
+  <data name="Hardware_ManualCondition" xml:space="preserve">
+    <value>Manual condition</value>
+  </data>
+  <data name="Hardware_Reference" xml:space="preserve">
+    <value>Reference</value>
+  </data>
   <data name="Hardware_Serial" xml:space="preserve">
     <value>Serial number</value>
   </data>
@@ -2391,5 +2403,41 @@ Give it to this person. It will not be shown again, and they will have to replac
   </data>
   <data name="Models_GraphicsCardNote" xml:space="preserve">
     <value>Much faster. If the model is too large for the card, the processor computes the rest. If the card closes the application, this box unticks itself at the next question.</value>
+  </data>
+  <data name="Hardware_EnteredOn" xml:space="preserve">
+    <value>Entry date</value>
+  </data>
+  <data name="Hardware_UpdatedOn" xml:space="preserve">
+    <value>Update date</value>
+  </data>
+  <data name="Hardware_RecordDates" xml:space="preserve">
+    <value>Record dates</value>
+  </data>
+  <data name="Hardware_RecordDatesNote" xml:space="preserve">
+    <value>The software fills in these dates when you save. You can change them.</value>
+  </data>
+  <data name="Settings_DateFormat" xml:space="preserve">
+    <value>Date format</value>
+  </data>
+  <data name="Settings_UsualDates" xml:space="preserve">
+    <value>From the system or language</value>
+  </data>
+  <data name="Settings_DateExample" xml:space="preserve">
+    <value>{0}, as in {1}</value>
+  </data>
+  <data name="Settings_DateDay" xml:space="preserve">
+    <value>day</value>
+  </data>
+  <data name="Settings_DateMonth" xml:space="preserve">
+    <value>month</value>
+  </data>
+  <data name="Settings_DateYear" xml:space="preserve">
+    <value>year</value>
+  </data>
+  <data name="Settings_DateNote" xml:space="preserve">
+    <value>This format applies to records, lists and exports. CSV and text files keep year-month-day, so that they can be read back without errors.</value>
+  </data>
+  <data name="Web_DateFormatNote" xml:space="preserve">
+    <value>This choice is yours, in this browser. Date fields in forms follow the settings of your device.</value>
   </data>
 </root>

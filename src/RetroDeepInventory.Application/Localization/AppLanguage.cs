@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace RetroDeepInventory.Application.Localization;
 
-/// <summary>Langue de l'interface. Les nombres et les dates suivent toujours le système.</summary>
+/// <summary>Langue de l'interface. Les nombres suivent toujours le système, les dates aussi sauf autre choix (<see cref="DateFormats"/>).</summary>
 public static class AppLanguage
 {
     public const string French = "fr";

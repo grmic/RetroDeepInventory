@@ -11,6 +11,7 @@ public enum TableColumn
 {
     Name,
     Manufacturer,
+    Reference,
     Year,
     Family,
     Category,
@@ -40,6 +41,8 @@ public enum TableColumn
     Condition,
     HasOriginalBox,
     BoxCondition,
+    HasOriginalManual,
+    ManualCondition,
     Accessories,
     Modifications,
     Owner,
@@ -60,6 +63,8 @@ public enum TableColumn
     SaleCurrency,
     Buyer,
     Notes,
+    EnteredOn,
+    UpdatedOn,
 }
 
 /// <summary>Ce qu'il faut pour écrire ou lire une cellule.</summary>
@@ -116,6 +121,7 @@ public static partial class TableColumns
             (draft, text, context) => draft with { IsMegaRom = ToBoolean(text, context) }, null, Software),
         [TableColumn.SoftwareVersion] = new(draft => draft.SoftwareVersion, (draft, text) => draft with { SoftwareVersion = text }, null, Software),
         [TableColumn.SoftwareLanguage] = new(draft => draft.SoftwareLanguage, (draft, text) => draft with { SoftwareLanguage = text }, null, Software),
+        [TableColumn.Reference] = new(draft => draft.Reference, (draft, text) => draft with { Reference = text }),
         [TableColumn.SerialNumber] = new(draft => draft.SerialNumber, (draft, text) => draft with { SerialNumber = text }, PersonalData.SerialNumbers),
         [TableColumn.Working] = new(
             (draft, context) => context.Texts.Working[draft.Working],
@@ -129,6 +135,12 @@ public static partial class TableColumns
         [TableColumn.BoxCondition] = new(
             (draft, context) => ConditionName(draft.BoxConditionId, context),
             (draft, text, context) => draft with { BoxConditionId = ConditionId(text, context) }),
+        [TableColumn.HasOriginalManual] = new(
+            (draft, context) => YesOrNo(draft.HasOriginalManual, context),
+            (draft, text, context) => draft with { HasOriginalManual = ToBoolean(text, context) }),
+        [TableColumn.ManualCondition] = new(
+            (draft, context) => ConditionName(draft.ManualConditionId, context),
+            (draft, text, context) => draft with { ManualConditionId = ConditionId(text, context) }),
         [TableColumn.Accessories] = new(
             (draft, context) => Join(draft.Accessories.Select(row =>
                 $"{(row.Quantity > 1 ? $"{row.Quantity} x " : null)}{row.Name}{(row.IsPresent ? null : $" ({context.Texts.Absent})")}")),
@@ -169,6 +181,8 @@ public static partial class TableColumns
         [TableColumn.Buyer] = new(
             draft => draft.Sale?.Buyer, (draft, text) => WithSale(draft, sale => sale with { Buyer = text }), PersonalData.People),
         [TableColumn.Notes] = new(draft => draft.Notes, (draft, text) => draft with { Notes = text }, PersonalData.FreeTexts),
+        [TableColumn.EnteredOn] = new(draft => draft.EnteredOn, (draft, text) => draft with { EnteredOn = ToDate(text) }),
+        [TableColumn.UpdatedOn] = new(draft => draft.UpdatedOn, (draft, text) => draft with { UpdatedOn = ToDate(text) }),
     };
 
     public static IReadOnlyList<TableColumn> For(HardwareKind kind) =>

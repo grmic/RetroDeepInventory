@@ -63,6 +63,8 @@ public sealed record HardwareDraft
 
     public string? KeyboardLayout { get; init; }
 
+    public string? Reference { get; init; }
+
     public string? Medium { get; init; }
 
     public int? MediumCount { get; init; }
@@ -89,6 +91,10 @@ public sealed record HardwareDraft
 
     public Guid? BoxConditionId { get; init; }
 
+    public bool HasOriginalManual { get; init; }
+
+    public Guid? ManualConditionId { get; init; }
+
     public string? Modifications { get; init; }
 
     public string? Location { get; init; }
@@ -102,6 +108,12 @@ public sealed record HardwareDraft
     public string? Seller { get; init; }
 
     public string? Notes { get; init; }
+
+    /// <summary>Sans valeur, le jour du premier enregistrement.</summary>
+    public DateOnly? EnteredOn { get; init; }
+
+    /// <summary>Sans changement, chaque enregistrement y met le jour même.</summary>
+    public DateOnly? UpdatedOn { get; init; }
 
     public IReadOnlyList<FaultDraft> Faults { get; init; } = [];
 

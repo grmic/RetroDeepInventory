@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Net;
 using System.Text;
 using System.Xml;
+using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Application.Web;
 using static RetroDeepInventory.Application.Exchange.OfficeFile;
 
@@ -42,6 +43,9 @@ internal static class TableWriter
     private const string OdsManifest = "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0";
     private const string OdsType = "application/vnd.oasis.opendocument.spreadsheet";
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
+    /// <summary>Premier numéro libre pour un format propre au fichier Excel.</summary>
+    private const int DateStyle = 164;
+
     private static readonly DateOnly ExcelOrigin = new(1899, 12, 30);
 
     public static byte[] Write(Table table, TableFormat format) => format switch
@@ -128,7 +132,7 @@ internal static class TableWriter
                     continue;
                 }
 
-                output.Append(value is int or decimal ? "<td class=\"n\">" : "<td>").Append(Html(Plain(value))).Append("</td>");
+                output.Append(value is int or decimal ? "<td class=\"n\">" : "<td>").Append(Html(Shown(value))).Append("</td>");
             }
 
             output.Append("</tr>\n");
@@ -188,7 +192,8 @@ internal static class TableWriter
         AddXml(archive, "xl/styles.xml", xml =>
         {
             xml.WriteStartElement("styleSheet", Sheet);
-            xml.WriteRaw("""<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs>""");
+            xml.WriteRaw($"""<numFmts count="1"><numFmt numFmtId="{DateStyle}" formatCode="{DatePattern.ToLowerInvariant()}"/></numFmts>""");
+            xml.WriteRaw("""<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs>""");
         });
         AddXml(archive, "xl/worksheets/sheet1.xml", xml => WriteSheet(xml, table, photos.Count > 0));
         if (photos.Count > 0)
@@ -338,7 +343,7 @@ internal static class TableWriter
             xml.WriteAttributeString("xmlns", "svg", null, OdsSize);
             xml.WriteAttributeString("xmlns", "xlink", null, Link);
             xml.WriteAttributeString("version", Office, "1.3");
-            xml.WriteRaw($"""<office:automatic-styles><number:date-style xmlns:number="{OdsNumber}" xmlns:style="{OdsStyle}" style:name="N1"><number:day number:style="long"/><number:text>.</number:text><number:month number:style="long"/><number:text>.</number:text><number:year number:style="long"/></number:date-style><style:style xmlns:style="{OdsStyle}" style:name="date" style:family="table-cell" style:data-style-name="N1"><style:table-cell-properties style:vertical-align="top"/></style:style><style:style xmlns:style="{OdsStyle}" style:name="haut" style:family="table-cell"><style:table-cell-properties style:vertical-align="top"/></style:style><style:style xmlns:style="{OdsStyle}" xmlns:fo="{OdsFormat}" style:name="titre" style:family="table-cell"><style:text-properties fo:font-weight="bold"/></style:style><style:style xmlns:style="{OdsStyle}" style:name="colonne-photo" style:family="table-column"><style:table-column-properties style:column-width="{Inches(PhotoWidth + (2 * PhotoMargin))}"/></style:style><style:style xmlns:style="{OdsStyle}" style:name="ligne-photo" style:family="table-row"><style:table-row-properties style:row-height="{Inches(PhotoHeight + (2 * PhotoMargin))}" style:use-optimal-row-height="false"/></style:style></office:automatic-styles>""");
+            xml.WriteRaw($"""<office:automatic-styles><number:date-style xmlns:number="{OdsNumber}" xmlns:style="{OdsStyle}" style:name="N1">{OdsDate()}</number:date-style><style:style xmlns:style="{OdsStyle}" style:name="date" style:family="table-cell" style:data-style-name="N1"><style:table-cell-properties style:vertical-align="top"/></style:style><style:style xmlns:style="{OdsStyle}" style:name="haut" style:family="table-cell"><style:table-cell-properties style:vertical-align="top"/></style:style><style:style xmlns:style="{OdsStyle}" xmlns:fo="{OdsFormat}" style:name="titre" style:family="table-cell"><style:text-properties fo:font-weight="bold"/></style:style><style:style xmlns:style="{OdsStyle}" style:name="colonne-photo" style:family="table-column"><style:table-column-properties style:column-width="{Inches(PhotoWidth + (2 * PhotoMargin))}"/></style:style><style:style xmlns:style="{OdsStyle}" style:name="ligne-photo" style:family="table-row"><style:table-row-properties style:row-height="{Inches(PhotoHeight + (2 * PhotoMargin))}" style:use-optimal-row-height="false"/></style:style></office:automatic-styles>""");
             xml.WriteStartElement("body", Office);
             xml.WriteStartElement("spreadsheet", Office);
             xml.WriteStartElement("table", OdsTable);
@@ -439,7 +444,7 @@ internal static class TableWriter
             xml.WriteAttributeString(attribute, Office, Plain(value));
         }
 
-        foreach (var paragraph in value is null ? [] : Readable(Plain(value)!).ReplaceLineEndings("\n").Split('\n'))
+        foreach (var paragraph in value is null ? [] : Readable(Shown(value)!).ReplaceLineEndings("\n").Split('\n'))
         {
             xml.WriteElementString("p", OdsText, paragraph);
         }
@@ -447,6 +452,10 @@ internal static class TableWriter
         xml.WriteEndElement();
     }
 
+    /// <summary>Valeur à lire à l'écran ou sur papier : les dates suivent le format choisi.</summary>
+    public static string? Shown(object? value) => value is DateOnly date ? date.ToString("d", CultureInfo.CurrentCulture) : Plain(value);
+
+    /// <summary>Valeur à relire par un logiciel.</summary>
     public static string? Plain(object? value) => value switch
     {
         null => null,
@@ -458,4 +467,15 @@ internal static class TableWriter
 
     private static string ColumnName(int index) =>
         index < 26 ? ((char)('A' + index)).ToString() : ColumnName((index / 26) - 1) + ColumnName(index % 26);
+
+    /// <summary>Format des dates choisi par l'utilisateur, ou jour.mois.année si le sien n'est pas dans la liste.</summary>
+    private static string DatePattern => DateFormats.Known(CultureInfo.CurrentCulture.DateTimeFormat.ShortDatePattern) ?? DateFormats.All[0];
+
+    private static string OdsDate()
+    {
+        var pattern = DatePattern;
+        var separator = DateFormats.SeparatorOf(pattern);
+        return string.Join($"<number:text>{separator}</number:text>", pattern.Split(separator).Select(part =>
+            $"<number:{part[0] switch { 'd' => "day", 'M' => "month", _ => "year" }} number:style=\"long\"/>"));
+    }
 }

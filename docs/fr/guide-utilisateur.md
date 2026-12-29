@@ -44,9 +44,10 @@ Les listes déroulantes proposent des choix, mais tu peux toujours écrire autre
 
 | Partie | Ce que tu y mets |
 |---|---|
-| Modèle | Nom, fabricant, machine (Commodore, MSX, Atari…), catégorie, année |
+| Modèle | Nom, fabricant, référence écrite sur l'objet ou sa boîte, machine (Commodore, MSX, Atari…), catégorie, année |
 | Fiche technique | Processeur, mémoire, affichage, son, ports et autres caractéristiques |
-| Ton exemplaire | Fonctionnement, état, boîte d'origine, clavier, numéro de série, emplacement, propriétaire |
+| Dates de la fiche | Date de saisie et date de mise à jour. Le logiciel les remplit à l'enregistrement, et tu peux les changer |
+| Ton exemplaire | Fonctionnement, état, boîte et mode d'emploi d'origine avec leur état, clavier, numéro de série, emplacement, propriétaire |
 | Accessoires et câbles | Ce qui va avec l'objet, sa fonction, et ce qui manque |
 | Achat et prix estimé | Prix payé, vendeur, et tes estimations. Des boutons ouvrent une recherche de prix dans ton navigateur |
 | Photos et documents | Photos, factures, manuels |
@@ -142,12 +143,14 @@ Après plusieurs mots de passe refusés, attends quelques minutes. Si tu l'as ou
 
 Ouvre « Configuration », « Général », « Langue ». Au départ, le logiciel prend la langue du système si elle est traduite, sinon le français. Un changement s'applique au lancement suivant. Dans le navigateur, le bouton « English » ou « Français » agit tout de suite. Tes fiches et les choix des listes ne sont pas traduits.
 
+Au même endroit, « Format des dates » choisit l'écriture des dates, par exemple 31.12.2026, 31/12/2026 ou 2026-12-31. Le changement est immédiat, et vaut aussi pour les exportations. Les fichiers CSV et texte gardent toujours année-mois-jour. Dans le navigateur, chaque personne peut choisir son propre format : clique sur ton nom, en haut de la page.
+
 ## Questions fréquentes
 
 **Un objet a disparu de la liste.** Efface la recherche et les critères, puis coche « Afficher aussi les objets vendus ».
 
 **J'ai supprimé une fiche par erreur.** Une [sauvegarde](guide-administrateur.md#revenir-à-une-sauvegarde) peut la rendre, mais toute la collection revient alors à cette date.
 
-**L'IA est très lente.** La première demande charge le modèle et peut prendre plusieurs minutes. Sous Windows et Linux, l'IA intégrée n'utilise que le processeur : LM Studio ou Ollama sont plus rapides avec une carte graphique.
+**L'IA est très lente.** La première demande charge le modèle et peut prendre plusieurs minutes. Sous Windows et Linux, l'IA intégrée utilise une carte graphique qui a sa propre mémoire. Sans elle, ou si le modèle est trop gros pour elle, le processeur calcule et la réponse prend plus de temps. Vérifie que « Utiliser la carte graphique » est coché dans « Configuration », « IA », ou choisis un modèle plus petit.
 
 **Comment savoir si une nouvelle version existe ?** « À propos », « Rechercher une mise à jour ». Rien ne s'installe tout seul.

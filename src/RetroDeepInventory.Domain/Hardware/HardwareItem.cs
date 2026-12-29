@@ -20,6 +20,9 @@ public sealed class HardwareItem
     /// <summary>Disposition du clavier de cet exemplaire : AZERTY, QWERTY, QWERTZ. Vide sans clavier.</summary>
     public string? KeyboardLayout { get; set; }
 
+    /// <summary>Référence du fabricant ou de l'éditeur, écrite sur l'objet ou sa boîte. Elle change parfois d'un exemplaire à l'autre.</summary>
+    public string? Reference { get; set; }
+
     /// <summary>Support de cet exemplaire : cassette, disquette, cartouche. Vide pour un appareil.</summary>
     public Guid? MediumId { get; set; }
 
@@ -59,6 +62,13 @@ public sealed class HardwareItem
 
     public Condition? BoxCondition { get; set; }
 
+    public bool HasOriginalManual { get; set; }
+
+    /// <summary>Vide si le mode d'emploi d'origine est absent.</summary>
+    public Guid? ManualConditionId { get; set; }
+
+    public Condition? ManualCondition { get; set; }
+
     [PersonalData(PersonalData.FreeTexts)]
     public string? Modifications { get; set; }
 
@@ -85,6 +95,12 @@ public sealed class HardwareItem
 
     [PersonalData(PersonalData.FreeTexts)]
     public string? Notes { get; set; }
+
+    /// <summary>Jour où la fiche a été saisie. L'utilisateur peut le corriger.</summary>
+    public DateOnly? EnteredOn { get; set; }
+
+    /// <summary>Jour de la dernière mise à jour, ou <see langword="null"/> si elle date d'avant ce champ.</summary>
+    public DateOnly? UpdatedOn { get; set; }
 
     public List<Fault> Faults { get; init; } = [];
 

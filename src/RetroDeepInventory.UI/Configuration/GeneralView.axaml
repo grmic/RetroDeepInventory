@@ -11,6 +11,10 @@
               Width="260" HorizontalAlignment="Left" />
     <TextBlock Classes="note" Text="{Binding LanguageMessage}" Margin="0,8,0,0"
                IsVisible="{Binding LanguageMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <TextBlock Classes="section" Text="{l:Tr Settings_DateFormat}" Margin="0,24,0,10" />
+    <TextBlock Classes="note" Text="{l:Tr Settings_DateNote}" />
+    <ComboBox Name="DateFormatBox" ItemsSource="{x:Static vm:SettingsViewModel.DateFormatChoices}" SelectedItem="{Binding DateFormat}"
+              MinWidth="260" HorizontalAlignment="Left" />
     <TextBlock Classes="section" Text="{l:Tr Settings_Internet}" Margin="0,24,0,10" />
     <CheckBox Name="InternetCheck" IsChecked="{Binding AllowsInternet}" Content="{l:Tr Settings_AllowInternet}" />
     <TextBlock Classes="note" Text="{l:Tr Settings_InternetNote}" Margin="0,8,0,0" />

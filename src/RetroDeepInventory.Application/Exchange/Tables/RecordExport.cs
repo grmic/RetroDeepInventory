@@ -83,7 +83,7 @@ internal static class RecordExport
         var (title, fields, sections) = Collect(draft, request, context);
         return new RecordDocument(
             title,
-            [.. fields.Select(field => new RecordField(field.Label, TableWriter.Plain(field.Value)!))],
+            [.. fields.Select(field => new RecordField(field.Label, TableWriter.Shown(field.Value)!))],
             [.. sections.Select(section => new RecordList(section.Title, [.. section.Rows.Select(row => ToFields(section.Headers, row))]))],
             request.RecordTexts[RecordText.Photos],
             photos);
@@ -108,7 +108,7 @@ internal static class RecordExport
     }
 
     private static IReadOnlyList<RecordField> ToFields(IReadOnlyList<string> headers, IReadOnlyList<object?> row) =>
-        [.. headers.Zip(row).Where(cell => cell.Second is not null).Select(cell => new RecordField(cell.First, TableWriter.Plain(cell.Second)!))];
+        [.. headers.Zip(row).Where(cell => cell.Second is not null).Select(cell => new RecordField(cell.First, TableWriter.Shown(cell.Second)!))];
 
     private static IEnumerable<Section> Sections(HardwareDraft draft, RecordRequest request, CellContext context)
     {
@@ -204,7 +204,7 @@ internal static class RecordExport
         var body = new StringBuilder("<table><tbody>\n");
         foreach (var (label, value) in fields)
         {
-            body.Append(CultureInfo.InvariantCulture, $"<tr><th scope=\"row\">{TableWriter.Html(label)}</th><td>{TableWriter.Html(TableWriter.Plain(value))}</td></tr>\n");
+            body.Append(CultureInfo.InvariantCulture, $"<tr><th scope=\"row\">{TableWriter.Html(label)}</th><td>{TableWriter.Html(TableWriter.Shown(value))}</td></tr>\n");
         }
 
         body.Append("</tbody></table>\n");

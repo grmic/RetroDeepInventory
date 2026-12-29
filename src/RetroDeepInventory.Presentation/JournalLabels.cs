@@ -3,6 +3,7 @@ using RetroDeepInventory.Application.Accounts;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.Journals;
+using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
 
@@ -116,6 +117,7 @@ public static class JournalLabels
     {
         nameof(HardwareDraft.ConditionId) => Texts.Get("Hardware_Condition"),
         nameof(HardwareDraft.BoxConditionId) => Texts.Get("Hardware_BoxCondition"),
+        nameof(HardwareDraft.ManualConditionId) => Texts.Get("Hardware_ManualCondition"),
         nameof(HardwareDraft.Faults) => Texts.Get("Hardware_Faults"),
         nameof(HardwareDraft.Upkeeps) => Texts.Get("Upkeep_Title"),
         nameof(HardwareDraft.Loans) => Texts.Get("Hardware_Loans"),
@@ -127,6 +129,7 @@ public static class JournalLabels
 
     private static string? SettingLabel(string? key) => key switch
     {
+        "dates.format" => Texts.Get("Settings_DateFormat"),
         "langue" => Texts.Get("Settings_Language"),
         "internet" => Texts.Get("Settings_AllowInternet"),
         "ia.adresse" => Texts.Get("Ai_Server"),
@@ -149,6 +152,7 @@ public static class JournalLabels
     {
         (_, "oui") => Texts.Get("Table_Yes"),
         (_, "non") => Texts.Get("Table_No"),
+        ("dates.format", _) => SettingLabels.DateFormatLabel(DateFormats.Known(value)),
         ("langue", _) => SettingLabels.LanguageLabel(string.IsNullOrEmpty(value) ? null : value),
         ("ia.adresse", _) when Uri.TryCreate(value, UriKind.Absolute, out var address) => SettingLabels.ServerLabel(address),
         ("sauvegarde.frequence", _) when Enum.TryParse<Application.Storage.BackupFrequency>(value, out var frequency) => SettingLabels.FrequencyLabel(frequency),

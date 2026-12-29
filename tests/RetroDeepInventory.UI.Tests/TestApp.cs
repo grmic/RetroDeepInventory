@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Headless;
+using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.UI.Tests;
 
 [assembly: AvaloniaTestApplication(typeof(TestAppBuilder))]
@@ -12,6 +13,7 @@ public sealed class TestApp : Avalonia.Application
     public override void Initialize()
     {
         CultureInfo.CurrentCulture = CultureInfo.DefaultThreadCurrentCulture = CultureInfo.GetCultureInfo("fr-CH");
+        DateFormats.Use(null);
         Styles.Add(new Theme());
     }
 }

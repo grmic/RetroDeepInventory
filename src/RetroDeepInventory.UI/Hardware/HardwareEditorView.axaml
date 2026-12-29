@@ -19,6 +19,7 @@
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Connector}" IsVisible="{Binding IsPeripheral}"><ui:SuggestionBox Text="{Binding Connector, Mode=TwoWay}" ItemsSource="{Binding Connectors}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Software_Type}" IsVisible="{Binding IsSoftware}"><ui:SuggestionBox Text="{Binding SoftwareType, Mode=TwoWay}" ItemsSource="{Binding Suggestions.SoftwareTypes}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxListName}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Software_GenreField}" IsVisible="{Binding IsSoftware}"><ui:SuggestionBox Text="{Binding SoftwareGenre, Mode=TwoWay}" ItemsSource="{Binding Suggestions.SoftwareGenres}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxListName}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Reference}"><TextBox Name="ReferenceBox" Text="{Binding Reference}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Year}"><NumericUpDown Value="{Binding Year}" Minimum="{x:Static vm:HardwareEditorViewModel.MinYear}" Maximum="{x:Static vm:HardwareEditorViewModel.MaxYear}" FormatString="0" ShowButtonSpinner="False" /></HeaderedContentControl>
       </UniformGrid>
       <TextBlock Classes="section" Text="{Binding SpecsTitle}" />
@@ -74,6 +75,8 @@
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Condition}"><ComboBox SelectedItem="{Binding Condition}" ItemsSource="{Binding Conditions}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Box}"><CheckBox Name="BoxCheck" IsChecked="{Binding HasOriginalBox}" Content="{l:Tr Hardware_HasBox}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_BoxCondition}" IsEnabled="{Binding HasOriginalBox}"><ComboBox SelectedItem="{Binding BoxCondition}" ItemsSource="{Binding Conditions}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Manual}"><CheckBox Name="ManualCheck" IsChecked="{Binding HasOriginalManual}" Content="{l:Tr Hardware_HasManual}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_ManualCondition}" IsEnabled="{Binding HasOriginalManual}"><ComboBox SelectedItem="{Binding ManualCondition}" ItemsSource="{Binding Conditions}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Keyboard}" IsVisible="{Binding IsDevice}"><ui:SuggestionBox Text="{Binding KeyboardLayout, Mode=TwoWay}" ItemsSource="{Binding KeyboardLayouts}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Software_Medium}" IsVisible="{Binding IsSoftware}"><ui:SuggestionBox Text="{Binding Medium, Mode=TwoWay}" ItemsSource="{Binding Suggestions.Media}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxListName}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Software_MediumCount}" IsVisible="{Binding IsSoftware}"><NumericUpDown Value="{Binding MediumCount}" Minimum="1" Maximum="{x:Static vm:HardwareEditorViewModel.MaxQuantity}" FormatString="0" ShowButtonSpinner="False" /></HeaderedContentControl>
@@ -280,6 +283,12 @@
       <Button Content="{l:Tr Hardware_AddDocuments}" Command="{Binding $parent[vm:HardwarePageView].((vm:HardwarePageViewModel)DataContext).AddDocumentsCommand}" />
       <TextBlock Classes="section" Text="{l:Tr Hardware_Notes}" />
       <TextBox Text="{Binding Notes}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxLongText}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="110" Margin="0,0,12,24" />
+      <TextBlock Classes="section" Text="{l:Tr Hardware_RecordDates}" />
+      <TextBlock Classes="note" Text="{l:Tr Hardware_RecordDatesNote}" />
+      <UniformGrid Columns="2" Margin="0,0,0,24">
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_EnteredOn}"><CalendarDatePicker Name="EnteredPicker" SelectedDate="{Binding EnteredOn}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_UpdatedOn}"><CalendarDatePicker Name="UpdatedPicker" SelectedDate="{Binding UpdatedOn}" /></HeaderedContentControl>
+      </UniformGrid>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

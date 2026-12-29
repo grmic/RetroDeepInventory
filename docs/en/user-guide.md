@@ -44,9 +44,10 @@ Drop-down lists suggest values, but you can always type something else. If a val
 
 | Part | What goes there |
 |---|---|
-| Model | Name, manufacturer, machine (Commodore, MSX, Atari…), category, year |
+| Model | Name, manufacturer, reference written on the item or its box, machine (Commodore, MSX, Atari…), category, year |
 | Technical sheet | Processor, memory, display, sound, ports and other specifications |
-| Your item | Working state, condition, original box, keyboard, serial number, location, owner |
+| Record dates | Entry date and update date. The software fills them in when you save, and you can change them |
+| Your item | Working state, condition, original box and manual with their condition, keyboard, serial number, location, owner |
 | Accessories and cables | What comes with the item, what it is for, and what is missing |
 | Purchase and estimated price | Price paid, seller, and your estimates. Buttons open a price search in your browser |
 | Photos and documents | Photos, invoices, manuals |
@@ -142,12 +143,14 @@ After several refused passwords, wait a few minutes. If you forgot yours, the ad
 
 Open "Settings", "General", "Language". At first, the software uses the language of your system, or French if that language is not translated: the menu is then "Configuration", "Général", "Langue". A change applies the next time the software starts. In the browser, the "English" or "Français" button acts at once. Your records and the values in the lists are not translated.
 
+In the same place, "Date format" sets how dates are written, for example 31.12.2026, 31/12/2026 or 2026-12-31. The change is immediate, and also applies to exports. CSV and text files always keep year-month-day. In the browser, each person can choose their own format: click your name at the top of the page.
+
 ## Frequently asked questions
 
 **An item has disappeared from the list.** Clear the search and the criteria, then tick "Also show sold items".
 
 **I deleted a record by mistake.** A [backup](administrator-guide.md#restore-a-backup) can bring it back, but the whole collection then returns to that date.
 
-**The AI is very slow.** The first request loads the model and can take several minutes. On Windows and Linux, the built-in AI uses only the processor: LM Studio or Ollama are faster with a graphics card.
+**The AI is very slow.** The first request loads the model and can take several minutes. On Windows and Linux, the built-in AI uses a graphics card that has its own memory. Without one, or if the model is too large for it, the processor does the work and the answer takes longer. Check that "Use the graphics card" is ticked in "Settings", "AI", or choose a smaller model.
 
 **How do I know if there is a new version?** "About", "Check for updates". Nothing installs itself.

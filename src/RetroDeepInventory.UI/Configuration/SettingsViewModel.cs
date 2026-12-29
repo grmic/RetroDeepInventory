@@ -32,6 +32,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     private string? _languageMessage;
 
     [ObservableProperty]
+    private Choice<string?> _dateFormat;
+
+    [ObservableProperty]
     private bool _allowsInternet;
 
     /// <summary>LM Studio, Ollama, ou <see langword="null"/> pour une autre adresse.</summary>
@@ -55,6 +58,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _ai = ai;
         _logger = logger;
         _language = Languages.First(language => language.Value == settings.Language);
+        _dateFormat = DateFormatChoices.First(format => format.Value == settings.DateFormat);
         _allowsInternet = settings.AllowsInternet;
         _server = Servers.FirstOrDefault(server => server.Value == settings.AiAddress) ?? Servers[^1];
         _otherAddress = HasOtherAddress ? settings.AiAddress.AbsoluteUri : null;
@@ -78,6 +82,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     public static IReadOnlyList<Choice<string?>> Languages { get; } =
         [.. new[] { null, AppLanguage.French, AppLanguage.English }.Select(language => new Choice<string?>(language, SettingLabels.LanguageLabel(language)))];
 
+    public static IReadOnlyList<Choice<string?>> DateFormatChoices { get; } =
+        [.. DateFormats.All.Prepend(null).Select(format => new Choice<string?>(format, SettingLabels.DateFormatLabel(format)))];
+
     public ObservableCollection<string> Models { get; } = [];
 
     public ModelsViewModel Embedded { get; }
@@ -93,6 +100,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (_settings.Language != Language.Value)
         {
             Language = Languages.First(language => language.Value == _settings.Language);
+        }
+
+        if (_settings.DateFormat != DateFormat.Value)
+        {
+            DateFormat = DateFormatChoices.First(format => format.Value == _settings.DateFormat);
         }
 
         if (_known == (_settings.AiAddress, _settings.AiModel))
@@ -126,6 +138,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         LanguageMessage = next == CultureInfo.CurrentUICulture.TwoLetterISOLanguageName
             ? null
             : AppLanguage.In(next, () => Texts.Get("Settings_LanguageRestart"));
+    }
+
+    partial void OnDateFormatChanged(Choice<string?> value)
+    {
+        _settings.DateFormat = value.Value;
+        DateFormats.Use(value.Value);
     }
 
     partial void OnAllowsInternetChanged(bool value) => _settings.AllowsInternet = value;

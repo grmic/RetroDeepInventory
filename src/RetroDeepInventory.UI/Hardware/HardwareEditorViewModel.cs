@@ -106,6 +106,15 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     private string? _serialNumber;
 
     [ObservableProperty]
+    private string? _reference;
+
+    [ObservableProperty]
+    private DateTime? _enteredOn;
+
+    [ObservableProperty]
+    private DateTime? _updatedOn;
+
+    [ObservableProperty]
     private string? _owner;
 
     [ObservableProperty]
@@ -119,6 +128,12 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     [ObservableProperty]
     private Choice<Guid?>? _boxCondition;
+
+    [ObservableProperty]
+    private bool _hasOriginalManual;
+
+    [ObservableProperty]
+    private Choice<Guid?>? _manualCondition;
 
     [ObservableProperty]
     private string? _modifications;
@@ -215,12 +230,15 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         IsMsxCartridge = MsxCartridge.Is(draft);
         SoftwareVersion = draft.SoftwareVersion;
         SoftwareLanguage = draft.SoftwareLanguage;
+        Reference = draft.Reference;
         SerialNumber = draft.SerialNumber;
         Owner = draft.Owner;
         Working = WorkingStates.First(choice => choice.Value == draft.Working);
         Condition = ConditionChoice(draft.ConditionId);
         HasOriginalBox = draft.HasOriginalBox;
         BoxCondition = ConditionChoice(draft.BoxConditionId);
+        HasOriginalManual = draft.HasOriginalManual;
+        ManualCondition = ConditionChoice(draft.ManualConditionId);
         Modifications = draft.Modifications;
         Location = draft.Location;
         PurchasePrice = draft.PurchasePrice;
@@ -228,6 +246,8 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         PurchaseDate = draft.PurchaseDate?.ToDateTime(TimeOnly.MinValue);
         Seller = draft.Seller;
         Notes = draft.Notes;
+        EnteredOn = draft.EnteredOn?.ToDateTime(TimeOnly.MinValue);
+        UpdatedOn = draft.UpdatedOn?.ToDateTime(TimeOnly.MinValue);
         IsSold = draft.Sale is not null;
         SoldOn = draft.Sale?.SoldOn.ToDateTime(TimeOnly.MinValue);
         SalePrice = draft.Sale?.Price;
@@ -486,12 +506,15 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         IsMegaRom = IsMegaRom,
         SoftwareVersion = Clean(SoftwareVersion),
         SoftwareLanguage = Clean(SoftwareLanguage),
+        Reference = Clean(Reference),
         SerialNumber = Clean(SerialNumber),
         Owner = Clean(Owner),
         Working = Working?.Value ?? WorkingState.Unknown,
         ConditionId = Condition?.Value,
         HasOriginalBox = HasOriginalBox,
         BoxConditionId = HasOriginalBox ? BoxCondition?.Value : null,
+        HasOriginalManual = HasOriginalManual,
+        ManualConditionId = HasOriginalManual ? ManualCondition?.Value : null,
         Modifications = Clean(Modifications),
         Location = Clean(Location),
         PurchasePrice = PurchasePrice,
@@ -499,6 +522,8 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         PurchaseDate = ToDate(PurchaseDate),
         Seller = Clean(Seller),
         Notes = Clean(Notes),
+        EnteredOn = ToDate(EnteredOn),
+        UpdatedOn = ToDate(UpdatedOn),
         Faults = [.. Faults.Select(row => new FaultDraft(
             DateOnly.FromDateTime(row.Date ?? DateTime.Today), Clean(row.Problem), Clean(row.Attempts), Clean(row.Solution), row.IsResolved))],
         Upkeeps = [.. Upkeeps.Select(row => new UpkeepDraft(

@@ -133,7 +133,7 @@ public sealed class ImportTests : IAsyncLifetime
     [Fact]
     public async Task An_export_from_an_older_version_is_upgraded()
     {
-        var archive = await RewriteAsync("""
+        var archive = await RewriteAsync(WithoutManual + """
             DROP TABLE ConversationMessages;
             DROP TABLE Conversations;
             DROP TABLE Upkeeps;
@@ -145,7 +145,7 @@ public sealed class ImportTests : IAsyncLifetime
             ALTER TABLE HardwareItems DROP COLUMN SoftwareLanguage;
             DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%Software' OR MigrationId LIKE '%MediumFormats' OR MigrationId LIKE '%PeripheralTypes'
                 OR MigrationId LIKE '%MsxCartridges' OR MigrationId LIKE '%Conversations' OR MigrationId LIKE '%Upkeeps' OR MigrationId LIKE '%SoftwareGenres'
-                OR MigrationId LIKE '%PlatformsAndMedia' OR MigrationId LIKE '%Manufacturers' OR MigrationId LIKE '%Owners';
+                OR MigrationId LIKE '%PlatformsAndMedia' OR MigrationId LIKE '%Manufacturers' OR MigrationId LIKE '%Owners' OR MigrationId LIKE '%ManualReferenceDates';
             ALTER TABLE HardwareItems DROP COLUMN Owner;
             ALTER TABLE HardwareModels RENAME COLUMN ManufacturerId TO Manufacturer;
             UPDATE HardwareModels SET
@@ -162,7 +162,10 @@ public sealed class ImportTests : IAsyncLifetime
         await Import.ReplaceCollectionAsync(verified, None);
         Assert.Equal("écran", Assert.Single(await _target.Get<IReferenceListService<PeripheralType>>().ListAsync(None)).Name);
         var peripheral = Assert.Single(await _target.Get<IHardwareService>().SearchAsync(HardwareKind.Peripheral, null, None));
-        Assert.Equal("écran", (await _target.Get<IHardwareService>().GetAsync(peripheral.Id, None))!.PeripheralType);
+        var upgraded = (await _target.Get<IHardwareService>().GetAsync(peripheral.Id, None))!;
+        Assert.Equal("écran", upgraded.PeripheralType);
+        Assert.Equal(DateOnly.FromDateTime(DateTime.Now), upgraded.EnteredOn);
+        Assert.Null(upgraded.UpdatedOn);
     }
 
     [Fact]
@@ -173,7 +176,7 @@ public sealed class ImportTests : IAsyncLifetime
         await AddAsync(_source, Program("Nemesis 2", "Cartouche", new CompatibilityDraft("MSX", null, null)) with { HasSccChip = true });
         await AddAsync(_source, Program("Pac-Man", "Cassette", new CompatibilityDraft("Commodore", "Commodore 64", null)));
         await AddAsync(_source, Program("Elite", "Cassette", new("Acorn", null, null), new("Commodore", null, null)));
-        var archive = await RewriteAsync("""
+        var archive = await RewriteAsync(WithoutManual + """
             PRAGMA foreign_keys = OFF;
             ALTER TABLE HardwareItems RENAME COLUMN MediumId TO Medium;
             UPDATE HardwareItems SET Medium = (SELECT ' ' || Name FROM SoftwareMedia WHERE Id = Medium);
@@ -182,7 +185,7 @@ public sealed class ImportTests : IAsyncLifetime
             UPDATE HardwareModels SET
                 NormalizedKey = coalesce((SELECT NormalizedName FROM Manufacturers WHERE Id = Manufacturer), '') || char(10) || NormalizedKey,
                 Manufacturer = (SELECT Name FROM Manufacturers WHERE Id = Manufacturer);
-            DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%PlatformsAndMedia' OR MigrationId LIKE '%Manufacturers' OR MigrationId LIKE '%Owners'
+            DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%PlatformsAndMedia' OR MigrationId LIKE '%Manufacturers' OR MigrationId LIKE '%Owners' OR MigrationId LIKE '%ManualReferenceDates'
             """);
         using var verified = await Import.VerifyAsync(new MemoryStream(archive), null, None);
         await Import.ReplaceCollectionAsync(verified, None);
@@ -204,7 +207,7 @@ public sealed class ImportTests : IAsyncLifetime
         await AddAsync(_source, new HardwareDraft { Kind = HardwareKind.Machine, Name = "Élan 128", Manufacturer = "Zéphyr" });
         await AddAsync(_source, new HardwareDraft { Kind = HardwareKind.Peripheral, Name = "Souris", Manufacturer = "Zéphyr" });
         await AddAsync(_source, new HardwareDraft { Kind = HardwareKind.Machine, Name = "Sans marque" });
-        var archive = await RewriteAsync("""
+        var archive = await RewriteAsync(WithoutManual + """
             PRAGMA foreign_keys = OFF;
             ALTER TABLE HardwareItems DROP COLUMN Owner;
             ALTER TABLE HardwareModels RENAME COLUMN ManufacturerId TO Manufacturer;
@@ -214,7 +217,7 @@ public sealed class ImportTests : IAsyncLifetime
             UPDATE HardwareModels SET Manufacturer = ' zéphyr ' WHERE Name = 'Souris';
             DELETE FROM Manufacturers;
             DELETE FROM Settings WHERE Key = 'starter-manufacturers-added';
-            DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%Manufacturers' OR MigrationId LIKE '%Owners'
+            DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%Manufacturers' OR MigrationId LIKE '%Owners' OR MigrationId LIKE '%ManualReferenceDates'
             """);
         using var verified = await Import.VerifyAsync(new MemoryStream(archive), null, None);
         await Import.ReplaceCollectionAsync(verified, None);
@@ -277,6 +280,22 @@ public sealed class ImportTests : IAsyncLifetime
         await _source.Get<ICollectionExport>().WriteAsync(content, options, null, None);
         return content.ToArray();
     }
+
+    /// <summary>Défait la dernière mise à jour. SQLite n'enlève pas une colonne liée à une autre table : le lien sort d'abord du texte de la table.</summary>
+    private const string WithoutManual = """
+        DROP INDEX IX_HardwareItems_ManualConditionId;
+        PRAGMA writable_schema = ON;
+        UPDATE sqlite_master SET sql = replace(sql,
+            'CONSTRAINT "FK_HardwareItems_Conditions_ManualConditionId" FOREIGN KEY ("ManualConditionId") REFERENCES "Conditions" ("Id") ON DELETE RESTRICT,', '')
+            WHERE name = 'HardwareItems';
+        PRAGMA writable_schema = RESET;
+        ALTER TABLE HardwareItems DROP COLUMN ManualConditionId;
+        ALTER TABLE HardwareItems DROP COLUMN HasOriginalManual;
+        ALTER TABLE HardwareItems DROP COLUMN Reference;
+        ALTER TABLE HardwareItems DROP COLUMN EnteredOn;
+        ALTER TABLE HardwareItems DROP COLUMN UpdatedOn;
+
+        """;
 
     private async Task<byte[]> RewriteAsync(string sql)
     {

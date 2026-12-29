@@ -20,9 +20,18 @@
         }
       </select>
     </label>
+    <label><span>@Texts.Get("Settings_DateFormat")</span>
+      <select name="dates">
+        @foreach (var format in DateFormats.All.Prepend(null))
+        {
+          <option value="@format" selected="@(Settings.DateFormat == format)">@SettingLabels.DateFormatLabel(format)</option>
+        }
+      </select>
+    </label>
     <label class="check wide"><input type="checkbox" name="internet" value="oui" checked="@Settings.AllowsInternet" />@Texts.Get("Settings_AllowInternet")</label>
   </div>
   <p class="note">@Texts.Get("Settings_LanguageNote")</p>
+  <p class="note">@Texts.Get("Settings_DateNote")</p>
   <p class="note">@Texts.Get("Settings_InternetNote")</p>
   <button class="main">@Texts.Get("Common_Save")</button>
 </form>
@@ -66,6 +75,7 @@
   {
     var language = Context.Request.Form["langue"].ToString();
     Settings.Language = AppLanguage.All.Contains(language) ? language : null;
+    Settings.DateFormat = DateFormats.Known(Context.Request.Form["dates"]);
     Settings.AllowsInternet = Context.Request.Form["internet"] == "oui";
     _isSaved = true;
   }

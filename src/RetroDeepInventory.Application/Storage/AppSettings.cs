@@ -11,6 +11,7 @@ namespace RetroDeepInventory.Application.Storage;
 public sealed class AppSettings(IPreferences preferences, IAuditLog? audit = null)
 {
     private const string LanguageKey = "langue";
+    private const string DateFormatKey = "dates.format";
     private const string InternetKey = "internet";
     private const string AddressKey = "ia.adresse";
     private const string ModelKey = "ia.modele";
@@ -45,6 +46,13 @@ public sealed class AppSettings(IPreferences preferences, IAuditLog? audit = nul
     {
         get => AppLanguage.All.FirstOrDefault(language => language == preferences.Find(LanguageKey));
         set => Save(LanguageKey, value ?? string.Empty, Language ?? string.Empty);
+    }
+
+    /// <summary>Format des dates choisi, ou <see langword="null"/> pour celui du système.</summary>
+    public string? DateFormat
+    {
+        get => DateFormats.Known(preferences.Find(DateFormatKey));
+        set => Save(DateFormatKey, value ?? string.Empty, DateFormat ?? string.Empty);
     }
 
     /// <summary>Internet reste fermé tant que l'utilisateur ne l'a pas autorisé.</summary>

@@ -8,6 +8,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
@@ -1008,6 +1009,38 @@ public sealed class HardwarePageTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task The_date_format_changes_at_once_and_never_the_dates()
+    {
+        var (window, page) = await OpenAsync();
+        var main = (MainViewModel)window.DataContext!;
+        await page.CreateCommand.ExecuteAsync(null);
+        var editor = page.Editor!;
+        editor.Name = "Datée";
+        editor.EnteredOn = new DateTime(2019, 5, 6);
+        string? Shown() => window.GetVisualDescendants().OfType<CalendarDatePicker>().Single(picker => picker.Name == "EnteredPicker")
+            .GetVisualDescendants().OfType<TextBox>().First().Text;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("06.05.2019", Shown());
+        var records = main.SelectedTab;
+        try
+        {
+            foreach (var (format, expected) in new[] { ("MM/dd/yyyy", "05/06/2019"), ("yyyy-MM-dd", "2019-05-06"), ("dd/MM/yyyy", "06/05/2019"), (null, "06.05.2019") })
+            {
+                main.SelectedTab = 5;
+                Dispatcher.UIThread.RunJobs();
+                main.Settings.DateFormat = SettingsViewModel.DateFormatChoices.Single(choice => choice.Value == format);
+                main.SelectedTab = records;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal((expected, new DateTime(2019, 5, 6)), (Shown(), page.Editor!.EnteredOn));
+            }
+        }
+        finally
+        {
+            DateFormats.Use(null);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task An_encrypted_export_can_be_imported_after_confirmation()
     {
         var (window, page) = await OpenAsync();
@@ -1198,6 +1231,8 @@ public sealed class HardwarePageTests : IDisposable
         editor.Condition = editor.Conditions[3];
         editor.HasOriginalBox = true;
         editor.BoxCondition = editor.Conditions[5];
+        editor.HasOriginalManual = true;
+        editor.ManualCondition = editor.Conditions[4];
         editor.AddAccessoryCommand.Execute(null);
         editor.Accessories[0].Name = "Souris";
         editor.AddAccessoryCommand.Execute(null);

@@ -356,7 +356,13 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Property<Guid?>("ConditionId")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateOnly?>("EnteredOn")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("HasOriginalBox")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("HasOriginalManual")
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("HasSccChip")
@@ -369,6 +375,9 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<Guid?>("LocationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("ManualConditionId")
                         .HasColumnType("TEXT");
 
                     b.Property<int?>("MediumCount")
@@ -401,6 +410,9 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Property<decimal?>("PurchasePrice")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Reference")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Seller")
                         .HasColumnType("TEXT");
 
@@ -413,6 +425,9 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Property<string>("SoftwareVersion")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateOnly?>("UpdatedOn")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Working")
                         .HasColumnType("INTEGER");
 
@@ -423,6 +438,8 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.HasIndex("ConditionId");
 
                     b.HasIndex("LocationId");
+
+                    b.HasIndex("ManualConditionId");
 
                     b.HasIndex("MediumId");
 
@@ -915,6 +932,11 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                         .HasForeignKey("LocationId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("RetroDeepInventory.Domain.Condition", "ManualCondition")
+                        .WithMany()
+                        .HasForeignKey("ManualConditionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("RetroDeepInventory.Domain.SoftwareMedium", "Medium")
                         .WithMany()
                         .HasForeignKey("MediumId")
@@ -931,6 +953,8 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Navigation("Condition");
 
                     b.Navigation("Location");
+
+                    b.Navigation("ManualCondition");
 
                     b.Navigation("Medium");
 

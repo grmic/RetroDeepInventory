@@ -130,6 +130,7 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
         item.HasOne(row => row.Model).WithMany().HasForeignKey(row => row.ModelId).OnDelete(DeleteBehavior.Restrict);
         item.HasOne(row => row.Condition).WithMany().HasForeignKey(row => row.ConditionId).OnDelete(DeleteBehavior.Restrict);
         item.HasOne(row => row.BoxCondition).WithMany().HasForeignKey(row => row.BoxConditionId).OnDelete(DeleteBehavior.Restrict);
+        item.HasOne(row => row.ManualCondition).WithMany().HasForeignKey(row => row.ManualConditionId).OnDelete(DeleteBehavior.Restrict);
         item.HasOne(row => row.Medium).WithMany().HasForeignKey(row => row.MediumId).OnDelete(DeleteBehavior.Restrict);
         item.HasOne(row => row.Location).WithMany().HasForeignKey(row => row.LocationId).OnDelete(DeleteBehavior.Restrict);
         item.HasMany(row => row.Loans).WithOne().HasForeignKey(row => row.ItemId).OnDelete(DeleteBehavior.Cascade);

@@ -35,6 +35,7 @@ internal static class Program
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
         AppLanguage.Use(AppLanguage.Resolve(services.GetRequiredService<AppSettings>().Language, CultureInfo.CurrentUICulture));
+        DateFormats.Use(services.GetRequiredService<AppSettings>().DateFormat);
         if (ServerCommands.Handles(args))
         {
             return Task.Run(() => services.GetRequiredService<ServerCommands>().RunAsync(args, new ConsoleTerminal(), CancellationToken.None))

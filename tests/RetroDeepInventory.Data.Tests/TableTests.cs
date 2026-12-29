@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
@@ -58,6 +59,8 @@ public sealed class TableTests : IAsyncLifetime
             ConditionId = state.Id,
             HasOriginalBox = true,
             BoxConditionId = state.Id,
+            HasOriginalManual = true,
+            ManualConditionId = state.Id,
             Accessories = [new("Manette", 2, true, null, null), new("Manuel", 1, false, null, null)],
             Location = "Cave",
             PurchasePrice = 1234.5m,
@@ -68,6 +71,9 @@ public sealed class TableTests : IAsyncLifetime
             Estimates = [new(new DateOnly(2026, 1, 2), 100.5m, 180.5m, "CHF", "CH", null, null)],
             Sale = new(new DateOnly(2026, 5, 6), 300.5m, 12.3m, "CHF", "Dana", null, null),
             Notes = "Première ligne\nDeuxième ligne",
+            Reference = "RC-742",
+            EnteredOn = new DateOnly(2019, 5, 6),
+            UpdatedOn = new DateOnly(2020, 7, 8),
         };
         Assert.NotNull((await Hardware.SaveAsync(draft, true, None)).Id);
 
@@ -264,6 +270,23 @@ public sealed class TableTests : IAsyncLifetime
         }
     }
 
+    [Theory]
+    [InlineData("MM/dd/yyyy", "mm/dd/yyyy", "month/day/year")]
+    [InlineData("yyyy-MM-dd", "yyyy-mm-dd", "year-month-day")]
+    [InlineData("d MMM yyyy", "dd.mm.yyyy", "day.month.year")]
+    public async Task Spreadsheets_write_dates_in_the_chosen_format(string format, string excel, string openDocument)
+    {
+        var culture = (CultureInfo)CultureInfo.CurrentCulture.Clone();
+        culture.DateTimeFormat.ShortDatePattern = format;
+        CultureInfo.CurrentCulture = culture;
+        await Hardware.SaveAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "ZX81" }, true, None);
+
+        var styles = ReadXml(await ExportAsync(TableFormat.Excel), "xl/styles.xml").Descendants();
+        Assert.Equal(excel, Assert.Single(styles, element => element.Name.LocalName == "numFmt").Attribute("formatCode")!.Value);
+        var date = Assert.Single(ReadXml(await ExportAsync(TableFormat.OpenDocument), "content.xml").Descendants(), element => element.Name.LocalName == "date-style");
+        Assert.Equal(openDocument, string.Concat(date.Elements().Select(part => part.Name.LocalName == "text" ? part.Value : part.Name.LocalName)));
+    }
+
     [Fact]
     public async Task Only_chosen_columns_and_unsold_items_are_written()
     {
@@ -300,7 +323,7 @@ public sealed class TableTests : IAsyncLifetime
         var page = await ExportRecordAsync(id, TableFormat.Html, false);
         Assert.Contains("<h1>Amiga &lt;500&gt;</h1>", page, StringComparison.Ordinal);
         Assert.Contains("Exposition", page, StringComparison.Ordinal);
-        Assert.Contains("2026-02-03", page, StringComparison.Ordinal);
+        Assert.Contains(new DateOnly(2026, 2, 3).ToString("d", CultureInfo.CurrentCulture), page, StringComparison.Ordinal);
         Assert.Contains("alt=\"&quot;Face&quot;\" src=\"data:image/jpeg;base64," + Convert.ToBase64String(photo), page, StringComparison.Ordinal);
         Assert.Contains("Offerte par Camille", await ExportRecordAsync(id, TableFormat.Text, false), StringComparison.Ordinal);
 

@@ -62,6 +62,25 @@ public sealed class SettingsTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Each_visitor_can_choose_how_dates_are_written()
+    {
+        using var browser = await _site.SignInAsync("Zem");
+        var id = (await _site.Get<IHardwareService>().SaveAsync(
+            new HardwareDraft { Kind = HardwareKind.Machine, Name = "Datée", EnteredOn = new DateOnly(2019, 5, 6) }, true, None)).Id;
+        await SendAsync(browser, "/configuration", "general", ("dates", "yyyy-MM-dd"));
+        Assert.Equal("yyyy-MM-dd", Settings.DateFormat);
+        using var visitor = await _site.SignInAsync("Curieux");
+        Assert.Contains("2019-05-06", await visitor.ReadAsync($"/fiche/{id}"), StringComparison.Ordinal);
+
+        var answer = await visitor.PostAsync(Site.PasswordPath, Site.DatesPath, ("format", "dd.MM.yyyy"));
+        Assert.Equal((HttpStatusCode.Redirect, "__Host-dates=dd.MM.yyyy"), (answer.StatusCode, string.Join('|', answer.Headers.TryGetValues("Set-Cookie", out var kept) ? kept : []).Split(';')[0]));
+        Assert.Contains("06.05.2019", await visitor.ReadAsync($"/fiche/{id}"), StringComparison.Ordinal);
+        Assert.Contains("2019-05-06", await browser.ReadAsync($"/fiche/{id}"), StringComparison.Ordinal);
+        await visitor.PostAsync(Site.PasswordPath, Site.DatesPath, ("format", "HH"));
+        Assert.Contains("2019-05-06", await visitor.ReadAsync($"/fiche/{id}"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task An_ai_model_is_chosen_with_its_server()
     {
         using var browser = await _site.SignInAsync("Zem");

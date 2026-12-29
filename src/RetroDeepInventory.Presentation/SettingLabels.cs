@@ -1,3 +1,4 @@
+using System.Globalization;
 using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Application.Storage;
 
@@ -23,6 +24,16 @@ public static class SettingLabels
         AppLanguage.English => Texts.Get("Settings_English"),
         _ => Texts.Get("Settings_SystemLanguage"),
     };
+
+    /// <summary>« jour.mois.année, comme 31.12.2026 », pour distinguer sans doute le jour du mois.</summary>
+    public static string DateFormatLabel(string? format) => format is null
+        ? Texts.Get("Settings_UsualDates")
+        : Texts.Format(
+            "Settings_DateExample",
+            format.Replace("dd", Texts.Get("Settings_DateDay"), StringComparison.Ordinal)
+                .Replace("MM", Texts.Get("Settings_DateMonth"), StringComparison.Ordinal)
+                .Replace("yyyy", Texts.Get("Settings_DateYear"), StringComparison.Ordinal),
+            new DateOnly(2026, 12, 31).ToString(format, CultureInfo.InvariantCulture));
 
     public static string FrequencyLabel(BackupFrequency frequency) => Texts.Get(frequency switch
     {

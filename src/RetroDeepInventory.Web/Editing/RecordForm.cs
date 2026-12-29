@@ -134,6 +134,7 @@ internal static class RecordForm
                 (isPeripheral, Of("connecteur", "Hardware_Connector", Join(Texts.List("Hardware_UsualConnectors"), known.Connectors))),
                 (isSoftware, Of("type-logiciel", "Software_Type", known.SoftwareTypes)),
                 (isSoftware, Of("genre", "Software_GenreField", known.SoftwareGenres)),
+                (true, Of("reference", "Hardware_Reference")),
                 (true, Typed("annee", "Hardware_Year", FieldType.Whole)),
                 (isMachine, Of("processeur", "Hardware_Processor", known.Processors)),
                 (isMachine, Of("memoire", "Hardware_Memory")),
@@ -162,6 +163,8 @@ internal static class RecordForm
                 (true, State("etat", "Hardware_Condition")),
                 (true, Typed("boite", "Hardware_Box", FieldType.Check)),
                 (true, State("etat-boite", "Hardware_BoxCondition")),
+                (true, Typed("mode-emploi", "Hardware_Manual", FieldType.Check)),
+                (true, State("etat-mode-emploi", "Hardware_ManualCondition")),
                 (!isSoftware, Of("clavier", "Hardware_Keyboard", Join(UsualKeyboardLayouts, known.KeyboardLayouts))),
                 (isSoftware, Of("support", "Software_Medium", known.Media)),
                 (isSoftware, Typed("nombre-supports", "Software_MediumCount", FieldType.Whole)),
@@ -226,6 +229,8 @@ internal static class RecordForm
                     new Field("vente-monnaie", Texts.Get("Hardware_Currency"), Suggestions: currencies, Default: market.Currency),
                     Of("acheteur", "Hardware_Buyer"), Of("vente-contact", "Hardware_LoanContact"), Typed("vente-remarque", "Hardware_Note", FieldType.LongText),
                 ]),
+            new(Texts.Get("Hardware_RecordDates"),
+                [Typed("saisie", "Hardware_EnteredOn", FieldType.Date), Typed("mise-a-jour", "Hardware_UpdatedOn", FieldType.Date)]),
         ]);
         return sections;
     }
@@ -253,6 +258,8 @@ internal static class RecordForm
         values.Set("etat", draft.ConditionId);
         values.Set("boite", draft.HasOriginalBox);
         values.Set("etat-boite", draft.BoxConditionId);
+        values.Set("mode-emploi", draft.HasOriginalManual);
+        values.Set("etat-mode-emploi", draft.ManualConditionId);
         values.Set("clavier", draft.KeyboardLayout);
         values.Set("support", draft.Medium);
         values.Set("nombre-supports", draft.MediumCount);
@@ -261,11 +268,14 @@ internal static class RecordForm
         values.Set("megarom", draft.IsMegaRom);
         values.Set("version", draft.SoftwareVersion);
         values.Set("langue", draft.SoftwareLanguage);
+        values.Set("reference", draft.Reference);
         values.Set("serie", draft.SerialNumber);
         values.Set("proprietaire", draft.Owner);
         values.Set("emplacement", draft.Location);
         values.Set("modifications", draft.Modifications);
         values.Set("notes", draft.Notes);
+        values.Set("saisie", draft.EnteredOn);
+        values.Set("mise-a-jour", draft.UpdatedOn);
         values.Set("achat-prix", draft.PurchasePrice);
         values.Set("achat-monnaie", draft.PurchaseCurrency);
         values.Set("achat-date", draft.PurchaseDate);
@@ -324,7 +334,7 @@ internal static class RecordForm
                     .Select(row => read(name => FormValues.Key(list, row, name)))];
         }
 
-        var hasBox = values.IsChecked("boite");
+        var (hasBox, hasManual) = (values.IsChecked("boite"), values.IsChecked("mode-emploi"));
         var (price, salePrice, fees) = (values.Amount("achat-prix"), values.Amount("vente-prix"), values.Amount("vente-frais"));
         return original with
         {
@@ -351,6 +361,8 @@ internal static class RecordForm
             ConditionId = values.Id("etat"),
             HasOriginalBox = hasBox,
             BoxConditionId = hasBox ? values.Id("etat-boite") : null,
+            HasOriginalManual = hasManual,
+            ManualConditionId = hasManual ? values.Id("etat-mode-emploi") : null,
             KeyboardLayout = values.Text("clavier"),
             Medium = values.Text("support"),
             MediumCount = values.Whole("nombre-supports"),
@@ -359,11 +371,14 @@ internal static class RecordForm
             IsMegaRom = values.IsChecked("megarom"),
             SoftwareVersion = values.Text("version"),
             SoftwareLanguage = values.Text("langue"),
+            Reference = values.Text("reference"),
             SerialNumber = values.Text("serie"),
             Owner = values.Text("proprietaire"),
             Location = values.Text("emplacement"),
             Modifications = values.Text("modifications"),
             Notes = values.Text("notes"),
+            EnteredOn = values.Date("saisie"),
+            UpdatedOn = values.Date("mise-a-jour"),
             Faults = Rows("panne", key => new FaultDraft(
                 values.Date(key("date")) ?? today, values.Text(key("probleme")), values.Text(key("essais")), values.Text(key("solution")), values.IsChecked(key("reparee")))),
             Upkeeps = Rows("entretien", key => new UpkeepDraft(

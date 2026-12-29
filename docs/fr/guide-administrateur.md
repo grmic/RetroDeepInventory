@@ -232,12 +232,14 @@ jq -c 'select(.Action == "SignInRefused") | [.At, .Target, .Device]' journaux/au
 
 | Moteur | À savoir |
 |---|---|
-| Intégrée au logiciel | Rien d'autre à installer. La page conseille un modèle selon la mémoire, le télécharge depuis Hugging Face et vérifie son empreinte. Elle utilise la carte graphique d'un Mac Silicon, et seulement le processeur sous Windows et Linux |
+| Intégrée au logiciel | Rien d'autre à installer. La page conseille un modèle selon la mémoire, le télécharge depuis Hugging Face et vérifie son empreinte. Elle utilise la puce graphique d'un Mac Silicon, et une carte graphique dédiée (NVIDIA, AMD ou Intel) sous Windows et Linux, avec le pilote Vulkan livré par le fabricant. Sinon, elle utilise le processeur |
 | [LM Studio](https://lmstudio.ai) | Active son serveur local, partie Développeur. Adresse : `http://localhost:1234/v1` |
 | [Ollama](https://ollama.com) | Adresse : `http://localhost:11434/v1` |
 | Autre adresse | Un serveur compatible avec l'API d'OpenAI, sans clé, par exemple LM Studio sur un autre ordinateur |
 
 Un modèle de 7 milliards de paramètres ou plus remplit mieux les fiches. L'IA intégrée recommande 8 Go de mémoire pour son petit modèle et 16 Go pour le grand. Elle reconnaît aussi les fichiers GGUF placés dans son dossier de modèles et ses sous-dossiers : tu peux donc choisir le dossier des modèles de LM Studio. Elle libère la mémoire après cinq minutes sans question.
+
+**Carte graphique.** Le logiciel place dans la mémoire de la carte autant de couches du modèle qu'elle peut en contenir, et le processeur calcule le reste. Si un pilote défaillant ferme le logiciel, « Utiliser la carte graphique » se décoche à la question suivante. Mets le pilote à jour, puis coche de nouveau la case. Au niveau « Informations en plus », le journal du logiciel note le nombre de couches placées sur la carte.
 
 Vers une autre machine en `http://`, les demandes ne sont pas chiffrées : reste sur un réseau de confiance.
 

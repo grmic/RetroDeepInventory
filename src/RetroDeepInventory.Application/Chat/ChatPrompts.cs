@@ -130,6 +130,7 @@ internal static class ChatPrompts
         });
         Add("Nom", record.Name);
         Add("Fabricant ou éditeur", record.Manufacturer);
+        Add("Référence", record.Reference);
         Add("Année", record.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture));
         Add("Famille", record.Family);
         Add("Catégorie", record.Category ?? record.PeripheralType ?? record.SoftwareType);

@@ -35,6 +35,7 @@ internal static class HardwareMapper
     {
         Id = item.Id,
         KeyboardLayout = item.KeyboardLayout,
+        Reference = item.Reference,
         Medium = item.Medium?.Name,
         MediumCount = item.MediumCount,
         MediumFormat = item.MediumFormat,
@@ -48,6 +49,8 @@ internal static class HardwareMapper
         ConditionId = item.ConditionId,
         HasOriginalBox = item.HasOriginalBox,
         BoxConditionId = item.BoxConditionId,
+        HasOriginalManual = item.HasOriginalManual,
+        ManualConditionId = item.ManualConditionId,
         Modifications = item.Modifications,
         Location = item.Location?.Name,
         PurchasePrice = item.PurchasePrice,
@@ -55,6 +58,8 @@ internal static class HardwareMapper
         PurchaseDate = item.PurchaseDate,
         Seller = item.Seller,
         Notes = item.Notes,
+        EnteredOn = item.EnteredOn,
+        UpdatedOn = item.UpdatedOn,
         Faults = [.. item.Faults.OrderBy(fault => fault.Order)
             .Select(fault => new FaultDraft(fault.Date, fault.Problem, fault.Attempts, fault.Solution, fault.IsResolved))],
         Upkeeps = [.. item.Upkeeps.OrderBy(upkeep => upkeep.Order)
@@ -150,6 +155,7 @@ internal static class HardwareMapper
             Id = existing?.Id ?? Guid.CreateVersion7(),
             ModelId = modelId,
             KeyboardLayout = Clean(draft.KeyboardLayout),
+            Reference = Clean(draft.Reference),
             MediumId = mediumId,
             MediumCount = isSoftware ? draft.MediumCount : null,
             MediumFormat = isSoftware ? Clean(draft.MediumFormat) : null,
@@ -163,6 +169,8 @@ internal static class HardwareMapper
             ConditionId = draft.ConditionId,
             HasOriginalBox = draft.HasOriginalBox,
             BoxConditionId = draft.HasOriginalBox ? draft.BoxConditionId : null,
+            HasOriginalManual = draft.HasOriginalManual,
+            ManualConditionId = draft.HasOriginalManual ? draft.ManualConditionId : null,
             Modifications = Clean(draft.Modifications),
             LocationId = locationId,
             PurchasePrice = draft.PurchasePrice,
@@ -170,6 +178,8 @@ internal static class HardwareMapper
             PurchaseDate = draft.PurchaseDate,
             Seller = Clean(draft.Seller),
             Notes = Clean(draft.Notes),
+            EnteredOn = draft.EnteredOn,
+            UpdatedOn = draft.UpdatedOn,
         };
         item.Faults.AddRange(draft.Faults.Select((fault, index) => new Fault
         {
