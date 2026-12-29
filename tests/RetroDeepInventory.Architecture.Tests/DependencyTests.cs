@@ -56,7 +56,7 @@ public class DependencyTests
     public void Screens_never_reach_the_database_or_the_desktop()
     {
         var ui = typeof(UiModule).Assembly;
-        Assert.Empty(Modules(ui).Except([Prefix + "Application", Prefix + "Domain"]));
+        Assert.Empty(Modules(ui).Except([Prefix + "Presentation", Prefix + "Application", Prefix + "Domain"]));
         Assert.DoesNotContain(References(ui), name =>
             name.Contains("Sqlite", StringComparison.OrdinalIgnoreCase)
             || name.Contains("EntityFramework", StringComparison.Ordinal)

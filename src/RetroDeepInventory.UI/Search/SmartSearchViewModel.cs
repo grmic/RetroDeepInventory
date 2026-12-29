@@ -7,9 +7,9 @@ using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Domain.Hardware;
+using RetroDeepInventory.Presentation;
 using RetroDeepInventory.UI.Exchange;
 using RetroDeepInventory.UI.Hardware;
-using RetroDeepInventory.UI.Localization;
 using RetroDeepInventory.UI.Lookup;
 
 namespace RetroDeepInventory.UI.Search;

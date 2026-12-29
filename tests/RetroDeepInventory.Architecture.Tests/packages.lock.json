@@ -534,26 +534,26 @@
           "LLamaSharp.Backend.Cpu": "[1.1.2, )",
           "Microsoft.Extensions.DependencyInjection": "[11.0.1, )",
           "Microsoft.Extensions.Logging.Console": "[11.0.1, )",
-          "RetroDeepInventory.Data.Sqlite": "[0.3.0-essai, )",
-          "RetroDeepInventory.EmbeddedAi": "[0.3.0-essai, )",
-          "RetroDeepInventory.Files": "[0.3.0-essai, )",
-          "RetroDeepInventory.Online": "[0.3.0-essai, )",
-          "RetroDeepInventory.Pdf": "[0.3.0-essai, )",
-          "RetroDeepInventory.UI": "[0.3.0-essai, )"
+          "RetroDeepInventory.Data.Sqlite": "[0.6.0-essai, )",
+          "RetroDeepInventory.EmbeddedAi": "[0.6.0-essai, )",
+          "RetroDeepInventory.Files": "[0.6.0-essai, )",
+          "RetroDeepInventory.Online": "[0.6.0-essai, )",
+          "RetroDeepInventory.Pdf": "[0.6.0-essai, )",
+          "RetroDeepInventory.UI": "[0.6.0-essai, )"
         }
       },
       "retrodeepinventory.application": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
-          "RetroDeepInventory.Domain": "[0.3.0-essai, )"
+          "RetroDeepInventory.Domain": "[0.6.0-essai, )"
         }
       },
       "retrodeepinventory.data.sqlite": {
         "type": "Project",
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Sqlite": "[10.0.16, )",
-          "RetroDeepInventory.Application": "[0.3.0-essai, )"
+          "RetroDeepInventory.Application": "[0.6.0-essai, )"
         }
       },
       "retrodeepinventory.domain": {
@@ -565,14 +565,14 @@
           "LLamaSharp": "[1.1.2, )",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
           "Microsoft.Extensions.Logging.Abstractions": "[11.0.1, )",
-          "RetroDeepInventory.Application": "[0.3.0-essai, )"
+          "RetroDeepInventory.Application": "[0.6.0-essai, )"
         }
       },
       "retrodeepinventory.files": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
-          "RetroDeepInventory.Application": "[0.3.0-essai, )"
+          "RetroDeepInventory.Application": "[0.6.0-essai, )"
         }
       },
       "retrodeepinventory.online": {
@@ -580,16 +580,22 @@
         "dependencies": {
           "AngleSharp": "[1.11.4, )",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
-          "RetroDeepInventory.Application": "[0.3.0-essai, )"
+          "RetroDeepInventory.Application": "[0.6.0-essai, )"
         }
       },
       "retrodeepinventory.pdf": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
-          "RetroDeepInventory.Application": "[0.3.0-essai, )",
+          "RetroDeepInventory.Application": "[0.6.0-essai, )",
           "SkiaSharp": "[3.119.4, )",
           "SkiaSharp.NativeAssets.Linux": "[3.119.4, )"
+        }
+      },
+      "retrodeepinventory.presentation": {
+        "type": "Project",
+        "dependencies": {
+          "RetroDeepInventory.Application": "[0.6.0-essai, )"
         }
       },
       "retrodeepinventory.ui": {
@@ -602,7 +608,7 @@
           "CommunityToolkit.Mvvm": "[8.4.2, )",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
           "Microsoft.Extensions.Logging.Abstractions": "[11.0.1, )",
-          "RetroDeepInventory.Application": "[0.3.0-essai, )"
+          "RetroDeepInventory.Presentation": "[0.6.0-essai, )"
         }
       },
       "AngleSharp": {

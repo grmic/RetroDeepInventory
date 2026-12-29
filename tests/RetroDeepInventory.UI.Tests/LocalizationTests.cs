@@ -6,20 +6,24 @@ namespace RetroDeepInventory.UI.Tests;
 
 public partial class LocalizationTests
 {
-    private static readonly string UiFolder = Path.GetFullPath(
-        Path.Combine(SourceFolder(), "..", "..", "src", "RetroDeepInventory.UI"));
+    /// <summary>Client lourd, serveur web et textes communs.</summary>
+    private static readonly string[] Folders =
+        [.. new[] { "UI", "Web", "Presentation" }
+            .Select(name => Path.GetFullPath(Path.Combine(SourceFolder(), "..", "..", "src", $"RetroDeepInventory.{name}")))
+            .Where(Directory.Exists)];
+
+    private static readonly string TextFolder = Path.Combine(Folders[^1], "Localization");
 
     [Fact]
     public void Every_language_translates_every_text()
     {
-        var folder = Path.Combine(UiFolder, "Localization");
-        var french = Keys(Path.Combine(folder, "Strings.resx"));
+        var french = Keys(Path.Combine(TextFolder, "Strings.resx"));
         Assert.NotEmpty(french);
 
-        foreach (var file in Directory.GetFiles(folder, "Strings.*.resx"))
+        foreach (var file in Directory.GetFiles(TextFolder, "Strings.*.resx"))
         {
             Assert.Equal(french, Keys(file));
-            var (source, translation) = (Values(Path.Combine(folder, "Strings.resx")), Values(file));
+            var (source, translation) = (Values(Path.Combine(TextFolder, "Strings.resx")), Values(file));
             Assert.All(french, key => Assert.Equal(Marks(source[key]), Marks(translation[key])));
         }
     }
@@ -27,19 +31,19 @@ public partial class LocalizationTests
     [Fact]
     public void Used_and_defined_texts_match()
     {
-        var used = Directory.EnumerateFiles(UiFolder, "*.*", SearchOption.AllDirectories)
+        var used = Files("*.*")
             .Where(IsSource)
             .SelectMany(file => UsedKey().Matches(File.ReadAllText(file)))
             .Select(match => match.Groups[1].Value)
             .ToHashSet();
 
-        Assert.Equal(Keys(Path.Combine(UiFolder, "Localization", "Strings.resx")), used.Order(StringComparer.Ordinal));
+        Assert.Equal(Keys(Path.Combine(TextFolder, "Strings.resx")), used.Order(StringComparer.Ordinal));
     }
 
     [Fact]
     public void Screens_contain_no_hard_coded_text()
     {
-        var found = Directory.EnumerateFiles(UiFolder, "*.axaml", SearchOption.AllDirectories)
+        var found = Files("*.axaml").Concat(Files("*.razor"))
             .Where(IsSource)
             .SelectMany(file => HardCodedText().Matches(File.ReadAllText(file))
                 .Select(match => $"{Path.GetFileName(file)} : {match.Value}"));
@@ -47,8 +51,11 @@ public partial class LocalizationTests
         Assert.Empty(found);
     }
 
+    private static IEnumerable<string> Files(string pattern) =>
+        Folders.SelectMany(folder => Directory.EnumerateFiles(folder, pattern, SearchOption.AllDirectories));
+
     private static bool IsSource(string file) =>
-        file.EndsWith(".cs", StringComparison.Ordinal) || file.EndsWith(".axaml", StringComparison.Ordinal)
+        Path.GetExtension(file) is ".cs" or ".axaml" or ".razor"
             ? !file.Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj")
             : false;
 

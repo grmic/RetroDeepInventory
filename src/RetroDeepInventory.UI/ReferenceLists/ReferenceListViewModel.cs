@@ -4,7 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Domain;
-using RetroDeepInventory.UI.Localization;
+using RetroDeepInventory.Presentation;
 
 namespace RetroDeepInventory.UI.ReferenceLists;
 

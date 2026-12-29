@@ -5,8 +5,8 @@ using Microsoft.Extensions.Logging;
 using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Domain.Hardware;
+using RetroDeepInventory.Presentation;
 using RetroDeepInventory.UI.Hardware;
-using RetroDeepInventory.UI.Localization;
 using RetroDeepInventory.UI.Platform;
 
 namespace RetroDeepInventory.UI.Lookup;

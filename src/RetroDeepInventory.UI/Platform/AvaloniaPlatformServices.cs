@@ -3,7 +3,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Domain.Hardware;
-using RetroDeepInventory.UI.Localization;
+using RetroDeepInventory.Presentation;
 
 namespace RetroDeepInventory.UI.Platform;
 

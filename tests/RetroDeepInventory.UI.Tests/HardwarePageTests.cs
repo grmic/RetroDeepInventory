@@ -25,10 +25,10 @@ using RetroDeepInventory.Data.Sqlite;
 using RetroDeepInventory.Domain.Hardware;
 using RetroDeepInventory.Files;
 using RetroDeepInventory.Pdf;
+using RetroDeepInventory.Presentation;
 using RetroDeepInventory.UI.Configuration;
 using RetroDeepInventory.UI.Exchange;
 using RetroDeepInventory.UI.Hardware;
-using RetroDeepInventory.UI.Localization;
 using RetroDeepInventory.UI.Platform;
 using RetroDeepInventory.UI.Shell;
 

@@ -10,7 +10,7 @@ internal sealed class SqliteStorageInitializer(
 {
     public async Task InitializeAsync(CancellationToken cancellationToken)
     {
-        CreatePrivateDirectory(Path.GetDirectoryName(location.Current.Database)!);
+        PrivateDirectory.Create(Path.GetDirectoryName(location.Current.Database)!);
 
         await using var context = await contexts.CreateDbContextAsync(cancellationToken);
         await BackUpBeforeUpgradeAsync(context, cancellationToken);
@@ -79,18 +79,5 @@ internal sealed class SqliteStorageInitializer(
         addEntries();
         context.Settings.Add(new Setting { Key = marker, Value = "1" });
         await context.SaveChangesAsync(cancellationToken);
-    }
-
-    /// <summary>Sous macOS et Linux, seul l'utilisateur peut lire le dossier. Windows protège déjà son profil.</summary>
-    private static void CreatePrivateDirectory(string path)
-    {
-        if (OperatingSystem.IsWindows())
-        {
-            Directory.CreateDirectory(path);
-        }
-        else
-        {
-            Directory.CreateDirectory(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        }
     }
 }

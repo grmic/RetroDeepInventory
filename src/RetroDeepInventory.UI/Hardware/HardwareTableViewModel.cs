@@ -6,6 +6,7 @@ using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Domain.Hardware;
+using RetroDeepInventory.Presentation;
 using RetroDeepInventory.UI.Exchange;
 
 namespace RetroDeepInventory.UI.Hardware;

@@ -129,7 +129,7 @@ dotnet test
 ```
 
 - **Textes :** aucun texte dans les écrans. Tout est dans `src/RetroDeepInventory.UI/Localization/Strings.resx`. L'anglais est dans `Strings.en.resx`. Une langue s'ajoute avec un fichier `Strings.xx.resx`, son code dans `AppLanguage.cs`, son nom dans `SettingsViewModel.cs` et ses listes dans `StarterLists.cs`. Les tests signalent les traductions manquantes.
-- **Base :** après un changement du modèle, `dotnet tool restore` puis `dotnet ef migrations add NomDuChangement --project src/RetroDeepInventory.Data.Sqlite`.
+- **Base :** après un changement du modèle, `dotnet tool restore` puis `dotnet ef migrations add NomDuChangement --context InventoryDbContext --project src/RetroDeepInventory.Data.Sqlite`. Les comptes web ont leur propre base : `--context AccountDbContext --output-dir Accounts/Migrations`.
 - **Paquets :** les versions sont dans `Directory.Packages.props` et figées par les fichiers `packages.lock.json`. Une vulnérabilité connue fait échouer la compilation.
 - **IA intégrée :** `RETRODEEPINVENTORY_MODELE=/chemin/modele.gguf dotnet test tests/RetroDeepInventory.EmbeddedAi.Tests` ajoute un essai avec un vrai modèle.
 - **Bibliothèques :** une nouvelle bibliothèque doit être ajoutée avec sa licence à `THIRD-PARTY-NOTICES.txt`. Un test le vérifie.

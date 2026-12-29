@@ -1,7 +1,7 @@
 using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Domain.Hardware;
+using RetroDeepInventory.Presentation;
 using RetroDeepInventory.UI.Hardware;
-using RetroDeepInventory.UI.Localization;
 
 namespace RetroDeepInventory.UI.Lookup;
 

@@ -9,7 +9,7 @@ using RetroDeepInventory.Application.Pricing;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
-using RetroDeepInventory.UI.Localization;
+using RetroDeepInventory.Presentation;
 
 namespace RetroDeepInventory.UI.Hardware;
 
@@ -322,16 +322,8 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     public static IReadOnlyList<Choice<WorkingState>> WorkingStates { get; } =
     [
         .. new[] { WorkingState.Unknown, WorkingState.Working, WorkingState.PartlyWorking, WorkingState.NotWorking }
-            .Select(state => new Choice<WorkingState>(state, WorkingLabel(state))),
+            .Select(state => new Choice<WorkingState>(state, HardwareLabels.WorkingLabel(state))),
     ];
-
-    internal static string WorkingLabel(WorkingState state) => Texts.Get(state switch
-    {
-        WorkingState.Working => "Working_Yes",
-        WorkingState.PartlyWorking => "Working_Partly",
-        WorkingState.NotWorking => "Working_No",
-        _ => "Working_Unknown",
-    });
 
     public static IReadOnlyList<Choice<string>> Countries { get; } =
     [

@@ -7,8 +7,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Domain;
+using RetroDeepInventory.Presentation;
 using RetroDeepInventory.UI.About;
-using RetroDeepInventory.UI.Localization;
 using RetroDeepInventory.UI.ReferenceLists;
 using RetroDeepInventory.UI.Shell;
 

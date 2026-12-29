@@ -6,8 +6,8 @@ using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Domain.Hardware;
+using RetroDeepInventory.Presentation;
 using RetroDeepInventory.UI.Hardware;
-using RetroDeepInventory.UI.Localization;
 using RetroDeepInventory.UI.Platform;
 
 namespace RetroDeepInventory.UI.Exchange;
@@ -235,7 +235,7 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
         return Texts.Format(
             "Table_InvalidLine",
             issue.Line,
-            issue.Column == TableColumn.SoldOn ? Texts.Get("Table_SaleWithoutDate") : HardwarePageViewModel.Describe(issue.Problem!.Value));
+            issue.Column == TableColumn.SoldOn ? Texts.Get("Table_SaleWithoutDate") : HardwareLabels.Describe(issue.Problem!.Value));
     }
 
     private async Task GuardImportAsync(Func<Task> action)

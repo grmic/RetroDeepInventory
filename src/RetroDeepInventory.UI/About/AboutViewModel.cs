@@ -2,7 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RetroDeepInventory.Application.Updates;
-using RetroDeepInventory.UI.Localization;
+using RetroDeepInventory.Presentation;
 using RetroDeepInventory.UI.Platform;
 
 namespace RetroDeepInventory.UI.About;

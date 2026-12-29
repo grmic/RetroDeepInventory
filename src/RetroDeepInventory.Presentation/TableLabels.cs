@@ -1,10 +1,8 @@
 using System.Globalization;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Domain.Hardware;
-using RetroDeepInventory.UI.Hardware;
-using RetroDeepInventory.UI.Localization;
 
-namespace RetroDeepInventory.UI.Exchange;
+namespace RetroDeepInventory.Presentation;
 
 /// <summary>Titres des tableaux et de leurs colonnes, dans la langue de l'interface.</summary>
 public static class TableLabels
@@ -14,7 +12,7 @@ public static class TableLabels
         Title = TitleOf(kind),
         Language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName,
         Columns = Enum.GetValues<TableColumn>().ToDictionary(column => column, column => ColumnLabel(column, kind)),
-        Working = Enum.GetValues<WorkingState>().ToDictionary(state => state, HardwareEditorViewModel.WorkingLabel),
+        Working = Enum.GetValues<WorkingState>().ToDictionary(state => state, HardwareLabels.WorkingLabel),
         Yes = Texts.Get("Table_Yes"),
         No = Texts.Get("Table_No"),
         Absent = Texts.Get("Table_Absent"),

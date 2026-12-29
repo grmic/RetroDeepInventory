@@ -8,6 +8,7 @@
     <Project Path="src/RetroDeepInventory.Files/RetroDeepInventory.Files.csproj" />
     <Project Path="src/RetroDeepInventory.Online/RetroDeepInventory.Online.csproj" />
     <Project Path="src/RetroDeepInventory.Pdf/RetroDeepInventory.Pdf.csproj" />
+    <Project Path="src/RetroDeepInventory.Presentation/RetroDeepInventory.Presentation.csproj" />
     <Project Path="src/RetroDeepInventory.UI/RetroDeepInventory.UI.csproj" />
   </Folder>
   <Folder Name="/tests/">

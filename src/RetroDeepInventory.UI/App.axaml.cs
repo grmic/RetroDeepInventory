@@ -3,7 +3,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
-using RetroDeepInventory.UI.Localization;
+using RetroDeepInventory.Presentation;
 using RetroDeepInventory.UI.Shell;
 
 namespace RetroDeepInventory.UI;

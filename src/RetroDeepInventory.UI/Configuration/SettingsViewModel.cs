@@ -7,7 +7,7 @@ using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.Storage;
-using RetroDeepInventory.UI.Localization;
+using RetroDeepInventory.Presentation;
 using RetroDeepInventory.UI.Lookup;
 using RetroDeepInventory.UI.Platform;
 

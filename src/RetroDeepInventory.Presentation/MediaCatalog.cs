@@ -1,13 +1,12 @@
 using RetroDeepInventory.Application.Localization;
-using RetroDeepInventory.UI.Localization;
 
-namespace RetroDeepInventory.UI.Hardware;
+namespace RetroDeepInventory.Presentation;
 
 /// <summary>
 /// Supports et formats proposés à la saisie. La capacité est celle qui reste après formatage par la machine :
 /// une même disquette n'a pas la même capacité sur Amiga et sur Atari ST. L'utilisateur peut saisir autre chose.
 /// </summary>
-internal static class MediaCatalog
+public static class MediaCatalog
 {
     private static readonly (string Name, string Formats)[] Disks =
     [

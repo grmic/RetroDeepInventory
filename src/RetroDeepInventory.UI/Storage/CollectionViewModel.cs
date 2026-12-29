@@ -3,8 +3,8 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Storage;
+using RetroDeepInventory.Presentation;
 using RetroDeepInventory.UI.Exchange;
-using RetroDeepInventory.UI.Localization;
 using RetroDeepInventory.UI.Platform;
 
 namespace RetroDeepInventory.UI.Storage;

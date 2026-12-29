@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using RetroDeepInventory.Application.Accounts;
 using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Exchange;
@@ -23,6 +24,7 @@ public static class ApplicationModule
         .AddReferenceList(name => new Condition(name))
         .AddReferenceList(name => new Location(name))
         .AddSingleton<AppSettings>()
+        .AddSingleton<IAccountService, AccountService>()
         .AddSingleton<IAiChat, AiChat>()
         .AddSingleton<IAiLookup, AiLookup>()
         .AddSingleton<ModelLibrary>()

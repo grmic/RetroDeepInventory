@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Resources;
 
-namespace RetroDeepInventory.UI.Localization;
+namespace RetroDeepInventory.Presentation;
 
 /// <summary>
 /// Textes de l'interface. Le français est dans Strings.resx. Une autre langue s'ajoute avec
@@ -10,7 +10,7 @@ namespace RetroDeepInventory.UI.Localization;
 public static class Texts
 {
     public static ResourceManager Resources { get; } =
-        new("RetroDeepInventory.UI.Localization.Strings", typeof(Texts).Assembly);
+        new("RetroDeepInventory.Presentation.Localization.Strings", typeof(Texts).Assembly);
 
     public static string Get(string key) =>
         Resources.GetString(key, CultureInfo.CurrentUICulture)
