@@ -1569,4 +1569,138 @@
   <data name="Hardware_NewSoftwareGenre" xml:space="preserve">
     <value>The software genre “{0}” does not exist yet.</value>
   </data>
+  <data name="Web_SignInTitle" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Web_SignIn" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Web_SignOut" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="Web_AccountName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Web_Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Web_Refused" xml:space="preserve">
+    <value>Name or password refused. After several failures, wait a few minutes before trying again.</value>
+  </data>
+  <data name="Web_ChangePassword" xml:space="preserve">
+    <value>Change password</value>
+  </data>
+  <data name="Web_TemporaryPassword" xml:space="preserve">
+    <value>This password is temporary. Choose your own to continue.</value>
+  </data>
+  <data name="Web_CurrentPassword" xml:space="preserve">
+    <value>Current password</value>
+  </data>
+  <data name="Web_NewPassword" xml:space="preserve">
+    <value>New password</value>
+  </data>
+  <data name="Web_NewPasswordAgain" xml:space="preserve">
+    <value>New password, once more</value>
+  </data>
+  <data name="Web_PasswordRule" xml:space="preserve">
+    <value>At least {0} characters. Several unrelated words are easy to remember.</value>
+  </data>
+  <data name="Web_RoleAdministration" xml:space="preserve">
+    <value>Administration</value>
+  </data>
+  <data name="Web_RoleConsultation" xml:space="preserve">
+    <value>Read only</value>
+  </data>
+  <data name="Web_InvalidName" xml:space="preserve">
+    <value>The name is empty or too long.</value>
+  </data>
+  <data name="Web_DuplicateName" xml:space="preserve">
+    <value>This name is already in use.</value>
+  </data>
+  <data name="Web_PasswordLength" xml:space="preserve">
+    <value>The password must have between {0} and {1} characters.</value>
+  </data>
+  <data name="Web_PasswordTooCommon" xml:space="preserve">
+    <value>This password is too easy to guess.</value>
+  </data>
+  <data name="Web_SamePassword" xml:space="preserve">
+    <value>The new password is the same as the old one.</value>
+  </data>
+  <data name="Web_LastAdministrator" xml:space="preserve">
+    <value>There must always be one active Administration account.</value>
+  </data>
+  <data name="Web_AccountNotFound" xml:space="preserve">
+    <value>This account does not exist.</value>
+  </data>
+  <data name="Web_PasswordsDiffer" xml:space="preserve">
+    <value>The two passwords are different.</value>
+  </data>
+  <data name="Web_WrongPassword" xml:space="preserve">
+    <value>The current password is wrong.</value>
+  </data>
+  <data name="Web_Empty" xml:space="preserve">
+    <value>No records yet.</value>
+  </data>
+  <data name="Web_NothingFound" xml:space="preserve">
+    <value>No matching records.</value>
+  </data>
+  <data name="Web_Count" xml:space="preserve">
+    <value>Records: {0}</value>
+  </data>
+  <data name="Web_More" xml:space="preserve">
+    <value>Show more</value>
+  </data>
+  <data name="Web_NotFound" xml:space="preserve">
+    <value>This record does not exist</value>
+  </data>
+  <data name="Web_Back" xml:space="preserve">
+    <value>Back to the collection</value>
+  </data>
+  <data name="Web_NoAdministrator" xml:space="preserve">
+    <value>First create an Administration account: RetroDeepInventory user add NAME --role administration</value>
+  </data>
+  <data name="Web_PortInUse" xml:space="preserve">
+    <value>Another program already uses this port. Choose another one with --port.</value>
+  </data>
+  <data name="Web_PortDenied" xml:space="preserve">
+    <value>The system refuses this port. Choose a port above 1024.</value>
+  </data>
+  <data name="Web_InvalidCertificate" xml:space="preserve">
+    <value>The installed certificate cannot be read.</value>
+  </data>
+  <data name="Web_CollectionMissing" xml:space="preserve">
+    <value>The database cannot be found: {0}</value>
+  </data>
+  <data name="Web_Started" xml:space="preserve">
+    <value>The server is running. Open one of these addresses in a browser:</value>
+  </data>
+  <data name="Web_HowToStop" xml:space="preserve">
+    <value>Ctrl+C stops the server.</value>
+  </data>
+  <data name="Web_Disabled" xml:space="preserve">
+    <value>disabled</value>
+  </data>
+  <data name="Web_NoAccount" xml:space="preserve">
+    <value>No accounts.</value>
+  </data>
+  <data name="Web_AccountAdded" xml:space="preserve">
+    <value>The account “{0}” has been created.</value>
+  </data>
+  <data name="Web_PasswordChanged" xml:space="preserve">
+    <value>The password of “{0}” has been changed.</value>
+  </data>
+  <data name="Web_AccountDeleted" xml:space="preserve">
+    <value>The account “{0}” has been deleted.</value>
+  </data>
+  <data name="Web_CommandHelp" xml:space="preserve">
+    <value>RetroDeepInventory                       Opens the application
+RetroDeepInventory server                Starts the web server
+  --port NUMBER                          HTTPS port, 8443 by default
+  --local                                Refuses other devices on the network
+RetroDeepInventory user add NAME --role administration
+RetroDeepInventory user add NAME --role consultation
+RetroDeepInventory user password NAME
+RetroDeepInventory user delete NAME
+RetroDeepInventory user list</value>
+  </data>
 </root>

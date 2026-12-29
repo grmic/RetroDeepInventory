@@ -14,6 +14,7 @@
     <ProjectReference Include="../RetroDeepInventory.Online/RetroDeepInventory.Online.csproj" />
     <ProjectReference Include="../RetroDeepInventory.Pdf/RetroDeepInventory.Pdf.csproj" />
     <ProjectReference Include="../RetroDeepInventory.UI/RetroDeepInventory.UI.csproj" />
+    <ProjectReference Include="../RetroDeepInventory.Web/RetroDeepInventory.Web.csproj" />
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.Logging.Console" />

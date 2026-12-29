@@ -23,14 +23,16 @@ internal sealed class HardwareService(
         HardwareKind kind, HardwareFilter filter, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(filter);
-        var items = await store.ListAsync(kind, cancellationToken);
-        return [.. items
+        return Select(await store.ListAsync(kind, cancellationToken), filter);
+    }
+
+    internal static IReadOnlyList<HardwareSummary> Select(IEnumerable<HardwareItem> items, HardwareFilter filter) =>
+        [.. items
             .Where(item => filter.Matches(item) && SearchText.Matches(filter.Words, SearchableTexts(item)))
             .Select(Summarize)
             .OrderBy(summary => summary.Name, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(summary => summary.Manufacturer, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(summary => summary.Id)];
-    }
 
     public async Task<HardwareDraft?> GetAsync(Guid id, CancellationToken cancellationToken)
     {
@@ -280,7 +282,8 @@ internal sealed class HardwareService(
         item.Sale is null
             ? item.Upkeeps.Where(row => row.IsDue(DateOnly.FromDateTime(DateTime.Today))).OrderBy(row => row.PlannedOn).ThenBy(row => row.Order).FirstOrDefault()?.Task
             : null,
-        item.Model.SoftwareGenre?.Name);
+        item.Model.SoftwareGenre?.Name,
+        item.Attachments.Where(file => file.Kind == AttachmentKind.Photo).OrderByDescending(file => file.IsMain).ThenBy(file => file.Order).FirstOrDefault()?.Id);
 
     private static IEnumerable<string?> SearchableTexts(HardwareItem item) =>
     [

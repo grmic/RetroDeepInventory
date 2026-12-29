@@ -9,6 +9,7 @@ using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Application.Storage;
+using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Domain;
 
 namespace RetroDeepInventory.Application;
@@ -36,6 +37,7 @@ public static class ApplicationModule
         .AddSingleton(TimeProvider.System)
         .AddSingleton<ITableExchange, TableExchange>()
         .AddSingleton<ICollectionExport, CollectionExport>()
+        .AddSingleton<ICollectionReader, CollectionReader>()
         .AddSingleton<IHardwareService, HardwareService>();
 
     private static IServiceCollection AddReferenceList<T>(this IServiceCollection services, Func<string, T> create)

@@ -1569,4 +1569,138 @@
   <data name="Hardware_NewSoftwareGenre" xml:space="preserve">
     <value>Le genre de logiciel « {0} » n’existe pas encore.</value>
   </data>
+  <data name="Web_SignInTitle" xml:space="preserve">
+    <value>Connexion</value>
+  </data>
+  <data name="Web_SignIn" xml:space="preserve">
+    <value>Se connecter</value>
+  </data>
+  <data name="Web_SignOut" xml:space="preserve">
+    <value>Se déconnecter</value>
+  </data>
+  <data name="Web_AccountName" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="Web_Password" xml:space="preserve">
+    <value>Mot de passe</value>
+  </data>
+  <data name="Web_Refused" xml:space="preserve">
+    <value>Nom ou mot de passe refusé. Après plusieurs échecs, attends quelques minutes avant de réessayer.</value>
+  </data>
+  <data name="Web_ChangePassword" xml:space="preserve">
+    <value>Changer le mot de passe</value>
+  </data>
+  <data name="Web_TemporaryPassword" xml:space="preserve">
+    <value>Ce mot de passe est provisoire. Choisis le tien pour continuer.</value>
+  </data>
+  <data name="Web_CurrentPassword" xml:space="preserve">
+    <value>Mot de passe actuel</value>
+  </data>
+  <data name="Web_NewPassword" xml:space="preserve">
+    <value>Nouveau mot de passe</value>
+  </data>
+  <data name="Web_NewPasswordAgain" xml:space="preserve">
+    <value>Nouveau mot de passe, une seconde fois</value>
+  </data>
+  <data name="Web_PasswordRule" xml:space="preserve">
+    <value>Au moins {0} caractères. Plusieurs mots sans rapport entre eux sont faciles à retenir.</value>
+  </data>
+  <data name="Web_RoleAdministration" xml:space="preserve">
+    <value>Administration</value>
+  </data>
+  <data name="Web_RoleConsultation" xml:space="preserve">
+    <value>Consultation</value>
+  </data>
+  <data name="Web_InvalidName" xml:space="preserve">
+    <value>Le nom est vide ou trop long.</value>
+  </data>
+  <data name="Web_DuplicateName" xml:space="preserve">
+    <value>Ce nom est déjà utilisé.</value>
+  </data>
+  <data name="Web_PasswordLength" xml:space="preserve">
+    <value>Le mot de passe doit avoir entre {0} et {1} caractères.</value>
+  </data>
+  <data name="Web_PasswordTooCommon" xml:space="preserve">
+    <value>Ce mot de passe est trop facile à deviner.</value>
+  </data>
+  <data name="Web_SamePassword" xml:space="preserve">
+    <value>Le nouveau mot de passe est identique à l’ancien.</value>
+  </data>
+  <data name="Web_LastAdministrator" xml:space="preserve">
+    <value>Il doit toujours rester un compte Administration actif.</value>
+  </data>
+  <data name="Web_AccountNotFound" xml:space="preserve">
+    <value>Ce compte n’existe pas.</value>
+  </data>
+  <data name="Web_PasswordsDiffer" xml:space="preserve">
+    <value>Les deux mots de passe sont différents.</value>
+  </data>
+  <data name="Web_WrongPassword" xml:space="preserve">
+    <value>Le mot de passe actuel est faux.</value>
+  </data>
+  <data name="Web_Empty" xml:space="preserve">
+    <value>Aucune fiche pour le moment.</value>
+  </data>
+  <data name="Web_NothingFound" xml:space="preserve">
+    <value>Aucune fiche ne correspond.</value>
+  </data>
+  <data name="Web_Count" xml:space="preserve">
+    <value>Fiches : {0}</value>
+  </data>
+  <data name="Web_More" xml:space="preserve">
+    <value>Afficher plus</value>
+  </data>
+  <data name="Web_NotFound" xml:space="preserve">
+    <value>Cette fiche n’existe pas</value>
+  </data>
+  <data name="Web_Back" xml:space="preserve">
+    <value>Retour à la collection</value>
+  </data>
+  <data name="Web_NoAdministrator" xml:space="preserve">
+    <value>Crée d’abord un compte Administration : RetroDeepInventory utilisateur ajouter NOM --role administration</value>
+  </data>
+  <data name="Web_PortInUse" xml:space="preserve">
+    <value>Un autre programme utilise déjà ce port. Choisis-en un autre avec --port.</value>
+  </data>
+  <data name="Web_PortDenied" xml:space="preserve">
+    <value>Le système refuse ce port. Choisis un port supérieur à 1024.</value>
+  </data>
+  <data name="Web_InvalidCertificate" xml:space="preserve">
+    <value>Le certificat installé est illisible.</value>
+  </data>
+  <data name="Web_CollectionMissing" xml:space="preserve">
+    <value>La base est introuvable : {0}</value>
+  </data>
+  <data name="Web_Started" xml:space="preserve">
+    <value>Le serveur est démarré. Ouvre une de ces adresses dans un navigateur :</value>
+  </data>
+  <data name="Web_HowToStop" xml:space="preserve">
+    <value>Ctrl+C arrête le serveur.</value>
+  </data>
+  <data name="Web_Disabled" xml:space="preserve">
+    <value>désactivé</value>
+  </data>
+  <data name="Web_NoAccount" xml:space="preserve">
+    <value>Aucun compte.</value>
+  </data>
+  <data name="Web_AccountAdded" xml:space="preserve">
+    <value>Le compte « {0} » est créé.</value>
+  </data>
+  <data name="Web_PasswordChanged" xml:space="preserve">
+    <value>Le mot de passe de « {0} » est changé.</value>
+  </data>
+  <data name="Web_AccountDeleted" xml:space="preserve">
+    <value>Le compte « {0} » est supprimé.</value>
+  </data>
+  <data name="Web_CommandHelp" xml:space="preserve">
+    <value>RetroDeepInventory                       Ouvre le logiciel
+RetroDeepInventory serveur               Démarre le serveur web
+  --port NUMÉRO                          Port HTTPS, 8443 par défaut
+  --local                                Refuse les autres appareils du réseau
+RetroDeepInventory utilisateur ajouter NOM --role administration
+RetroDeepInventory utilisateur ajouter NOM --role consultation
+RetroDeepInventory utilisateur mot-de-passe NOM
+RetroDeepInventory utilisateur supprimer NOM
+RetroDeepInventory utilisateur liste</value>
+  </data>
 </root>

@@ -1,0 +1,23 @@
+@page "/connexion"
+@attribute [AllowAnonymous]
+<PageTitle>@Texts.Get("Web_SignInTitle")</PageTitle>
+<form class="card narrow" method="post" action="@Site.SignInPath">
+  <h1>@Texts.Get("Web_SignInTitle")</h1>
+  @if (Failed is not null)
+  {
+    <p class="problem" role="alert">@Texts.Get("Web_Refused")</p>
+  }
+  <AntiforgeryToken />
+  <input type="hidden" name="retour" value="@Site.SafeReturn(Return)" />
+  <label>@Texts.Get("Web_AccountName")<input name="name" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="100" /></label>
+  <label>@Texts.Get("Web_Password")<input name="password" type="password" autocomplete="current-password" required maxlength="@PasswordRules.MaxLength" /></label>
+  <button class="main">@Texts.Get("Web_SignIn")</button>
+</form>
+
+@code {
+  [SupplyParameterFromQuery(Name = Site.FailedKey)]
+  private string? Failed { get; set; }
+
+  [SupplyParameterFromQuery(Name = Site.ReturnKey)]
+  private string? Return { get; set; }
+}

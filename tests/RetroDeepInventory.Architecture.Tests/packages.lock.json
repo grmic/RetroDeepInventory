@@ -539,7 +539,8 @@
           "RetroDeepInventory.Files": "[0.6.0-essai, )",
           "RetroDeepInventory.Online": "[0.6.0-essai, )",
           "RetroDeepInventory.Pdf": "[0.6.0-essai, )",
-          "RetroDeepInventory.UI": "[0.6.0-essai, )"
+          "RetroDeepInventory.UI": "[0.6.0-essai, )",
+          "RetroDeepInventory.Web": "[0.6.0-essai, )"
         }
       },
       "retrodeepinventory.application": {
@@ -608,6 +609,13 @@
           "CommunityToolkit.Mvvm": "[8.4.2, )",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
           "Microsoft.Extensions.Logging.Abstractions": "[11.0.1, )",
+          "RetroDeepInventory.Presentation": "[0.6.0-essai, )"
+        }
+      },
+      "retrodeepinventory.web": {
+        "type": "Project",
+        "dependencies": {
+          "RetroDeepInventory.Application": "[0.6.0-essai, )",
           "RetroDeepInventory.Presentation": "[0.6.0-essai, )"
         }
       },

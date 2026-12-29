@@ -62,7 +62,11 @@ public enum TableColumn
 
 /// <summary>Ce qu'il faut pour écrire ou lire une cellule.</summary>
 internal sealed record CellContext(
-    TableTexts Texts, IReadOnlyDictionary<Guid, string> ConditionNames, IReadOnlyDictionary<string, Guid> ConditionIds);
+    TableTexts Texts, IReadOnlyDictionary<Guid, string> ConditionNames, IReadOnlyDictionary<string, Guid> ConditionIds)
+{
+    public static CellContext Create(TableTexts texts, IReadOnlyList<Condition> known) => new(
+        texts, known.ToDictionary(entry => entry.Id, entry => entry.Name), known.ToDictionary(entry => entry.NormalizedName, entry => entry.Id));
+}
 
 /// <summary>Colonnes possibles d'un tableau : une ligne par fiche.</summary>
 public static partial class TableColumns

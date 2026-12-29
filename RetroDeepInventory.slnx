@@ -10,6 +10,7 @@
     <Project Path="src/RetroDeepInventory.Pdf/RetroDeepInventory.Pdf.csproj" />
     <Project Path="src/RetroDeepInventory.Presentation/RetroDeepInventory.Presentation.csproj" />
     <Project Path="src/RetroDeepInventory.UI/RetroDeepInventory.UI.csproj" />
+    <Project Path="src/RetroDeepInventory.Web/RetroDeepInventory.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/RetroDeepInventory.Architecture.Tests/RetroDeepInventory.Architecture.Tests.csproj" />
@@ -19,5 +20,6 @@
     <Project Path="tests/RetroDeepInventory.Files.Tests/RetroDeepInventory.Files.Tests.csproj" />
     <Project Path="tests/RetroDeepInventory.Online.Tests/RetroDeepInventory.Online.Tests.csproj" />
     <Project Path="tests/RetroDeepInventory.UI.Tests/RetroDeepInventory.UI.Tests.csproj" />
+    <Project Path="tests/RetroDeepInventory.Web.Tests/RetroDeepInventory.Web.Tests.csproj" />
   </Folder>
 </Solution>

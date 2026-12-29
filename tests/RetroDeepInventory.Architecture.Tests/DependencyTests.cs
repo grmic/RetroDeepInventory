@@ -10,6 +10,7 @@ using RetroDeepInventory.Files;
 using RetroDeepInventory.Online;
 using RetroDeepInventory.Pdf;
 using RetroDeepInventory.UI;
+using RetroDeepInventory.Web;
 
 namespace RetroDeepInventory.Architecture.Tests;
 
@@ -62,6 +63,10 @@ public class DependencyTests
             || name.Contains("EntityFramework", StringComparison.Ordinal)
             || name == "Avalonia.Desktop");
     }
+
+    [Fact]
+    public void The_web_server_never_reaches_the_database_or_the_screens() => Assert.Empty(
+        Modules(typeof(WebModule).Assembly).Except([Prefix + "Presentation", Prefix + "Application", Prefix + "Domain"]));
 
     [Fact]
     public void Every_shipped_library_has_its_license_in_the_notices()

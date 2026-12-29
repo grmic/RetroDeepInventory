@@ -1,0 +1,34 @@
+using RetroDeepInventory.Application.Exchange.Tables;
+using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.Search;
+using RetroDeepInventory.Domain.Hardware;
+
+namespace RetroDeepInventory.Application.Web;
+
+/// <summary>Textes d'une fiche, dans la langue de la personne qui la lit.</summary>
+public sealed record RecordTexts(TableTexts Table, IReadOnlyDictionary<RecordText, string> Lists);
+
+public sealed record PhotoLink(Guid Id, string? Caption);
+
+public sealed record RecordView(HardwareKind Kind, RecordDocument Document, IReadOnlyList<PhotoLink> Photos);
+
+/// <summary>Lecture de la collection pour un compte web. Sans accord, les données personnelles n'en sortent jamais.</summary>
+public interface ICollectionReader
+{
+    Task<IReadOnlyList<HardwareSummary>> FindAsync(
+        HardwareKind kind, HardwareFilter filter, bool seesPersonalData, CancellationToken cancellationToken = default);
+
+    /// <returns><see langword="null"/> si la fiche n'existe pas.</returns>
+    Task<RecordView?> OpenAsync(
+        Guid id, bool seesPersonalData, Func<HardwareKind, RecordTexts> texts, CancellationToken cancellationToken = default);
+
+    /// <returns>Photo réduite en JPEG, sans lieu ni appareil de prise de vue.</returns>
+    Task<byte[]?> ReadPhotoAsync(Guid itemId, Guid photoId, int maxSide, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Redessine une photo. Les informations cachées dans le fichier d'origine disparaissent.</summary>
+public interface IPhotoResizer
+{
+    /// <returns><see langword="null"/> si la photo est illisible.</returns>
+    byte[]? ToJpeg(string path, int maxSide);
+}

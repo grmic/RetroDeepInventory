@@ -1,0 +1,39 @@
+@inherits LayoutComponentBase
+<header>
+  <a class="brand" href="/"><img src="/habillage/icone.png" alt="" width="32" height="32" /><span>@Texts.Get("App_Title")</span></a>
+  @if (Current is not null)
+  {
+    <nav>
+      @foreach (var (kind, path) in CollectionPage.Paths)
+      {
+        <a href="@path" aria-current="@(IsCurrent(path) ? "page" : null)">@TableLabels.TitleOf(kind)</a>
+      }
+    </nav>
+  }
+  <div class="account">
+    <form method="post" action="/langue">
+      <AntiforgeryToken />
+      <input type="hidden" name="retour" value="@Address" />
+      <button name="language" value="@OtherLanguage" lang="@OtherLanguage">@(OtherLanguage == AppLanguage.English ? "English" : "Français")</button>
+    </form>
+    @if (Current is not null)
+    {
+      <a href="@Site.PasswordPath">@Current.Name</a>
+      <form method="post" action="/deconnexion"><AntiforgeryToken /><button>@Texts.Get("Web_SignOut")</button></form>
+    }
+  </div>
+</header>
+<main>@Body</main>
+
+@code {
+  [CascadingParameter]
+  private HttpContext Context { get; set; } = null!;
+
+  private Account? Current => Session.Current(Context);
+
+  private static string OtherLanguage => AppLanguage.IsEnglish ? AppLanguage.French : AppLanguage.English;
+
+  private bool IsCurrent(string path) => Context.Request.Path == path || (Context.Request.Path == "/" && path == CollectionPage.Paths[0].Path);
+
+  private string Address => Context.Request.Path + Context.Request.QueryString;
+}

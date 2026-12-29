@@ -18,6 +18,10 @@ public sealed class AppSettings(IPreferences preferences)
     private const string BackupCountKey = "sauvegarde.versions";
     private const string BackupFilesKey = "sauvegarde.fichiers";
 
+    private const string ServerPortKey = "serveur.port";
+
+    public const int DefaultServerPort = 8443;
+
     public const int MaxBackupCount = 100;
 
     /// <summary>IA intégrée au logiciel. Cette adresse ne mène à aucun réseau.</summary>
@@ -88,6 +92,15 @@ public sealed class AppSettings(IPreferences preferences)
     {
         get => preferences.Find(BackupFilesKey) == "oui";
         set => preferences.Save(BackupFilesKey, value ? "oui" : "non");
+    }
+
+    /// <summary>Port HTTPS du serveur web.</summary>
+    public int ServerPort
+    {
+        get => int.TryParse(preferences.Find(ServerPortKey), NumberStyles.None, CultureInfo.InvariantCulture, out var port) && port is > 0 and <= 65535
+            ? port
+            : DefaultServerPort;
+        set => preferences.Save(ServerPortKey, value.ToString(CultureInfo.InvariantCulture));
     }
 
     public AiServer? Ai => AiModel is { } model ? new AiServer(AiAddress, model) : null;

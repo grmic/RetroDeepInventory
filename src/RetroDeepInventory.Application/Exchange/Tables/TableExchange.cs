@@ -215,12 +215,8 @@ internal sealed class TableExchange(
         await destination.WriteAsync(TableWriter.Write(table, format), cancellationToken);
     }
 
-    private async Task<CellContext> CreateContextAsync(TableTexts texts, CancellationToken cancellationToken)
-    {
-        var known = await conditions.ListAsync(cancellationToken);
-        return new CellContext(
-            texts, known.ToDictionary(entry => entry.Id, entry => entry.Name), known.ToDictionary(entry => entry.NormalizedName, entry => entry.Id));
-    }
+    private async Task<CellContext> CreateContextAsync(TableTexts texts, CancellationToken cancellationToken) =>
+        CellContext.Create(texts, await conditions.ListAsync(cancellationToken));
 
     private static async Task<string> ReadTextAsync(Stream source, CancellationToken cancellationToken)
     {

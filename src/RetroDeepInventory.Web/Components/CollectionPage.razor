@@ -1,0 +1,90 @@
+@page "/"
+@page "/machines"
+@page "/peripheriques"
+@page "/logiciels"
+@inject ICollectionReader Reader
+<PageTitle>@TableLabels.TitleOf(_kind)</PageTitle>
+<h1>@TableLabels.TitleOf(_kind)</h1>
+<form class="search" method="get" role="search">
+  <input type="search" name="mots" value="@Words" aria-label="@Texts.Get("Hardware_Search")" placeholder="@Texts.Get("Hardware_Search")" maxlength="200" />
+  <button class="main">@Texts.Get("Hardware_Search")</button>
+  <label class="check"><input type="checkbox" name="vendus" value="true" checked="@(Sold == true)" />@Texts.Get("Hardware_ShowSold")</label>
+</form>
+@if (_items.Count == 0)
+{
+  <p>@Texts.Get(string.IsNullOrWhiteSpace(Words) ? "Web_Empty" : "Web_NothingFound")</p>
+}
+else
+{
+  <p class="note">@Texts.Format("Web_Count", _items.Count)</p>
+}
+<ul class="items">
+  @foreach (var item in _items.Take(_shown))
+  {
+    <li>
+      <a href="/fiche/@item.Id">
+        @if (item.PhotoId is { } photo)
+        {
+          <img src="/fiche/@item.Id/photo/@photo?mini=true" alt="" loading="lazy" width="72" height="72" />
+        }
+        else
+        {
+          <span class="nophoto" aria-hidden="true"></span>
+        }
+        <span>
+          <strong>@item.Name</strong>
+          <small>@Details(item)</small>
+        </span>
+      </a>
+    </li>
+  }
+</ul>
+@if (_items.Count > _shown)
+{
+  <p><a class="button" href="@MoreAddress">@Texts.Get("Web_More")</a></p>
+}
+
+@code {
+  private const int PageSize = 100;
+  private HardwareKind _kind;
+  private int _shown;
+  private IReadOnlyList<HardwareSummary> _items = [];
+
+  internal static readonly IReadOnlyList<(HardwareKind Kind, string Path)> Paths =
+  [
+    (HardwareKind.Machine, "/machines"), (HardwareKind.Peripheral, "/peripheriques"), (HardwareKind.Software, "/logiciels"),
+  ];
+
+  [CascadingParameter]
+  private HttpContext Context { get; set; } = null!;
+
+  [SupplyParameterFromQuery(Name = "mots")]
+  private string? Words { get; set; }
+
+  [SupplyParameterFromQuery(Name = "vendus")]
+  private bool? Sold { get; set; }
+
+  [SupplyParameterFromQuery(Name = "nombre")]
+  private int? Shown { get; set; }
+
+  private string MoreAddress => Context.Request.Path + QueryString.Create("mots", Words ?? string.Empty)
+    .Add("vendus", Sold == true ? "true" : "false").Add("nombre", (_shown + PageSize).ToString(CultureInfo.InvariantCulture));
+
+  protected override async Task OnInitializedAsync()
+  {
+    _kind = Paths.FirstOrDefault(entry => Context.Request.Path.StartsWithSegments(entry.Path), Paths[0]).Kind;
+    _shown = Math.Max(PageSize, Shown ?? 0);
+    var words = Words is { Length: > 200 } ? Words[..200] : Words;
+    var found = await Reader.FindAsync(
+      _kind, new HardwareFilter { Words = words }, Session.Current(Context)!.SeesPersonalData, Context.RequestAborted);
+    _items = [.. found.Where(item => Sold == true || !item.IsSold)];
+  }
+
+  private static string Details(HardwareSummary item) => string.Join(" · ", new[]
+  {
+    item.IsSold ? Texts.Get("Hardware_Sold") : null,
+    item.LentTo is null ? null : Texts.Format("Hardware_LentTo", item.LentTo),
+    item.Manufacturer, item.Category, item.Genre, item.WorksWith, item.Medium, item.Condition,
+    item.Working == WorkingState.Unknown ? null : HardwareLabels.WorkingLabel(item.Working),
+  }.Where(text => !string.IsNullOrEmpty(text)));
+}

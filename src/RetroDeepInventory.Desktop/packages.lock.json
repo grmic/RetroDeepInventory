@@ -489,6 +489,13 @@
           "RetroDeepInventory.Presentation": "[0.6.0-essai, )"
         }
       },
+      "retrodeepinventory.web": {
+        "type": "Project",
+        "dependencies": {
+          "RetroDeepInventory.Application": "[0.6.0-essai, )",
+          "RetroDeepInventory.Presentation": "[0.6.0-essai, )"
+        }
+      },
       "AngleSharp": {
         "type": "CentralTransitive",
         "requested": "[1.11.4, )",

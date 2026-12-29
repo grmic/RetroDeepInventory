@@ -1,0 +1,71 @@
+@page "/fiche/{Id:guid}"
+@inject ICollectionReader Reader
+@if (_record is null)
+{
+  <PageTitle>@Texts.Get("Web_NotFound")</PageTitle>
+  <h1>@Texts.Get("Web_NotFound")</h1>
+  <p><a href="/">@Texts.Get("Web_Back")</a></p>
+}
+else
+{
+  <PageTitle>@_record.Document.Title</PageTitle>
+  <p><a href="@CollectionPage.Paths.First(entry => entry.Kind == _record.Kind).Path">@TableLabels.TitleOf(_record.Kind)</a></p>
+  <h1>@_record.Document.Title</h1>
+  @if (_record.Photos.Count > 0)
+  {
+    <div class="photos">
+      @foreach (var photo in _record.Photos)
+      {
+        <figure>
+          <a href="/fiche/@Id/photo/@photo.Id"><img src="/fiche/@Id/photo/@photo.Id" alt="@(photo.Caption ?? _record.Document.Title)" loading="lazy" /></a>
+          @if (!string.IsNullOrWhiteSpace(photo.Caption))
+          {
+            <figcaption>@photo.Caption</figcaption>
+          }
+        </figure>
+      }
+    </div>
+  }
+  <dl class="card">
+    @foreach (var field in _record.Document.Fields)
+    {
+      <div><dt>@field.Label</dt><dd>@field.Value</dd></div>
+    }
+  </dl>
+  @foreach (var list in _record.Document.Lists)
+  {
+    <h2>@list.Title</h2>
+    @foreach (var row in list.Rows)
+    {
+      <dl class="card">
+        @foreach (var field in row)
+        {
+          <div><dt>@field.Label</dt><dd>@field.Value</dd></div>
+        }
+      </dl>
+    }
+  }
+}
+
+@code {
+  private RecordView? _record;
+
+  [Parameter]
+  public Guid Id { get; set; }
+
+  [CascadingParameter]
+  private HttpContext Context { get; set; } = null!;
+
+  protected override async Task OnInitializedAsync()
+  {
+    _record = await Reader.OpenAsync(
+      Id,
+      Session.Current(Context)!.SeesPersonalData,
+      kind => new RecordTexts(TableLabels.For(kind), TableLabels.ForRecord(kind)),
+      Context.RequestAborted);
+    if (_record is null)
+    {
+      Context.Response.StatusCode = StatusCodes.Status404NotFound;
+    }
+  }
+}

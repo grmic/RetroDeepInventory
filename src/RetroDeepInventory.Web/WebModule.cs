@@ -1,0 +1,12 @@
+using Microsoft.Extensions.DependencyInjection;
+using RetroDeepInventory.Application.Web;
+
+namespace RetroDeepInventory.Web;
+
+public static class WebModule
+{
+    public static IServiceCollection AddWebModule(this IServiceCollection services) => services
+        .AddSingleton<CertificateStore>()
+        .AddSingleton<ServerCommands>()
+        .AddSingleton<IWebServer, WebServer>();
+}
