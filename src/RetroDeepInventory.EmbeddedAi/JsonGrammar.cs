@@ -40,6 +40,21 @@ internal static class JsonGrammar
     private static string Json(string text) => JsonSerializer.Serialize(text, Readable);
 
     // Le JSON a déjà remplacé les retours à la ligne et les caractères de contrôle.
-    private static string Literal(string text) =>
-        $"\"{text.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal)}\"";
+    // Windows transmet le texte à llama.cpp dans son ancien codage : une lettre accentuée y rendait les règles illisibles
+    // et fermait l'application. Chaque lettre hors ASCII est donc écrite par son numéro.
+    private static string Literal(string text)
+    {
+        var literal = new StringBuilder("\"");
+        foreach (var rune in text.EnumerateRunes())
+        {
+            _ = rune.Value switch
+            {
+                '\\' or '"' => literal.Append('\\').Append((char)rune.Value),
+                < 0x80 => literal.Append((char)rune.Value),
+                _ => literal.Append(CultureInfo.InvariantCulture, $"\\U{rune.Value:X8}"),
+            };
+        }
+
+        return literal.Append('"').ToString();
+    }
 }

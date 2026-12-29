@@ -46,7 +46,7 @@ public sealed class EmbeddedEngineTests : IDisposable
         Assert.Equal(
             """
             root ::= "{" "\"famille\":" f0 ",\"nom\":" text "}"
-            f0 ::= "\"\"" | "\"MSX\"" | "\"Dit \\\"l'éléphant\\\" \\\\\""
+            f0 ::= "\"\"" | "\"MSX\"" | "\"Dit \\\"l'\U000000E9l\U000000E9phant\\\" \\\\\""
             text ::= "\"" ([^"\\\x00-\x1F] | "\\" ["\\/bfnrt]){0,400} "\""
 
             """.ReplaceLineEndings("\n"),
@@ -148,8 +148,9 @@ public sealed class EmbeddedEngineTests : IDisposable
         var server = new AiServer(AppSettings.EmbeddedAddress, Path.GetFileName(path)!);
         var ai = _services.GetRequiredService<IAiChat>();
         var found = await ai.ExtractAsync(
-            server, [new(ChatTurnRole.User, "Range cet objet : Canon V-20, un ordinateur MSX.")], [new("nom"), new("famille", ["Atari", "MSX"])], None);
+            server, [new(ChatTurnRole.User, "Range cet objet : Canon V-20, un ordinateur MSX.")], [new("nom"), new("famille", ["Atari", "MSX"]), new("thème", ["été 🎮"])], None);
         Assert.Equal("MSX", found["famille"]);
+        Assert.Equal("été 🎮", found["thème"]);
 
         using var stop = new CancellationTokenSource();
         var parts = 0;
