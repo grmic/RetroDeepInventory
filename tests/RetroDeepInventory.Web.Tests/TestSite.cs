@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using AngleSharp.Html.Dom;
+using AngleSharp.Html.Parser;
 using Microsoft.Extensions.DependencyInjection;
 using RetroDeepInventory.Application;
 using RetroDeepInventory.Application.Accounts;
@@ -94,6 +96,54 @@ public sealed partial class Browser(Uri address) : IDisposable
         using var form = new FormUrlEncodedContent(fields.Select(field => KeyValuePair.Create(field.Name, field.Value)));
         return await _client.PostAsync(new Uri(path, UriKind.Relative), form);
     }
+
+    /// <summary>Envoie un formulaire de la page comme le ferait un navigateur : toutes ses valeurs, puis les changements demandés.</summary>
+    /// <param name="page">Page qui contient le formulaire.</param>
+    /// <param name="html">Contenu de la page, ou vide pour l'ouvrir.</param>
+    /// <param name="changes">Nouvelles valeurs. Une valeur vide décoche une case.</param>
+    public async Task<HttpResponseMessage> SubmitAsync(string page, string? html = null, params (string Name, string? Value)[] changes)
+    {
+        html ??= await (await GetAsync(page)).Content.ReadAsStringAsync();
+        var form = new HtmlParser().ParseDocument(html).QuerySelectorAll("main form").First(entry => entry.QuerySelector("[name=empreinte]") is not null);
+        var values = new Dictionary<string, string>();
+        foreach (var field in form.QuerySelectorAll("input, select, textarea"))
+        {
+            var name = field.GetAttribute("name")!;
+            switch (field)
+            {
+                case IHtmlInputElement { Type: "checkbox" or "radio" } box when !box.IsChecked:
+                    break;
+                case IHtmlInputElement input:
+                    values[name] = input.GetAttribute("value") ?? string.Empty;
+                    break;
+                case IHtmlSelectElement list:
+                    values[name] = list.Value ?? string.Empty;
+                    break;
+                case IHtmlTextAreaElement area:
+                    values[name] = area.Value.ReplaceLineEndings("\r\n");
+                    break;
+            }
+        }
+
+        foreach (var (name, value) in changes)
+        {
+            values[name] = value ?? string.Empty;
+        }
+
+        return await SendAsync(page, [.. values.Select(entry => (entry.Key, entry.Value))]);
+    }
+
+    public async Task<HttpResponseMessage> SendPhotoAsync(string page, string path, string fileName, byte[] content)
+    {
+        using var form = new MultipartFormDataContent
+        {
+            { new StringContent(Token().Match(await ReadRawAsync(page)).Groups[1].Value), "__RequestVerificationToken" },
+            { new ByteArrayContent(content), "photos", fileName },
+        };
+        return await _client.PostAsync(new Uri(path, UriKind.Relative), form);
+    }
+
+    private async Task<string> ReadRawAsync(string page) => await (await GetAsync(page)).Content.ReadAsStringAsync();
 
     public void Speak(string language) => _client.DefaultRequestHeaders.AcceptLanguage.ParseAdd(language);
 

@@ -11,6 +11,25 @@ else
   <PageTitle>@_record.Document.Title</PageTitle>
   <p><a href="@CollectionPage.Paths.First(entry => entry.Kind == _record.Kind).Path">@TableLabels.TitleOf(_record.Kind)</a></p>
   <h1>@_record.Document.Title</h1>
+  @if (Saved is not null)
+  {
+    <p role="status">@Texts.Get("Hardware_Saved")</p>
+  }
+  @if (Failed is not null)
+  {
+    <p class="problem" role="alert">@Refusal</p>
+  }
+  @if (Session.Current(Context) is { IsAdministrator: true })
+  {
+    <div class="actions">
+      <a class="button" href="/fiche/@Id/modifier">@Texts.Get("Web_Edit")</a>
+      <form method="post" action="/fiche/@Id/photos" enctype="multipart/form-data">
+        <AntiforgeryToken />
+        <label><span>@Texts.Get("Hardware_AddPhotos")</span><input type="file" name="photos" multiple required accept="@string.Join(',', AttachmentRules.PhotoExtensions)" /></label>
+        <button>@Texts.Get("Web_Send")</button>
+      </form>
+    </div>
+  }
   @if (_record.Photos.Count > 0)
   {
     <div class="photos">
@@ -52,6 +71,19 @@ else
 
   [Parameter]
   public Guid Id { get; set; }
+
+  [SupplyParameterFromQuery(Name = Site.SavedKey)]
+  private string? Saved { get; set; }
+
+  [SupplyParameterFromQuery(Name = Site.FailedKey)]
+  private string? Failed { get; set; }
+
+  [SupplyParameterFromQuery(Name = Site.FileKey)]
+  private string? FileName { get; set; }
+
+  private string Refusal => Enum.TryParse<AttachmentProblem>(Failed, out var problem) && Enum.IsDefined(problem)
+    ? HardwareLabels.Describe(problem, FileName ?? string.Empty)
+    : Texts.Get("Web_PhotosRefused");
 
   [CascadingParameter]
   private HttpContext Context { get; set; } = null!;

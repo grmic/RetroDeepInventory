@@ -25,7 +25,7 @@ Un logiciel a un type (jeu, utilitaire) et un genre (shoot'em up, traitement de 
 
 ## Consulter la collection depuis un navigateur
 
-Le mode serveur donne accès à la collection depuis un téléphone, une tablette ou un autre ordinateur, toujours en HTTPS. Pour l'instant, les pages web servent à consulter ; les modifications se font dans le logiciel.
+Le mode serveur donne accès à la collection depuis un téléphone, une tablette ou un autre ordinateur, toujours en HTTPS. Un compte Administration y ajoute, modifie et supprime des fiches et des photos ; un compte Consultation lit seulement.
 
 La page « Configuration », partie « Serveur », crée les comptes, démarre et arrête le serveur, et installe un certificat. Sans interface, deux commandes suffisent :
 

@@ -442,6 +442,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     public HardwareDraft ToDraft() => new()
     {
         Id = _original.Id,
+        Version = _original.Version,
         Kind = _original.Kind,
         Name = Clean(Name),
         Manufacturer = Clean(Manufacturer),

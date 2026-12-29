@@ -38,6 +38,9 @@ public sealed record SaveResult
 
     /// <summary>La fiche a été supprimée entre-temps.</summary>
     public bool IsMissing { get; init; }
+
+    /// <summary>La fiche a été modifiée ailleurs depuis sa lecture. Rien n'est enregistré.</summary>
+    public bool IsOutdated { get; init; }
 }
 
 public interface IHardwareService

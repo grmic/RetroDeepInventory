@@ -292,16 +292,7 @@ public sealed partial class HardwarePageViewModel(
         else if (result.ToConfirm.Count > 0)
         {
             Ask(
-                string.Join(' ', result.ToConfirm.Select(entry => Texts.Format(
-                    entry.List switch
-                    {
-                        NewEntryList.Family => "Hardware_NewFamily",
-                        NewEntryList.Category => "Hardware_NewCategory",
-                        NewEntryList.SoftwareType => "Hardware_NewSoftwareType",
-                        NewEntryList.SoftwareGenre => "Hardware_NewSoftwareGenre",
-                        _ => "Hardware_NewPeripheralType",
-                    },
-                    entry.Name))),
+                string.Join(' ', result.ToConfirm.Select(HardwareLabels.Describe)),
                 Texts.Get("Hardware_CreateAndSave"),
                 () => SaveAsync(createMissingEntries: true));
         }
@@ -309,15 +300,13 @@ public sealed partial class HardwarePageViewModel(
         {
             Message = Texts.Get("Hardware_Missing");
         }
+        else if (result.IsOutdated)
+        {
+            Message = Texts.Get("Hardware_Outdated");
+        }
         else if (result.RejectedFile is { } file)
         {
-            Message = Texts.Format(file.Problem switch
-            {
-                AttachmentProblem.UnsupportedType => "File_UnsupportedType",
-                AttachmentProblem.ContentMismatch => "File_ContentMismatch",
-                AttachmentProblem.Empty => "File_Empty",
-                _ => "File_TooLarge",
-            }, file.FileName);
+            Message = HardwareLabels.Describe(file.Problem, file.FileName);
         }
         else
         {

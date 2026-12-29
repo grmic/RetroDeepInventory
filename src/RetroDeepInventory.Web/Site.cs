@@ -7,13 +7,18 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using RetroDeepInventory.Application.Accounts;
+using RetroDeepInventory.Application.Attachments;
+using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.Localization;
+using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Web;
+using RetroDeepInventory.Domain.Hardware;
 using RetroDeepInventory.Web.Components;
 
 namespace RetroDeepInventory.Web;
@@ -25,6 +30,12 @@ internal static class Site
     public const string PasswordPath = "/mot-de-passe";
     public const string FailedKey = "refus";
     public const string ReturnKey = "retour";
+    public const string SavedKey = "enregistre";
+    public const string FileKey = "fichier";
+
+    /// <summary>Une longue fiche, sans ses photos.</summary>
+    public const long MaxFormSize = 8 * 1024 * 1024;
+    public const long MaxUploadSize = 200L * 1024 * 1024;
     private const string LanguageCookie = "__Host-langue";
     private const int ThumbnailSide = 320;
     private const int PhotoSide = 1600;
@@ -47,6 +58,12 @@ internal static class Site
     {
         var defaultLanguage = AppLanguage.IsEnglish ? AppLanguage.English : AppLanguage.French;
         services.AddRouting();
+        services.Configure<FormOptions>(options =>
+        {
+            // Une fiche peut avoir des centaines de lignes. La taille de chaque demande reste limitée par sa page.
+            options.ValueCountLimit = 20_000;
+            options.MultipartBodyLengthLimit = MaxUploadSize;
+        });
         services.AddRazorComponents();
         services.AddCascadingAuthenticationState();
 
@@ -145,6 +162,14 @@ internal static class Site
             context.Response.Headers.CacheControl = "private, max-age=3600";
             return Results.Bytes(content, "image/jpeg");
         });
+        site.MapPost("/fiche/{id:guid}/photos", AddPhotosAsync)
+            .RequireAuthorization(OnlyAdministration).WithMetadata(new RequestSizeLimitAttribute(MaxUploadSize));
+        site.MapPost("/fiche/{id:guid}/supprimer", async (
+            Guid id, [FromForm] string? _, IHardwareService hardware, CancellationToken cancellationToken) =>
+        {
+            await hardware.DeleteAsync(id, cancellationToken);
+            return Results.LocalRedirect("/");
+        }).RequireAuthorization(OnlyAdministration);
         site.MapRazorComponents<App>();
     }
 
@@ -154,6 +179,36 @@ internal static class Site
         && !address.Any(char.IsControl)
             ? address
             : "/";
+
+    private static void OnlyAdministration(AuthorizationPolicyBuilder policy) => policy.RequireRole(nameof(AccountRole.Administration));
+
+    private static async Task<IResult> AddPhotosAsync(Guid id, IFormFileCollection photos, IHardwareService hardware, CancellationToken cancellationToken)
+    {
+        if (await hardware.GetAsync(id, cancellationToken) is not { } draft)
+        {
+            return Results.NotFound();
+        }
+
+        // Un formulaire envoyé sans fichier contient parfois un fichier sans nom.
+        var added = photos.Where(file => file.FileName.Length > 0).Select(file => new AttachmentDraft(
+            Guid.NewGuid(), AttachmentKind.Photo, Path.GetFileName(file.FileName), IsMain: false, Caption: null,
+            new AttachmentSource(Path.GetFileName(file.FileName), () => Task.FromResult(file.OpenReadStream())))).ToList();
+        if (added.Count > 0 && !draft.Attachments.Any(file => file is { Kind: AttachmentKind.Photo, IsMain: true }))
+        {
+            added[0] = added[0] with { IsMain = true };
+        }
+
+        // Une photo ajoutée ne peut rien effacer : la version n'est pas comparée.
+        var result = await hardware.SaveAsync(
+            draft with { Attachments = [.. draft.Attachments, .. added], Version = null }, createMissingEntries: false, cancellationToken);
+        var answer = result switch
+        {
+            { Id: not null } => QueryString.Create(SavedKey, "1"),
+            { RejectedFile: { } file } => QueryString.Create(FailedKey, file.Problem.ToString()).Add(FileKey, file.FileName),
+            _ => QueryString.Create(FailedKey, "1"),
+        };
+        return Results.LocalRedirect($"/fiche/{id}{answer}");
+    }
 
     private static async Task ProtectAsync(HttpContext context, RequestDelegate next)
     {

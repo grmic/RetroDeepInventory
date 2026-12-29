@@ -5,6 +5,10 @@
 @inject ICollectionReader Reader
 <PageTitle>@TableLabels.TitleOf(_kind)</PageTitle>
 <h1>@TableLabels.TitleOf(_kind)</h1>
+@if (Session.Current(Context) is { IsAdministrator: true })
+{
+  <p><a class="button" href="/nouvelle-fiche@(Paths.First(entry => entry.Kind == _kind).Path)">@Texts.Get("Web_NewRecord")</a></p>
+}
 <form class="search" method="get" role="search">
   <input type="search" name="mots" value="@Words" aria-label="@Texts.Get("Hardware_Search")" placeholder="@Texts.Get("Hardware_Search")" maxlength="200" />
   <button class="main">@Texts.Get("Hardware_Search")</button>

@@ -1809,4 +1809,31 @@ Give it to this person. It will not be shown again, and they will have to replac
   <data name="Web_CertificateExpired" xml:space="preserve">
     <value>This certificate has expired.</value>
   </data>
+  <data name="Hardware_Outdated" xml:space="preserve">
+    <value>This record was changed elsewhere since you opened it. Nothing is saved: open it again to see the changes.</value>
+  </data>
+  <data name="Web_SccChip" xml:space="preserve">
+    <value>MSX cartridge: SCC sound chip</value>
+  </data>
+  <data name="Web_MegaRom" xml:space="preserve">
+    <value>MSX cartridge: MegaROM</value>
+  </data>
+  <data name="Web_NewRecord" xml:space="preserve">
+    <value>New record</value>
+  </data>
+  <data name="Web_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Web_Send" xml:space="preserve">
+    <value>Upload</value>
+  </data>
+  <data name="Web_PhotosAndDocuments" xml:space="preserve">
+    <value>Photos and documents</value>
+  </data>
+  <data name="Web_InvalidValue" xml:space="preserve">
+    <value>A number or a date cannot be read.</value>
+  </data>
+  <data name="Web_PhotosRefused" xml:space="preserve">
+    <value>The photos could not be added.</value>
+  </data>
 </root>

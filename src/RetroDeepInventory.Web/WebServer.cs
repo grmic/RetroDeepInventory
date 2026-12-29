@@ -6,14 +6,17 @@ using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using RetroDeepInventory.Application.Accounts;
+using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Web;
+using RetroDeepInventory.Domain;
 
 namespace RetroDeepInventory.Web;
 
 internal sealed class WebServer(
-    IAccountService accounts, ICollectionReader reader, CertificateStore certificates, ILoggerFactory logging) : IWebServer, IAsyncDisposable, IDisposable
+    IAccountService accounts, ICollectionReader reader, IHardwareService hardware, IReferenceListService<Condition> conditions, CertificateStore certificates, ILoggerFactory logging) : IWebServer, IAsyncDisposable, IDisposable
 {
-    /// <summary>Aucune page n'envoie encore de fichier.</summary>
+    /// <summary>Seules les pages de modification acceptent davantage.</summary>
     private const long MaxRequestSize = 64 * 1024;
 
     private readonly SemaphoreSlim _single = new(1);
@@ -59,6 +62,8 @@ internal sealed class WebServer(
             builder.Services.AddSingleton(logging);
             builder.Services.AddSingleton(accounts);
             builder.Services.AddSingleton(reader);
+            builder.Services.AddSingleton(hardware);
+            builder.Services.AddSingleton(conditions);
             Site.AddServices(builder.Services);
             var application = builder.Build();
             Site.Map(application);

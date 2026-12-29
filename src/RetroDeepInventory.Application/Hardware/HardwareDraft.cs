@@ -11,6 +11,10 @@ public sealed record HardwareDraft
 
     public required HardwareKind Kind { get; init; }
 
+    /// <summary>Empreinte de la fiche à sa lecture. Elle évite d'effacer un changement fait entre-temps depuis un autre écran.</summary>
+    [JsonIgnore]
+    public string? Version { get; init; }
+
     public string? Name { get; init; }
 
     public string? Manufacturer { get; init; }

@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text.Json;
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Search;
@@ -14,8 +16,13 @@ internal sealed class HardwareService(
     IReferenceListStore<SoftwareType> softwareTypes,
     IReferenceListStore<SoftwareGenre> softwareGenres,
     IReferenceListStore<Location> locations,
-    IAttachmentStore files) : IHardwareService
+    IAttachmentStore files) : IHardwareService, IDisposable
 {
+    // Le logiciel et le serveur web enregistrent dans la même base.
+    private readonly SemaphoreSlim _saving = new(1);
+
+    public void Dispose() => _saving.Dispose();
+
     public Task<IReadOnlyList<HardwareSummary>> SearchAsync(HardwareKind kind, string? text, CancellationToken cancellationToken) =>
         FindAsync(kind, new HardwareFilter { Words = text }, cancellationToken);
 
@@ -37,11 +44,24 @@ internal sealed class HardwareService(
     public async Task<HardwareDraft?> GetAsync(Guid id, CancellationToken cancellationToken)
     {
         var item = await store.FindAsync(id, cancellationToken);
-        return item is null ? null : HardwareMapper.ToDraft(item);
+        return item is null ? null : WithVersion(HardwareMapper.ToDraft(item));
     }
 
     public async Task<SaveResult> SaveAsync(
         HardwareDraft draft, bool createMissingEntries, CancellationToken cancellationToken)
+    {
+        await _saving.WaitAsync(cancellationToken);
+        try
+        {
+            return await SaveAloneAsync(draft, createMissingEntries, cancellationToken);
+        }
+        finally
+        {
+            _saving.Release();
+        }
+    }
+
+    private async Task<SaveResult> SaveAloneAsync(HardwareDraft draft, bool createMissingEntries, CancellationToken cancellationToken)
     {
         var problems = HardwareValidator.Validate(draft);
         if (problems.Count > 0)
@@ -53,6 +73,11 @@ internal sealed class HardwareService(
         if (draft.Id is not null && existing is null)
         {
             return new SaveResult { IsMissing = true };
+        }
+
+        if (draft.Version is { } version && existing is not null && version != WithVersion(HardwareMapper.ToDraft(existing)).Version)
+        {
+            return new SaveResult { IsOutdated = true };
         }
 
         var categoryName = draft.Kind == HardwareKind.Machine ? draft.Category : null;
@@ -226,6 +251,9 @@ internal sealed class HardwareService(
 
         return new HardwareModel { Kind = draft.Kind, Name = draft.Name!.Trim(), NormalizedKey = key };
     }
+
+    private static HardwareDraft WithVersion(HardwareDraft draft) =>
+        draft with { Version = Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(draft))) };
 
     private static IEnumerable<string> FamilyNames(HardwareDraft draft) =>
         new[] { draft.Family }

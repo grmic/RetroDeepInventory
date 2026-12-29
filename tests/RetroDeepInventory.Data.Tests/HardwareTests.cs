@@ -119,7 +119,8 @@ public sealed class HardwareTests : IAsyncLifetime
         // Deux enregistrements de suite ne doublent rien, et retirer la boîte efface son état.
         var edited = loaded with { HasOriginalBox = false, Accessories = [], Attachments = [] };
         Assert.Equal(saved.Id, (await Service.SaveAsync(edited, false, None)).Id);
-        Assert.Equal(saved.Id, (await Service.SaveAsync(edited, false, None)).Id);
+        Assert.True((await Service.SaveAsync(edited, false, None)).IsOutdated);
+        Assert.Equal(saved.Id, (await Service.SaveAsync(edited with { Version = null }, false, None)).Id);
         var again = await Service.GetAsync(saved.Id.Value, None);
         Assert.Null(again!.BoxConditionId);
         Assert.Empty(again.Accessories);

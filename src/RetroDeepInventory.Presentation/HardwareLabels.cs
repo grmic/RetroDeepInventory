@@ -1,3 +1,4 @@
+using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Domain.Hardware;
 
@@ -13,6 +14,33 @@ public static class HardwareLabels
         WorkingState.NotWorking => "Working_No",
         _ => "Working_Unknown",
     });
+
+    public static string CountryLabel(string country) => Texts.Get($"Country_{country}");
+
+    public static string Describe(NewEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        return Texts.Format(
+            entry.List switch
+            {
+                NewEntryList.Family => "Hardware_NewFamily",
+                NewEntryList.Category => "Hardware_NewCategory",
+                NewEntryList.SoftwareType => "Hardware_NewSoftwareType",
+                NewEntryList.SoftwareGenre => "Hardware_NewSoftwareGenre",
+                _ => "Hardware_NewPeripheralType",
+            },
+            entry.Name);
+    }
+
+    public static string Describe(AttachmentProblem problem, string fileName) => Texts.Format(
+        problem switch
+        {
+            AttachmentProblem.UnsupportedType => "File_UnsupportedType",
+            AttachmentProblem.ContentMismatch => "File_ContentMismatch",
+            AttachmentProblem.Empty => "File_Empty",
+            _ => "File_TooLarge",
+        },
+        fileName);
 
     public static string Describe(DraftProblem problem) => problem switch
     {

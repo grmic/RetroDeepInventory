@@ -1,0 +1,216 @@
+using System.Net;
+using System.Text.Json;
+using RetroDeepInventory.Application.Attachments;
+using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.ReferenceLists;
+using RetroDeepInventory.Domain;
+using RetroDeepInventory.Domain.Hardware;
+using SkiaSharp;
+
+namespace RetroDeepInventory.Web.Tests;
+
+public sealed class EditTests : IAsyncLifetime
+{
+    private static readonly CancellationToken None = CancellationToken.None;
+    private static readonly DateOnly Day = new(2024, 2, 29);
+    private readonly TestSite _site = new();
+
+    private IHardwareService Hardware => _site.Get<IHardwareService>();
+
+    public async ValueTask InitializeAsync()
+    {
+        await _site.InitializeAsync();
+        await _site.StartAsync();
+    }
+
+    public ValueTask DisposeAsync() => _site.DisposeAsync();
+
+    [Fact]
+    public async Task A_reader_changes_nothing()
+    {
+        var id = await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "C64" });
+        using var browser = await _site.SignInAsync("Visiteur");
+        var page = await browser.ReadAsync($"/fiche/{id}");
+        Assert.DoesNotContain("/modifier", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("type=\"file\"", page, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Forbidden, (await browser.GetAsync($"/fiche/{id}/modifier")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await browser.GetAsync("/nouvelle-fiche/machines")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await browser.PostAsync("/mot-de-passe", $"/fiche/{id}/modifier", ("_handler", "fiche"), ("nom", "X"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await browser.PostAsync("/mot-de-passe", $"/fiche/{id}/supprimer")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await browser.SendPhotoAsync("/mot-de-passe", $"/fiche/{id}/photos", "a.jpg", Jpeg())).StatusCode);
+        Assert.Equal("C64", (await Hardware.GetAsync(id, None))!.Name);
+    }
+
+    [Theory]
+    [InlineData(HardwareKind.Machine)]
+    [InlineData(HardwareKind.Peripheral)]
+    [InlineData(HardwareKind.Software)]
+    public async Task Saving_an_open_record_changes_only_what_was_typed(HardwareKind kind)
+    {
+        var id = await AddAsync(await FullAsync(kind));
+        var before = (await Hardware.GetAsync(id, None))!;
+        using var browser = await _site.SignInAsync("Zem");
+        var page = $"/fiche/{id}/modifier";
+        await AssertSavedAsync(await browser.SubmitAsync(page), id);
+        Assert.Equal(Json(before), Json(await Hardware.GetAsync(id, None)));
+
+        await AssertSavedAsync(await browser.SubmitAsync(page, null, ("notes", "Vu au grenier"), ("pret.1.a", "Musée"), ("panne.0.retirer", "oui"), ("achat-prix", "12,50")), id);
+        var after = (await Hardware.GetAsync(id, None))!;
+        Assert.Equal(("Vu au grenier", 12.5m), (after.Notes, after.PurchasePrice));
+        Assert.Equal(["Bolo", "Musée"], after.Loans.Select(loan => loan.Borrower));
+        Assert.Empty(after.Faults);
+        Assert.Equal(
+            Json(before with { Notes = null, PurchasePrice = null, Loans = [], Faults = [] }),
+            Json(after with { Notes = null, PurchasePrice = null, Loans = [], Faults = [] }));
+    }
+
+    [Fact]
+    public async Task A_change_made_elsewhere_is_not_erased()
+    {
+        var id = await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "C64" });
+        using var browser = await _site.SignInAsync("Zem");
+        var page = $"/fiche/{id}/modifier";
+        var old = await (await browser.GetAsync(page)).Content.ReadAsStringAsync(None);
+        var desktop = (await Hardware.GetAsync(id, None))!;
+        Assert.NotNull((await Hardware.SaveAsync(desktop with { Notes = "Depuis le logiciel" }, false, None)).Id);
+
+        var refused = await browser.SubmitAsync(page, old, ("notes", "Depuis le téléphone"));
+        Assert.Equal(HttpStatusCode.OK, refused.StatusCode);
+        Assert.Contains("Depuis le téléphone", WebUtility.HtmlDecode(await refused.Content.ReadAsStringAsync(None)), StringComparison.Ordinal);
+        Assert.Equal("Depuis le logiciel", (await Hardware.GetAsync(id, None))!.Notes);
+        Assert.True((await Hardware.SaveAsync(desktop, false, None)).IsOutdated);
+    }
+
+    [Fact]
+    public async Task A_new_record_asks_before_adding_to_the_lists()
+    {
+        using var browser = await _site.SignInAsync("Zem");
+        const string page = "/nouvelle-fiche/machines";
+        var asked = await browser.SubmitAsync(page, null, ("nom", "Oric-1"), ("famille", "Tangerine"), ("annee", "1983"));
+        Assert.Equal(HttpStatusCode.OK, asked.StatusCode);
+        var question = await asked.Content.ReadAsStringAsync(None);
+        Assert.Contains("name=\"creer\"", question, StringComparison.Ordinal);
+        Assert.Empty(await Hardware.SearchAsync(HardwareKind.Machine, null, None));
+
+        var saved = await browser.SubmitAsync(page, question, ("creer", "oui"));
+        var item = Assert.Single(await Hardware.SearchAsync(HardwareKind.Machine, null, None));
+        await AssertSavedAsync(saved, item.Id);
+        var draft = (await Hardware.GetAsync(item.Id, None))!;
+        Assert.Equal(("Oric-1", "Tangerine", 1983), (draft.Name, draft.Family, draft.Year));
+        Assert.Equal(0, draft.Faults.Count + draft.Loans.Count + draft.Accessories.Count + draft.Estimates.Count + draft.Specs.Count);
+    }
+
+    [Fact]
+    public async Task A_second_copy_keeps_the_sheet_of_the_first()
+    {
+        var first = await AddAsync(new HardwareDraft
+        {
+            Kind = HardwareKind.Machine,
+            Name = "Amiga 500",
+            Manufacturer = "Commodore",
+            Year = 1987,
+            Memory = "512 Ko",
+            Specs = [new SpecDraft("Poids", "2 kg")],
+        });
+        using var browser = await _site.SignInAsync("Zem");
+        await browser.SubmitAsync("/nouvelle-fiche/machines", null, ("nom", "amiga 500"), ("memoire", "1 Mo"));
+        Assert.Equal(2, (await Hardware.SearchAsync(HardwareKind.Machine, null, None)).Count);
+        var draft = (await Hardware.GetAsync(first, None))!;
+        Assert.Equal(("Commodore", 1987, "1 Mo", 1), (draft.Manufacturer, draft.Year, draft.Memory, draft.Specs.Count));
+    }
+
+    [Fact]
+    public async Task Refused_values_stay_on_the_page()
+    {
+        using var browser = await _site.SignInAsync("Zem");
+        foreach (var change in new[] { ("annee", "abc"), ("annee", "3000"), ("achat-date", "hier"), ("nom", "") })
+        {
+            var refused = await browser.SubmitAsync("/nouvelle-fiche/logiciels", null, ("nom", "Nemesis 2"), ("notes", "<b>à garder</b>"), change);
+            var html = await refused.Content.ReadAsStringAsync(None);
+            Assert.Contains("role=\"alert\"", html, StringComparison.Ordinal);
+            Assert.Contains("<b>à garder</b>", WebUtility.HtmlDecode(html), StringComparison.Ordinal);
+            Assert.DoesNotContain("<b>", html, StringComparison.Ordinal);
+        }
+
+        Assert.Empty(await Hardware.SearchAsync(HardwareKind.Software, null, None));
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/nouvelle-fiche/autre")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Photos_are_added_checked_and_removed()
+    {
+        var id = await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "C64" });
+        using var browser = await _site.SignInAsync("Zem");
+        var (page, address) = ($"/fiche/{id}", $"/fiche/{id}/photos");
+        await AssertSavedAsync(await browser.SendPhotoAsync(page, address, "avant.jpg", Jpeg()), id);
+        await AssertSavedAsync(await browser.SendPhotoAsync(page, address, "../arriere.jpg", Jpeg()), id);
+        var refused = await browser.SendPhotoAsync(page, address, "virus.jpg", "MZ pas une image"u8.ToArray());
+        Assert.Contains("refus=ContentMismatch", refused.Headers.Location!.OriginalString, StringComparison.Ordinal);
+        Assert.Contains("virus.jpg", await browser.ReadAsync(refused.Headers.Location.OriginalString), StringComparison.Ordinal);
+
+        var photos = (await Hardware.GetAsync(id, None))!.Attachments;
+        Assert.Equal([("avant.jpg", true), ("arriere.jpg", false)], photos.Select(photo => (photo.FileName, photo.IsMain)));
+        await AssertSavedAsync(await browser.SubmitAsync($"{page}/modifier", null,
+            ($"fichier.{photos[0].Id}.retirer", "oui"), ($"fichier.{photos[1].Id}.legende", "Dos")), id);
+        var left = Assert.Single((await Hardware.GetAsync(id, None))!.Attachments);
+        Assert.Equal((photos[1].Id, true, "Dos"), (left.Id, left.IsMain, left.Caption));
+
+        await browser.PostAsync(page, $"{page}/supprimer");
+        Assert.Null(await Hardware.GetAsync(id, None));
+    }
+
+    private static async Task AssertSavedAsync(HttpResponseMessage answer, Guid id)
+    {
+        Assert.True(answer.StatusCode == HttpStatusCode.Redirect, await answer.Content.ReadAsStringAsync(None));
+        Assert.EndsWith($"/fiche/{id}?enregistre=1", answer.Headers.Location!.OriginalString, StringComparison.Ordinal);
+    }
+
+    private static string Json(HardwareDraft? draft) => JsonSerializer.Serialize(draft);
+
+    private static byte[] Jpeg()
+    {
+        using var image = new SKBitmap(8, 8);
+        using var data = image.Encode(SKEncodedImageFormat.Jpeg, 80);
+        return data.ToArray();
+    }
+
+    private async Task<Guid> AddAsync(HardwareDraft draft) => (await Hardware.SaveAsync(draft, createMissingEntries: true, None)).Id!.Value;
+
+    /// <summary>Toutes les valeurs que ce genre de fiche peut avoir.</summary>
+    private async Task<HardwareDraft> FullAsync(HardwareKind kind)
+    {
+        var states = await _site.Get<IReferenceListService<Condition>>().ListAsync(None);
+        var (good, bad) = (states[0].Id, states[^1].Id);
+        var draft = new HardwareDraft
+        {
+            Kind = kind,
+            Name = "Modèle « A » & B",
+            Manufacturer = "Fabricant",
+            Year = 1985,
+            Specs = [new("Poids", "2 kg\nà vide"), new("Couleur", "Beige")],
+            SerialNumber = "0042",
+            Working = WorkingState.PartlyWorking,
+            ConditionId = good,
+            HasOriginalBox = true,
+            BoxConditionId = bad,
+            Location = "Grenier",
+            PurchasePrice = 40.05m,
+            PurchaseCurrency = "EUR",
+            PurchaseDate = Day,
+            Seller = "Marché",
+            Notes = "Ligne 1\nLigne 2",
+            Faults = [new(Day, "Écran noir", "Alimentation", "Fusible", true)],
+            Upkeeps = [new("Nettoyer", Day, null, "Doucement"), new("Pile", null, Day, null)],
+            Loans = [new() { Borrower = "Bolo", Contact = "a@b.ch", Purpose = "Expo", Place = "Lausanne", LentOn = Day, DueOn = Day, ReturnedOn = Day, ConditionBeforeId = good, ConditionAfterId = bad, Note = "Bien" }],
+            Accessories = [new("Souris", 2, true, good, "Grise", "Pointer", "DE-9", "Atari"), new("Notice", 1, false, null, null)],
+            Estimates = [new(Day, 100, 150.5m, "GBP", "GB", "Vente", "Rare"), new(Day.AddDays(-1), 90, null, "CHF", "CH", null, null)],
+            Sale = new(Day, 200, 9.9m, "USD", "Ana", "ana@b.ch", "Envoyé"),
+        };
+        return kind switch
+        {
+            HardwareKind.Machine => draft with { Family = "Atari", Category = "Ordinateur", Processor = "68000", Memory = "1 Mo", Display = "640×400", Sound = "YM2149", Ports = "MIDI\nRS-232", BuiltInLanguage = "BASIC", KeyboardLayout = "QWERTZ", Modifications = "TOS 2.06" },
+            HardwareKind.Peripheral => draft with { Family = "Atari", PeripheralType = "Lecteur", Connector = "DB-25", Display = "Voyant", Sound = "Aucun", Ports = "DMA", KeyboardLayout = "AZERTY", Modifications = "Gotek", Compatibilities = [new("Atari", "520 ST", "Câble")] },
+            _ => draft with { SoftwareType = "Jeu", SoftwareGenre = "Tir", Medium = "Cartouche", MediumCount = 2, MediumFormat = "128 Ko", HasSccChip = true, IsMegaRom = true, SoftwareVersion = "1.0", SoftwareLanguage = "Japonais", Compatibilities = [new("MSX", null, null)] },
+        };
+    }
+}
