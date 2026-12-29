@@ -1,5 +1,7 @@
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using RetroDeepInventory.Application.Accounts;
 using RetroDeepInventory.Application.Attachments;
@@ -208,8 +210,8 @@ public sealed class SiteTests : IAsyncLifetime
     {
         await _site.StartAsync();
         var store = _site.Get<CertificateStore>();
-        using var first = store.Load();
-        using var second = store.Load();
+        using var first = store.Load().Certificate;
+        using var second = store.Load().Certificate;
         Assert.Equal(first.Thumbprint, second.Thumbprint);
         Assert.True(first.HasPrivateKey);
         Assert.InRange((first.NotAfter - first.NotBefore).TotalDays, 700, 825);
@@ -222,6 +224,99 @@ public sealed class SiteTests : IAsyncLifetime
                 Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(file));
             }
         }
+    }
+
+    [Theory]
+    [InlineData("site.pfx", "secret")]
+    [InlineData("site.pfx", null)]
+    [InlineData("site.pem", "secret")]
+    [InlineData("site.pem", null)]
+    public async Task A_personal_certificate_is_served_with_its_authority(string file, string? password)
+    {
+        var manager = _site.Get<ICertificateManager>();
+        var (path, thumbprint) = WriteCertificate(file, password, DateTimeOffset.UtcNow.AddDays(30));
+        try
+        {
+            if (password is not null)
+            {
+                Assert.Equal(CertificateProblem.Unreadable, manager.Install(path, "faux"));
+                Assert.Null(manager.Find());
+            }
+
+            Assert.Null(manager.Install(path, password));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+
+        Assert.Equal((true, "collection.example"), (manager.Find()!.IsPersonal, manager.Find()!.Name));
+        Assert.Single(_site.Get<CertificateStore>().Load().Chain);
+        await _site.StartAsync();
+        string? served = null;
+        using (var client = new TcpClient())
+        {
+            await client.ConnectAsync("localhost", _site.Server.Addresses[0].Port, None);
+#pragma warning disable CA5359 // L'essai compare lui-même le certificat reçu.
+            await using var stream = new SslStream(client.GetStream(), false, (_, certificate, _, _) =>
+            {
+                served = certificate!.GetCertHashString();
+                return true;
+            });
+#pragma warning restore CA5359
+            await stream.AuthenticateAsClientAsync("collection.example");
+        }
+
+        Assert.Equal(thumbprint, served);
+        manager.RemovePersonal();
+        Assert.False(manager.Find() is { IsPersonal: true });
+    }
+
+    [Fact]
+    public void Unusable_certificates_are_refused()
+    {
+        var manager = _site.Get<ICertificateManager>();
+        var (expired, _) = WriteCertificate("vieux.pfx", null, DateTimeOffset.UtcNow.AddDays(-1));
+        var (keyless, _) = WriteCertificate("sans-cle.pem", null, DateTimeOffset.UtcNow.AddDays(30));
+        File.WriteAllText(keyless, File.ReadAllText(keyless).Split("-----BEGIN PRIVATE KEY")[0]);
+        var other = Path.GetTempFileName();
+        File.WriteAllText(other, "pas un certificat");
+        Assert.Equal(CertificateProblem.Expired, manager.Install(expired, null));
+        Assert.Equal(CertificateProblem.NoPrivateKey, manager.Install(keyless, null));
+        Assert.Equal(CertificateProblem.Unreadable, manager.Install(other, null));
+        Assert.Equal(CertificateProblem.Unreadable, manager.Install(other + ".absent", null));
+        Assert.Null(manager.Find());
+        File.Delete(expired);
+        File.Delete(keyless);
+        File.Delete(other);
+    }
+
+    /// <summary>Certificat signé par une autorité d'essai, écrit avec elle et sa clé.</summary>
+    private static (string Path, string Thumbprint) WriteCertificate(string file, string? password, DateTimeOffset end)
+    {
+        var start = DateTimeOffset.UtcNow.AddDays(-10);
+        using var authorityKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var authorityRequest = new CertificateRequest("CN=Essai", authorityKey, HashAlgorithmName.SHA256);
+        authorityRequest.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
+        using var authority = authorityRequest.CreateSelfSigned(start, DateTimeOffset.UtcNow.AddDays(60));
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var bare = new CertificateRequest("CN=collection.example", key, HashAlgorithmName.SHA256).Create(authority, start, end, [1, 2, 3]);
+        using var certificate = bare.CopyWithPrivateKey(key);
+        using var authorityOnly = X509CertificateLoader.LoadCertificate(authority.RawData);
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + file);
+        if (Path.GetExtension(file) == ".pfx")
+        {
+            File.WriteAllBytes(path, new X509Certificate2Collection { authorityOnly, certificate }.Export(X509ContentType.Pfx, password)!);
+        }
+        else
+        {
+            var privateKey = password is null
+                ? key.ExportPkcs8PrivateKeyPem()
+                : key.ExportEncryptedPkcs8PrivateKeyPem(password, new PbeParameters(PbeEncryptionAlgorithm.Aes256Cbc, HashAlgorithmName.SHA256, 1000));
+            File.WriteAllText(path, $"{certificate.ExportCertificatePem()}\n{authorityOnly.ExportCertificatePem()}\n{privateKey}\n");
+        }
+
+        return (path, certificate.Thumbprint);
     }
 
     [Fact]

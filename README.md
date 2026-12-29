@@ -27,6 +27,8 @@ Un logiciel a un type (jeu, utilitaire) et un genre (shoot'em up, traitement de 
 
 Le mode serveur donne accès à la collection depuis un téléphone, une tablette ou un autre ordinateur, toujours en HTTPS. Pour l'instant, les pages web servent à consulter ; les modifications se font dans le logiciel.
 
+La page « Configuration », partie « Serveur », crée les comptes, démarre et arrête le serveur, et installe un certificat. Sans interface, deux commandes suffisent :
+
 ```bash
 RetroDeepInventory utilisateur ajouter NOM --role administration
 RetroDeepInventory serveur
@@ -36,7 +38,7 @@ Depuis le code source, remplace `RetroDeepInventory` par `dotnet run --project s
 
 - **Comptes :** le serveur refuse de démarrer sans compte Administration, et aucun mot de passe n'existe au départ. Un compte Consultation ne voit pas les données personnelles : prix, vendeurs, emplacements, numéros de série, notes, pannes, prêts et documents. Le logiciel lui-même reste sans mot de passe.
 - **Réseau :** le serveur écoute sur `0.0.0.0`, port 8443, donc sur toutes les cartes réseau. `--port` change le port et `--local` refuse les autres appareils.
-- **Certificat :** le serveur crée le sien. Le navigateur affiche donc un avertissement à la première visite.
+- **Certificat :** le serveur crée le sien. Le navigateur affiche donc un avertissement à la première visite. Pour l'éviter, installe ton propre certificat avec sa clé privée (`.pfx`, `.p12` ou `.pem`).
 - **Fichiers :** les comptes et le certificat sont dans le sous-dossier `serveur` du dossier de l'application, jamais dans la collection ni dans ses exports.
 
 ## Choisir une IA

@@ -44,7 +44,7 @@ internal sealed class WebServer(
                 ApplicationName = typeof(WebServer).Assembly.GetName().Name,
                 ContentRootPath = AppContext.BaseDirectory,
             });
-            var certificate = certificates.Load();
+            var (certificate, chain) = certificates.Load();
             builder.WebHost.UseKestrelCore().UseKestrelHttpsConfiguration().ConfigureKestrel(options =>
             {
                 options.AddServerHeader = false;
@@ -53,7 +53,7 @@ internal sealed class WebServer(
                 options.Listen(onlyThisComputer ? IPAddress.Loopback : IPAddress.Any, port, listen =>
                 {
                     listen.Protocols = HttpProtocols.Http1AndHttp2;
-                    listen.UseHttps(certificate);
+                    listen.UseHttps(certificate, https => https.ServerCertificateChain = chain);
                 });
             });
             builder.Services.AddSingleton(logging);

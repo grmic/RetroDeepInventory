@@ -4,8 +4,10 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.Logging.Abstractions;
+using RetroDeepInventory.Application.Accounts;
 using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Storage;
+using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Presentation;
 using RetroDeepInventory.UI.About;
@@ -147,6 +149,9 @@ public class MainWindowTests
             new ModelLibrary(new FakeModelFiles(), new NoModelSource(), new AppSettings(new FakePreferences())),
             new AppSettings(new FakePreferences()),
             new NoBackup(),
+            new FakeServer(),
+            FakeAccounts.CreateService(),
+            new FakeCertificates(),
             _releases,
             _platform,
             NullLogger<MainViewModel>.Instance);

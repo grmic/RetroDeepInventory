@@ -2,6 +2,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using RetroDeepInventory.Application.Accounts;
 using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Exchange;
@@ -12,6 +13,7 @@ using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Updates;
+using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
 using RetroDeepInventory.Presentation;
@@ -49,6 +51,9 @@ public sealed partial class MainViewModel(
     ModelLibrary library,
     AppSettings settings,
     IAutomaticBackup backup,
+    IWebServer server,
+    IAccountService accounts,
+    ICertificateManager certificates,
     IReleaseSource releases,
     IPlatformServices platform,
     ILogger<MainViewModel> logger) : ObservableObject, IDisposable
@@ -149,6 +154,8 @@ public sealed partial class MainViewModel(
 
     public BackupViewModel Backup { get; } = new(settings, backup, collection, platform, logger);
 
+    public ServerViewModel Server { get; } = new(settings, server, accounts, certificates, platform, logger);
+
     public AboutViewModel About { get; } = new(releases, platform, logger);
 
     /// <summary>Efface la copie temporaire d'un import vérifié mais pas confirmé.</summary>
@@ -182,6 +189,7 @@ public sealed partial class MainViewModel(
         // Au-delà de ce point, l'application s'utilise pendant la sauvegarde.
         if (IsReady)
         {
+            await Server.InitializeAsync();
             await Backup.RunIfDueAsync(isStartup: true);
         }
 
@@ -207,6 +215,7 @@ public sealed partial class MainViewModel(
     {
         Settings.Refresh();
         Backup.Refresh();
+        _ = Server.RefreshAsync();
         foreach (var page in Pages)
         {
             page.Chat.Refresh();

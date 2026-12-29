@@ -17,6 +17,9 @@ public interface IPlatformServices
     /// <returns>Chemin d'une base existante, ou <see langword="null"/> si l'utilisateur renonce.</returns>
     Task<string?> PickDatabaseAsync();
 
+    /// <returns>Chemin d'un certificat avec sa clé, ou <see langword="null"/> si l'utilisateur renonce.</returns>
+    Task<string?> PickCertificateAsync();
+
     /// <returns>Chemin d'une base à créer, ou <see langword="null"/> si l'utilisateur renonce.</returns>
     Task<string?> PickNewDatabaseAsync(string suggestedName);
 

@@ -1657,10 +1657,10 @@
     <value>Retour à la collection</value>
   </data>
   <data name="Web_NoAdministrator" xml:space="preserve">
-    <value>Crée d’abord un compte Administration : RetroDeepInventory utilisateur ajouter NOM --role administration</value>
+    <value>Crée d’abord un compte Administration.</value>
   </data>
   <data name="Web_PortInUse" xml:space="preserve">
-    <value>Un autre programme utilise déjà ce port. Choisis-en un autre avec --port.</value>
+    <value>Un autre programme utilise déjà ce port. Choisis-en un autre.</value>
   </data>
   <data name="Web_PortDenied" xml:space="preserve">
     <value>Le système refuse ce port. Choisis un port supérieur à 1024.</value>
@@ -1702,5 +1702,111 @@ RetroDeepInventory utilisateur ajouter NOM --role consultation
 RetroDeepInventory utilisateur mot-de-passe NOM
 RetroDeepInventory utilisateur supprimer NOM
 RetroDeepInventory utilisateur liste</value>
+  </data>
+  <data name="Server_Tab" xml:space="preserve">
+    <value>Serveur</value>
+  </data>
+  <data name="Server_Title" xml:space="preserve">
+    <value>Serveur web</value>
+  </data>
+  <data name="Server_Note" xml:space="preserve">
+    <value>La collection s’ouvre dans un navigateur, sur un téléphone, une tablette ou un autre ordinateur du réseau. Chaque personne se connecte avec un compte. Ce logiciel reste sans mot de passe.</value>
+  </data>
+  <data name="Server_Port" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="Server_StartWithApp" xml:space="preserve">
+    <value>Démarrer le serveur avec le logiciel</value>
+  </data>
+  <data name="Server_Start" xml:space="preserve">
+    <value>Démarrer</value>
+  </data>
+  <data name="Server_Stop" xml:space="preserve">
+    <value>Arrêter</value>
+  </data>
+  <data name="Server_Stopped" xml:space="preserve">
+    <value>Le serveur est arrêté.</value>
+  </data>
+  <data name="Server_Running" xml:space="preserve">
+    <value>Le serveur est démarré. Ouvre une de ces adresses :</value>
+  </data>
+  <data name="Server_Accounts" xml:space="preserve">
+    <value>Comptes</value>
+  </data>
+  <data name="Server_AccountsNote" xml:space="preserve">
+    <value>Un compte Consultation lit la collection sans les données personnelles : prix, vendeurs, emplacements, notes, pannes, prêts.</value>
+  </data>
+  <data name="Server_Role" xml:space="preserve">
+    <value>Rôle</value>
+  </data>
+  <data name="Server_AddAccount" xml:space="preserve">
+    <value>Créer le compte</value>
+  </data>
+  <data name="Server_TemporaryPassword" xml:space="preserve">
+    <value>Mot de passe provisoire de « {0} » : {1}
+Transmets-le à cette personne. Il ne sera plus affiché, et elle devra le remplacer à sa première connexion.</value>
+  </data>
+  <data name="Server_NewPassword" xml:space="preserve">
+    <value>Nouveau mot de passe</value>
+  </data>
+  <data name="Server_ChangeRole" xml:space="preserve">
+    <value>Changer de rôle</value>
+  </data>
+  <data name="Server_Disable" xml:space="preserve">
+    <value>Désactiver ou réactiver</value>
+  </data>
+  <data name="Server_PersonalData" xml:space="preserve">
+    <value>Montrer ou cacher les données personnelles</value>
+  </data>
+  <data name="Server_SeesPersonalData" xml:space="preserve">
+    <value>voit les données personnelles</value>
+  </data>
+  <data name="Server_Delete" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="Server_ConfirmDelete" xml:space="preserve">
+    <value>Supprimer définitivement ce compte</value>
+  </data>
+  <data name="Server_Certificate" xml:space="preserve">
+    <value>Certificat HTTPS</value>
+  </data>
+  <data name="Server_OwnCertificate" xml:space="preserve">
+    <value>Certificat créé par le logiciel, valable jusqu’au {0:d}. Le navigateur affiche un avertissement à la première visite.</value>
+  </data>
+  <data name="Server_PersonalCertificate" xml:space="preserve">
+    <value>Ton certificat pour {0}, valable jusqu’au {1:d}.</value>
+  </data>
+  <data name="Server_NoCertificate" xml:space="preserve">
+    <value>Le logiciel créera un certificat au premier démarrage du serveur.</value>
+  </data>
+  <data name="Server_CertificatePassword" xml:space="preserve">
+    <value>Mot de passe du certificat, s’il en a un</value>
+  </data>
+  <data name="Server_InstallCertificate" xml:space="preserve">
+    <value>Installer mon certificat…</value>
+  </data>
+  <data name="Server_RemoveCertificate" xml:space="preserve">
+    <value>Revenir au certificat du logiciel</value>
+  </data>
+  <data name="Server_CertificateFile" xml:space="preserve">
+    <value>Certificat et sa clé privée</value>
+  </data>
+  <data name="Server_CertificateInstalled" xml:space="preserve">
+    <value>Le certificat est installé.</value>
+  </data>
+  <data name="Server_Failed" xml:space="preserve">
+    <value>L’opération a échoué. Le détail est dans le journal.</value>
+  </data>
+  <data name="Web_AddAdministratorHint" xml:space="preserve">
+    <value>RetroDeepInventory utilisateur ajouter NOM --role administration</value>
+  </data>
+  <data name="Web_CertificateUnreadable" xml:space="preserve">
+    <value>Ce certificat est illisible, ou son mot de passe est faux.</value>
+  </data>
+  <data name="Web_CertificateWithoutKey" xml:space="preserve">
+    <value>Ce fichier ne contient pas la clé privée du certificat.</value>
+  </data>
+  <data name="Web_CertificateExpired" xml:space="preserve">
+    <value>Ce certificat a expiré.</value>
   </data>
 </root>

@@ -1,6 +1,9 @@
 using System.Runtime.CompilerServices;
 using Avalonia.Headless;
 using Avalonia.Media.Imaging;
+using Microsoft.Extensions.DependencyInjection;
+using RetroDeepInventory.Application;
+using RetroDeepInventory.Application.Accounts;
 using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Chat;
@@ -12,6 +15,7 @@ using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Updates;
+using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
 using RetroDeepInventory.UI.Platform;
@@ -322,6 +326,8 @@ internal sealed class FakePlatform : IPlatformServices
 
     public Task<string?> PickDatabaseAsync() => Task.FromResult(PathToPick);
 
+    public Task<string?> PickCertificateAsync() => Task.FromResult(PathToPick);
+
     public Task<string?> PickNewDatabaseAsync(string suggestedName) => Task.FromResult(PathToPick);
 
     public Task<string?> PickFolderAsync() => Task.FromResult(PathToPick);
@@ -358,4 +364,78 @@ internal static class Screenshot
             frame.Save(Path.Combine(folder, name), PngBitmapEncoderOptions.Default);
         }
     }
+}
+
+internal sealed class FakeServer : IWebServer
+{
+    public bool IsRunning => Addresses.Count > 0;
+
+    public IReadOnlyList<Uri> Addresses { get; private set; } = [];
+
+    public int Starts { get; private set; }
+
+    public WebServerProblem? Problem { get; set; }
+
+    public Task StartAsync(int port, bool onlyThisComputer, CancellationToken cancellationToken)
+    {
+        if (Problem is { } problem)
+        {
+            throw new WebServerException(problem);
+        }
+
+        Starts++;
+        Addresses = [new Uri($"https://localhost:{port}/")];
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        Addresses = [];
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class FakeAccounts : IAccountStore
+{
+    private readonly Dictionary<Guid, Account> _accounts = [];
+
+    /// <summary>Vrai service, comptes en mémoire.</summary>
+    public static IAccountService CreateService() => new ServiceCollection()
+        .AddApplicationModule().AddSingleton<IAccountStore>(new FakeAccounts()).BuildServiceProvider().GetRequiredService<IAccountService>();
+
+    public Task<IReadOnlyList<Account>> ListAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Account>>([.. _accounts.Values]);
+
+    public Task SaveAsync(Account account, CancellationToken cancellationToken)
+    {
+        _accounts[account.Id] = account;
+        return Task.CompletedTask;
+    }
+
+    public Task DeleteAsync(Guid id, CancellationToken cancellationToken)
+    {
+        _accounts.Remove(id);
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class FakeCertificates : ICertificateManager
+{
+    private CertificateInfo? _known;
+
+    public CertificateProblem? Problem { get; set; }
+
+    public CertificateInfo? Find() => _known;
+
+    public CertificateProblem? Install(string path, string? password)
+    {
+        if (Problem is null)
+        {
+            _known = new CertificateInfo(true, "collection.example", new DateOnly(2030, 1, 2));
+        }
+
+        return Problem;
+    }
+
+    public void RemovePersonal() => _known = null;
 }

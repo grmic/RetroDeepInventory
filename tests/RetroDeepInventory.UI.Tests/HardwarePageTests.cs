@@ -12,6 +12,7 @@ using Avalonia.VisualTree;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using RetroDeepInventory.Application;
+using RetroDeepInventory.Application.Accounts;
 using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Chat;
@@ -21,6 +22,7 @@ using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.Pricing;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Updates;
+using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Data.Sqlite;
 using RetroDeepInventory.Domain.Hardware;
 using RetroDeepInventory.Files;
@@ -42,6 +44,7 @@ public sealed class HardwarePageTests : IDisposable
     private readonly FakeWeb _web = new();
     private readonly FakeAi _ai = new();
     private readonly FakeChat _chat = new();
+    private readonly FakeCertificates _certificates = new();
     private readonly FakeModelFiles _models = new();
     private readonly ServiceProvider _services;
 
@@ -57,6 +60,8 @@ public sealed class HardwarePageTests : IDisposable
         .AddSingleton<IAiLookup>(_ai)
         .AddSingleton<IAiChat>(_chat)
         .AddPdfModule()
+        .AddSingleton<IWebServer>(new FakeServer())
+        .AddSingleton<ICertificateManager>(_certificates)
         .AddUiModule()
         .AddSingleton<IPlatformServices>(_platform)
         .BuildServiceProvider();
@@ -763,6 +768,30 @@ public sealed class HardwarePageTests : IDisposable
         main.SelectedSettings = 3;
         window.UpdateLayout();
         Screenshot.Save(window, "emplacements.png");
+    }
+
+    [AvaloniaFact]
+    public async Task The_server_page_shows_accounts_and_addresses()
+    {
+        var (window, _) = await OpenAsync();
+        var main = _services.GetRequiredService<MainViewModel>();
+        main.SelectedTab = 4;
+        main.SelectedSettings = 5;
+        main.Server.NewName = "Visiteur";
+        main.Server.NewRole = ServerViewModel.Roles[1];
+        await main.Server.AddAccountCommand.ExecuteAsync(null);
+        main.Server.NewName = "Zem";
+        main.Server.NewRole = ServerViewModel.Roles[0];
+        await main.Server.AddAccountCommand.ExecuteAsync(null);
+        await main.Server.StartCommand.ExecuteAsync(null);
+        main.Server.Selected = main.Server.Accounts.Single(account => account.Name == "Visiteur");
+        window.UpdateLayout();
+
+        var link = window.GetVisualDescendants().OfType<HyperlinkButton>().Single(button => button.CommandParameter is Uri);
+        link.Command!.Execute(link.CommandParameter);
+        Assert.Equal(main.Server.Addresses, _platform.OpenedPages);
+        Assert.Equal(2, window.GetVisualDescendants().OfType<ListBox>().Single(list => list.Name == "AccountList").ItemCount);
+        Screenshot.Save(window, "serveur.png");
     }
 
     [AvaloniaFact]

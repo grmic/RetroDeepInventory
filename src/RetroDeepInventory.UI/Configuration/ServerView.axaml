@@ -1,0 +1,76 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:RetroDeepInventory.UI.Localization"
+             xmlns:vm="using:RetroDeepInventory.UI.Configuration"
+             x:Class="RetroDeepInventory.UI.Configuration.ServerView"
+             x:DataType="vm:ServerViewModel"
+             x:Name="Root">
+  <ScrollViewer>
+    <StackPanel MaxWidth="820" HorizontalAlignment="Left">
+      <TextBlock Classes="section" Text="{l:Tr Server_Title}" />
+      <TextBlock Classes="note" Text="{l:Tr Server_Note}" />
+      <StackPanel Orientation="Horizontal" Spacing="16">
+        <HeaderedContentControl Classes="field" Header="{l:Tr Server_Port}">
+          <NumericUpDown Value="{Binding Port}" Minimum="1" Maximum="65535" FormatString="0" Width="160" IsEnabled="{Binding IsStopped}" />
+        </HeaderedContentControl>
+        <Button Name="StartServerButton" Content="{l:Tr Server_Start}" Command="{Binding StartCommand}" IsVisible="{Binding IsStopped}" VerticalAlignment="Bottom" Margin="0,0,0,12" />
+        <Button Content="{l:Tr Server_Stop}" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}" VerticalAlignment="Bottom" Margin="0,0,0,12" />
+      </StackPanel>
+      <CheckBox IsChecked="{Binding StartsWithApp}" Content="{l:Tr Server_StartWithApp}" />
+      <TextBlock Name="ServerStatus" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,12,0,4" />
+      <ItemsControl ItemsSource="{Binding Addresses}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="{x:Type x:Uri}">
+            <HyperlinkButton Content="{Binding}" Command="{Binding #Root.((vm:ServerViewModel)DataContext).OpenAddressCommand}" CommandParameter="{Binding}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,8,0,0"
+                 IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+      <TextBlock Classes="section" Text="{l:Tr Server_Accounts}" Margin="0,24,0,10" />
+      <TextBlock Classes="note" Text="{l:Tr Server_AccountsNote}" />
+      <ListBox Name="AccountList" ItemsSource="{Binding Accounts}" SelectedItem="{Binding Selected}" IsVisible="{Binding Accounts.Count}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:AccountRow">
+            <StackPanel>
+              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding Details}" Opacity="0.7" />
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="0,12,0,0" IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Button Content="{l:Tr Server_NewPassword}" Command="{Binding ResetPasswordCommand}" />
+        <Button Content="{l:Tr Server_ChangeRole}" Command="{Binding ChangeRoleCommand}" />
+        <Button Content="{l:Tr Server_PersonalData}" Command="{Binding TogglePersonalDataCommand}" IsVisible="{Binding IsConsultation}" />
+        <Button Content="{l:Tr Server_Disable}" Command="{Binding ToggleDisabledCommand}" />
+        <Button Content="{l:Tr Server_Delete}" Command="{Binding AskToDeleteCommand}" IsVisible="{Binding !IsAskingToDelete}" />
+        <Button Content="{l:Tr Server_ConfirmDelete}" Command="{Binding DeleteCommand}" IsVisible="{Binding IsAskingToDelete}" />
+      </WrapPanel>
+      <SelectableTextBlock Name="TemporaryPasswordText" Text="{Binding TemporaryPassword}" TextWrapping="Wrap" Margin="0,12,0,0"
+                           IsVisible="{Binding TemporaryPassword, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+        <HeaderedContentControl Classes="field" Header="{l:Tr Web_AccountName}">
+          <TextBox Name="NewAccountBox" Text="{Binding NewName}" MaxLength="100" Width="240" />
+        </HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Server_Role}">
+          <ComboBox ItemsSource="{x:Static vm:ServerViewModel.Roles}" SelectedItem="{Binding NewRole}" Width="200" />
+        </HeaderedContentControl>
+        <Button Content="{l:Tr Server_AddAccount}" Command="{Binding AddAccountCommand}" VerticalAlignment="Bottom" Margin="0,0,0,12" />
+      </StackPanel>
+
+      <TextBlock Classes="section" Text="{l:Tr Server_Certificate}" Margin="0,24,0,10" />
+      <TextBlock Text="{Binding Certificate}" TextWrapping="Wrap" Margin="0,0,0,12" />
+      <StackPanel Orientation="Horizontal">
+        <HeaderedContentControl Classes="field" Header="{l:Tr Server_CertificatePassword}">
+          <TextBox Text="{Binding CertificatePassword}" PasswordChar="•" Width="300" />
+        </HeaderedContentControl>
+        <Button Content="{l:Tr Server_InstallCertificate}" Command="{Binding InstallCertificateCommand}" VerticalAlignment="Bottom" Margin="0,0,0,12" />
+      </StackPanel>
+      <Button Content="{l:Tr Server_RemoveCertificate}" Command="{Binding RemoveCertificateCommand}" IsVisible="{Binding HasPersonalCertificate}" />
+      <TextBlock Text="{Binding CertificateMessage}" TextWrapping="Wrap" Margin="0,8,0,0"
+                 IsVisible="{Binding CertificateMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

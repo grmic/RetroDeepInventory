@@ -7,6 +7,7 @@ public static class WebModule
 {
     public static IServiceCollection AddWebModule(this IServiceCollection services) => services
         .AddSingleton<CertificateStore>()
+        .AddSingleton<ICertificateManager>(provider => provider.GetRequiredService<CertificateStore>())
         .AddSingleton<ServerCommands>()
         .AddSingleton<IWebServer, WebServer>();
 }

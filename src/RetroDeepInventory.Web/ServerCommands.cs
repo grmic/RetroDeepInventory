@@ -48,6 +48,11 @@ public sealed class ServerCommands(ICollectionManager collection, IAccountServic
         catch (WebServerException exception)
         {
             terminal.WriteError(WebLabels.Describe(exception.Problem));
+            if (exception.Problem == WebServerProblem.NoAdministrator)
+            {
+                terminal.WriteError(Texts.Get("Web_AddAdministratorHint"));
+            }
+
             return Failure;
         }
         catch (CollectionFileException exception)

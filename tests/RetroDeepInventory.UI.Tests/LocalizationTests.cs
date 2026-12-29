@@ -81,6 +81,6 @@ public partial class LocalizationTests
     [GeneratedRegex("""(?:l:Tr |")([A-Z][a-z][A-Za-z]*_[A-Z][A-Za-z]+)(?=["}])""")]
     private static partial Regex UsedKey();
 
-    [GeneratedRegex("""\s(?:Text|Content|Title|Header|PlaceholderText|ToolTip\.Tip)="(?!\{)[^"]+"|>\s*[^<>\s@][^<>]*</""")]
+    [GeneratedRegex("""\s(?:Text|Content|Title|Header|PlaceholderText|ToolTip\.Tip)="(?!\{)[^"]+"|>\s*[^<>\s@{}][^<>]*</""")]
     private static partial Regex HardCodedText();
 }

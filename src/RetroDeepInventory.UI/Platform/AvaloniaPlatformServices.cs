@@ -43,6 +43,9 @@ internal sealed class AvaloniaPlatformServices : IPlatformServices
 
     public async Task<string?> PickDatabaseAsync() => (await PickFileAsync("Storage_FileType", "*.db"))?.TryGetLocalPath();
 
+    public async Task<string?> PickCertificateAsync() =>
+        (await PickFileAsync("Server_CertificateFile", "*.pfx", "*.p12", "*.pem"))?.TryGetLocalPath();
+
     public async Task<string?> PickNewDatabaseAsync(string suggestedName)
     {
         // L'application refuse un fichier existant : proposer de le remplacer serait trompeur.

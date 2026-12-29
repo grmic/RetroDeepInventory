@@ -1657,10 +1657,10 @@
     <value>Back to the collection</value>
   </data>
   <data name="Web_NoAdministrator" xml:space="preserve">
-    <value>First create an Administration account: RetroDeepInventory user add NAME --role administration</value>
+    <value>First create an Administration account.</value>
   </data>
   <data name="Web_PortInUse" xml:space="preserve">
-    <value>Another program already uses this port. Choose another one with --port.</value>
+    <value>Another program already uses this port. Choose another one.</value>
   </data>
   <data name="Web_PortDenied" xml:space="preserve">
     <value>The system refuses this port. Choose a port above 1024.</value>
@@ -1702,5 +1702,111 @@ RetroDeepInventory user add NAME --role consultation
 RetroDeepInventory user password NAME
 RetroDeepInventory user delete NAME
 RetroDeepInventory user list</value>
+  </data>
+  <data name="Server_Tab" xml:space="preserve">
+    <value>Server</value>
+  </data>
+  <data name="Server_Title" xml:space="preserve">
+    <value>Web server</value>
+  </data>
+  <data name="Server_Note" xml:space="preserve">
+    <value>The collection opens in a browser, on a phone, a tablet or another computer on the network. Each person signs in with an account. This application itself has no password.</value>
+  </data>
+  <data name="Server_Port" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="Server_StartWithApp" xml:space="preserve">
+    <value>Start the server with the application</value>
+  </data>
+  <data name="Server_Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Server_Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Server_Stopped" xml:space="preserve">
+    <value>The server is stopped.</value>
+  </data>
+  <data name="Server_Running" xml:space="preserve">
+    <value>The server is running. Open one of these addresses:</value>
+  </data>
+  <data name="Server_Accounts" xml:space="preserve">
+    <value>Accounts</value>
+  </data>
+  <data name="Server_AccountsNote" xml:space="preserve">
+    <value>A read-only account reads the collection without personal data: prices, sellers, locations, notes, faults, loans.</value>
+  </data>
+  <data name="Server_Role" xml:space="preserve">
+    <value>Role</value>
+  </data>
+  <data name="Server_AddAccount" xml:space="preserve">
+    <value>Create account</value>
+  </data>
+  <data name="Server_TemporaryPassword" xml:space="preserve">
+    <value>Temporary password for “{0}”: {1}
+Give it to this person. It will not be shown again, and they will have to replace it when they first sign in.</value>
+  </data>
+  <data name="Server_NewPassword" xml:space="preserve">
+    <value>New password</value>
+  </data>
+  <data name="Server_ChangeRole" xml:space="preserve">
+    <value>Change role</value>
+  </data>
+  <data name="Server_Disable" xml:space="preserve">
+    <value>Disable or enable</value>
+  </data>
+  <data name="Server_PersonalData" xml:space="preserve">
+    <value>Show or hide personal data</value>
+  </data>
+  <data name="Server_SeesPersonalData" xml:space="preserve">
+    <value>sees personal data</value>
+  </data>
+  <data name="Server_Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Server_ConfirmDelete" xml:space="preserve">
+    <value>Delete this account for good</value>
+  </data>
+  <data name="Server_Certificate" xml:space="preserve">
+    <value>HTTPS certificate</value>
+  </data>
+  <data name="Server_OwnCertificate" xml:space="preserve">
+    <value>Certificate created by the application, valid until {0:d}. The browser shows a warning on the first visit.</value>
+  </data>
+  <data name="Server_PersonalCertificate" xml:space="preserve">
+    <value>Your certificate for {0}, valid until {1:d}.</value>
+  </data>
+  <data name="Server_NoCertificate" xml:space="preserve">
+    <value>The application will create a certificate when the server first starts.</value>
+  </data>
+  <data name="Server_CertificatePassword" xml:space="preserve">
+    <value>Certificate password, if it has one</value>
+  </data>
+  <data name="Server_InstallCertificate" xml:space="preserve">
+    <value>Install my certificate…</value>
+  </data>
+  <data name="Server_RemoveCertificate" xml:space="preserve">
+    <value>Go back to the application’s certificate</value>
+  </data>
+  <data name="Server_CertificateFile" xml:space="preserve">
+    <value>Certificate and its private key</value>
+  </data>
+  <data name="Server_CertificateInstalled" xml:space="preserve">
+    <value>The certificate is installed.</value>
+  </data>
+  <data name="Server_Failed" xml:space="preserve">
+    <value>The operation failed. Details are in the log.</value>
+  </data>
+  <data name="Web_AddAdministratorHint" xml:space="preserve">
+    <value>RetroDeepInventory user add NAME --role administration</value>
+  </data>
+  <data name="Web_CertificateUnreadable" xml:space="preserve">
+    <value>This certificate cannot be read, or its password is wrong.</value>
+  </data>
+  <data name="Web_CertificateWithoutKey" xml:space="preserve">
+    <value>This file does not contain the certificate’s private key.</value>
+  </data>
+  <data name="Web_CertificateExpired" xml:space="preserve">
+    <value>This certificate has expired.</value>
   </data>
 </root>

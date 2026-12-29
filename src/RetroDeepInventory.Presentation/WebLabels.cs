@@ -11,4 +11,11 @@ public static class WebLabels
         WebServerProblem.PortDenied => "Web_PortDenied",
         _ => "Web_InvalidCertificate",
     });
+
+    public static string Describe(CertificateProblem problem) => Texts.Get(problem switch
+    {
+        CertificateProblem.NoPrivateKey => "Web_CertificateWithoutKey",
+        CertificateProblem.Expired => "Web_CertificateExpired",
+        _ => "Web_CertificateUnreadable",
+    });
 }

@@ -19,6 +19,7 @@ public sealed class AppSettings(IPreferences preferences)
     private const string BackupFilesKey = "sauvegarde.fichiers";
 
     private const string ServerPortKey = "serveur.port";
+    private const string StartsServerKey = "serveur.auto";
 
     public const int DefaultServerPort = 8443;
 
@@ -92,6 +93,13 @@ public sealed class AppSettings(IPreferences preferences)
     {
         get => preferences.Find(BackupFilesKey) == "oui";
         set => preferences.Save(BackupFilesKey, value ? "oui" : "non");
+    }
+
+    /// <summary>Le serveur web démarre avec le logiciel.</summary>
+    public bool StartsServer
+    {
+        get => preferences.Find(StartsServerKey) == "oui";
+        set => preferences.Save(StartsServerKey, value ? "oui" : "non");
     }
 
     /// <summary>Port HTTPS du serveur web.</summary>

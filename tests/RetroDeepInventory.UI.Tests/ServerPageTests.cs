@@ -1,0 +1,103 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using RetroDeepInventory.Application.Accounts;
+using RetroDeepInventory.Application.Storage;
+using RetroDeepInventory.Application.Web;
+using RetroDeepInventory.Presentation;
+using RetroDeepInventory.UI.Configuration;
+
+namespace RetroDeepInventory.UI.Tests;
+
+public sealed class ServerPageTests
+{
+    private readonly FakeServer _server = new();
+    private readonly FakeCertificates _certificates = new();
+    private readonly FakePlatform _platform = new();
+    private readonly AppSettings _settings = new(new FakePreferences());
+    private readonly IAccountService _accounts = FakeAccounts.CreateService();
+
+    [Fact]
+    public async Task The_owner_manages_the_accounts()
+    {
+        var page = Open();
+        Assert.False(page.AddAccountCommand.CanExecute(null));
+        page.NewName = "Zem";
+        await page.AddAccountCommand.ExecuteAsync(null);
+        Assert.Null(page.NewName);
+        page.NewName = "zem";
+        await page.AddAccountCommand.ExecuteAsync(null);
+        Assert.Equal(AccountLabels.Describe(AccountProblem.DuplicateName), page.Message);
+
+        var row = Assert.Single(page.Accounts);
+        Assert.True(row.Account is { MustChangePassword: true, IsAdministrator: true });
+        page.Selected = row;
+        await page.DeleteCommand.ExecuteAsync(null);
+        Assert.Equal(AccountLabels.Describe(AccountProblem.LastAdministrator), page.Message);
+
+        (page.NewName, page.NewRole) = ("Visiteur", ServerViewModel.Roles[1]);
+        await page.AddAccountCommand.ExecuteAsync(null);
+        page.Selected = page.Accounts.Single(account => account.Name == "Visiteur");
+        await page.TogglePersonalDataCommand.ExecuteAsync(null);
+        Assert.Contains(Texts.Get("Server_SeesPersonalData"), page.Selected!.Details, StringComparison.Ordinal);
+        await page.ToggleDisabledCommand.ExecuteAsync(null);
+        Assert.True(page.Selected!.Account.IsDisabled);
+        await page.ResetPasswordCommand.ExecuteAsync(null);
+        Assert.Contains("Visiteur", page.TemporaryPassword, StringComparison.Ordinal);
+        page.AskToDeleteCommand.Execute(null);
+        Assert.True(page.IsAskingToDelete);
+        await page.DeleteCommand.ExecuteAsync(null);
+        Assert.Equal("Zem", Assert.Single(page.Accounts).Name);
+        Assert.Null(page.TemporaryPassword);
+    }
+
+    [Fact]
+    public async Task The_shown_password_opens_the_site()
+    {
+        var page = Open();
+        page.NewName = "Zem";
+        await page.AddAccountCommand.ExecuteAsync(null);
+        var password = page.TemporaryPassword!.Split('\n')[0].Split(' ')[^1].Trim();
+        Assert.Equal(SignInOutcome.Success, (await _accounts.SignInAsync("Zem", password, CancellationToken.None)).Outcome);
+    }
+
+    [Fact]
+    public async Task The_server_starts_with_the_application_only_on_request()
+    {
+        await Open().InitializeAsync();
+        Assert.False(_server.IsRunning);
+
+        var page = Open();
+        (page.StartsWithApp, page.Port) = (true, 9443);
+        page = Open();
+        await page.InitializeAsync();
+        Assert.True(page.IsRunning);
+        Assert.Equal(9443, page.Addresses[0].Port);
+        await page.StopCommand.ExecuteAsync(null);
+        Assert.True(page.IsStopped);
+
+        _server.Problem = WebServerProblem.PortInUse;
+        await page.StartCommand.ExecuteAsync(null);
+        Assert.Equal(WebLabels.Describe(WebServerProblem.PortInUse), page.Message);
+    }
+
+    [Fact]
+    public async Task A_new_certificate_restarts_the_server()
+    {
+        var page = Open();
+        await page.StartCommand.ExecuteAsync(null);
+        (_platform.PathToPick, _certificates.Problem) = ("site.pfx", CertificateProblem.Expired);
+        await page.InstallCertificateCommand.ExecuteAsync(null);
+        Assert.Equal(WebLabels.Describe(CertificateProblem.Expired), page.CertificateMessage);
+        Assert.Equal(1, _server.Starts);
+
+        (_certificates.Problem, page.CertificatePassword) = (null, "secret");
+        await page.InstallCertificateCommand.ExecuteAsync(null);
+        Assert.True(page.HasPersonalCertificate);
+        Assert.Null(page.CertificatePassword);
+        Assert.Equal(2, _server.Starts);
+        await page.RemoveCertificateCommand.ExecuteAsync(null);
+        Assert.False(page.HasPersonalCertificate);
+        Assert.Equal(3, _server.Starts);
+    }
+
+    private ServerViewModel Open() => new(_settings, _server, _accounts, _certificates, _platform, NullLogger.Instance);
+}
