@@ -31,6 +31,8 @@ internal sealed class SqliteHardwareStore(IDbContextFactory<InventoryDbContext> 
             .Include(model => model.Family)
             .Include(model => model.Category)
             .Include(model => model.PeripheralType)
+            .Include(model => model.SoftwareType)
+            .Include(model => model.SoftwareGenre)
             .Include(model => model.Specs)
             .Include(model => model.Compatibilities).ThenInclude(row => row.Family)
             .ToListAsync(cancellationToken);
@@ -120,7 +122,8 @@ internal sealed class SqliteHardwareStore(IDbContextFactory<InventoryDbContext> 
             Families: await DistinctAsync(context.Families.Select(entry => entry.Name)),
             Categories: await DistinctAsync(context.Categories.Select(entry => entry.Name)),
             PeripheralTypes: await DistinctAsync(context.PeripheralTypes.Select(entry => entry.Name)),
-            SoftwareTypes: await DistinctAsync(models.Select(model => model.SoftwareType)),
+            SoftwareTypes: await DistinctAsync(context.SoftwareTypes.Select(entry => entry.Name)),
+            SoftwareGenres: await DistinctAsync(context.SoftwareGenres.Select(entry => entry.Name)),
             Media: await DistinctAsync(items.Select(item => item.Medium)),
             MediumFormats: await DistinctAsync(items.Select(item => item.MediumFormat)),
             SoftwareLanguages: await DistinctAsync(items.Select(item => item.SoftwareLanguage)),

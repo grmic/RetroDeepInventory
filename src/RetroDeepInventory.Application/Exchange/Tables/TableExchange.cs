@@ -191,6 +191,7 @@ internal sealed class TableExchange(
         Category = draft.Category ?? known.Category,
         PeripheralType = draft.PeripheralType ?? known.PeripheralType,
         SoftwareType = draft.SoftwareType ?? known.SoftwareType,
+        SoftwareGenre = draft.SoftwareGenre ?? known.SoftwareGenre,
         Connector = draft.Connector ?? known.Connector,
         Processor = draft.Processor ?? known.Processor,
         Memory = draft.Memory ?? known.Memory,

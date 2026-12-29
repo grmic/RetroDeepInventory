@@ -7,7 +7,8 @@ namespace RetroDeepInventory.Application.Hardware;
 /// <summary>Ligne de la liste. Les textes vides sont absents. LentTo nomme l'emprunteur tant que l'objet est sorti, et DueUpkeep l'entretien à faire aujourd'hui.</summary>
 public sealed record HardwareSummary(
     Guid Id, string Name, string? Manufacturer, string? Family, string? Category, string? Condition, WorkingState Working,
-    string? LentTo = null, bool IsSold = false, string? Medium = null, string? WorksWith = null, string? DueUpkeep = null);
+    string? LentTo = null, bool IsSold = false, string? Medium = null, string? WorksWith = null, string? DueUpkeep = null,
+    string? Genre = null);
 
 /// <summary>Modèle connu : le choisir remplit la fiche technique.</summary>
 public sealed record KnownModel(string Name, string? Manufacturer, HardwareDraft Template);
@@ -17,6 +18,8 @@ public enum NewEntryList
     Family,
     Category,
     PeripheralType,
+    SoftwareType,
+    SoftwareGenre,
 }
 
 /// <summary>Nom absent d'une liste, à confirmer avant de le créer.</summary>

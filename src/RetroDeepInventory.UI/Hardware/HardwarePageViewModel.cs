@@ -297,6 +297,8 @@ public sealed partial class HardwarePageViewModel(
                     {
                         NewEntryList.Family => "Hardware_NewFamily",
                         NewEntryList.Category => "Hardware_NewCategory",
+                        NewEntryList.SoftwareType => "Hardware_NewSoftwareType",
+                        NewEntryList.SoftwareGenre => "Hardware_NewSoftwareGenre",
                         _ => "Hardware_NewPeripheralType",
                     },
                     entry.Name))),
@@ -443,6 +445,7 @@ public sealed partial class HardwarePageViewModel(
                 item.LentTo is null ? null : Texts.Format("Hardware_LentTo", item.LentTo),
                 item.DueUpkeep is null ? null : Texts.Format("Upkeep_Next", item.DueUpkeep),
                 item.Category,
+                item.Genre,
                 item.WorksWith,
                 item.Medium,
                 item.Condition,

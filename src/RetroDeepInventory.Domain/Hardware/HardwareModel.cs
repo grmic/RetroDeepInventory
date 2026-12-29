@@ -40,7 +40,14 @@ public sealed class HardwareModel
     public PeripheralType? PeripheralType { get; set; }
 
     /// <summary>Jeu, langage, utilitaire. Vide pour un appareil.</summary>
-    public string? SoftwareType { get; set; }
+    public Guid? SoftwareTypeId { get; set; }
+
+    public SoftwareType? SoftwareType { get; set; }
+
+    /// <summary>Shoot'em up, traitement de textes. Vide pour un appareil.</summary>
+    public Guid? SoftwareGenreId { get; set; }
+
+    public SoftwareGenre? SoftwareGenre { get; set; }
 
     /// <summary>Prise qui relie le périphérique à la machine. Vide pour une machine.</summary>
     public string? Connector { get; set; }

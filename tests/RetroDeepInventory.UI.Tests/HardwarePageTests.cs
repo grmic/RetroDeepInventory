@@ -452,6 +452,7 @@ public sealed class HardwarePageTests : IDisposable
             editor.Manufacturer = "Cinemaware";
             editor.Year = 1986;
             editor.SoftwareType = "Jeu";
+            editor.SoftwareGenre = "Aventure";
             editor.Medium = "Disquette 3 pouces";
             Assert.Contains("Amstrad CPC données, 178 Ko par face", editor.MediumFormats);
             editor.Medium = "Disquette 3,5 pouces";
@@ -468,7 +469,7 @@ public sealed class HardwarePageTests : IDisposable
             editor.Accessories[0].Name = "Manuel";
         });
         window.UpdateLayout();
-        Assert.Equal("Jeu · Amiga 500 · 2 x Disquette 3,5 pouces", Assert.Single(main.Software.Items).Details);
+        Assert.Equal("Jeu · Aventure · Amiga 500 · 2 x Disquette 3,5 pouces", Assert.Single(main.Software.Items).Details);
         Assert.Equal((2, "Amiga double densité, 880 Ko"), (main.Software.Editor!.MediumCount, main.Software.Editor.MediumFormat));
         window.GetVisualDescendants().OfType<HardwareEditorView>().Single(view => view.IsEffectivelyVisible)
             .GetVisualDescendants().OfType<ScrollViewer>().First().Offset = new Vector(0, 420);

@@ -1506,9 +1506,6 @@
   <data name="Hardware_UsualConnectors" xml:space="preserve">
     <value>DE-9 (manette Atari/Commodore)|DE-9 (série RS-232)|DB-25 (série RS-232)|DB-25 (parallèle)|Centronics 36 broches|DIN 5 broches|DIN 6 broches (série Commodore)|Mini-DIN 8 broches|PS/2|ADB|SCSI|Jack 3,5 mm|RCA|Péritel (SCART)|VGA|Port cartouche|USB</value>
   </data>
-  <data name="Software_UsualTypes" xml:space="preserve">
-    <value>Jeu|Langage|Système d’exploitation|Bureautique|Graphisme|Musique|Éducatif|Utilitaire|Démo</value>
-  </data>
   <data name="Media_ThreeInch" xml:space="preserve">
     <value>Disquette 3 pouces</value>
   </data>
@@ -1547,5 +1544,29 @@
   </data>
   <data name="Settings_LanguageRestart" xml:space="preserve">
     <value>Quitte puis rouvre RetroDeepInventory pour le voir en français.</value>
+  </data>
+  <data name="Software_Genre" xml:space="preserve">
+    <value>Genre</value>
+  </data>
+  <data name="Software_GenreField" xml:space="preserve">
+    <value>Genre (shoot’em up, traitement de textes…)</value>
+  </data>
+  <data name="SoftwareTypes_Title" xml:space="preserve">
+    <value>Types de logiciel</value>
+  </data>
+  <data name="SoftwareTypes_Hint" xml:space="preserve">
+    <value>Jeu, langage, utilitaire…</value>
+  </data>
+  <data name="SoftwareGenres_Title" xml:space="preserve">
+    <value>Genres de logiciel</value>
+  </data>
+  <data name="SoftwareGenres_Hint" xml:space="preserve">
+    <value>Shoot’em up, traitement de textes…</value>
+  </data>
+  <data name="Hardware_NewSoftwareType" xml:space="preserve">
+    <value>Le type de logiciel « {0} » n’existe pas encore.</value>
+  </data>
+  <data name="Hardware_NewSoftwareGenre" xml:space="preserve">
+    <value>Le genre de logiciel « {0} » n’existe pas encore.</value>
   </data>
 </root>

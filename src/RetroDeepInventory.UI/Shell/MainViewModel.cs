@@ -34,6 +34,8 @@ public sealed partial class MainViewModel(
     IReferenceListService<Family> families,
     IReferenceListService<Category> categories,
     IReferenceListService<PeripheralType> peripheralTypes,
+    IReferenceListService<SoftwareType> softwareTypes,
+    IReferenceListService<SoftwareGenre> softwareGenres,
     IReferenceListService<Condition> conditions,
     IReferenceListService<Location> locations,
     ITableExchange tables,
@@ -106,6 +108,12 @@ public sealed partial class MainViewModel(
 
     public ReferenceListViewModel PeripheralTypes { get; } =
         new(peripheralTypes, Texts.Get("PeripheralTypes_Title"), Texts.Get("PeripheralTypes_Hint"), logger);
+
+    public ReferenceListViewModel SoftwareTypes { get; } =
+        new(softwareTypes, Texts.Get("SoftwareTypes_Title"), Texts.Get("SoftwareTypes_Hint"), logger);
+
+    public ReferenceListViewModel SoftwareGenres { get; } =
+        new(softwareGenres, Texts.Get("SoftwareGenres_Title"), Texts.Get("SoftwareGenres_Hint"), logger);
 
     public ReferenceListViewModel Conditions { get; } =
         new(conditions, Texts.Get("Conditions_Title"), Texts.Get("Conditions_Hint"), logger);
@@ -238,7 +246,7 @@ public sealed partial class MainViewModel(
             await page.RefreshAsync();
         }
 
-        foreach (var list in new[] { Families, Categories, PeripheralTypes, Conditions, Locations })
+        foreach (var list in new[] { Families, Categories, PeripheralTypes, SoftwareTypes, SoftwareGenres, Conditions, Locations })
         {
             await list.LoadAsync(list.Selected?.Id);
         }

@@ -85,8 +85,13 @@ internal sealed partial class NaturalSearch(IHardwareStore store, IReferenceList
         };
 
         var said = new Sentence(sentence);
-        var filter = ReadYears(said) with
+        var years = ReadYears(said);
+
+        // Le genre avant le type : « jeu de rôle » n'est pas seulement un jeu.
+        var genre = kind == HardwareKind.Software ? said.TakeGenre(known.SoftwareGenres.Except(types, StringComparer.CurrentCultureIgnoreCase)) : null;
+        var filter = years with
         {
+            Genre = genre,
             Family = said.Take(known.Families),
             Category = said.Take(types),
             Manufacturer = said.Take(known.Manufacturers),
@@ -268,6 +273,13 @@ internal sealed partial class NaturalSearch(IHardwareStore store, IReferenceList
             }
 
             return null;
+        }
+
+        /// <returns>Le genre nommé dans la phrase, même par un autre nom : « shmup » désigne « Shoot'em up ».</returns>
+        public string? TakeGenre(IEnumerable<string> genres)
+        {
+            var names = genres.SelectMany(genre => GenreNames.NamesOf(genre).Select(name => (Genre: genre, Name: name))).ToList();
+            return Take(names.Select(name => name.Name)) is { } found ? names.First(name => name.Name == found).Genre : null;
         }
 
         /// <returns>Le nom dont la phrase contient le plus de mots. « Consoles » désigne « Console de jeux ».</returns>

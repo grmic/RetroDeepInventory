@@ -1,4 +1,5 @@
 using RetroDeepInventory.Application.Localization;
+using RetroDeepInventory.Application.Lookup;
 
 namespace RetroDeepInventory.Application.Storage;
 
@@ -32,6 +33,12 @@ public static class StarterLists
             "Lecteur de CD-ROM", "Lecteur de disquettes", "Manette ou joystick", "Modem", "Moniteur", "Scanner", "Souris",
             "Stylet ou crayon optique", "Tablette graphique",
         ];
+
+    public static IReadOnlyList<string> SoftwareTypes => AppLanguage.IsEnglish
+        ? ["Demo", "Educational", "Game", "Graphics", "Language", "Music", "Office", "Operating system", "Utility"]
+        : ["Bureautique", "Démo", "Éducatif", "Graphisme", "Jeu", "Langage", "Musique", "Système d’exploitation", "Utilitaire"];
+
+    public static IReadOnlyList<string> SoftwareGenres => AppLanguage.IsEnglish ? GenreNames.English : GenreNames.French;
 
     /// <summary>États, du meilleur au moins bon.</summary>
     public static IReadOnlyList<string> Conditions => AppLanguage.IsEnglish

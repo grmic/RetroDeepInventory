@@ -18,6 +18,8 @@ public static class ApplicationModule
         .AddReferenceList(name => new Family(name))
         .AddReferenceList(name => new Category(name))
         .AddReferenceList(name => new PeripheralType(name))
+        .AddReferenceList(name => new SoftwareType(name))
+        .AddReferenceList(name => new SoftwareGenre(name))
         .AddReferenceList(name => new Condition(name))
         .AddReferenceList(name => new Location(name))
         .AddSingleton<AppSettings>()

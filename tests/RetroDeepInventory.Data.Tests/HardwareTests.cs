@@ -57,7 +57,7 @@ public sealed class HardwareTests : IAsyncLifetime
 
         var loaded = await Service.GetAsync(saved.Id!.Value, None);
         Assert.Equal(
-            ("Système d'exploitation", "Disquette 5,25 pouces", "2.0", "Anglais"),
+            ("Système d’exploitation", "Disquette 5,25 pouces", "2.0", "Anglais"),
             (loaded!.SoftwareType, loaded.Medium, loaded.SoftwareVersion, loaded.SoftwareLanguage));
         Assert.True(loaded.HasOriginalBox);
         Assert.Equal("GEOS", Assert.Single(await Service.FindCompatibleAsync(machine, HardwareKind.Software, None)).Name);

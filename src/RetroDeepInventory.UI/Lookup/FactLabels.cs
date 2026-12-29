@@ -15,6 +15,7 @@ internal static class FactLabels
         FactField.Family => "Hardware_Family",
         FactField.Category => "Hardware_Category",
         FactField.PeripheralType or FactField.SoftwareType => "Table_Type",
+        FactField.SoftwareGenre => "Software_Genre",
         FactField.Connector => "Hardware_Connector",
         FactField.Processor => "Hardware_Processor",
         FactField.Memory => "Hardware_Memory",
@@ -33,6 +34,7 @@ internal static class FactLabels
         FactField.Category => editor.Category,
         FactField.PeripheralType => editor.PeripheralType,
         FactField.SoftwareType => editor.SoftwareType,
+        FactField.SoftwareGenre => editor.SoftwareGenre,
         FactField.Connector => editor.Connector,
         FactField.Processor => editor.Processor,
         FactField.Memory => editor.Memory,
@@ -53,6 +55,7 @@ internal static class FactLabels
             case FactField.Category: editor.Category = value; break;
             case FactField.PeripheralType: editor.PeripheralType = value; break;
             case FactField.SoftwareType: editor.SoftwareType = value; break;
+            case FactField.SoftwareGenre: editor.SoftwareGenre = value; break;
             case FactField.Connector: editor.Connector = value; break;
             case FactField.Processor: editor.Processor = value; break;
             case FactField.Memory: editor.Memory = value; break;

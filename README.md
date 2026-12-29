@@ -21,6 +21,8 @@ Deux boutons cherchent les valeurs d'une fiche (année, processeur, mémoire, et
 - **Remplir via Internet :** lit l'encadré d'un article de Wikipédia, en anglais ou en français. Internet est désactivé au départ.
 - **Remplir avec l'IA :** interroge le modèle choisi dans la page « Configuration ». Si Internet est autorisé, l'IA lit d'abord l'article de Wikipédia. Sinon, elle répond de mémoire et se trompe plus souvent, surtout avec un petit modèle.
 
+Un logiciel a un type (jeu, utilitaire) et un genre (shoot'em up, traitement de textes). Les deux listes se modifient dans « Configuration », « Choix proposés ».
+
 ## Choisir une IA
 
 La page « Configuration », partie « IA », propose trois moteurs :

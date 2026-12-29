@@ -13,6 +13,10 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
 
     public DbSet<PeripheralType> PeripheralTypes => Set<PeripheralType>();
 
+    public DbSet<SoftwareType> SoftwareTypes => Set<SoftwareType>();
+
+    public DbSet<SoftwareGenre> SoftwareGenres => Set<SoftwareGenre>();
+
     public DbSet<Condition> Conditions => Set<Condition>();
 
     public DbSet<Location> Locations => Set<Location>();
@@ -28,6 +32,8 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
             .Include(item => item.Model!.Family)
             .Include(item => item.Model!.Category)
             .Include(item => item.Model!.PeripheralType)
+            .Include(item => item.Model!.SoftwareType)
+            .Include(item => item.Model!.SoftwareGenre)
             .Include(item => item.Model!.Compatibilities).ThenInclude(row => row.Family)
             .Include(item => item.Model!.Specs)
             .Include(item => item.Location)
@@ -44,6 +50,8 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
         ConfigureReferenceList<Family>(modelBuilder, "Families");
         ConfigureReferenceList<Category>(modelBuilder, "Categories");
         ConfigureReferenceList<PeripheralType>(modelBuilder, "PeripheralTypes");
+        ConfigureReferenceList<SoftwareType>(modelBuilder, "SoftwareTypes");
+        ConfigureReferenceList<SoftwareGenre>(modelBuilder, "SoftwareGenres");
         ConfigureReferenceList<Condition>(modelBuilder, "Conditions");
         ConfigureReferenceList<Location>(modelBuilder, "Locations");
         modelBuilder.Entity<Setting>().HasKey(setting => setting.Key);
@@ -94,6 +102,8 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
         model.HasOne(row => row.Family).WithMany().HasForeignKey(row => row.FamilyId).OnDelete(DeleteBehavior.Restrict);
         model.HasOne(row => row.Category).WithMany().HasForeignKey(row => row.CategoryId).OnDelete(DeleteBehavior.Restrict);
         model.HasOne(row => row.PeripheralType).WithMany().HasForeignKey(row => row.PeripheralTypeId).OnDelete(DeleteBehavior.Restrict);
+        model.HasOne(row => row.SoftwareType).WithMany().HasForeignKey(row => row.SoftwareTypeId).OnDelete(DeleteBehavior.Restrict);
+        model.HasOne(row => row.SoftwareGenre).WithMany().HasForeignKey(row => row.SoftwareGenreId).OnDelete(DeleteBehavior.Restrict);
         model.HasMany(row => row.Compatibilities).WithOne().HasForeignKey(row => row.ModelId).OnDelete(DeleteBehavior.Cascade);
         model.HasMany(row => row.Specs).WithOne().HasForeignKey(row => row.ModelId).OnDelete(DeleteBehavior.Cascade);
     }

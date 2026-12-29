@@ -16,7 +16,8 @@ internal static class HardwareMapper
         Family = model.Family?.Name,
         Category = model.Category?.Name,
         PeripheralType = model.PeripheralType?.Name,
-        SoftwareType = model.SoftwareType,
+        SoftwareType = model.SoftwareType?.Name,
+        SoftwareGenre = model.SoftwareGenre?.Name,
         Connector = model.Connector,
         Processor = model.Processor,
         Memory = model.Memory,
@@ -83,7 +84,8 @@ internal static class HardwareMapper
     };
 
     public static void Apply(
-        HardwareDraft draft, HardwareModel model, Func<string?, Guid?> findFamily, Guid? categoryId, Guid? peripheralTypeId)
+        HardwareDraft draft, HardwareModel model, Func<string?, Guid?> findFamily, Guid? categoryId, Guid? peripheralTypeId,
+        Guid? softwareTypeId, Guid? softwareGenreId)
     {
         model.Name = draft.Name!.Trim();
         model.Manufacturer = Clean(draft.Manufacturer);
@@ -95,7 +97,10 @@ internal static class HardwareMapper
         model.CategoryId = categoryId;
         model.PeripheralType = null;
         model.PeripheralTypeId = peripheralTypeId;
-        model.SoftwareType = draft.Kind == HardwareKind.Software ? Clean(draft.SoftwareType) : null;
+        model.SoftwareType = null;
+        model.SoftwareTypeId = softwareTypeId;
+        model.SoftwareGenre = null;
+        model.SoftwareGenreId = softwareGenreId;
         model.Connector = draft.Kind == HardwareKind.Peripheral ? Clean(draft.Connector) : null;
         model.Processor = Clean(draft.Processor);
         model.Memory = Clean(draft.Memory);

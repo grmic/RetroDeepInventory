@@ -8,6 +8,8 @@ internal sealed class Setting
 
     public const string StarterPeripheralTypesAdded = "starter-peripheral-types-added";
 
+    public const string StarterSoftwareListsAdded = "starter-software-lists-added";
+
     public required string Key { get; init; }
 
     public required string Value { get; set; }

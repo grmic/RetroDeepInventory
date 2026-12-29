@@ -130,6 +130,18 @@ public sealed class NaturalSearchTests : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData("mes jeux de plateforme", "Jeu", "Plateforme")]
+    [InlineData("jeux shoot'em up", "Jeu", "Shoot'em up")]
+    [InlineData("shmup MSX", null, "Shoot'em up")]
+    [InlineData("mes jeux de rôle", null, "Jeu de rôle")]
+    [InlineData("utilitaires de traitement de texte", "Utilitaire", "Traitement de textes")]
+    public async Task A_genre_is_recognised_under_its_usual_names(string sentence, string? type, string genre)
+    {
+        var filter = await UnderstandAsync(sentence, HardwareKind.Software);
+        Assert.Equal((type, genre), (filter.Category, filter.Genre));
+    }
+
+    [Theory]
     [InlineData("  ")]
     [InlineData(null)]
     public async Task An_empty_or_endless_sentence_is_not_sent(string? sentence)

@@ -1506,9 +1506,6 @@
   <data name="Hardware_UsualConnectors" xml:space="preserve">
     <value>DE-9 (Atari/Commodore joystick)|DE-9 (RS-232 serial)|DB-25 (RS-232 serial)|DB-25 (parallel)|Centronics 36-pin|5-pin DIN|6-pin DIN (Commodore serial)|8-pin Mini-DIN|PS/2|ADB|SCSI|3.5 mm jack|RCA|SCART|VGA|Cartridge port|USB</value>
   </data>
-  <data name="Software_UsualTypes" xml:space="preserve">
-    <value>Game|Language|Operating system|Office|Graphics|Music|Educational|Utility|Demo</value>
-  </data>
   <data name="Media_ThreeInch" xml:space="preserve">
     <value>3-inch floppy disk</value>
   </data>
@@ -1547,5 +1544,29 @@
   </data>
   <data name="Settings_LanguageRestart" xml:space="preserve">
     <value>Quit and reopen RetroDeepInventory to see it in English.</value>
+  </data>
+  <data name="Software_Genre" xml:space="preserve">
+    <value>Genre</value>
+  </data>
+  <data name="Software_GenreField" xml:space="preserve">
+    <value>Genre (shoot ’em up, word processing…)</value>
+  </data>
+  <data name="SoftwareTypes_Title" xml:space="preserve">
+    <value>Software types</value>
+  </data>
+  <data name="SoftwareTypes_Hint" xml:space="preserve">
+    <value>Game, language, utility…</value>
+  </data>
+  <data name="SoftwareGenres_Title" xml:space="preserve">
+    <value>Software genres</value>
+  </data>
+  <data name="SoftwareGenres_Hint" xml:space="preserve">
+    <value>Shoot ’em up, word processing…</value>
+  </data>
+  <data name="Hardware_NewSoftwareType" xml:space="preserve">
+    <value>The software type “{0}” does not exist yet.</value>
+  </data>
+  <data name="Hardware_NewSoftwareGenre" xml:space="preserve">
+    <value>The software genre “{0}” does not exist yet.</value>
   </data>
 </root>

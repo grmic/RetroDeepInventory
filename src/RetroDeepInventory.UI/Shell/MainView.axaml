@@ -64,6 +64,8 @@
                     <lists:ReferenceListView Name="FamiliesView" DataContext="{Binding Families}" Height="420" />
                     <lists:ReferenceListView Name="CategoriesView" DataContext="{Binding Categories}" Height="420" />
                     <lists:ReferenceListView Name="PeripheralTypesView" DataContext="{Binding PeripheralTypes}" Height="420" />
+                    <lists:ReferenceListView Name="SoftwareTypesView" DataContext="{Binding SoftwareTypes}" Height="420" />
+                    <lists:ReferenceListView Name="SoftwareGenresView" DataContext="{Binding SoftwareGenres}" Height="420" />
                     <lists:ReferenceListView Name="ConditionsView" DataContext="{Binding Conditions}" Height="420" />
                     <lists:ReferenceListView Name="LocationsView" DataContext="{Binding Locations}" Height="420" />
                   </UniformGrid>

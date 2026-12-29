@@ -259,6 +259,8 @@ public sealed partial class FillViewModel(
                     [FactField.Family] = editor.Suggestions.Families,
                     [FactField.Category] = editor.Suggestions.Categories,
                     [FactField.PeripheralType] = editor.Suggestions.PeripheralTypes,
+                    [FactField.SoftwareType] = editor.Suggestions.SoftwareTypes,
+                    [FactField.SoftwareGenre] = editor.Suggestions.SoftwareGenres,
                 },
             }, work.Token);
         }

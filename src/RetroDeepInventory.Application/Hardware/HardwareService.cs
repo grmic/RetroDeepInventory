@@ -11,6 +11,8 @@ internal sealed class HardwareService(
     IReferenceListStore<Family> families,
     IReferenceListStore<Category> categories,
     IReferenceListStore<PeripheralType> peripheralTypes,
+    IReferenceListStore<SoftwareType> softwareTypes,
+    IReferenceListStore<SoftwareGenre> softwareGenres,
     IReferenceListStore<Location> locations,
     IAttachmentStore files) : IHardwareService
 {
@@ -53,6 +55,8 @@ internal sealed class HardwareService(
 
         var categoryName = draft.Kind == HardwareKind.Machine ? draft.Category : null;
         var typeName = draft.Kind == HardwareKind.Peripheral ? draft.PeripheralType : null;
+        var softwareTypeName = draft.Kind == HardwareKind.Software ? draft.SoftwareType : null;
+        var genreName = draft.Kind == HardwareKind.Software ? draft.SoftwareGenre : null;
         var knownFamilies = (await families.ListAsync(cancellationToken)).ToDictionary(entry => entry.NormalizedName);
         var newFamilies = FamilyNames(draft)
             .Where(name => !knownFamilies.ContainsKey(ReferenceEntry.Normalize(name)))
@@ -60,6 +64,8 @@ internal sealed class HardwareService(
             .ToList();
         var category = await FindAsync(categories, categoryName, cancellationToken);
         var peripheralType = await FindAsync(peripheralTypes, typeName, cancellationToken);
+        var softwareType = await FindAsync(softwareTypes, softwareTypeName, cancellationToken);
+        var softwareGenre = await FindAsync(softwareGenres, genreName, cancellationToken);
         if (!createMissingEntries)
         {
             var toConfirm = newFamilies.Select(name => new NewEntry(NewEntryList.Family, name)).ToList();
@@ -71,6 +77,16 @@ internal sealed class HardwareService(
             if (peripheralType is null && !string.IsNullOrWhiteSpace(typeName))
             {
                 toConfirm.Add(new NewEntry(NewEntryList.PeripheralType, typeName.Trim()));
+            }
+
+            if (softwareType is null && !string.IsNullOrWhiteSpace(softwareTypeName))
+            {
+                toConfirm.Add(new NewEntry(NewEntryList.SoftwareType, softwareTypeName.Trim()));
+            }
+
+            if (softwareGenre is null && !string.IsNullOrWhiteSpace(genreName))
+            {
+                toConfirm.Add(new NewEntry(NewEntryList.SoftwareGenre, genreName.Trim()));
             }
 
             if (toConfirm.Count > 0)
@@ -98,6 +114,8 @@ internal sealed class HardwareService(
 
             category ??= await CreateAsync(categories, categoryName, name => new Category(name), cancellationToken);
             peripheralType ??= await CreateAsync(peripheralTypes, typeName, name => new PeripheralType(name), cancellationToken);
+            softwareType ??= await CreateAsync(softwareTypes, softwareTypeName, name => new SoftwareType(name), cancellationToken);
+            softwareGenre ??= await CreateAsync(softwareGenres, genreName, name => new SoftwareGenre(name), cancellationToken);
             var location = await FindAsync(locations, draft.Location, cancellationToken)
                 ?? await CreateAsync(locations, draft.Location, name => new Location(name), cancellationToken);
 
@@ -107,7 +125,9 @@ internal sealed class HardwareService(
                 model,
                 name => string.IsNullOrWhiteSpace(name) ? null : knownFamilies[ReferenceEntry.Normalize(name)].Id,
                 category?.Id,
-                peripheralType?.Id);
+                peripheralType?.Id,
+                softwareType?.Id,
+                softwareGenre?.Id);
             var item = HardwareMapper.ToItem(draft, model.Id, location?.Id, existing, newFiles);
             await store.SaveAsync(model, item, cancellationToken);
 
@@ -220,8 +240,12 @@ internal sealed class HardwareService(
             return null;
         }
 
+        // Le clavier donne « Shoot'em up », une liste peut écrire « Shoot’em up » : c'est la même entrée.
+        static string Simple(string normalized) => normalized.Replace('’', '\'');
         var normalized = ReferenceEntry.Normalize(name);
-        return (await list.ListAsync(cancellationToken)).FirstOrDefault(entry => entry.NormalizedName == normalized);
+        var entries = await list.ListAsync(cancellationToken);
+        return entries.FirstOrDefault(entry => entry.NormalizedName == normalized)
+            ?? entries.FirstOrDefault(entry => Simple(entry.NormalizedName) == Simple(normalized));
     }
 
     private static async Task<T?> CreateAsync<T>(
@@ -244,7 +268,7 @@ internal sealed class HardwareService(
         item.Model!.Name,
         item.Model.Manufacturer,
         item.Model.Family?.Name,
-        item.Model.Category?.Name ?? item.Model.PeripheralType?.Name ?? item.Model.SoftwareType,
+        item.Model.Category?.Name ?? item.Model.PeripheralType?.Name ?? item.Model.SoftwareType?.Name,
         item.Condition?.Name,
         item.Working,
         item.Loans.Where(loan => loan.ReturnedOn is null).MaxBy(loan => loan.LentOn)?.Borrower,
@@ -255,12 +279,13 @@ internal sealed class HardwareService(
             : null,
         item.Sale is null
             ? item.Upkeeps.Where(row => row.IsDue(DateOnly.FromDateTime(DateTime.Today))).OrderBy(row => row.PlannedOn).ThenBy(row => row.Order).FirstOrDefault()?.Task
-            : null);
+            : null,
+        item.Model.SoftwareGenre?.Name);
 
     private static IEnumerable<string?> SearchableTexts(HardwareItem item) =>
     [
         item.Model!.Name, item.Model.Manufacturer, item.Model.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture),
-        item.Model.Family?.Name, item.Model.Category?.Name, item.Model.PeripheralType?.Name, item.Model.SoftwareType,
+        item.Model.Family?.Name, item.Model.Category?.Name, item.Model.PeripheralType?.Name, item.Model.SoftwareType?.Name, item.Model.SoftwareGenre?.Name,
         item.Medium, item.MediumFormat, item.HasSccChip ? "SCC" : null, item.IsMegaRom ? "MegaROM" : null, item.SoftwareVersion, item.SoftwareLanguage, item.Model.Connector, item.Model.Processor,
         item.Condition?.Name, item.Location?.Name, item.KeyboardLayout, item.SerialNumber, item.Seller, item.Sale?.Buyer, item.Sale?.Note, item.Modifications, item.Notes,
         .. item.Model.Compatibilities.SelectMany(row => new[] { row.Family?.Name, row.MachineName }),

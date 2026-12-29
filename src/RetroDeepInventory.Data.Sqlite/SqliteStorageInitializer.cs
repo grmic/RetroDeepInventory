@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Domain;
 
@@ -32,6 +33,26 @@ internal sealed class SqliteStorageInitializer(
             context.PeripheralTypes.AddRange(StarterLists.PeripheralTypes.Select(name => new PeripheralType(name))
                 .Where(entry => !knownTypes.Contains(entry.NormalizedName))),
             cancellationToken);
+        await AddSoftwareListsAsync(context, cancellationToken);
+    }
+
+    /// <summary>Une base commencée dans une langue reçoit ces listes dans la même langue, même si l'interface en a changé.</summary>
+    private static async Task AddSoftwareListsAsync(InventoryDbContext context, CancellationToken cancellationToken)
+    {
+        var categories = await context.Categories.Select(entry => entry.NormalizedName).ToListAsync(cancellationToken);
+        var knownTypes = await context.SoftwareTypes.Select(entry => entry.NormalizedName).ToListAsync(cancellationToken);
+        int Shared(string language) => AppLanguage.In(language, () => StarterLists.Categories)
+            .Count(name => categories.Contains(ReferenceEntry.Normalize(name)));
+        var (french, english) = (Shared(AppLanguage.French), Shared(AppLanguage.English));
+        var language = french == english
+            ? AppLanguage.IsEnglish ? AppLanguage.English : AppLanguage.French
+            : french > english ? AppLanguage.French : AppLanguage.English;
+        await AddOnceAsync(context, Setting.StarterSoftwareListsAdded, () =>
+        {
+            context.SoftwareTypes.AddRange(AppLanguage.In(language, () => StarterLists.SoftwareTypes).Select(name => new SoftwareType(name))
+                .Where(entry => !knownTypes.Contains(entry.NormalizedName)));
+            context.SoftwareGenres.AddRange(AppLanguage.In(language, () => StarterLists.SoftwareGenres).Select(name => new SoftwareGenre(name)));
+        }, cancellationToken);
     }
 
     /// <summary>Garde une copie de la base avant de changer sa structure.</summary>

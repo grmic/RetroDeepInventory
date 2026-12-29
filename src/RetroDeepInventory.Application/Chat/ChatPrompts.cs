@@ -129,6 +129,7 @@ internal static class ChatPrompts
         Add("Année", record.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture));
         Add("Famille", record.Family);
         Add("Catégorie", record.Category ?? record.PeripheralType ?? record.SoftwareType);
+        Add("Genre", record.SoftwareGenre);
         Add("Fonctionnement", record.Working switch
         {
             WorkingState.Working => "fonctionne",

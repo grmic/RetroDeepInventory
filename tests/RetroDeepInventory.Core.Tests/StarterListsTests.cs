@@ -38,5 +38,5 @@ public class StarterListsTests
         Assert.Equal(expected, AppLanguage.Resolve(chosen, CultureInfo.GetCultureInfo(system)));
 
     private static IReadOnlyList<string>[] Lists() =>
-        [StarterLists.Families, StarterLists.Categories, StarterLists.PeripheralTypes, StarterLists.Conditions];
+        [StarterLists.Families, StarterLists.Categories, StarterLists.PeripheralTypes, StarterLists.SoftwareTypes, StarterLists.SoftwareGenres, StarterLists.Conditions];
 }

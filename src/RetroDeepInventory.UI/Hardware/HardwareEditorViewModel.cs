@@ -47,6 +47,9 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     private string? _softwareType;
 
     [ObservableProperty]
+    private string? _softwareGenre;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MediumFormats))]
     private string? _medium;
 
@@ -186,7 +189,6 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
             [.. UsualKeyboardLayouts.Union(suggestions.KeyboardLayouts, StringComparer.CurrentCultureIgnoreCase)];
         Connectors = [.. Texts.List("Hardware_UsualConnectors").Union(suggestions.Connectors, StringComparer.CurrentCultureIgnoreCase)];
         UpkeepTasks = [.. Texts.List("Upkeep_UsualTasks").Union(suggestions.UpkeepTasks, StringComparer.CurrentCultureIgnoreCase)];
-        SoftwareTypes = [.. Texts.List("Software_UsualTypes").Union(suggestions.SoftwareTypes, StringComparer.CurrentCultureIgnoreCase)];
         Media = [.. MediaCatalog.Media.Union(suggestions.Media, StringComparer.CurrentCultureIgnoreCase)];
         ModelNames = NamesOf(models);
         Conditions =
@@ -393,8 +395,6 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     public IReadOnlyList<string> Connectors { get; }
 
-    public IReadOnlyList<string> SoftwareTypes { get; }
-
     public IReadOnlyList<string> Media { get; }
 
     /// <summary>Formats du support choisi, par exemple ceux des disquettes 3 pouces.</summary>
@@ -458,6 +458,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         Category = Clean(Category),
         PeripheralType = Clean(PeripheralType),
         SoftwareType = Clean(SoftwareType),
+        SoftwareGenre = Clean(SoftwareGenre),
         Connector = Clean(Connector),
         Processor = Clean(Processor),
         Memory = Clean(Memory),
@@ -574,6 +575,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         Category = draft.Category;
         PeripheralType = draft.PeripheralType;
         SoftwareType = draft.SoftwareType;
+        SoftwareGenre = draft.SoftwareGenre;
         Connector = draft.Connector;
         Processor = draft.Processor;
         Memory = draft.Memory;

@@ -25,6 +25,8 @@ public sealed record HardwareDraft
 
     public string? SoftwareType { get; init; }
 
+    public string? SoftwareGenre { get; init; }
+
     public string? Connector { get; init; }
 
     public string? Processor { get; init; }
