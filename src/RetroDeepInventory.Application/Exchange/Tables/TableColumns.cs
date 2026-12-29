@@ -16,6 +16,8 @@ public enum TableColumn
     Category,
     PeripheralType,
     SoftwareType,
+    SoftwareGenre,
+    Platform,
     Connector,
     Processor,
     Memory,
@@ -40,6 +42,7 @@ public enum TableColumn
     BoxCondition,
     Accessories,
     Modifications,
+    Owner,
     Location,
     PurchasePrice,
     PurchaseCurrency,
@@ -61,7 +64,11 @@ public enum TableColumn
 
 /// <summary>Ce qu'il faut pour écrire ou lire une cellule.</summary>
 internal sealed record CellContext(
-    TableTexts Texts, IReadOnlyDictionary<Guid, string> ConditionNames, IReadOnlyDictionary<string, Guid> ConditionIds);
+    TableTexts Texts, IReadOnlyDictionary<Guid, string> ConditionNames, IReadOnlyDictionary<string, Guid> ConditionIds)
+{
+    public static CellContext Create(TableTexts texts, IReadOnlyList<Condition> known) => new(
+        texts, known.ToDictionary(entry => entry.Id, entry => entry.Name), known.ToDictionary(entry => entry.NormalizedName, entry => entry.Id));
+}
 
 /// <summary>Colonnes possibles d'un tableau : une ligne par fiche.</summary>
 public static partial class TableColumns
@@ -81,6 +88,8 @@ public static partial class TableColumns
         [TableColumn.Category] = new(draft => draft.Category, (draft, text) => draft with { Category = text }, null, Machine),
         [TableColumn.PeripheralType] = new(draft => draft.PeripheralType, (draft, text) => draft with { PeripheralType = text }, null, Peripheral),
         [TableColumn.SoftwareType] = new(draft => draft.SoftwareType, (draft, text) => draft with { SoftwareType = text }, null, Software),
+        [TableColumn.SoftwareGenre] = new(draft => draft.SoftwareGenre, (draft, text) => draft with { SoftwareGenre = text }, null, Software),
+        [TableColumn.Platform] = new(draft => draft.Platform, (draft, text) => draft with { Platform = text }, null, Software),
         [TableColumn.Connector] = new(draft => draft.Connector, (draft, text) => draft with { Connector = text }, null, Peripheral),
         [TableColumn.Processor] = new(draft => draft.Processor, (draft, text) => draft with { Processor = text }, null, Machine),
         [TableColumn.Memory] = new(draft => draft.Memory, (draft, text) => draft with { Memory = text }, null, Machine),
@@ -126,6 +135,7 @@ public static partial class TableColumns
             (draft, text, context) => draft with { Accessories = [.. Split(text).Select(part => ToAccessory(part, context))] }),
         [TableColumn.Modifications] = new(
             draft => draft.Modifications, (draft, text) => draft with { Modifications = text }, PersonalData.FreeTexts, Machine, Peripheral),
+        [TableColumn.Owner] = new(draft => draft.Owner, (draft, text) => draft with { Owner = text }, PersonalData.People),
         [TableColumn.Location] = new(draft => draft.Location, (draft, text) => draft with { Location = text }, PersonalData.ContactsAndPlaces),
         [TableColumn.PurchasePrice] = new(
             draft => draft.PurchasePrice, (draft, text) => draft with { PurchasePrice = ToAmount(text) }, PersonalData.Prices),
@@ -163,6 +173,26 @@ public static partial class TableColumns
 
     public static IReadOnlyList<TableColumn> For(HardwareKind kind) =>
         [.. Enum.GetValues<TableColumn>().Where(column => Rules[column].Kinds is [] || Rules[column].Kinds.Contains(kind))];
+
+    /// <summary>Colonnes de la vue Liste tant que l'utilisateur n'en a pas choisi d'autres.</summary>
+    public static IReadOnlyList<TableColumn> Usual(HardwareKind kind) => kind switch
+    {
+        HardwareKind.Machine =>
+        [
+            TableColumn.Name, TableColumn.Manufacturer, TableColumn.Year, TableColumn.Family, TableColumn.Condition,
+            TableColumn.Working, TableColumn.Location,
+        ],
+        HardwareKind.Peripheral =>
+        [
+            TableColumn.Name, TableColumn.Manufacturer, TableColumn.PeripheralType, TableColumn.Connector, TableColumn.Condition,
+            TableColumn.Working, TableColumn.Location,
+        ],
+        _ =>
+        [
+            TableColumn.Name, TableColumn.Platform, TableColumn.Manufacturer, TableColumn.SoftwareType, TableColumn.SoftwareGenre,
+            TableColumn.Medium, TableColumn.MediumCount, TableColumn.Condition, TableColumn.Location,
+        ],
+    };
 
     /// <summary>Groupe de données personnelles de la colonne, ou <see langword="null"/>.</summary>
     public static PersonalData? GroupOf(TableColumn column) => Rules[column].Group;

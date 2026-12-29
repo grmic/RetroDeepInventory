@@ -1,16 +1,18 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using RetroDeepInventory.Application.Accounts;
 using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Domain;
 
 namespace RetroDeepInventory.Application.Storage;
 
 internal sealed class AutomaticBackup(
-    AppSettings settings, ICollectionLocation location, ICollectionExport export, TimeProvider clock) : IAutomaticBackup, IDisposable
+    AppSettings settings, ICollectionLocation location, ICollectionExport export, IAccountArchive accounts, ServerFolder server, TimeProvider clock) : IAutomaticBackup, IDisposable
 {
     private const string StampFormat = "yyyyMMdd-HHmmss";
     private const string Unfinished = ".partiel";
+    private const string Collection = ".zip";
 
     private readonly SemaphoreSlim _single = new(1);
 
@@ -18,20 +20,25 @@ internal sealed class AutomaticBackup(
 
     public void Dispose() => _single.Dispose();
 
-    public DateTime? FindLast() => FindVersions(location.Current) is [var (_, date), ..] ? date : null;
+    public DateTime? FindLast() => FindVersions(location.Current.Backups, PrefixOf(location.Current), Collection) is [var (_, date), ..] ? date : null;
 
     public async Task<bool> RunIfDueAsync(bool isStartup, CancellationToken cancellationToken)
     {
         await _single.WaitAsync(cancellationToken);
         try
         {
-            if (!settings.BacksUp || (FindLast() is { } last && !(IsLate(last, isStartup) && HasChangedSince(last))))
+            if (!settings.BacksUp)
             {
                 return false;
             }
 
-            await WriteAsync(cancellationToken);
-            return true;
+            var isDue = FindLast() is not { } last || (IsLate(last, isStartup) && HasChangedSince(last));
+            if (isDue)
+            {
+                await WriteAsync(cancellationToken);
+            }
+
+            return await WriteAccountsAsync(date => IsLate(date, isStartup), cancellationToken) || isDue;
         }
         finally
         {
@@ -45,11 +52,51 @@ internal sealed class AutomaticBackup(
         try
         {
             await WriteAsync(cancellationToken);
+            await WriteAccountsAsync(_ => true, cancellationToken);
         }
         finally
         {
             _single.Release();
         }
+    }
+
+    /// <summary>Les comptes web ont leur propre fichier : la collection et ses exports n'en contiennent aucun.</summary>
+    private async Task<bool> WriteAccountsAsync(Func<DateTime, bool> isLate, CancellationToken cancellationToken)
+    {
+        var folder = location.Current.Backups;
+        var prefix = $"comptes-web.auto-{CodeOf(server.Path)}.";
+        var last = FindVersions(folder, prefix, IAccountArchive.Extension).FirstOrDefault();
+        if ((last.Path is not null && !isLate(last.Date))
+            || await accounts.ReadAsync(cancellationToken) is not { } content
+            || (last.Path is not null && await HoldsAsync(last.Path, content, cancellationToken)))
+        {
+            return false;
+        }
+
+        Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, prefix + Now.ToString(StampFormat, CultureInfo.InvariantCulture) + IAccountArchive.Extension);
+        try
+        {
+            await using (var destination = CreatePrivate(path + Unfinished))
+            {
+                await destination.WriteAsync(content, cancellationToken);
+            }
+
+            File.Move(path + Unfinished, path, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(path + Unfinished);
+        }
+
+        DeleteOld(folder, prefix, IAccountArchive.Extension);
+        return true;
+    }
+
+    private static async Task<bool> HoldsAsync(string path, byte[] content, CancellationToken cancellationToken)
+    {
+        var known = await File.ReadAllBytesAsync(path, cancellationToken);
+        return content.AsSpan().SequenceEqual(known);
     }
 
     private bool IsLate(DateTime last, bool isStartup) => settings.BackupFrequency switch
@@ -75,7 +122,7 @@ internal sealed class AutomaticBackup(
         // L'emplacement est lu une fois : la collection peut changer pendant l'écriture.
         var paths = location.Current;
         Directory.CreateDirectory(paths.Backups);
-        var path = Path.Combine(paths.Backups, PrefixOf(paths) + Now.ToString(StampFormat, CultureInfo.InvariantCulture) + ".zip");
+        var path = Path.Combine(paths.Backups, PrefixOf(paths) + Now.ToString(StampFormat, CultureInfo.InvariantCulture) + Collection);
         var unfinished = path + Unfinished;
         try
         {
@@ -87,6 +134,7 @@ internal sealed class AutomaticBackup(
                     new ExportOptions(Enum.GetValues<PersonalData>().ToDictionary(group => group, _ => PersonalDataTreatment.Keep), string.Empty)
                     {
                         IncludesFiles = settings.BackupIncludesFiles,
+                        IsBackup = true,
                     },
                     null,
                     cancellationToken);
@@ -105,7 +153,12 @@ internal sealed class AutomaticBackup(
             File.Delete(unfinished);
         }
 
-        foreach (var (old, _) in FindVersions(paths).Skip(settings.BackupCount))
+        DeleteOld(paths.Backups, PrefixOf(paths), Collection);
+    }
+
+    private void DeleteOld(string folder, string prefix, string extension)
+    {
+        foreach (var (old, _) in FindVersions(folder, prefix, extension).Skip(settings.BackupCount))
         {
             File.Delete(old);
         }
@@ -123,23 +176,22 @@ internal sealed class AutomaticBackup(
         return new FileStream(path, options);
     }
 
-    /// <summary>Sauvegardes automatiques de cette base, de la plus récente à la plus ancienne.</summary>
-    private static List<(string Path, DateTime Date)> FindVersions(CollectionPaths paths)
+    /// <summary>Sauvegardes automatiques de cette série, de la plus récente à la plus ancienne.</summary>
+    private static List<(string Path, DateTime Date)> FindVersions(string folder, string prefix, string extension)
     {
-        if (!Directory.Exists(paths.Backups))
+        if (!Directory.Exists(folder))
         {
             return [];
         }
 
-        var prefix = PrefixOf(paths);
         var versions = new List<(string Path, DateTime Date)>();
-        foreach (var file in Directory.EnumerateFiles(paths.Backups))
+        foreach (var file in Directory.EnumerateFiles(folder))
         {
             // Tout autre fichier du dossier est ignoré, et n'est donc jamais supprimé.
             var name = Path.GetFileName(file);
-            if (name.StartsWith(prefix, StringComparison.Ordinal) && name.EndsWith(".zip", StringComparison.Ordinal)
+            if (name.StartsWith(prefix, StringComparison.Ordinal) && name.EndsWith(extension, StringComparison.Ordinal)
                 && DateTime.TryParseExact(
-                    name[prefix.Length..^4], StampFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+                    name[prefix.Length..^extension.Length], StampFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
             {
                 versions.Add((file, date));
             }
@@ -150,5 +202,7 @@ internal sealed class AutomaticBackup(
 
     /// <summary>Deux bases du même nom peuvent partager un dossier de sauvegarde : le code vient de leur chemin.</summary>
     private static string PrefixOf(CollectionPaths paths) =>
-        $"{Path.GetFileNameWithoutExtension(paths.Database)}.auto-{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(paths.Database)))[..8]}.";
+        $"{Path.GetFileNameWithoutExtension(paths.Database)}.auto-{CodeOf(paths.Database)}.";
+
+    private static string CodeOf(string path) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(path)))[..8];
 }

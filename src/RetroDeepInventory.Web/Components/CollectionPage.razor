@@ -1,0 +1,266 @@
+@page "/"
+@page "/machines"
+@page "/peripheriques"
+@page "/logiciels"
+@inject ICollectionReader Reader
+@inject AiDesk Desk
+<PageTitle>@TableLabels.TitleOf(_kind)</PageTitle>
+<h1>@TableLabels.TitleOf(_kind)</h1>
+@if (Me.Can(AccountRights.Edit))
+{
+  <p><a class="button" href="/nouvelle-fiche@(Paths.First(entry => entry.Kind == _kind).Path)">@Texts.Get("Web_NewRecord")</a></p>
+}
+<form class="search" method="post" action="@AiPages.SearchPath" role="search">
+  <AntiforgeryToken />
+  <input type="hidden" name="page" value="@PagePath" />
+  <input type="search" name="mots" value="@(Sentence ?? _filter.Words)" aria-label="@Texts.Get("Hardware_Search")" placeholder="@Texts.Get("Hardware_Search")" maxlength="@MaxSearchLength" />
+  <button class="main">@Texts.Get("Hardware_Search")</button>
+  @if (Desk.CanSearch(Me))
+  {
+    <button name="avec" value="ia">@Texts.Get("Search_WithAi")</button>
+  }
+  <label class="check"><input type="checkbox" name="vendus" value="true" checked="@(Sold == true)" />@Texts.Get("Hardware_ShowSold")</label>
+</form>
+@if (Desk.CanSearch(Me) && _filter == HardwareFilter.Empty)
+{
+  <p class="note">@Texts.Get("Search_Example")</p>
+}
+@if (_message is not null)
+{
+  <p role="status">@_message</p>
+}
+@if (Sentence is not null || HasCriteria)
+{
+  <div class="chips">
+    <span>@Texts.Get("Search_Understood")</span>
+    @foreach (var chip in FilterChip.For(_kind, _filter))
+    {
+      <a class="button" href="@FilterAddress.Write(PagePath, chip.Without, chip.Without == HardwareFilter.Empty ? null : Sentence, Sold == true)" title="@Texts.Get("Search_RemoveFilter")">@chip.Label</a>
+    }
+    <a href="@PagePath">@Texts.Get("Search_Clear")</a>
+  </div>
+}
+<div class="view">
+  <form method="post" action="@ListView.Path">
+    <AntiforgeryToken />
+    <input type="hidden" name="retour" value="@Address" />
+    <button name="vue" value="@ListView.Cards" aria-pressed="@(_showsTable ? "false" : "true")">@Texts.Get("List_Cards")</button>
+    <button name="vue" value="@ListView.Table" aria-pressed="@(_showsTable ? "true" : "false")">@Texts.Get("List_Table")</button>
+  </form>
+  @if (_showsTable)
+  {
+    <details>
+      <summary>@Texts.Get("List_Columns")</summary>
+      <form class="card" method="post" action="@ListView.Path">
+        <AntiforgeryToken />
+        <input type="hidden" name="retour" value="@Address" />
+        <input type="hidden" name="genre" value="@_kind" />
+        <div class="fields">
+          @foreach (var column in _possible)
+          {
+            <label class="check"><input type="checkbox" name="colonnes" value="@column" checked="@_columns.Contains(column)" />@LabelOf(column)</label>
+          }
+        </div>
+        <p class="actions"><button class="main">@Texts.Get("Web_ShowColumns")</button><button name="defaut" value="1">@Texts.Get("List_Reset")</button></p>
+      </form>
+    </details>
+  }
+  @if (_count > 0 && Me.Can(AccountRights.Export))
+  {
+    <details>
+      <summary>@Texts.Get("Web_Export")</summary>
+      <form class="card" method="get" action="@ExportPages.ListPath(PagePath)">
+        @foreach (var (key, value) in ExportCriteria)
+        {
+          <input type="hidden" name="@key" value="@value" />
+        }
+        <div class="fields">
+          <label><span>@Texts.Get("Table_Format")</span>
+            <select name="@ExportPages.Format">
+              @foreach (var format in TableFiles.Formats)
+              {
+                <option value="@format">@TableFiles.LabelOf(format)</option>
+              }
+            </select>
+          </label>
+          <label><span>@Texts.Get("Web_Columns")</span>
+            <select name="@ExportPages.Columns">
+              <option value="@ExportPages.AllColumns">@Texts.Get("Web_AllColumns")</option>
+              <option value="@ExportPages.ShownColumns" selected="@_showsTable">@Texts.Get("Web_ShownColumns")</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" name="@ExportPages.Photos" value="true" checked />@Texts.Get("Table_WithPhotos")</label>
+          @if (Me.SeesPersonalData)
+          {
+            <label class="check"><input type="checkbox" name="@ExportPages.WithoutPersonalData" value="true" />@Texts.Get("Table_WithoutPersonalData")</label>
+          }
+        </div>
+        <p class="note">@Texts.Format("Web_ExportNote", _count)</p>
+        <p class="actions"><button class="main">@Texts.Get("Web_Download")</button></p>
+      </form>
+    </details>
+    @if (_count > 0)
+    {
+      <LabelForm Action="@LabelPages.ListPath(PagePath)" Criteria="ExportCriteria" />
+    }
+  }
+</div>
+@if (_count == 0)
+{
+  <p>@Texts.Get(_filter == HardwareFilter.Empty ? "Web_Empty" : "Web_NothingFound")</p>
+}
+else
+{
+  <p class="note">@Texts.Format("Web_Count", _count)</p>
+}
+@if (_showsTable && _count > 0)
+{
+  <div class="table" tabindex="0" role="region" aria-label="@TableLabels.TitleOf(_kind)">
+    <table>
+      <thead>
+        <tr>
+          @foreach (var column in _columns)
+          {
+            <th scope="col" aria-sort="@(column != _sort ? null : _isDescending ? "descending" : "ascending")"><a href="@SortAddress(column)">@LabelOf(column)</a></th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @foreach (var row in _rows.Take(_shown))
+        {
+          <tr>
+            <th scope="row"><a href="/fiche/@row.Id">@TableCells.Write(row.Cells[TableColumn.Name])</a></th>
+            @foreach (var column in _columns.Skip(1))
+            {
+              <td class="@(row.Cells[column] is int or decimal ? "number" : null)">@TableCells.Write(row.Cells[column])</td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+<ul class="items">
+  @foreach (var item in _items.Take(_shown))
+  {
+    <li>
+      <a href="/fiche/@item.Id">
+        @if (item.PhotoId is { } photo)
+        {
+          <img src="/fiche/@item.Id/photo/@photo?mini=true" alt="" loading="lazy" width="72" height="72" />
+        }
+        else
+        {
+          <span class="nophoto" aria-hidden="true"></span>
+        }
+        <span>
+          <strong>@item.Name</strong>
+          <small>@Details(item)</small>
+        </span>
+      </a>
+    </li>
+  }
+</ul>
+@if (_count > _shown)
+{
+  <p><a class="button" href="@MoreAddress">@Texts.Get("Web_More")</a></p>
+}
+
+@code {
+  public const int MaxSearchLength = 200;
+  private const int PageSize = 100;
+  private HardwareFilter _filter = HardwareFilter.Empty;
+  private string? _message;
+  private HardwareKind _kind;
+  private int _shown;
+  private int _count;
+  private bool _showsTable;
+  private bool _isDescending;
+  private TableColumn _sort;
+  private IReadOnlyList<HardwareSummary> _items = [];
+  private IReadOnlyList<TableRow> _rows = [];
+  private IReadOnlyList<TableColumn> _columns = [];
+  private IReadOnlyList<TableColumn> _possible = [];
+
+  internal static readonly IReadOnlyList<(HardwareKind Kind, string Path)> Paths =
+  [
+    (HardwareKind.Machine, "/machines"), (HardwareKind.Peripheral, "/peripheriques"), (HardwareKind.Software, "/logiciels"),
+  ];
+
+  [CascadingParameter]
+  private HttpContext Context { get; set; } = null!;
+
+  [SupplyParameterFromQuery(Name = FilterAddress.Sentence)]
+  private string? Sentence { get; set; }
+
+  [SupplyParameterFromQuery(Name = AiRequest.Key)]
+  private string? Request { get; set; }
+
+  [SupplyParameterFromQuery(Name = FilterAddress.Sold)]
+  private bool? Sold { get; set; }
+
+  [SupplyParameterFromQuery(Name = "nombre")]
+  private int? Shown { get; set; }
+
+  [SupplyParameterFromQuery(Name = ListView.Sort)]
+  private string? Sort { get; set; }
+
+  private Account Me => Session.Current(Context)!;
+
+  private string Address => Context.Request.Path + Context.Request.QueryString;
+
+  private string MoreAddress => AddressOf(_sort, _isDescending, _shown + PageSize);
+
+  // Un second appui sur le même titre inverse l'ordre.
+  private string SortAddress(TableColumn column) => AddressOf(column, column == _sort && !_isDescending, _shown);
+
+  private string AddressOf(TableColumn sort, bool isDescending, int count) => QueryHelpers.AddQueryString(
+    FilterAddress.Write(PagePath, _filter, Sentence, Sold == true),
+    new Dictionary<string, string?> { ["nombre"] = count.ToString(CultureInfo.InvariantCulture), [ListView.Sort] = isDescending ? $"-{sort}" : $"{sort}" });
+
+  private string PagePath => Paths.First(entry => entry.Kind == _kind).Path;
+
+  // Le fichier contient les fiches affichées, dans le même ordre.
+  private IEnumerable<KeyValuePair<string, string>> ExportCriteria =>
+    QueryHelpers.ParseQuery(new Uri(new Uri("https://localhost"), AddressOf(_sort, _isDescending, _shown)).Query)
+      .Where(entry => entry.Key is not "nombre" and not FilterAddress.Sentence)
+      .Select(entry => KeyValuePair.Create(entry.Key, entry.Value.ToString()));
+
+  private bool HasCriteria => _filter with { Words = null } != HardwareFilter.Empty;
+
+  private string LabelOf(TableColumn column) => TableLabels.ColumnLabel(column, _kind);
+
+  protected override async Task OnInitializedAsync()
+  {
+    _kind = Paths.FirstOrDefault(entry => Context.Request.Path.StartsWithSegments(entry.Path), Paths[0]).Kind;
+    _shown = Math.Max(PageSize, Shown ?? 0);
+    _filter = FilterAddress.Read(Context.Request.Query);
+    var account = Session.Current(Context)!;
+    var seesPersonalData = account.SeesPersonalData;
+    var includesSold = Sold == true || _filter.IsSold == true;
+    _message = Desk.Find(account, Request)?.Message;
+    _showsTable = ListView.ShowsTable(Context);
+    if (!_showsTable)
+    {
+      var found = await Reader.FindAsync(_kind, _filter, seesPersonalData, Context.RequestAborted);
+      _items = [.. found.Where(item => includesSold || !item.IsSold)];
+      _count = _items.Count;
+      return;
+    }
+
+    _possible = [.. ListView.ColumnsFor(_kind, seesPersonalData).Skip(1)];
+    _columns = ListView.Chosen(Context, _kind, seesPersonalData);
+    (_sort, _isDescending) = ListView.SortOf(Sort, _columns);
+    var rows = await Reader.ListAsync(_kind, _filter, includesSold, seesPersonalData, TableLabels.For(_kind), Context.RequestAborted);
+    _rows = ListView.Arrange(rows, Sort, _columns);
+    _count = _rows.Count;
+  }
+
+  private static string Details(HardwareSummary item) => string.Join(" · ", new[]
+  {
+    item.IsSold ? Texts.Get("Hardware_Sold") : null,
+    item.LentTo is null ? null : Texts.Format("Hardware_LentTo", item.LentTo),
+    item.Manufacturer, item.Category, item.Genre, item.WorksWith, item.Medium, item.Condition,
+    item.Working == WorkingState.Unknown ? null : HardwareLabels.WorkingLabel(item.Working),
+  }.Where(text => !string.IsNullOrEmpty(text)));
+}

@@ -1,0 +1,159 @@
+@page "/fiche/{Id:guid}"
+@inject ICollectionReader Reader
+@if (_record is null)
+{
+  <PageTitle>@Texts.Get("Web_NotFound")</PageTitle>
+  <h1>@Texts.Get("Web_NotFound")</h1>
+  <p><a href="/">@Texts.Get("Web_Back")</a></p>
+}
+else
+{
+  <PageTitle>@_record.Document.Title</PageTitle>
+  <p><a href="@CollectionPage.Paths.First(entry => entry.Kind == _record.Kind).Path">@TableLabels.TitleOf(_record.Kind)</a></p>
+  <h1>@_record.Document.Title</h1>
+  @if (Saved is not null)
+  {
+    <p role="status">@Texts.Get("Hardware_Saved")</p>
+  }
+  @if (Failed is not null)
+  {
+    <p class="problem" role="alert">@Refusal</p>
+  }
+  @if (Me.Can(AccountRights.TalkToAi) && !Me.Can(AccountRights.Edit))
+  {
+    <p><a class="button" href="@AiPages.ChatPath(Id)">@Texts.Get("Chat_Open")</a></p>
+  }
+  @if (Me.Can(AccountRights.Edit))
+  {
+    <div class="actions">
+      <a class="button" href="/fiche/@Id/modifier">@Texts.Get("Web_Edit")</a>
+      @if (Me.Can(AccountRights.TalkToAi))
+      {
+        <a class="button" href="@AiPages.ChatPath(Id)">@Texts.Get("Chat_Open")</a>
+      }
+      <form method="post" action="/fiche/@Id/photos" enctype="multipart/form-data">
+        <AntiforgeryToken />
+        <label><span>@Texts.Get("Hardware_AddPhotos")</span><input type="file" name="photos" multiple required accept="@string.Join(',', AttachmentRules.ChoicesFor(AttachmentKind.Photo))" /></label>
+        <button>@Texts.Get("Web_Send")</button>
+      </form>
+      <form method="post" action="/fiche/@Id/documents" enctype="multipart/form-data">
+        <AntiforgeryToken />
+        <label><span>@Texts.Get("Hardware_AddDocuments")</span><input type="file" name="documents" multiple required accept="@string.Join(',', AttachmentRules.ChoicesFor(AttachmentKind.Document))" /></label>
+        <button>@Texts.Get("Web_Send")</button>
+      </form>
+    </div>
+  }
+  @if (Me.Can(AccountRights.Export))
+  {
+    <details>
+      <summary>@Texts.Get("Web_ExportRecord")</summary>
+      <form class="card" method="get" action="@ExportPages.RecordPath(Id)">
+        <div class="fields">
+          <label><span>@Texts.Get("Table_Format")</span>
+            <select name="@ExportPages.Format">
+              @foreach (var format in TableFiles.RecordFormats)
+              {
+                <option value="@format">@TableFiles.LabelOf(format)</option>
+              }
+            </select>
+          </label>
+          @if (Me.SeesPersonalData)
+          {
+            <label class="check"><input type="checkbox" name="@ExportPages.WithoutPersonalData" value="true" />@Texts.Get("Table_WithoutPersonalData")</label>
+          }
+        </div>
+        <p class="note">@Texts.Get(Me.SeesPersonalData ? "Web_RecordNote" : "Web_RecordNoteReader")</p>
+        <button class="main">@Texts.Get("Web_Download")</button>
+      </form>
+    </details>
+    <LabelForm Action="@LabelPages.RecordPath(Id)" />
+  }
+  @if (_record.Photos.Count > 0)
+  {
+    <div class="photos">
+      @foreach (var photo in _record.Photos)
+      {
+        <figure>
+          <a href="/fiche/@Id/photo/@photo.Id"><img src="/fiche/@Id/photo/@photo.Id" alt="@(photo.Caption ?? _record.Document.Title)" loading="lazy" /></a>
+          @if (!string.IsNullOrWhiteSpace(photo.Caption))
+          {
+            <figcaption>@photo.Caption</figcaption>
+          }
+        </figure>
+      }
+    </div>
+  }
+  <dl class="card">
+    @foreach (var field in _record.Document.Fields)
+    {
+      <div><dt>@field.Label</dt><dd>@field.Value</dd></div>
+    }
+  </dl>
+  @if (_record.Documents.Count > 0)
+  {
+    <h2>@Texts.Get("Hardware_Documents")</h2>
+    <ul class="card documents">
+      @foreach (var document in _record.Documents)
+      {
+        <li>
+          <a href="/fiche/@Id/document/@document.Id">@document.FileName</a>
+          @if (!string.IsNullOrWhiteSpace(document.Caption))
+          {
+            <span class="note">@document.Caption</span>
+          }
+        </li>
+      }
+    </ul>
+  }
+  @foreach (var list in _record.Document.Lists)
+  {
+    <h2>@list.Title</h2>
+    @foreach (var row in list.Rows)
+    {
+      <dl class="card">
+        @foreach (var field in row)
+        {
+          <div><dt>@field.Label</dt><dd>@field.Value</dd></div>
+        }
+      </dl>
+    }
+  }
+}
+
+@code {
+  private RecordView? _record;
+
+  [Parameter]
+  public Guid Id { get; set; }
+
+  [SupplyParameterFromQuery(Name = Site.SavedKey)]
+  private string? Saved { get; set; }
+
+  [SupplyParameterFromQuery(Name = Site.FailedKey)]
+  private string? Failed { get; set; }
+
+  [SupplyParameterFromQuery(Name = Site.FileKey)]
+  private string? FileName { get; set; }
+
+  private string Refusal => Enum.TryParse<AttachmentProblem>(Failed, out var problem) && Enum.IsDefined(problem)
+    ? HardwareLabels.Describe(problem, FileName ?? string.Empty)
+    : Texts.Get("Web_FilesRefused");
+
+  [CascadingParameter]
+  private HttpContext Context { get; set; } = null!;
+
+  private Account Me => Session.Current(Context)!;
+
+  protected override async Task OnInitializedAsync()
+  {
+    _record = await Reader.OpenAsync(
+      Id,
+      Me.SeesPersonalData,
+      kind => new RecordTexts(TableLabels.For(kind), TableLabels.ForRecord(kind)),
+      Context.RequestAborted);
+    if (_record is null)
+    {
+      Context.Response.StatusCode = StatusCodes.Status404NotFound;
+    }
+  }
+}

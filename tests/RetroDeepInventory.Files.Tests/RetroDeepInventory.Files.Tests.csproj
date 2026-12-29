@@ -6,6 +6,7 @@
     <NoWarn>$(NoWarn);CA1707</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="iphone.heic" LogicalName="iphone.heic" />
     <Using Include="Xunit" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

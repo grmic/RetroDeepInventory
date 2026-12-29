@@ -1,9 +1,10 @@
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
+using RetroDeepInventory.Application.Accounts;
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Domain.Hardware;
-using RetroDeepInventory.UI.Localization;
+using RetroDeepInventory.Presentation;
 
 namespace RetroDeepInventory.UI.Platform;
 
@@ -27,9 +28,9 @@ internal sealed class AvaloniaPlatformServices : IPlatformServices
             [
                 new FilePickerFileType(label)
                 {
-                    Patterns = [.. AttachmentRules.ExtensionsFor(kind).Select(extension => "*" + extension)],
+                    Patterns = [.. AttachmentRules.ChoicesFor(kind).Select(extension => "*" + extension)],
                     AppleUniformTypeIdentifiers = kind == AttachmentKind.Photo
-                        ? ["public.jpeg", "public.png", "org.webmproject.webp"]
+                        ? ["public.jpeg", "public.png", "org.webmproject.webp", "public.heic", "public.heif"]
                         : ["public.data"],
                 },
             ],
@@ -42,6 +43,11 @@ internal sealed class AvaloniaPlatformServices : IPlatformServices
     public Task<AttachmentSource?> PickTableAsync() => PickOneAsync("Table_Csv", "*.csv", "*.txt", "*.tsv");
 
     public async Task<string?> PickDatabaseAsync() => (await PickFileAsync("Storage_FileType", "*.db"))?.TryGetLocalPath();
+
+    public async Task<string?> PickCertificateAsync() =>
+        (await PickFileAsync("Server_CertificateFile", "*.pfx", "*.p12", "*.pem"))?.TryGetLocalPath();
+
+    public Task<AttachmentSource?> PickAccountsAsync() => PickOneAsync("Server_AccountsFile", "*" + IAccountArchive.Extension);
 
     public async Task<string?> PickNewDatabaseAsync(string suggestedName)
     {

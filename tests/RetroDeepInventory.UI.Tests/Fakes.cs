@@ -1,17 +1,23 @@
 using System.Runtime.CompilerServices;
 using Avalonia.Headless;
 using Avalonia.Media.Imaging;
+using Microsoft.Extensions.DependencyInjection;
+using RetroDeepInventory.Application;
+using RetroDeepInventory.Application.Accounts;
 using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Application.Lookup;
+using RetroDeepInventory.Application.Overview;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Updates;
+using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
 using RetroDeepInventory.UI.Platform;
@@ -110,6 +116,8 @@ internal sealed class EmptyHardware : IHardwareService
         Guid machineId, HardwareKind kind, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
+    public Task<Stream> OpenNewFileAsync(AttachmentSource file, CancellationToken cancellationToken) => file.OpenAsync();
+
     public Task<string?> FindAttachmentPathAsync(Guid itemId, Guid attachmentId, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 }
@@ -137,11 +145,54 @@ internal sealed class FakePreferences : IPreferences
     public void Save(string key, string value) => _values[key] = value;
 }
 
+internal sealed class FakeJournals : IJournalFiles
+{
+    public string Folder => "/journaux";
+
+    public bool HasFailed => false;
+
+    public void Append(JournalKind kind, string line)
+    {
+    }
+
+    public IReadOnlyList<string> ReadLast(JournalKind kind, int count, Func<string, bool>? filter) => [];
+}
+
+internal sealed class FakeAudit : IAuditLog
+{
+    public List<AuditEntry> Entries { get; } = [];
+
+    public void Write(AuditAction action, string? target, string? detail) =>
+        Entries.Insert(0, new AuditEntry(DateTimeOffset.Now, AuditOrigin.Application, null, null, action, target, detail));
+
+    public IReadOnlyList<AuditEntry> Read(int count, string? account) => [.. Entries.Take(count)];
+}
+
+internal sealed class NoOverview : IOverviewReader
+{
+    public Task<CollectionOverview> ReadAsync(bool seesPersonalData, CancellationToken cancellationToken) => Task.FromResult(new CollectionOverview
+    {
+        Counts = new Dictionary<HardwareKind, int>(),
+        SoldCount = 0,
+        Estimated = [],
+        EstimatedCount = 0,
+        Paid = [],
+        PaidCount = 0,
+        Loans = [],
+        Faults = [],
+        Upkeeps = [],
+    });
+}
+
 internal sealed class NoTables : ITableExchange
 {
+    public Task WriteRowsAsync(
+        Stream destination, IReadOnlyList<TableRow> rows, IReadOnlyList<TableColumn> columns, TableFormat format, TableTexts texts, bool withPhotos,
+        CancellationToken cancellationToken) => Task.CompletedTask;
+
     public Task<IReadOnlyList<TableRow>> ListAsync(
         HardwareKind kind, HardwareFilter filter, bool includesSold, TableTexts texts, CancellationToken cancellationToken) =>
-        throw new NotSupportedException();
+        Task.FromResult<IReadOnlyList<TableRow>>([]);
 
     public Task WriteRecordAsync(Stream destination, RecordRequest request, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
@@ -254,7 +305,7 @@ internal sealed class NoChat : IChatService
 internal sealed class NoSearch : INaturalSearch
 {
     public Task<HardwareFilter> UnderstandAsync(
-        HardwareKind kind, string sentence, AiServer server, CancellationToken cancellationToken) => throw new NotSupportedException();
+        HardwareKind kind, string sentence, AiServer server, bool usesPersonalData, CancellationToken cancellationToken) => throw new NotSupportedException();
 }
 
 internal sealed class FakeModelFiles : IModelFiles
@@ -322,6 +373,10 @@ internal sealed class FakePlatform : IPlatformServices
 
     public Task<string?> PickDatabaseAsync() => Task.FromResult(PathToPick);
 
+    public Task<string?> PickCertificateAsync() => Task.FromResult(PathToPick);
+
+    public Task<AttachmentSource?> PickAccountsAsync() => Task.FromResult(ArchiveToPick);
+
     public Task<string?> PickNewDatabaseAsync(string suggestedName) => Task.FromResult(PathToPick);
 
     public Task<string?> PickFolderAsync() => Task.FromResult(PathToPick);
@@ -358,4 +413,118 @@ internal static class Screenshot
             frame.Save(Path.Combine(folder, name), PngBitmapEncoderOptions.Default);
         }
     }
+}
+
+internal sealed class FakeServer : IWebServer
+{
+    public bool IsRunning => Addresses.Count > 0;
+
+    public IReadOnlyList<Uri> Addresses { get; private set; } = [];
+
+    public int Starts { get; private set; }
+
+    public WebServerProblem? Problem { get; set; }
+
+    public Task StartAsync(int port, bool onlyThisComputer, CancellationToken cancellationToken)
+    {
+        if (Problem is { } problem)
+        {
+            throw new WebServerException(problem);
+        }
+
+        Starts++;
+        Addresses = [new Uri($"https://localhost:{port}/")];
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        Addresses = [];
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed record AccountServices(IAccountService Accounts, IAccountArchive Archive);
+
+internal sealed class FakeAccounts : IAccountStore
+{
+    private readonly Dictionary<Guid, Account> _accounts = [];
+    private readonly Dictionary<Guid, AccountRole> _roles = AccountRole.BuiltIn.ToDictionary(role => role.Id);
+
+    /// <summary>Vrai service, comptes en mémoire.</summary>
+    public static AccountServices CreateService()
+    {
+        var services = new ServiceCollection()
+        .AddApplicationModule().AddSingleton<IJournalFiles>(new FakeJournals()).AddSingleton<IAccountStore>(new FakeAccounts()).BuildServiceProvider();
+        return new(services.GetRequiredService<IAccountService>(), services.GetRequiredService<IAccountArchive>());
+    }
+
+    public Task ReplaceAllAsync(IReadOnlyList<Account> accounts, IReadOnlyList<AccountRole> roles, CancellationToken cancellationToken)
+    {
+        _roles.Clear();
+        foreach (var role in roles)
+        {
+            _roles.Add(role.Id, role);
+        }
+
+        _accounts.Clear();
+        foreach (var account in accounts)
+        {
+            _accounts.Add(account.Id, account);
+        }
+
+        return Task.CompletedTask;
+    }
+
+
+    public Task<IReadOnlyList<Account>> ListAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Account>>([.. _accounts.Values.Select(account => account with { Role = _roles[account.Role.Id] })]);
+
+    public Task SaveAsync(Account account, CancellationToken cancellationToken)
+    {
+        _accounts[account.Id] = account;
+        return Task.CompletedTask;
+    }
+
+    public Task DeleteAsync(Guid id, CancellationToken cancellationToken)
+    {
+        _accounts.Remove(id);
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<AccountRole>> ListRolesAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<AccountRole>>([.. _roles.Values]);
+
+    public Task SaveRoleAsync(AccountRole role, CancellationToken cancellationToken)
+    {
+        _roles[role.Id] = role;
+        return Task.CompletedTask;
+    }
+
+    public Task DeleteRoleAsync(Guid id, CancellationToken cancellationToken)
+    {
+        _roles.Remove(id);
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class FakeCertificates : ICertificateManager
+{
+    private CertificateInfo? _known;
+
+    public CertificateProblem? Problem { get; set; }
+
+    public CertificateInfo? Find() => _known;
+
+    public CertificateProblem? Install(string path, string? password)
+    {
+        if (Problem is null)
+        {
+            _known = new CertificateInfo(true, "collection.example", new DateOnly(2030, 1, 2));
+        }
+
+        return Problem;
+    }
+
+    public void RemovePersonal() => _known = null;
 }

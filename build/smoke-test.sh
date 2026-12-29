@@ -5,15 +5,17 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 case $1 in
-  osx-arm64) command=("artifacts/staging/$1/RetroDeepInventory.app/Contents/MacOS/RetroDeepInventory") ;;
+  osx-arm64) command=("artifacts/staging/$1/RetroDeepInventory.app/Contents/MacOS/RetroDeepInventory"); terminal=("${command[@]}") ;;
   win-x64)
     installed="$PWD/artifacts/installe"
     MSYS2_ARG_CONV_EXCL='*' artifacts/*-installeur.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=$(cygpath -w "$installed")"
     command=("$installed/RetroDeepInventory.exe")
+    terminal=("$installed/RetroDeepInventory.com")
     ;;
   *)
     sudo apt-get install -y ./artifacts/*.deb
     command=(xvfb-run -a retrodeepinventory)
+    terminal=(retrodeepinventory)
     ;;
 esac
 
@@ -21,7 +23,25 @@ export RETRODEEPINVENTORY_DATA="$PWD/artifacts/smoke/$1"
 rm -rf "$RETRODEEPINVENTORY_DATA"
 "${command[@]}" &
 app=$!
-trap 'kill "$app" 2>/dev/null || true' EXIT
+server=
+trap 'kill "$app" $server 2>/dev/null || true' EXIT
+
+# Le mode serveur doit écrire dans le terminal, créer un compte et répondre en HTTPS.
+check_server() {
+  printf 'cassette-bleue-42\ncassette-bleue-42\n' | "${terminal[@]}" user add Essai --role administration
+  "${terminal[@]}" user list | grep Essai
+  "${terminal[@]}" server --port 8455 --local &
+  server=$!
+  for _ in $(seq 30); do
+    sleep 1
+    if [[ $(curl --silent --insecure --noproxy localhost --output /dev/null --write-out '%{http_code}' https://localhost:8455/connexion || true) == 200 ]]; then
+      echo "Le serveur web répond."
+      return
+    fi
+  done
+  echo "Le serveur web n'a pas répondu en 30 secondes." >&2
+  exit 1
+}
 
 for _ in $(seq 30); do
   sleep 1
@@ -30,6 +50,7 @@ for _ in $(seq 30); do
     sleep 3
     kill -0 "$app" 2>/dev/null || { echo "L'application s'est fermée après l'ouverture." >&2; exit 1; }
     echo "L'application démarre et ouvre sa base."
+    check_server
     exit 0
   fi
 done

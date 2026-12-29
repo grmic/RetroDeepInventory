@@ -1,0 +1,47 @@
+<details>
+  <summary>@Texts.Get("Labels_Heading")</summary>
+  <form class="card" method="get" action="@Action">
+    @foreach (var (key, value) in Criteria)
+    {
+      <input type="hidden" name="@key" value="@value" />
+    }
+    <p class="note">@Texts.Get("Labels_Hint")</p>
+    <div class="fields">
+      <label><span>@Texts.Get("Table_Format")</span>
+        <select name="@LabelPages.Format">
+          @foreach (var format in Enum.GetValues<LabelFormat>())
+          {
+            <option value="@format">@LabelFiles.LabelOf(format)</option>
+          }
+        </select>
+      </label>
+      <label><span>@Texts.Get("Labels_Sheet")</span>
+        <select name="@LabelPages.Sheet">
+          @foreach (var sheet in LabelSheet.All)
+          {
+            <option value="@sheet.Key">@LabelFiles.LabelOf(sheet)</option>
+          }
+        </select>
+      </label>
+      <label><span>@Texts.Get("Labels_First")</span>
+        <input type="number" name="@LabelPages.First" value="1" min="1" max="@LabelSheet.All.Max(sheet => sheet.PerPage)" required />
+      </label>
+      <label><span>@Texts.Get("Labels_Address")</span>
+        <input type="url" name="@LabelPages.Address" value="@LabelFiles.DefaultAddress(Context.Request.Host.Host, Context.Request.Host.Port ?? 443)" maxlength="199" required />
+      </label>
+    </div>
+    <p class="note">@Texts.Get("Labels_PrintHint")</p>
+    <p class="actions"><button class="main">@Texts.Get("Web_Download")</button></p>
+  </form>
+</details>
+
+@code {
+  [Parameter, EditorRequired]
+  public string Action { get; set; } = null!;
+
+  [Parameter]
+  public IEnumerable<KeyValuePair<string, string>> Criteria { get; set; } = [];
+
+  [CascadingParameter]
+  private HttpContext Context { get; set; } = null!;
+}

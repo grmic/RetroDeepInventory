@@ -19,6 +19,9 @@ public sealed record ExportOptions(IReadOnlyDictionary<PersonalData, PersonalDat
     /// <summary>Joint les photos et documents. Sinon, la base les cite sans les contenir.</summary>
     public bool IncludesFiles { get; init; } = true;
 
+    /// <summary>Sauvegarde automatique, et non un fichier demandé par l'utilisateur.</summary>
+    public bool IsBackup { get; init; }
+
     /// <summary>Un prix ou une photo ne peut pas être remplacé par un équivalent neutre.</summary>
     public static bool CanAnonymize(PersonalData group) => group == PersonalData.People;
 

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Domain;
 
@@ -9,7 +10,7 @@ internal sealed class SqliteStorageInitializer(
 {
     public async Task InitializeAsync(CancellationToken cancellationToken)
     {
-        CreatePrivateDirectory(Path.GetDirectoryName(location.Current.Database)!);
+        PrivateDirectory.Create(Path.GetDirectoryName(location.Current.Database)!);
 
         await using var context = await contexts.CreateDbContextAsync(cancellationToken);
         await BackUpBeforeUpgradeAsync(context, cancellationToken);
@@ -32,6 +33,42 @@ internal sealed class SqliteStorageInitializer(
             context.PeripheralTypes.AddRange(StarterLists.PeripheralTypes.Select(name => new PeripheralType(name))
                 .Where(entry => !knownTypes.Contains(entry.NormalizedName))),
             cancellationToken);
+        await AddSoftwareListsAsync(context, cancellationToken);
+
+        var knownManufacturers = await context.Manufacturers.Select(entry => entry.NormalizedName).ToListAsync(cancellationToken);
+        await AddOnceAsync(context, Setting.StarterManufacturersAdded, () =>
+            context.Manufacturers.AddRange(StarterLists.Manufacturers.Select(name => new Manufacturer(name))
+                .Where(entry => !knownManufacturers.Contains(entry.NormalizedName))),
+            cancellationToken);
+    }
+
+    /// <summary>Une base commencée dans une langue reçoit ces listes dans la même langue, même si l'interface en a changé.</summary>
+    private static async Task AddSoftwareListsAsync(InventoryDbContext context, CancellationToken cancellationToken)
+    {
+        var categories = await context.Categories.Select(entry => entry.NormalizedName).ToListAsync(cancellationToken);
+        var knownTypes = await context.SoftwareTypes.Select(entry => entry.NormalizedName).ToListAsync(cancellationToken);
+        int Shared(string language) => AppLanguage.In(language, () => StarterLists.Categories)
+            .Count(name => categories.Contains(ReferenceEntry.Normalize(name)));
+        var (french, english) = (Shared(AppLanguage.French), Shared(AppLanguage.English));
+        var language = french == english
+            ? AppLanguage.IsEnglish ? AppLanguage.English : AppLanguage.French
+            : french > english ? AppLanguage.French : AppLanguage.English;
+        await AddOnceAsync(context, Setting.StarterSoftwareListsAdded, () =>
+        {
+            context.SoftwareTypes.AddRange(AppLanguage.In(language, () => StarterLists.SoftwareTypes).Select(name => new SoftwareType(name))
+                .Where(entry => !knownTypes.Contains(entry.NormalizedName)));
+            context.SoftwareGenres.AddRange(AppLanguage.In(language, () => StarterLists.SoftwareGenres).Select(name => new SoftwareGenre(name)));
+        }, cancellationToken);
+
+        var knownPlatforms = await context.Platforms.Select(entry => entry.NormalizedName).ToListAsync(cancellationToken);
+        var knownMedia = await context.SoftwareMedia.Select(entry => entry.NormalizedName).ToListAsync(cancellationToken);
+        await AddOnceAsync(context, Setting.StarterPlatformsAndMediaAdded, () =>
+        {
+            context.Platforms.AddRange(AppLanguage.In(language, () => StarterLists.Platforms).Select(name => new Platform(name))
+                .Where(entry => !knownPlatforms.Contains(entry.NormalizedName)));
+            context.SoftwareMedia.AddRange(AppLanguage.In(language, () => StarterLists.Media).Select(name => new SoftwareMedium(name))
+                .Where(entry => !knownMedia.Contains(entry.NormalizedName)));
+        }, cancellationToken);
     }
 
     /// <summary>Garde une copie de la base avant de changer sa structure.</summary>
@@ -58,18 +95,5 @@ internal sealed class SqliteStorageInitializer(
         addEntries();
         context.Settings.Add(new Setting { Key = marker, Value = "1" });
         await context.SaveChangesAsync(cancellationToken);
-    }
-
-    /// <summary>Sous macOS et Linux, seul l'utilisateur peut lire le dossier. Windows protège déjà son profil.</summary>
-    private static void CreatePrivateDirectory(string path)
-    {
-        if (OperatingSystem.IsWindows())
-        {
-            Directory.CreateDirectory(path);
-        }
-        else
-        {
-            Directory.CreateDirectory(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        }
     }
 }

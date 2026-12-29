@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using RetroDeepInventory.Application.Attachments;
+using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Application.Hardware;
@@ -10,6 +11,10 @@ public sealed record HardwareDraft
     public Guid? Id { get; init; }
 
     public required HardwareKind Kind { get; init; }
+
+    /// <summary>Empreinte de la fiche à sa lecture. Elle évite d'effacer un changement fait entre-temps depuis un autre écran.</summary>
+    [JsonIgnore]
+    public string? Version { get; init; }
 
     public string? Name { get; init; }
 
@@ -24,6 +29,18 @@ public sealed record HardwareDraft
     public string? PeripheralType { get; init; }
 
     public string? SoftwareType { get; init; }
+
+    public string? SoftwareGenre { get; init; }
+
+    /// <summary>Plate-forme d'un logiciel, par exemple MSX ou Amiga.</summary>
+    public string? Platform { get; init; }
+
+    /// <summary>
+    /// Désigne le modèle : le fabricant et le nom, plus la plate-forme d'un logiciel. Deux fiches de même clé sont deux exemplaires.
+    /// </summary>
+    [JsonIgnore]
+    public string ModelKey => $"{ReferenceEntry.Normalize(Manufacturer ?? string.Empty)}\n{ReferenceEntry.Normalize(Name ?? string.Empty)}"
+        + (Kind == HardwareKind.Software ? $"\n{ReferenceEntry.Normalize(Platform ?? string.Empty)}" : string.Empty);
 
     public string? Connector { get; init; }
 
@@ -61,6 +78,8 @@ public sealed record HardwareDraft
     public string? SoftwareLanguage { get; init; }
 
     public string? SerialNumber { get; init; }
+
+    public string? Owner { get; init; }
 
     public WorkingState Working { get; init; }
 

@@ -1,6 +1,5 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:ui="using:RetroDeepInventory.UI"
         x:Class="RetroDeepInventory.UI.Theme">
   <FluentTheme />
   <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
@@ -21,9 +20,7 @@
     <Setter Property="HorizontalAlignment" Value="Stretch" />
   </Style>
   <Style Selector="AutoCompleteBox">
-    <Setter Property="FilterMode" Value="Custom" />
-    <Setter Property="TextFilter" Value="{x:Static ui:AccentInsensitiveFilter.Instance}" />
-    <Setter Property="MinimumPrefixLength" Value="1" />
+    <Setter Property="MinimumPrefixLength" Value="0" />
   </Style>
   <Style Selector="TextBlock.section">
     <Setter Property="FontSize" Value="16" />

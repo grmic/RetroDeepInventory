@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
+using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Domain.Hardware;
 
@@ -24,7 +25,8 @@ internal static partial class InfoboxReader
         [FactField.Sound] = ["sound", "audio", "son", "processeur sonore", "carte son"],
         [FactField.BuiltInLanguage] = ["operating system", "systeme d'exploitation", "environnement"],
         [FactField.Ports] = ["connectivity", "ports", "input", "controller input", "connectique", "connectivite", "connexion", "entrees"],
-        [FactField.SoftwareType] = ["genre", "genres", "type"],
+        [FactField.SoftwareType] = ["genre", "genres"],
+        [FactField.SoftwareGenre] = ["genre", "genres", "type"],
     };
 
     private static readonly string[] Publishers = ["publisher", "publishers", "editeur", "editeurs", "developer", "developers", "developpeur"];
@@ -96,8 +98,11 @@ internal static partial class InfoboxReader
                 FactField.Display => string.Join("; ", found.Distinct()),
                 FactField.Year => found.Select(FirstYear).FirstOrDefault(year => year is not null),
                 FactField.BuiltInLanguage => found.Find(ProgrammingLanguage().IsMatch),
+
+                // Wikipédia ne donne le genre que des jeux. Les autres logiciels ont un « type » : traitement de texte, tableur.
+                FactField.SoftwareType => found.Count > 0 ? GameIn(query) : null,
                 FactField.Family => found.FirstOrDefault() ?? FamilyIn(document, query),
-                FactField.Memory => found.Select(size => EnglishSize().Replace(size, " $1o")).FirstOrDefault(),
+                FactField.Memory => found.Select(size => AppLanguage.IsEnglish ? size : EnglishSize().Replace(size, " $1o")).FirstOrDefault(),
                 _ => found.FirstOrDefault(),
             };
             if (FactFields.Clean(field, text, query) is { } clean)
@@ -123,6 +128,10 @@ internal static partial class InfoboxReader
         var found = families.Where(family => words.Contains($" {family} ", StringComparison.OrdinalIgnoreCase)).ToList();
         return found.Count == 1 ? found[0] : null;
     }
+
+    private static string? GameIn(FactQuery query) => query.Choices.TryGetValue(FactField.SoftwareType, out var types)
+        ? types.FirstOrDefault(type => Simplify(type) is "jeu" or "jeux" or "jeu video" or "jeux video" or "game" or "games" or "video game")
+        : null;
 
     /// <summary>Un article donne parfois une date par pays : la première sortie compte.</summary>
     private static string? FirstYear(string text) => Year().Matches(text).Select(match => match.Value).Order(StringComparer.Ordinal).FirstOrDefault();

@@ -1,5 +1,6 @@
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Application.Exchange;
@@ -11,11 +12,13 @@ internal static class CollectionCheck
     {
         foreach (var item in items)
         {
-            var problems = HardwareValidator.Validate(HardwareMapper.ToDraft(item));
+            // Renommer la plate-forme MSX ne rend pas dangereuses les fiches de ses cartouches.
+            var draft = HardwareMapper.ToDraft(item) with { HasSccChip = false, IsMegaRom = false };
+            var problems = HardwareValidator.Validate(draft);
             var isConsistent = problems.Count == 0
                 && Enum.IsDefined(item.Model!.Kind)
                 && Enum.IsDefined(item.Working)
-                && item.Model.NormalizedKey == HardwareModel.KeyOf(item.Model.Manufacturer, item.Model.Name)
+                && item.Model.NormalizedKey == ReferenceEntry.Normalize(item.Model.Name)
                 && item.Attachments.TrueForAll(file => Enum.IsDefined(file.Kind) && AttachmentRules.IsStoredName(file.StoredName));
             if (!isConsistent)
             {

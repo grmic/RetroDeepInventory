@@ -1,0 +1,91 @@
+@if (Field.Type == FieldType.Check)
+{
+  <label class="check"><input type="checkbox" name="@Name" value="@FormValues.Checked" checked="@(Value == FormValues.Checked)" />@Field.Label</label>
+}
+else
+{
+  <label class="@(Field.Type == FieldType.LongText ? "wide" : null)">
+    <span>@Field.Label</span>
+    @if (Field.Type == FieldType.LongText)
+    {
+      <textarea name="@Name" rows="2" maxlength="@HardwareValidator.MaxLongText">@Value</textarea>
+    }
+    else if (Field.Type == FieldType.Choice)
+    {
+      <select name="@Name">
+        @foreach (var (key, text) in Field.Choices!)
+        {
+          <option value="@key" selected="@(key == (Value ?? string.Empty))">@text</option>
+        }
+      </select>
+    }
+    else if (Field.Type == FieldType.Date)
+    {
+      <input type="date" name="@Name" value="@Value" />
+    }
+    else if (Field.Type == FieldType.Whole)
+    {
+      <input type="number" name="@Name" value="@Value" step="1" min="1" />
+    }
+    else if (Field.Type == FieldType.Amount)
+    {
+      <input type="number" name="@Name" value="@Value" step="0.01" min="0" inputmode="decimal" />
+    }
+    else if (List is null && _suggestions.Count + (Field.Groups?.Count ?? 0) > 0)
+    {
+      <select name="@Name">
+        <option value=""></option>
+        @if (!string.IsNullOrWhiteSpace(Value) && !IsProposed)
+        {
+          <option value="@Value" selected>@Value</option>
+        }
+        @foreach (var text in _suggestions)
+        {
+          <option value="@text" selected="@(text == Value)">@text</option>
+        }
+        @foreach (var (title, texts) in Field.Groups ?? [])
+        {
+          <optgroup label="@title">
+            @foreach (var text in texts)
+            {
+              <option value="@text" selected="@(text == Value)">@text</option>
+            }
+          </optgroup>
+        }
+        <option value="@FormValues.Other">@Texts.Get("Web_OtherValue")</option>
+      </select>
+      <input class="other" name="@FormValues.OtherKey(Name)" maxlength="@HardwareValidator.MaxShortText" aria-label="@Texts.Format("Web_OtherValueOf", Field.Label)" placeholder="@Texts.Get("Web_OtherValue")" autocomplete="off" />
+    }
+    else
+    {
+      <input name="@Name" value="@Value" maxlength="@HardwareValidator.MaxShortText" list="@List" autocomplete="off" />
+    }
+  </label>
+}
+
+@code {
+  [Parameter, EditorRequired]
+  public Field Field { get; set; } = null!;
+
+  [Parameter, EditorRequired]
+  public string Name { get; set; } = null!;
+
+  [Parameter]
+  public string? Value { get; set; }
+
+  private IReadOnlyList<string> _suggestions = [];
+
+  // Une valeur saisie à la main reste choisie, même si les listes ne la contiennent pas.
+  private bool IsProposed => _suggestions.Contains(Value) || Field.Groups?.Any(entry => entry.Value.Contains(Value)) == true;
+
+  protected override void OnParametersSet()
+  {
+    // Un format déjà saisi ne paraît qu'une fois, sous son support.
+    var grouped = Field.Groups?.SelectMany(entry => entry.Value) ?? [];
+    _suggestions = [.. (Field.Suggestions ?? []).Except(grouped)];
+  }
+
+  // Liste de valeurs proposées, écrite une seule fois dans la page.
+  [Parameter]
+  public string? List { get; set; }
+}

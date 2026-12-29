@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l="using:RetroDeepInventory.UI.Localization"
+             xmlns:p="using:RetroDeepInventory.Presentation"
              xmlns:vm="using:RetroDeepInventory.UI.Search"
              x:Class="RetroDeepInventory.UI.Search.SmartSearchView"
              x:DataType="vm:SmartSearchViewModel">
@@ -28,7 +29,7 @@
           </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:FilterChip">
+          <DataTemplate x:DataType="p:FilterChip">
             <Button Command="{Binding $parent[ItemsControl].((vm:SmartSearchViewModel)DataContext).RemoveCommand}"
                     CommandParameter="{Binding}" ToolTip.Tip="{l:Tr Search_RemoveFilter}" CornerRadius="14" Padding="12,4">
               <StackPanel Orientation="Horizontal" Spacing="8">

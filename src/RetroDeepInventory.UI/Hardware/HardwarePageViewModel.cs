@@ -13,9 +13,9 @@ using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
+using RetroDeepInventory.Presentation;
 using RetroDeepInventory.UI.Chat;
 using RetroDeepInventory.UI.Exchange;
-using RetroDeepInventory.UI.Localization;
 using RetroDeepInventory.UI.Lookup;
 using RetroDeepInventory.UI.Platform;
 using RetroDeepInventory.UI.Search;
@@ -43,12 +43,12 @@ public sealed partial class HardwarePageViewModel(
 
     /// <summary>Le PDF, la page HTML et le texte contiennent la fiche entière : ils viennent en premier.</summary>
     public static IReadOnlyList<Choice<TableFormat>> RecordFormats { get; } =
-        [new(TableFormat.Pdf, Texts.Get("Record_Pdf")), .. TablesViewModel.Formats.OrderBy(format => format.Value switch
-        {
-            TableFormat.Html => 0,
-            TableFormat.Text => 1,
-            _ => 2,
-        })];
+        [.. TableFiles.RecordFormats.Select(format => new Choice<TableFormat>(format, TableFiles.LabelOf(format)))];
+
+    /// <summary>Ouvre la page des étiquettes pour une seule fiche.</summary>
+    public Func<Guid, Task> CreateLabel { get; init; } = _ => Task.CompletedTask;
+
+    public HardwareKind Kind => kind;
 
     private int _searchNumber;
     private bool _isRefreshing;
@@ -177,13 +177,19 @@ public sealed partial class HardwarePageViewModel(
     });
 
     [RelayCommand]
-    private Task OpenRowAsync(TableRow row) => GuardAsync(async () =>
+    private Task OpenRowAsync(TableRow row) => ShowAsync(row.Id);
+
+    /// <summary>Ouvre une fiche depuis un autre écran. Une fiche modifiée reste ouverte.</summary>
+    public Task ShowAsync(Guid id) => HasUnsavedChanges ? Task.CompletedTask : GuardAsync(async () =>
     {
         Message = null;
         ShowsTable = false;
-        await LoadListAsync(row.Id);
-        await OpenAsync(row.Id);
+        await LoadListAsync(id);
+        await OpenAsync(id);
     });
+
+    [RelayCommand]
+    private Task CreateRecordLabelAsync() => GuardAsync(() => CanExportRecord ? CreateLabel(Editor!.Id!.Value) : Task.CompletedTask);
 
     [RelayCommand]
     private Task ExportRecordAsync() => GuardAsync(async () =>
@@ -194,10 +200,9 @@ public sealed partial class HardwarePageViewModel(
         }
 
         Message = null;
-        var name = string.Join('_', (editor.Name ?? string.Empty).Split(Path.GetInvalidFileNameChars())).Trim(' ', '.');
         try
         {
-            await using var destination = await platform.CreateFileAsync($"{name}.{TablesViewModel.ExtensionOf(RecordFormat.Value)}");
+            await using var destination = await platform.CreateFileAsync(TableFiles.NameOf(editor.Name, RecordFormat.Value));
             if (destination is not null)
             {
                 await tables.WriteRecordAsync(destination, new RecordRequest(
@@ -292,14 +297,7 @@ public sealed partial class HardwarePageViewModel(
         else if (result.ToConfirm.Count > 0)
         {
             Ask(
-                string.Join(' ', result.ToConfirm.Select(entry => Texts.Format(
-                    entry.List switch
-                    {
-                        NewEntryList.Family => "Hardware_NewFamily",
-                        NewEntryList.Category => "Hardware_NewCategory",
-                        _ => "Hardware_NewPeripheralType",
-                    },
-                    entry.Name))),
+                string.Join(' ', result.ToConfirm.Select(HardwareLabels.Describe)),
                 Texts.Get("Hardware_CreateAndSave"),
                 () => SaveAsync(createMissingEntries: true));
         }
@@ -307,19 +305,17 @@ public sealed partial class HardwarePageViewModel(
         {
             Message = Texts.Get("Hardware_Missing");
         }
+        else if (result.IsOutdated)
+        {
+            Message = Texts.Get("Hardware_Outdated");
+        }
         else if (result.RejectedFile is { } file)
         {
-            Message = Texts.Format(file.Problem switch
-            {
-                AttachmentProblem.UnsupportedType => "File_UnsupportedType",
-                AttachmentProblem.ContentMismatch => "File_ContentMismatch",
-                AttachmentProblem.Empty => "File_Empty",
-                _ => "File_TooLarge",
-            }, file.FileName);
+            Message = HardwareLabels.Describe(file.Problem, file.FileName);
         }
         else
         {
-            Message = string.Join('\n', result.Problems.Select(Describe));
+            Message = string.Join('\n', result.Problems.Select(HardwareLabels.Describe));
         }
     });
 
@@ -443,6 +439,7 @@ public sealed partial class HardwarePageViewModel(
                 item.LentTo is null ? null : Texts.Format("Hardware_LentTo", item.LentTo),
                 item.DueUpkeep is null ? null : Texts.Format("Upkeep_Next", item.DueUpkeep),
                 item.Category,
+                item.Genre,
                 item.WorksWith,
                 item.Medium,
                 item.Condition,
@@ -504,7 +501,7 @@ public sealed partial class HardwarePageViewModel(
             {
                 var path = row.IsSaved && editor.Id is { } id ? await service.FindAttachmentPathAsync(id, row.Id) : null;
                 await using var content = row.NewFile is { } file
-                    ? await file.OpenAsync()
+                    ? await service.OpenNewFileAsync(file)
                     : path is null ? null : File.OpenRead(path);
                 if (content is not null)
                 {
@@ -540,29 +537,6 @@ public sealed partial class HardwarePageViewModel(
         kind == HardwareKind.Software || item.Manufacturer is null || item.Name.Contains(item.Manufacturer, StringComparison.CurrentCultureIgnoreCase)
             ? item.Name
             : $"{item.Manufacturer} {item.Name}";
-
-    internal static string Describe(DraftProblem problem) => problem switch
-    {
-        DraftProblem.NameRequired => Texts.Get("Problem_NameRequired"),
-        DraftProblem.InvalidListName => Texts.Get("Problem_InvalidListName"),
-        DraftProblem.TextTooLong => Texts.Get("Problem_TextTooLong"),
-        DraftProblem.InvalidYear => Texts.Format("Problem_InvalidYear", HardwareValidator.MinYear, HardwareValidator.MaxYear),
-        DraftProblem.InvalidPrice => Texts.Get("Problem_InvalidPrice"),
-        DraftProblem.InvalidCurrency => Texts.Get("Problem_InvalidCurrency"),
-        DraftProblem.InvalidCountry => Texts.Get("Problem_InvalidCountry"),
-        DraftProblem.InvalidEstimate => Texts.Get("Problem_InvalidEstimate"),
-        DraftProblem.InvalidMediumCount => Texts.Format("Problem_InvalidMediumCount", HardwareValidator.MaxQuantity),
-        DraftProblem.InvalidAccessory => Texts.Get("Problem_InvalidAccessory"),
-        DraftProblem.InvalidFault => Texts.Get("Problem_InvalidFault"),
-        DraftProblem.UpkeepTaskRequired => Texts.Get("Problem_UpkeepTaskRequired"),
-        DraftProblem.BorrowerRequired => Texts.Get("Problem_BorrowerRequired"),
-        DraftProblem.InvalidLoanDates => Texts.Get("Problem_InvalidLoanDates"),
-        DraftProblem.InvalidSale => Texts.Get("Problem_InvalidSale"),
-        DraftProblem.InvalidSpec => Texts.Get("Problem_InvalidSpec"),
-        DraftProblem.InvalidCompatibility => Texts.Get("Problem_InvalidCompatibility"),
-        DraftProblem.TooManyRows => Texts.Format("Problem_TooManyRows", HardwareValidator.MaxRows),
-        _ => throw new ArgumentOutOfRangeException(nameof(problem)),
-    };
 
     [LoggerMessage(LogLevel.Error, "Échec d'une action sur une fiche")]
     private static partial void LogFailure(ILogger logger, Exception exception);

@@ -102,6 +102,41 @@ public class LookupTests
             services.GetRequiredService<IAiLookup>().DescribeAsync(server, Query, null, None))).Problem);
     }
 
+    [Theory]
+    [InlineData("Genre(s)", "Horizontal scrolling shooter", "Jeu", "Shoot'em up")]
+    [InlineData("Genres", "Action-adventure, platform", "Jeu", "Plateforme")]
+    [InlineData("Genre", "Run and gun", "Jeu", "Run and gun")]
+    [InlineData("Type", "Word processor", null, "Traitement de textes")]
+    public async Task A_genre_is_not_a_type(string label, string value, string? type, string genre)
+    {
+        using var handler = new Handler(_ => Page($"""
+            <table class="infobox"><tbody><tr><th>Publisher(s)</th><td>:Konami</td></tr><tr><th>{label}</th><td>{value}</td></tr></tbody></table>
+            """));
+        using var services = Create(handler);
+        var query = new FactQuery(HardwareKind.Software, "Nemesis 2", null)
+        {
+            Choices = new Dictionary<FactField, IReadOnlyList<string>>
+            {
+                [FactField.SoftwareType] = ["Jeu", "Utilitaire"],
+                [FactField.SoftwareGenre] = ["Plateforme", "Shoot'em up", "Traitement de textes"],
+            },
+        };
+
+        var facts = (await services.GetRequiredService<IWebLookup>()
+            .ReadAsync(new WebPage("en", "Nemesis 2", new Uri("https://en.wikipedia.org/wiki/Nemesis_2"), true), query, None)).Facts;
+
+        Assert.Equal("Konami", facts[FactField.Manufacturer]);
+        Assert.Equal((type, genre), (facts.GetValueOrDefault(FactField.SoftwareType), facts[FactField.SoftwareGenre]));
+    }
+
+    [Theory]
+    [InlineData(":Konami", "Konami")]
+    [InlineData(" : Konami ;", "Konami")]
+    [InlineData("- Hewlett-Packard", "Hewlett-Packard")]
+    [InlineData(" : ", null)]
+    public void Stray_punctuation_is_removed(string received, string? expected) =>
+        Assert.Equal(expected, FactFields.Clean(FactField.Manufacturer, received, Query));
+
     [Fact]
     public async Task The_ai_answer_is_limited_to_known_fields_and_choices()
     {

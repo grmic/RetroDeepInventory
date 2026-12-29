@@ -48,6 +48,15 @@ public sealed class NaturalSearchTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_English_sentence_is_understood_too()
+    {
+        Answer(("fonctionnement", "fonctionne"), ("boite", "non"));
+        Assert.Equal(
+            new HardwareFilter { Family = "Commodore", YearTo = 1984, Working = WorkingState.Working, HasOriginalBox = false },
+            await UnderstandAsync("my Commodore machines from before 1985 that work but have no box"));
+    }
+
+    [Fact]
     public async Task What_the_sentence_does_not_say_is_ignored()
     {
         Answer(("fonctionnement", "cassé de partout"), ("boite", "non"), ("prete", "oui"), ("vendu", "oui"), ("nom_du_modele", "DROP TABLE Atari"));
@@ -65,6 +74,9 @@ public sealed class NaturalSearchTests : IAsyncLifetime
     [InlineData("MSX d’avant l’année 1985", null, 1984)]
     [InlineData("MSX entre 1987 et 1984", 1984, 1987)]
     [InlineData("MSX après 1983 et avant 1986", 1984, 1985)]
+    [InlineData("MSX older than 1985", null, 1984)]
+    [InlineData("MSX machines from 1984", 1984, 1984)]
+    [InlineData("MSX up to 1985", null, 1985)]
     [InlineData("MSX 1200", null, null)]
     [InlineData("MSX de 1541", null, null)]
     [InlineData("MSX de 9999", null, null)]
@@ -118,6 +130,18 @@ public sealed class NaturalSearchTests : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData("mes jeux de plateforme", "Jeu", "Plateforme")]
+    [InlineData("jeux shoot'em up", "Jeu", "Shoot'em up")]
+    [InlineData("shmup MSX", null, "Shoot'em up")]
+    [InlineData("mes jeux de rôle", null, "Jeu de rôle")]
+    [InlineData("utilitaires de traitement de texte", "Utilitaire", "Traitement de textes")]
+    public async Task A_genre_is_recognised_under_its_usual_names(string sentence, string? type, string genre)
+    {
+        var filter = await UnderstandAsync(sentence, HardwareKind.Software);
+        Assert.Equal((type, genre), (filter.Category, filter.Genre));
+    }
+
+    [Theory]
     [InlineData("  ")]
     [InlineData(null)]
     public async Task An_empty_or_endless_sentence_is_not_sent(string? sentence)
@@ -134,8 +158,8 @@ public sealed class NaturalSearchTests : IAsyncLifetime
         }
     }
 
-    private Task<HardwareFilter> UnderstandAsync(string sentence, HardwareKind kind = HardwareKind.Machine) =>
-        _database.Get<INaturalSearch>().UnderstandAsync(kind, sentence, new AiServer(new Uri("http://localhost:1234/v1"), "qwen"), None);
+    private Task<HardwareFilter> UnderstandAsync(string sentence, HardwareKind kind = HardwareKind.Machine, bool usesPersonalData = true) =>
+        _database.Get<INaturalSearch>().UnderstandAsync(kind, sentence, new AiServer(new Uri("http://localhost:1234/v1"), "qwen"), usesPersonalData, None);
 
     private async Task<IEnumerable<string>> FindAsync(HardwareKind kind, HardwareFilter filter) =>
         (await Hardware.FindAsync(kind, filter, None)).Select(found => found.Name);

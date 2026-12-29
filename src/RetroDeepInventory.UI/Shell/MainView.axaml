@@ -5,6 +5,7 @@
              xmlns:hardware="using:RetroDeepInventory.UI.Hardware"
              xmlns:l="using:RetroDeepInventory.UI.Localization"
              xmlns:lists="using:RetroDeepInventory.UI.ReferenceLists"
+             xmlns:overview="using:RetroDeepInventory.UI.Overview"
              xmlns:settings="using:RetroDeepInventory.UI.Configuration"
              xmlns:storage="using:RetroDeepInventory.UI.Storage"
              xmlns:vm="using:RetroDeepInventory.UI.Shell"
@@ -22,6 +23,9 @@
     </Grid>
     <Panel>
       <TabControl Name="Pages" SelectedIndex="{Binding SelectedTab}" IsVisible="{Binding IsReady}">
+        <TabItem Header="{l:Tr Overview_Title}">
+          <overview:OverviewView DataContext="{Binding Overview}" Margin="0,12,0,0" />
+        </TabItem>
         <TabItem Header="{l:Tr Machines_Title}">
           <hardware:HardwarePageView Name="MachinesPage" DataContext="{Binding Machines}" Margin="0,12,0,0" />
         </TabItem>
@@ -32,10 +36,15 @@
           <hardware:HardwarePageView Name="SoftwarePage" DataContext="{Binding Software}" Margin="0,12,0,0" />
         </TabItem>
         <TabItem Header="{l:Tr Export_Title}">
-          <TabControl Name="ExchangePages" Classes="inner">
+          <TabControl Name="ExchangePages" Classes="inner" SelectedIndex="{Binding SelectedExchange}">
             <TabItem Header="{l:Tr Table_Title}">
               <ScrollViewer>
                 <exchange:TablesView DataContext="{Binding Tables}" Margin="0,12,0,0" />
+              </ScrollViewer>
+            </TabItem>
+            <TabItem Header="{l:Tr Labels_Title}">
+              <ScrollViewer>
+                <exchange:LabelsView DataContext="{Binding Labels}" Margin="0,12,0,0" />
               </ScrollViewer>
             </TabItem>
             <TabItem Header="{l:Tr Database_Title}">
@@ -61,9 +70,14 @@
                 <StackPanel Spacing="16">
                   <TextBlock Text="{l:Tr Lists_Hint}" TextWrapping="Wrap" MaxWidth="900" HorizontalAlignment="Left" />
                   <UniformGrid Columns="2" ColumnSpacing="32" RowSpacing="24">
+                    <lists:ReferenceListView Name="ManufacturersView" DataContext="{Binding Manufacturers}" Height="420" />
                     <lists:ReferenceListView Name="FamiliesView" DataContext="{Binding Families}" Height="420" />
                     <lists:ReferenceListView Name="CategoriesView" DataContext="{Binding Categories}" Height="420" />
                     <lists:ReferenceListView Name="PeripheralTypesView" DataContext="{Binding PeripheralTypes}" Height="420" />
+                    <lists:ReferenceListView Name="SoftwareTypesView" DataContext="{Binding SoftwareTypes}" Height="420" />
+                    <lists:ReferenceListView Name="SoftwareGenresView" DataContext="{Binding SoftwareGenres}" Height="420" />
+                    <lists:ReferenceListView Name="PlatformsView" DataContext="{Binding Platforms}" Height="420" />
+                    <lists:ReferenceListView Name="SoftwareMediaView" DataContext="{Binding SoftwareMedia}" Height="420" />
                     <lists:ReferenceListView Name="ConditionsView" DataContext="{Binding Conditions}" Height="420" />
                     <lists:ReferenceListView Name="LocationsView" DataContext="{Binding Locations}" Height="420" />
                   </UniformGrid>
@@ -75,6 +89,12 @@
             </TabItem>
             <TabItem Header="{l:Tr Backup_Tab}">
               <settings:BackupView DataContext="{Binding Backup}" Margin="0,12,0,0" />
+            </TabItem>
+            <TabItem Header="{l:Tr Server_Tab}">
+              <settings:ServerView DataContext="{Binding Server}" Margin="0,12,0,0" />
+            </TabItem>
+            <TabItem Header="{l:Tr Journal_Title}">
+              <settings:JournalsView DataContext="{Binding Journals}" Margin="0,12,0,0" />
             </TabItem>
           </TabControl>
         </TabItem>

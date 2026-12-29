@@ -28,9 +28,13 @@ internal sealed class SqliteHardwareStore(IDbContextFactory<InventoryDbContext> 
         await using var context = await contexts.CreateDbContextAsync(cancellationToken);
         return await context.HardwareModels.AsNoTracking().AsSplitQuery()
             .Where(model => model.Kind == kind)
+            .Include(model => model.Manufacturer)
             .Include(model => model.Family)
             .Include(model => model.Category)
             .Include(model => model.PeripheralType)
+            .Include(model => model.SoftwareType)
+            .Include(model => model.SoftwareGenre)
+            .Include(model => model.Platform)
             .Include(model => model.Specs)
             .Include(model => model.Compatibilities).ThenInclude(row => row.Family)
             .ToListAsync(cancellationToken);
@@ -116,18 +120,22 @@ internal sealed class SqliteHardwareStore(IDbContextFactory<InventoryDbContext> 
         }
 
         return new HardwareSuggestions(
-            Manufacturers: await DistinctAsync(models.Select(model => model.Manufacturer)),
+            Manufacturers: await DistinctAsync(context.Manufacturers.Select(entry => entry.Name)),
+            UsedManufacturers: await DistinctAsync(models.Select(model => model.Manufacturer!.Name)),
             Families: await DistinctAsync(context.Families.Select(entry => entry.Name)),
             Categories: await DistinctAsync(context.Categories.Select(entry => entry.Name)),
             PeripheralTypes: await DistinctAsync(context.PeripheralTypes.Select(entry => entry.Name)),
-            SoftwareTypes: await DistinctAsync(models.Select(model => model.SoftwareType)),
-            Media: await DistinctAsync(items.Select(item => item.Medium)),
+            SoftwareTypes: await DistinctAsync(context.SoftwareTypes.Select(entry => entry.Name)),
+            SoftwareGenres: await DistinctAsync(context.SoftwareGenres.Select(entry => entry.Name)),
+            Platforms: await DistinctAsync(context.Platforms.Select(entry => entry.Name)),
+            Media: await DistinctAsync(context.SoftwareMedia.Select(entry => entry.Name)),
             MediumFormats: await DistinctAsync(items.Select(item => item.MediumFormat)),
             SoftwareLanguages: await DistinctAsync(items.Select(item => item.SoftwareLanguage)),
             Connectors: await DistinctAsync(models.Select(model => model.Connector)),
             Processors: await DistinctAsync(models.Select(model => model.Processor)),
             Languages: await DistinctAsync(models.Select(model => model.BuiltInLanguage)),
             Locations: await DistinctAsync(context.Locations.Select(entry => entry.Name)),
+            Owners: await DistinctAsync(items.Select(item => item.Owner)),
             Sellers: await DistinctAsync(items.Select(item => item.Seller)),
             Accessories: await DistinctAsync(context.Set<Accessory>().Select(accessory => accessory.Name)),
             AccessoryFunctions: await DistinctAsync(context.Set<Accessory>().Select(accessory => accessory.Function)),

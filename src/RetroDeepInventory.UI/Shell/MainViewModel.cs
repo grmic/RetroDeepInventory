@@ -2,25 +2,30 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using RetroDeepInventory.Application.Accounts;
 using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Application.Lookup;
+using RetroDeepInventory.Application.Overview;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Updates;
+using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
+using RetroDeepInventory.Presentation;
 using RetroDeepInventory.UI.About;
 using RetroDeepInventory.UI.Chat;
 using RetroDeepInventory.UI.Configuration;
 using RetroDeepInventory.UI.Exchange;
 using RetroDeepInventory.UI.Hardware;
-using RetroDeepInventory.UI.Localization;
 using RetroDeepInventory.UI.Lookup;
+using RetroDeepInventory.UI.Overview;
 using RetroDeepInventory.UI.Platform;
 using RetroDeepInventory.UI.ReferenceLists;
 using RetroDeepInventory.UI.Search;
@@ -31,11 +36,17 @@ namespace RetroDeepInventory.UI.Shell;
 public sealed partial class MainViewModel(
     ICollectionManager collection,
     IHardwareService hardware,
+    IReferenceListService<Manufacturer> manufacturers,
     IReferenceListService<Family> families,
     IReferenceListService<Category> categories,
     IReferenceListService<PeripheralType> peripheralTypes,
+    IReferenceListService<SoftwareType> softwareTypes,
+    IReferenceListService<SoftwareGenre> softwareGenres,
+    IReferenceListService<Domain.Platform> platforms,
+    IReferenceListService<SoftwareMedium> softwareMedia,
     IReferenceListService<Condition> conditions,
     IReferenceListService<Location> locations,
+    IOverviewReader overview,
     ITableExchange tables,
     IPreferences preferences,
     ICollectionExport export,
@@ -46,15 +57,24 @@ public sealed partial class MainViewModel(
     INaturalSearch search,
     ModelLibrary library,
     AppSettings settings,
+    IAuditLog audit,
+    IJournalFiles journals,
     IAutomaticBackup backup,
+    IWebServer server,
+    IAccountService accounts,
+    IAccountArchive archive,
+    ICertificateManager certificates,
     IReleaseSource releases,
     IPlatformServices platform,
     ILogger<MainViewModel> logger) : ObservableObject, IDisposable
 {
-    private const int SettingsTab = 4;
-    private const int AboutTab = 5;
+    private const int ExchangeTab = 4;
+    private const int SettingsTab = 5;
+    private const int AboutTab = 6;
+    private const int LabelsSection = 1;
     private const int AiSection = 1;
     private const int BackupSection = 4;
+    private const int JournalSection = 6;
     private static readonly TimeSpan BackupCheckInterval = TimeSpan.FromMinutes(10);
 
     private DispatcherTimer? _backupTimer;
@@ -68,6 +88,10 @@ public sealed partial class MainViewModel(
     [ObservableProperty]
     private int _selectedTab;
 
+    /// <summary>Partie ouverte dans la page Export et import.</summary>
+    [ObservableProperty]
+    private int _selectedExchange;
+
     /// <summary>Partie ouverte dans la page Configuration.</summary>
     [ObservableProperty]
     private int _selectedSettings;
@@ -77,6 +101,8 @@ public sealed partial class MainViewModel(
 
     /// <summary>L'utilisateur accepte de fermer sans enregistrer.</summary>
     public event EventHandler? CloseConfirmed;
+
+    public OverviewViewModel Overview => field ??= new OverviewViewModel(overview, logger) { Open = OpenRecordAsync };
 
     public HardwarePageViewModel Machines => field ??= CreatePage(HardwareKind.Machine);
 
@@ -94,9 +120,15 @@ public sealed partial class MainViewModel(
         new ChatViewModel(chat, settings, platform, logger) { OpenAiSettings = ShowAiSettings },
         new SmartSearchViewModel(kind, search, settings, logger) { OpenAiSettings = ShowAiSettings },
         platform,
-        logger);
+        logger)
+    {
+        CreateLabel = ShowLabelAsync,
+    };
 
     private HardwarePageViewModel[] Pages => [Machines, Peripherals, Software];
+
+    public ReferenceListViewModel Manufacturers { get; } =
+        new(manufacturers, Texts.Get("Manufacturers_Title"), Texts.Get("Manufacturers_Hint"), logger);
 
     public ReferenceListViewModel Families { get; } =
         new(families, Texts.Get("Families_Title"), Texts.Get("Families_Hint"), logger);
@@ -107,6 +139,18 @@ public sealed partial class MainViewModel(
     public ReferenceListViewModel PeripheralTypes { get; } =
         new(peripheralTypes, Texts.Get("PeripheralTypes_Title"), Texts.Get("PeripheralTypes_Hint"), logger);
 
+    public ReferenceListViewModel SoftwareTypes { get; } =
+        new(softwareTypes, Texts.Get("SoftwareTypes_Title"), Texts.Get("SoftwareTypes_Hint"), logger);
+
+    public ReferenceListViewModel SoftwareGenres { get; } =
+        new(softwareGenres, Texts.Get("SoftwareGenres_Title"), Texts.Get("SoftwareGenres_Hint"), logger);
+
+    public ReferenceListViewModel Platforms { get; } =
+        new(platforms, Texts.Get("Platforms_Title"), Texts.Get("Platforms_Hint"), logger);
+
+    public ReferenceListViewModel SoftwareMedia { get; } =
+        new(softwareMedia, Texts.Get("SoftwareMedia_Title"), Texts.Get("SoftwareMedia_Hint"), logger);
+
     public ReferenceListViewModel Conditions { get; } =
         new(conditions, Texts.Get("Conditions_Title"), Texts.Get("Conditions_Hint"), logger);
 
@@ -114,6 +158,8 @@ public sealed partial class MainViewModel(
         new(locations, Texts.Get("Locations_Title"), Texts.Get("Locations_Hint"), logger);
 
     public TablesViewModel Tables => field ??= new TablesViewModel(tables, platform, logger) { Reload = RefreshAllAsync };
+
+    public LabelsViewModel Labels { get; } = new(tables, preferences, settings, audit, platform, logger);
 
     public ExportViewModel Export { get; } = new(export, platform, logger);
 
@@ -140,6 +186,10 @@ public sealed partial class MainViewModel(
     public SettingsViewModel Settings { get; } = new(settings, ai, library, platform, logger);
 
     public BackupViewModel Backup { get; } = new(settings, backup, collection, platform, logger);
+
+    public ServerViewModel Server { get; } = new(settings, server, accounts, archive, certificates, platform, logger);
+
+    public JournalsViewModel Journals { get; } = new(settings, audit, journals);
 
     public AboutViewModel About { get; } = new(releases, platform, logger);
 
@@ -174,6 +224,7 @@ public sealed partial class MainViewModel(
         // Au-delà de ce point, l'application s'utilise pendant la sauvegarde.
         if (IsReady)
         {
+            await Server.InitializeAsync();
             await Backup.RunIfDueAsync(isStartup: true);
         }
 
@@ -194,11 +245,21 @@ public sealed partial class MainViewModel(
         return !IsAskingToClose;
     }
 
+    partial void OnSelectedSettingsChanged(int value)
+    {
+        if (value == JournalSection)
+        {
+            Journals.Refresh();
+        }
+    }
+
     // Une famille créée dans une fiche doit apparaître dans les listes, et inversement.
     partial void OnSelectedTabChanged(int value)
     {
         Settings.Refresh();
         Backup.Refresh();
+        OnSelectedSettingsChanged(SelectedSettings);
+        _ = Server.RefreshAsync();
         foreach (var page in Pages)
         {
             page.Chat.Refresh();
@@ -233,15 +294,36 @@ public sealed partial class MainViewModel(
 
     private async Task RefreshAllAsync()
     {
+        await Overview.RefreshAsync();
+        await Labels.RefreshAsync();
         foreach (var page in Pages)
         {
             await page.RefreshAsync();
         }
 
-        foreach (var list in new[] { Families, Categories, PeripheralTypes, Conditions, Locations })
+        foreach (var list in new[] { Manufacturers, Families, Categories, PeripheralTypes, SoftwareTypes, SoftwareGenres, Platforms, SoftwareMedia, Conditions, Locations })
         {
             await list.LoadAsync(list.Selected?.Id);
         }
+    }
+
+    private async Task OpenRecordAsync(HardwareKind kind, Guid? id)
+    {
+        // La fiche d'abord : changer de page relit la fiche ouverte.
+        var index = Array.FindIndex(Pages, page => page.Kind == kind);
+        if (id is { } wanted)
+        {
+            await Pages[index].ShowAsync(wanted);
+        }
+
+        SelectedTab = index + 1;
+    }
+
+    private async Task ShowLabelAsync(Guid id)
+    {
+        await Labels.ChooseAsync(id);
+        SelectedExchange = LabelsSection;
+        SelectedTab = ExchangeTab;
     }
 
     [RelayCommand]

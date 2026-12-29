@@ -13,6 +13,7 @@ public enum FactField
     Category,
     PeripheralType,
     SoftwareType,
+    SoftwareGenre,
     Connector,
     Processor,
     Memory,
@@ -35,6 +36,9 @@ public sealed record FactSheet(IReadOnlyDictionary<FactField, string> Facts);
 
 public static class FactFields
 {
+    // Une IA ou un article laisse parfois la ponctuation de sa liste : « :Konami ».
+    private static readonly char[] Separators = [' ', ',', ';', ':', '=', '*', '•', '·', '-', '–', '—'];
+
     public static IReadOnlyList<FactField> For(HardwareKind kind) => kind switch
     {
         HardwareKind.Machine =>
@@ -47,7 +51,7 @@ public static class FactFields
             FactField.Manufacturer, FactField.Year, FactField.Family, FactField.PeripheralType, FactField.Connector, FactField.Display,
             FactField.Sound, FactField.Ports,
         ],
-        _ => [FactField.Manufacturer, FactField.Year, FactField.SoftwareType],
+        _ => [FactField.Manufacturer, FactField.Year, FactField.SoftwareType, FactField.SoftwareGenre],
     };
 
     /// <summary>
@@ -58,7 +62,7 @@ public static class FactFields
     {
         ArgumentNullException.ThrowIfNull(query);
         var text = string.Join(' ', (value ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        text = new string([.. text.Where(letter => !char.IsControl(letter))]).Trim(' ', ',', ';');
+        text = new string([.. text.Where(letter => !char.IsControl(letter))]).Trim(Separators);
         if (text.Length == 0)
         {
             return null;
@@ -69,9 +73,18 @@ public static class FactFields
             return int.TryParse(text, out var year) && year >= HardwareValidator.MinYear && year <= HardwareValidator.MaxYear ? text : null;
         }
 
-        if (query.Choices.TryGetValue(field, out var choices))
+        var hasChoices = query.Choices.TryGetValue(field, out var choices);
+        if (field == FactField.SoftwareGenre)
         {
-            return choices.FirstOrDefault(choice => ReferenceEntry.Normalize(choice) == ReferenceEntry.Normalize(text));
+            // Un genre absent de la liste reste proposé : l'utilisateur confirme sa création à l'enregistrement.
+            var parts = text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var genre = parts.Select(part => GenreNames.Find(part, choices ?? [])).FirstOrDefault(found => found is not null) ?? parts[0];
+            return genre.Length <= ReferenceEntry.MaxNameLength ? genre : null;
+        }
+
+        if (hasChoices)
+        {
+            return choices!.FirstOrDefault(choice => ReferenceEntry.Normalize(choice) == ReferenceEntry.Normalize(text));
         }
 
         return text.Length <= HardwareValidator.MaxShortText ? text : text[..(HardwareValidator.MaxShortText - 1)].TrimEnd() + "…";

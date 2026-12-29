@@ -1,0 +1,25 @@
+<h1>@Texts.Get("Settings_Title")</h1>
+<div class="menu">
+  @foreach (var (path, title) in Entries)
+  {
+    <a class="button" href="@path" aria-current="@(Context.Request.Path == path ? "page" : null)">@title</a>
+  }
+</div>
+
+@code {
+  [CascadingParameter]
+  private HttpContext Context { get; set; } = null!;
+
+  private static (string Path, string Title)[] Entries =>
+  [
+    (SettingsPage.Path, Texts.Get("Settings_General")),
+    (AiSettingsPage.Path, Texts.Get("Ai_Title")),
+    (ListsPage.Path, Texts.Get("Lists_Title")),
+    (BackupPage.Path, Texts.Get("Backup_Tab")),
+    (AccountsPage.Path, Texts.Get("Server_Accounts")),
+    (RolesPage.Path, Texts.Get("Role_Title")),
+    (JournalsPage.Path, Texts.Get("Journal_Title")),
+  ];
+
+  public static bool Holds(string? path) => Entries.Any(entry => entry.Path == path);
+}

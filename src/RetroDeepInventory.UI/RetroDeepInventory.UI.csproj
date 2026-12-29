@@ -3,7 +3,7 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../RetroDeepInventory.Application/RetroDeepInventory.Application.csproj" />
+    <ProjectReference Include="../RetroDeepInventory.Presentation/RetroDeepInventory.Presentation.csproj" />
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Controls.DataGrid" />
     <PackageReference Include="Avalonia.Fonts.Inter" />

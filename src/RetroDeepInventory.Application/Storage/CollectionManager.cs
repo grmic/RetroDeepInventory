@@ -1,6 +1,7 @@
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Application.Storage;
@@ -10,7 +11,8 @@ internal sealed class CollectionManager(
     IStorageInitializer storage,
     IDatabaseImport databases,
     IHardwareStore hardware,
-    IAttachmentStore files) : ICollectionManager
+    IAttachmentStore files,
+    IAuditLog audit) : ICollectionManager
 {
     public CollectionPaths Paths => location.Current;
 
@@ -29,6 +31,7 @@ internal sealed class CollectionManager(
     {
         var path = FreePath(database);
         await SwitchAsync(location.PathsOf(path), () => storage.InitializeAsync(cancellationToken));
+        audit.Write(AuditAction.CollectionCreated, path);
     }
 
     public async Task<int> OpenAsync(string database, CancellationToken cancellationToken)
@@ -41,6 +44,7 @@ internal sealed class CollectionManager(
 
         await VerifyAsync(path, cancellationToken);
         await SwitchAsync(location.PathsOf(path), () => storage.InitializeAsync(cancellationToken));
+        audit.Write(AuditAction.CollectionOpened, path);
         return (await StoredNamesAsync(cancellationToken)).Count(name => files.FindPath(name) is null);
     }
 
@@ -49,6 +53,7 @@ internal sealed class CollectionManager(
         var path = FreePath(database);
         await databases.CopyToAsync(path, cancellationToken);
         await SwitchAsync(Paths with { Database = path }, () => storage.InitializeAsync(cancellationToken));
+        audit.Write(AuditAction.CollectionMoved, path);
     }
 
     public async Task<int> MoveFilesAsync(string folder, CancellationToken cancellationToken)
@@ -57,6 +62,7 @@ internal sealed class CollectionManager(
         var missing = await files.CopyToAsync(target, await StoredNamesAsync(cancellationToken), cancellationToken);
         location.Use(Paths with { Files = target });
         location.Remember();
+        audit.Write(AuditAction.FilesMoved, target);
         return missing;
     }
 
@@ -64,6 +70,7 @@ internal sealed class CollectionManager(
     {
         location.Use(Paths with { Backups = CheckedFolder(folder) });
         location.Remember();
+        audit.Write(AuditAction.BackupsMoved, Paths.Backups);
     }
 
     private async Task SwitchAsync(CollectionPaths next, Func<Task> open)

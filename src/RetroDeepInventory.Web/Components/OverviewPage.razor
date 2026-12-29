@@ -1,0 +1,72 @@
+@page "/tableau-de-bord"
+@inject IOverviewReader Reader
+<PageTitle>@Texts.Get("Overview_Title")</PageTitle>
+<h1>@Texts.Get("Overview_Title")</h1>
+<ul class="tiles">
+  @foreach (var (kind, count) in _overview.Counts)
+  {
+    <li><a class="card" href="@CollectionPage.Paths.First(entry => entry.Kind == kind).Path"><strong>@count</strong>@TableLabels.TitleOf(kind)</a></li>
+  }
+</ul>
+@if (_overview.SoldCount > 0)
+{
+  <p class="note">@Texts.Format("Overview_Sold", _overview.SoldCount)</p>
+}
+@if (Sees)
+{
+  <div class="tiles">
+    @Money("Overview_Estimated", _overview.Estimated, _overview.EstimatedCount)
+    @Money("Overview_Paid", _overview.Paid, _overview.PaidCount)
+  </div>
+  @Section("Overview_Loans", "Overview_NoLoan", _overview.Loans, OverviewLabels.LoanDetail)
+}
+@Section("Overview_Faults", "Overview_NoFault", _overview.Faults, OverviewLabels.FaultDetail)
+@if (Sees)
+{
+  @Section("Overview_Upkeeps", "Overview_NoUpkeep", _overview.Upkeeps, OverviewLabels.UpkeepDetail)
+}
+
+@code {
+  public const string Path = "/tableau-de-bord";
+  private CollectionOverview _overview = null!;
+
+  [CascadingParameter]
+  private HttpContext Context { get; set; } = null!;
+
+  private bool Sees => Session.Current(Context)!.SeesPersonalData;
+
+  protected override async Task OnInitializedAsync() => _overview = await Reader.ReadAsync(Sees, Context.RequestAborted);
+
+  private RenderFragment Money(string title, IReadOnlyList<MoneyTotal> totals, int count) => @<section class="card">
+    <h2>@Texts.Get(title)</h2>
+    @if (count == 0)
+    {
+      <p class="note">@Texts.Get("Overview_NoPrice")</p>
+    }
+    else
+    {
+      @foreach (var amount in OverviewLabels.Amounts(totals))
+      {
+        <p class="amount">@amount</p>
+      }
+      <p class="note">@Texts.Format("Overview_Basis", count, _overview.Total)</p>
+    }
+  </section>;
+
+  private static RenderFragment Section(string title, string empty, IReadOnlyList<OverviewEntry> entries, Func<OverviewEntry, string> detail) => @<section>
+    <h2>@Texts.Get(title) @(entries.Count == 0 ? null : $"({entries.Count})")</h2>
+    @if (entries.Count == 0)
+    {
+      <p class="note">@Texts.Get(empty)</p>
+    }
+    else
+    {
+      <ul class="items">
+        @foreach (var entry in entries)
+        {
+          <li><a href="/fiche/@entry.ItemId"><span><strong>@entry.Name</strong><small class="@(entry.IsLate ? "problem" : null)">@detail(entry)</small></span></a></li>
+        }
+      </ul>
+    }
+  </section>;
+}

@@ -22,6 +22,7 @@ public sealed class TableTests : IAsyncLifetime
         Working = Enum.GetValues<WorkingState>().ToDictionary(state => state, state => state.ToString()),
         Yes = "Oui",
         No = "Non",
+        Photo = "Photo",
         Absent = "absent",
     };
 
@@ -62,6 +63,7 @@ public sealed class TableTests : IAsyncLifetime
             PurchasePrice = 1234.5m,
             PurchaseCurrency = "EUR",
             PurchaseDate = new DateOnly(2025, 3, 14),
+            Owner = "Alix",
             Seller = "-Camille",
             Estimates = [new(new DateOnly(2026, 1, 2), 100.5m, 180.5m, "CHF", "CH", null, null)],
             Sale = new(new DateOnly(2026, 5, 6), 300.5m, 12.3m, "CHF", "Dana", null, null),
@@ -151,6 +153,14 @@ public sealed class TableTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_old_title_of_the_machine_column_is_still_read()
+    {
+        var content = await Tables.ReadAsync(new MemoryStream("Name;Famille\nVG-8020;MSX\n"u8.ToArray()), HardwareKind.Machine, Labels, None);
+        Assert.Empty(content.IgnoredColumns);
+        Assert.Equal("MSX", Assert.Single(content.Rows).Family);
+    }
+
+    [Fact]
     public async Task Software_compatibilities_are_imported()
     {
         var content = await Tables.ReadAsync(
@@ -167,18 +177,38 @@ public sealed class TableTests : IAsyncLifetime
     [InlineData("MSX", "Cartouche", true)]
     [InlineData("msx2", "cartouche", true)]
     [InlineData(" > MSX 2", "Cartouche", true)]
+    [InlineData("MSX", "Cartridge", true)]
     [InlineData("MSX", "Cassette", false)]
     [InlineData("Atari", "Cartouche", false)]
     public async Task Only_an_msx_cartridge_has_a_sound_chip_and_a_megarom(string machine, string medium, bool expected)
     {
         var csv = $"Name;Compatibilities;Medium;HasSccChip;IsMegaRom\nNemesis 2;{machine};{medium};{Labels.Yes};{Labels.Yes}\n";
-        await Tables.ImportAsync(
-            await Tables.ReadAsync(new MemoryStream(Encoding.UTF8.GetBytes(csv)), HardwareKind.Software, Labels, None), None);
+        var content = await Tables.ReadAsync(new MemoryStream(Encoding.UTF8.GetBytes(csv)), HardwareKind.Software, Labels, None);
+        if (!expected)
+        {
+            // Une case cochée n'est jamais perdue sans le dire.
+            Assert.Equal(DraftProblem.NotAnMsxCartridge, Assert.Single(content.Issues).Problem);
+            return;
+        }
+
+        await Tables.ImportAsync(content, None);
 
         var found = await Hardware.SearchAsync(HardwareKind.Software, "scc megarom", None);
-        Assert.Equal(expected ? 1 : 0, found.Count);
+        Assert.Single(found);
         var saved = await Hardware.GetAsync(Assert.Single(await Hardware.SearchAsync(HardwareKind.Software, null, None)).Id, None);
-        Assert.Equal((expected, expected), (saved!.HasSccChip, saved.IsMegaRom));
+        Assert.Equal((true, true), (saved!.HasSccChip, saved.IsMegaRom));
+    }
+
+    [Fact]
+    public async Task Each_platform_and_each_copy_has_its_own_row()
+    {
+        var csv = "Name;Platform;Medium;Year\nPac-Man;MSX;Cartouche;1984\nPac-Man;Commodore 64;Cassette;1983\nPac-Man;MSX;Cartouche;\n";
+        await Tables.ImportAsync(
+            await Tables.ReadAsync(new MemoryStream(Encoding.UTF8.GetBytes(csv)), HardwareKind.Software, Labels, None), None);
+        Assert.Equal(3, (await Hardware.SearchAsync(HardwareKind.Software, "pac-man", None)).Count);
+        var copies = await Hardware.SearchAsync(HardwareKind.Software, "msx", None);
+        Assert.Equal(["MSX", "MSX"], copies.Select(item => item.WorksWith));
+        Assert.All(copies, item => Assert.Equal(1984, Hardware.GetAsync(item.Id, None).Result!.Year));
     }
 
     [Fact]
@@ -281,6 +311,82 @@ public sealed class TableTests : IAsyncLifetime
             Assert.DoesNotContain("camille", shared, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("base64", shared, StringComparison.Ordinal);
         }
+    }
+
+    [Fact]
+    public async Task Main_photos_are_in_sheets_and_pages_but_not_in_csv_or_text()
+    {
+        static AttachmentDraft Photo(int width, int height, SkiaSharp.SKColor color, bool isMain)
+        {
+            using var bitmap = new SkiaSharp.SKBitmap(width, height);
+            bitmap.Erase(color);
+            using var content = bitmap.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+            var bytes = content.ToArray();
+            return new(Guid.CreateVersion7(), AttachmentKind.Photo, "a.png", isMain, null, new AttachmentSource("a.png", () => Task.FromResult<Stream>(new MemoryStream(bytes))));
+        }
+
+        async Task<Guid> AddAsync(string name, params AttachmentDraft[] photos) =>
+            (await Hardware.SaveAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = name, Notes = "secret", Attachments = photos }, true, None)).Id!.Value;
+        await AddAsync("Amiga", Photo(1200, 600, SkiaSharp.SKColors.Red, false), Photo(300, 900, SkiaSharp.SKColors.Blue, true));
+        await AddAsync("Bravo");
+        var last = await AddAsync("C64", Photo(1600, 800, SkiaSharp.SKColors.Green, true));
+
+        async Task<byte[]> WriteAsync(TableFormat format, bool withPhotos = true)
+        {
+            using var output = new MemoryStream();
+            await Tables.WriteAsync(
+                output, new TableRequest(HardwareKind.Machine, format, [TableColumn.Name, TableColumn.Year], false, Labels) { WithPhotos = withPhotos }, None);
+            if (Environment.GetEnvironmentVariable("RETRODEEPINVENTORY_SCREENSHOTS") is { Length: > 0 } folder && withPhotos)
+            {
+                await File.WriteAllBytesAsync(Path.Combine(folder, $"photos.{format}"), output.ToArray(), None);
+            }
+
+            return output.ToArray();
+        }
+
+        static List<(int Width, int Height, SkiaSharp.SKColor Color)> PhotosIn(byte[] package)
+        {
+            using var archive = new ZipArchive(new MemoryStream(package));
+            return [.. archive.Entries.Where(entry => entry.Name.EndsWith(".jpeg", StringComparison.Ordinal)).Select(entry =>
+            {
+                using var content = new MemoryStream();
+                using var source = entry.Open();
+                source.CopyTo(content);
+                using var bitmap = SkiaSharp.SKBitmap.Decode(content.ToArray());
+                return (bitmap.Width, bitmap.Height, bitmap.GetPixel(5, 5));
+            })];
+        }
+
+        var excel = await WriteAsync(TableFormat.Excel);
+        foreach (var package in new[] { excel, await WriteAsync(TableFormat.OpenDocument) })
+        {
+            var photos = PhotosIn(package);
+            Assert.Equal([(160, 480), (480, 240)], photos.Select(photo => (photo.Width, photo.Height)));
+            Assert.True(photos[0].Color.Blue > 200 && photos[1].Color.Green > 100);
+        }
+
+        XNamespace place = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing";
+        Assert.Equal(["1", "1", "3", "3"], ReadXml(excel, "xl/drawings/drawing1.xml").Descendants(place + "row").Select(row => row.Value));
+        var page = Encoding.UTF8.GetString(await WriteAsync(TableFormat.Html));
+        Assert.Equal(3, page.Split("<img alt=\"\" src=\"data:image/jpeg;base64,").Length);
+        foreach (var format in new[] { TableFormat.Csv, TableFormat.Text })
+        {
+            Assert.Equal(await WriteAsync(format, withPhotos: false), await WriteAsync(format));
+        }
+
+        Assert.Empty(PhotosIn(await WriteAsync(TableFormat.Excel, withPhotos: false)));
+
+        // Une seule fiche.
+        async Task<byte[]> WriteRecordAsync(bool withoutPersonalData)
+        {
+            using var output = new MemoryStream();
+            await Tables.WriteRecordAsync(
+                output, new RecordRequest(last, TableFormat.OpenDocument, withoutPersonalData, Labels, new Dictionary<RecordText, string>()), None);
+            return output.ToArray();
+        }
+
+        Assert.Single(PhotosIn(await WriteRecordAsync(false)));
+        Assert.Empty(PhotosIn(await WriteRecordAsync(true)));
     }
 
     [Fact]

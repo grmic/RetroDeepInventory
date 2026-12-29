@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:RetroDeepInventory.UI.Localization"
+             xmlns:vm="using:RetroDeepInventory.UI.Configuration"
+             x:Class="RetroDeepInventory.UI.Configuration.JournalsView"
+             x:DataType="vm:JournalsViewModel">
+  <Grid RowDefinitions="Auto,*">
+    <StackPanel MaxWidth="820" HorizontalAlignment="Left">
+      <TextBlock Classes="section" Text="{l:Tr Journal_Settings}" />
+      <CheckBox Name="AccessCheck" IsChecked="{Binding LogsAccess}" Content="{l:Tr Journal_LogsAccess}" />
+      <TextBlock Classes="note" Text="{l:Tr Journal_AccessNote}" Margin="0,4,0,12" />
+      <StackPanel Orientation="Horizontal">
+        <HeaderedContentControl Classes="field" Header="{l:Tr Journal_Detail}">
+          <ComboBox Name="DetailBox" ItemsSource="{x:Static vm:JournalsViewModel.Details}" SelectedItem="{Binding Detail}" Width="320" />
+        </HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Journal_Keep}">
+          <ComboBox ItemsSource="{x:Static vm:JournalsViewModel.Durations}" SelectedItem="{Binding Duration}" Width="160" />
+        </HeaderedContentControl>
+      </StackPanel>
+      <HeaderedContentControl Classes="field" Header="{l:Tr Journal_Folder}">
+        <SelectableTextBlock Text="{Binding Folder}" TextWrapping="Wrap" />
+      </HeaderedContentControl>
+      <TextBlock Text="{l:Tr Journal_Failed}" TextWrapping="Wrap" IsVisible="{Binding HasFailed}" />
+      <TextBlock Classes="section" Text="{l:Tr Journal_AuditHeading}" Margin="0,12,0,10" />
+      <TextBlock Classes="note" Text="{l:Tr Journal_AuditNote}" />
+      <Button Name="RefreshAuditButton" Content="{l:Tr Journal_Refresh}" Command="{Binding RefreshCommand}" Margin="0,0,0,12" />
+    </StackPanel>
+    <DataGrid Name="AuditGrid" Grid.Row="1" ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True" MinHeight="160"
+              CanUserResizeColumns="True" CanUserSortColumns="False" GridLinesVisibility="Horizontal"
+              BorderThickness="1" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="{l:Tr Journal_Date}" Binding="{Binding Date}" Width="150" />
+        <DataGridTextColumn Header="{l:Tr Journal_Who}" Binding="{Binding Who}" Width="220" />
+        <DataGridTextColumn Header="{l:Tr Journal_What}" Binding="{Binding What}" Width="240" />
+        <DataGridTextColumn Header="{l:Tr Journal_About}" Binding="{Binding About}" Width="*" />
+      </DataGrid.Columns>
+    </DataGrid>
+  </Grid>
+</UserControl>

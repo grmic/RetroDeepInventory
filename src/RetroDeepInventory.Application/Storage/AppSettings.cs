@@ -1,11 +1,16 @@
 using System.Globalization;
+using RetroDeepInventory.Application.Journals;
+using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Application.Lookup;
 
 namespace RetroDeepInventory.Application.Storage;
 
 /// <summary>Réglages de la page Configuration, gardés sur cet ordinateur.</summary>
-public sealed class AppSettings(IPreferences preferences)
+/// <param name="preferences">Fichier des réglages.</param>
+/// <param name="audit">Garde une trace de chaque changement.</param>
+public sealed class AppSettings(IPreferences preferences, IAuditLog? audit = null)
 {
+    private const string LanguageKey = "langue";
     private const string InternetKey = "internet";
     private const string AddressKey = "ia.adresse";
     private const string ModelKey = "ia.modele";
@@ -16,6 +21,15 @@ public sealed class AppSettings(IPreferences preferences)
     private const string BackupCountKey = "sauvegarde.versions";
     private const string BackupFilesKey = "sauvegarde.fichiers";
 
+    private const string ServerPortKey = "serveur.port";
+    private const string StartsServerKey = "serveur.auto";
+
+    private const string LogsAccessKey = "journal.acces";
+    private const string LogDetailKey = "journal.niveau";
+    private const string JournalMonthsKey = "journal.mois";
+
+    public const int DefaultServerPort = 8443;
+
     public const int MaxBackupCount = 100;
 
     /// <summary>IA intégrée au logiciel. Cette adresse ne mène à aucun réseau.</summary>
@@ -25,36 +39,43 @@ public sealed class AppSettings(IPreferences preferences)
 
     public static Uri OllamaAddress { get; } = new("http://localhost:11434/v1");
 
+    /// <summary>Langue choisie, ou <see langword="null"/> pour celle du système. Elle s'applique au lancement.</summary>
+    public string? Language
+    {
+        get => AppLanguage.All.FirstOrDefault(language => language == preferences.Find(LanguageKey));
+        set => Save(LanguageKey, value ?? string.Empty, Language ?? string.Empty);
+    }
+
     /// <summary>Internet reste fermé tant que l'utilisateur ne l'a pas autorisé.</summary>
     public bool AllowsInternet
     {
         get => preferences.Find(InternetKey) == "oui";
-        set => preferences.Save(InternetKey, value ? "oui" : "non");
+        set => Save(InternetKey, value ? "oui" : "non", AllowsInternet ? "oui" : "non");
     }
 
     public Uri AiAddress
     {
         get => ParseAddress(preferences.Find(AddressKey)) ?? EmbeddedAddress;
-        set => preferences.Save(AddressKey, value.AbsoluteUri);
+        set => Save(AddressKey, value.AbsoluteUri, AiAddress.AbsoluteUri);
     }
 
     public string? AiModel
     {
         get => preferences.Find(ModelKey) is { Length: > 0 } model ? model : null;
-        set => preferences.Save(ModelKey, value ?? string.Empty);
+        set => Save(ModelKey, value ?? string.Empty, AiModel ?? string.Empty);
     }
 
     /// <summary>Dossier des modèles de l'IA intégrée, ou <see langword="null"/> pour celui de l'application.</summary>
     public string? ModelFolder
     {
         get => preferences.Find(ModelFolderKey) is { } folder && Path.IsPathFullyQualified(folder) ? folder : null;
-        set => preferences.Save(ModelFolderKey, value ?? string.Empty);
+        set => Save(ModelFolderKey, value ?? string.Empty, ModelFolder ?? string.Empty);
     }
 
     public bool BacksUp
     {
         get => preferences.Find(BacksUpKey) != "non";
-        set => preferences.Save(BacksUpKey, value ? "oui" : "non");
+        set => Save(BacksUpKey, value ? "oui" : "non", BacksUp ? "oui" : "non");
     }
 
     public BackupFrequency BackupFrequency
@@ -62,7 +83,7 @@ public sealed class AppSettings(IPreferences preferences)
         get => Enum.TryParse<BackupFrequency>(preferences.Find(BackupFrequencyKey), out var frequency) && Enum.IsDefined(frequency)
             ? frequency
             : BackupFrequency.Daily;
-        set => preferences.Save(BackupFrequencyKey, value.ToString());
+        set => Save(BackupFrequencyKey, value.ToString(), BackupFrequency.ToString());
     }
 
     /// <summary>Nombre de versions gardées. Les plus anciennes sont supprimées.</summary>
@@ -71,14 +92,64 @@ public sealed class AppSettings(IPreferences preferences)
         get => int.TryParse(preferences.Find(BackupCountKey), NumberStyles.None, CultureInfo.InvariantCulture, out var count)
             ? Math.Clamp(count, 1, MaxBackupCount)
             : 10;
-        set => preferences.Save(BackupCountKey, Math.Clamp(value, 1, MaxBackupCount).ToString(CultureInfo.InvariantCulture));
+        set => Save(BackupCountKey, Math.Clamp(value, 1, MaxBackupCount).ToString(CultureInfo.InvariantCulture), BackupCount.ToString(CultureInfo.InvariantCulture));
     }
 
     /// <summary>Les photos peuvent être lourdes : elles ne sont copiées que sur demande.</summary>
     public bool BackupIncludesFiles
     {
         get => preferences.Find(BackupFilesKey) == "oui";
-        set => preferences.Save(BackupFilesKey, value ? "oui" : "non");
+        set => Save(BackupFilesKey, value ? "oui" : "non", BackupIncludesFiles ? "oui" : "non");
+    }
+
+    /// <summary>Le serveur web démarre avec le logiciel.</summary>
+    public bool StartsServer
+    {
+        get => preferences.Find(StartsServerKey) == "oui";
+        set => Save(StartsServerKey, value ? "oui" : "non", StartsServer ? "oui" : "non");
+    }
+
+    /// <summary>Port HTTPS du serveur web.</summary>
+    public int ServerPort
+    {
+        get => int.TryParse(preferences.Find(ServerPortKey), NumberStyles.None, CultureInfo.InvariantCulture, out var port) && port is > 0 and <= 65535
+            ? port
+            : DefaultServerPort;
+        set => Save(ServerPortKey, value.ToString(CultureInfo.InvariantCulture), ServerPort.ToString(CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>Note chaque demande reçue par le serveur web.</summary>
+    public bool LogsAccess
+    {
+        get => preferences.Find(LogsAccessKey) == "oui";
+        set => Save(LogsAccessKey, value ? "oui" : "non", LogsAccess ? "oui" : "non");
+    }
+
+    public LogDetail LogDetail
+    {
+        get => Enum.TryParse<LogDetail>(preferences.Find(LogDetailKey), out var detail) && Enum.IsDefined(detail) ? detail : LogDetail.Warnings;
+        set => Save(LogDetailKey, value.ToString(), LogDetail.ToString());
+    }
+
+    /// <summary>Durées proposées pour garder les journaux, en mois. Zéro les garde toujours.</summary>
+    public static IReadOnlyList<int> JournalDurations { get; } = [1, 3, 12, 0];
+
+    public int JournalMonths
+    {
+        get => int.TryParse(preferences.Find(JournalMonthsKey), NumberStyles.None, CultureInfo.InvariantCulture, out var months) && JournalDurations.Contains(months)
+            ? months
+            : 12;
+        set => Save(JournalMonthsKey, value.ToString(CultureInfo.InvariantCulture), JournalMonths.ToString(CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>Confirmer le choix actuel, même par défaut, n'est pas un changement.</summary>
+    private void Save(string key, string value, string current)
+    {
+        if (current != value)
+        {
+            preferences.Save(key, value);
+            audit?.Write(AuditAction.SettingChanged, key, value);
+        }
     }
 
     public AiServer? Ai => AiModel is { } model ? new AiServer(AiAddress, model) : null;

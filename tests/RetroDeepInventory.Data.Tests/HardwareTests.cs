@@ -52,18 +52,46 @@ public sealed class HardwareTests : IAsyncLifetime
                 HasOriginalBox = true,
                 Compatibilities = [new("Commodore", "Commodore 64", null)],
             },
-            false,
+            true,
             None);
 
         var loaded = await Service.GetAsync(saved.Id!.Value, None);
         Assert.Equal(
-            ("Système d'exploitation", "Disquette 5,25 pouces", "2.0", "Anglais"),
+            ("Système d’exploitation", "Disquette 5,25 pouces", "2.0", "Anglais"),
             (loaded!.SoftwareType, loaded.Medium, loaded.SoftwareVersion, loaded.SoftwareLanguage));
         Assert.True(loaded.HasOriginalBox);
         Assert.Equal("GEOS", Assert.Single(await Service.FindCompatibleAsync(machine, HardwareKind.Software, None)).Name);
         Assert.Empty(await Service.FindCompatibleAsync(machine, HardwareKind.Peripheral, None));
         Assert.Single(await Service.SearchAsync(HardwareKind.Software, "disquette anglais", None));
         Assert.Single(await Service.SearchAsync(HardwareKind.Machine, null, None));
+    }
+
+    [Fact]
+    public async Task One_name_can_have_several_platforms_and_several_copies()
+    {
+        var msx = new HardwareDraft { Kind = HardwareKind.Software, Name = "Pac-Man", Manufacturer = "Namco", Platform = "MSX", Medium = "Cartouche", IsMegaRom = true, Year = 1984 };
+        var ids = new List<Guid>();
+        Assert.Equal(new NewEntry(NewEntryList.Manufacturer, "Namco"), Assert.Single((await Service.SaveAsync(msx, false, None)).ToConfirm));
+        foreach (var draft in new[] { msx, msx, msx with { Platform = "Commodore 64", Medium = "Cassette", IsMegaRom = false, Year = 1983 } })
+        {
+            ids.Add((await Service.SaveAsync(draft, true, None)).Id!.Value);
+        }
+
+        Assert.Equal(3, ids.Distinct().Count());
+        Assert.Equal(2, (await Service.GetKnownModelsAsync(HardwareKind.Software, None)).Count);
+        var commodore = (await Service.GetAsync(ids[2], None))!;
+        Assert.NotNull((await Service.SaveAsync(commodore with { Year = 1982 }, false, None)).Id);
+        Assert.Equal((1984, true), ((await Service.GetAsync(ids[0], None))!.Year, (await Service.GetAsync(ids[1], None))!.IsMegaRom));
+
+        // Corriger la plate-forme d'un exemplaire ne change pas l'autre.
+        var second = (await Service.GetAsync(ids[1], None))!;
+        Assert.NotNull((await Service.SaveAsync(second with { Platform = "MSX2" }, false, None)).Id);
+        Assert.Equal("MSX", (await Service.GetAsync(ids[0], None))!.Platform);
+
+        var machine = (await Service.SaveAsync(C64, false, None)).Id!.Value;
+        Assert.Equal(ids[2], Assert.Single(await Service.FindCompatibleAsync(machine, HardwareKind.Software, None)).Id);
+        var unknown = await Service.SaveAsync(msx with { Platform = "Vectrex", Medium = "ROM soudée", IsMegaRom = false }, false, None);
+        Assert.Equal([NewEntryList.Platform, NewEntryList.Medium], unknown.ToConfirm.Select(entry => entry.List));
     }
 
     [Fact]
@@ -74,6 +102,7 @@ public sealed class HardwareTests : IAsyncLifetime
         var draft = C64 with
         {
             SerialNumber = "WG 12345",
+            Owner = "Alix",
             KeyboardLayout = "QWERTZ",
             Working = WorkingState.Working,
             ConditionId = states[3].Id,
@@ -119,7 +148,8 @@ public sealed class HardwareTests : IAsyncLifetime
         // Deux enregistrements de suite ne doublent rien, et retirer la boîte efface son état.
         var edited = loaded with { HasOriginalBox = false, Accessories = [], Attachments = [] };
         Assert.Equal(saved.Id, (await Service.SaveAsync(edited, false, None)).Id);
-        Assert.Equal(saved.Id, (await Service.SaveAsync(edited, false, None)).Id);
+        Assert.True((await Service.SaveAsync(edited, false, None)).IsOutdated);
+        Assert.Equal(saved.Id, (await Service.SaveAsync(edited with { Version = null }, false, None)).Id);
         var again = await Service.GetAsync(saved.Id.Value, None);
         Assert.Null(again!.BoxConditionId);
         Assert.Empty(again.Accessories);
@@ -307,8 +337,24 @@ public sealed class HardwareTests : IAsyncLifetime
         Assert.Empty(await Service.SearchAsync(HardwareKind.Machine, "64 amiga", None));
         Assert.Equal("Lecteur", Assert.Single(await Service.SearchAsync(HardwareKind.Peripheral, "commodore", None)).Category);
         var suggestions = await Service.GetSuggestionsAsync(None);
-        Assert.Equal(["Commodore"], suggestions.Manufacturers);
+        Assert.Equal(["Commodore"], suggestions.UsedManufacturers);
+        Assert.Contains("Sinclair", suggestions.Manufacturers);
         Assert.Contains("Lecteur", suggestions.PeripheralTypes);
+    }
+
+    [Fact]
+    public async Task Renaming_a_manufacturer_updates_its_records()
+    {
+        var id = (await Service.SaveAsync(C64, false, None)).Id!.Value;
+        var list = _database.Get<IReferenceListService<Manufacturer>>();
+        var commodore = (await list.ListAsync(None)).Single(entry => entry.Name == "Commodore");
+        Assert.Equal(ReferenceListOutcome.InUse, await list.DeleteAsync(commodore.Id, None));
+        Assert.Equal(ReferenceListOutcome.Success, await list.RenameAsync(commodore.Id, "Commodore Business Machines", None));
+
+        // Le même modèle est retrouvé sous le nouveau nom, sans doublon.
+        Assert.Equal("Commodore Business Machines", (await Service.GetAsync(id, None))!.Manufacturer);
+        await Service.SaveAsync(C64 with { Manufacturer = "commodore business machines" }, false, None);
+        Assert.Single(await Service.GetKnownModelsAsync(HardwareKind.Machine, None));
     }
 
     [Fact]

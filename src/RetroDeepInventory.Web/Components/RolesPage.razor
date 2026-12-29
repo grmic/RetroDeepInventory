@@ -1,0 +1,97 @@
+@page "/roles"
+@attribute [Authorize(Policy = Session.AdministrationOnly)]
+@inject IAccountService Accounts
+<PageTitle>@Texts.Get("Role_Title")</PageTitle>
+<SettingsMenu />
+<p class="note">@Texts.Get("Role_Note")</p>
+@if (_problem is { } problem)
+{
+  <p class="problem" role="alert">@AccountLabels.Describe(problem)</p>
+}
+else if (_isSaved)
+{
+  <p role="status">@Texts.Get("Role_Saved")</p>
+}
+@foreach (var role in _roles)
+{
+  @if (role.IsAdministration)
+  {
+    <div class="card">
+      <h2>@role.Label</h2>
+      <p>@AccountLabels.Details(role)</p>
+    </div>
+  }
+  else
+  {
+    <form class="card" method="post" @formname="@($"role-{role.Key}")" @onsubmit="ChangeAsync">
+      <AntiforgeryToken />
+      <input type="hidden" name="id" value="@role.Id" />
+      <h2>@role.Label</h2>
+      @Fields(role)
+      <div class="actions">
+        <button name="geste" value="enregistrer">@Texts.Get("Role_Save")</button>
+        <details>
+          <summary>@Texts.Get("Role_Delete")</summary>
+          <button name="geste" value="supprimer">@Texts.Get("Role_ConfirmDelete")</button>
+        </details>
+      </div>
+    </form>
+  }
+}
+<form class="card" method="post" @formname="nouveau" @onsubmit="AddAsync">
+  <AntiforgeryToken />
+  <h2>@Texts.Get("Role_New")</h2>
+  @Fields(null)
+  <button class="main">@Texts.Get("Role_Save")</button>
+</form>
+
+@code {
+  public const string Path = "/roles";
+  private IReadOnlyList<AccountRole> _roles = [];
+  private AccountProblem? _problem;
+  private bool _isSaved;
+
+  [CascadingParameter]
+  private HttpContext Context { get; set; } = null!;
+
+  private AccountRights ChosenRights => AccountRole.Choices
+    .Where(right => Context.Request.Form["droits"].Contains(right.ToString()))
+    .Aggregate(AccountRights.None, (all, right) => all | right);
+
+  private RenderFragment Fields(AccountRole? role) => @<div class="fields">
+    <label class="wide"><span>@Texts.Get("Role_Name")</span><input name="nom" value="@role?.Label" required maxlength="@ReferenceEntry.MaxNameLength" autocomplete="off" /></label>
+    @foreach (var right in AccountRole.Choices)
+    {
+      <label class="check"><input type="checkbox" name="droits" value="@right" checked="@(role?.Allows(right) == true)" />@AccountLabels.RightLabel(right)</label>
+    }
+  </div>;
+
+  protected override async Task OnInitializedAsync() => _roles = await Accounts.ListRolesAsync(Context.RequestAborted);
+
+  private Task AddAsync() => SaveAsync(null);
+
+  private async Task ChangeAsync()
+  {
+    if (!Guid.TryParse(Context.Request.Form["id"], out var id))
+    {
+      _problem = AccountProblem.RoleNotFound;
+      return;
+    }
+
+    if (Context.Request.Form["geste"] != "supprimer")
+    {
+      await SaveAsync(id);
+      return;
+    }
+
+    _problem = await Accounts.DeleteRoleAsync(id, Context.RequestAborted);
+    _roles = await Accounts.ListRolesAsync(Context.RequestAborted);
+  }
+
+  private async Task SaveAsync(Guid? id)
+  {
+    _problem = await Accounts.SaveRoleAsync(id, Context.Request.Form["nom"], ChosenRights, Context.RequestAborted);
+    _isSaved = _problem is null;
+    _roles = await Accounts.ListRolesAsync(Context.RequestAborted);
+  }
+}

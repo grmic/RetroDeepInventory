@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <!-- Pages dessinées par le serveur, sans connexion permanente : une page lue reste lisible si le téléphone perd le réseau. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../RetroDeepInventory.Application/RetroDeepInventory.Application.csproj" />
+    <ProjectReference Include="../RetroDeepInventory.Presentation/RetroDeepInventory.Presentation.csproj" />
+    <EmbeddedResource Include="Assets/*" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../build/icon/RetroDeepInventory.png" LogicalName="icone.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RetroDeepInventory.Web.Tests" />
+  </ItemGroup>
+</Project>

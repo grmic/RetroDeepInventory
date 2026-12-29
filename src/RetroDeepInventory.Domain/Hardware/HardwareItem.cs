@@ -21,7 +21,9 @@ public sealed class HardwareItem
     public string? KeyboardLayout { get; set; }
 
     /// <summary>Support de cet exemplaire : cassette, disquette, cartouche. Vide pour un appareil.</summary>
-    public string? Medium { get; set; }
+    public Guid? MediumId { get; set; }
+
+    public SoftwareMedium? Medium { get; set; }
 
     /// <summary>Nombre de supports, par exemple 2 pour un jeu sur deux disquettes.</summary>
     public int? MediumCount { get; set; }
@@ -59,6 +61,10 @@ public sealed class HardwareItem
 
     [PersonalData(PersonalData.FreeTexts)]
     public string? Modifications { get; set; }
+
+    /// <summary>Personne à qui l'objet appartient.</summary>
+    [PersonalData(PersonalData.People)]
+    public string? Owner { get; set; }
 
     [PersonalData(PersonalData.ContactsAndPlaces)]
     public Guid? LocationId { get; set; }

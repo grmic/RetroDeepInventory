@@ -10,6 +10,7 @@ using RetroDeepInventory.Files;
 using RetroDeepInventory.Online;
 using RetroDeepInventory.Pdf;
 using RetroDeepInventory.UI;
+using RetroDeepInventory.Web;
 
 namespace RetroDeepInventory.Architecture.Tests;
 
@@ -56,12 +57,16 @@ public class DependencyTests
     public void Screens_never_reach_the_database_or_the_desktop()
     {
         var ui = typeof(UiModule).Assembly;
-        Assert.Empty(Modules(ui).Except([Prefix + "Application", Prefix + "Domain"]));
+        Assert.Empty(Modules(ui).Except([Prefix + "Presentation", Prefix + "Application", Prefix + "Domain"]));
         Assert.DoesNotContain(References(ui), name =>
             name.Contains("Sqlite", StringComparison.OrdinalIgnoreCase)
             || name.Contains("EntityFramework", StringComparison.Ordinal)
             || name == "Avalonia.Desktop");
     }
+
+    [Fact]
+    public void The_web_server_never_reaches_the_database_or_the_screens() => Assert.Empty(
+        Modules(typeof(WebModule).Assembly).Except([Prefix + "Presentation", Prefix + "Application", Prefix + "Domain"]));
 
     [Fact]
     public void Every_shipped_library_has_its_license_in_the_notices()

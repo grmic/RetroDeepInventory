@@ -4,6 +4,19 @@ Logiciel d'inventaire pour une collection d'ordinateurs rétro : machines, péri
 
 Cette version enregistre les machines, périphériques et logiciels, avec leurs prêts, pannes, entretiens et ventes. Chaque type de fiche s'affiche aussi en liste, avec des colonnes au choix. Elle exporte une fiche en PDF avec ses photos, une fiche ou un tableau en Excel, LibreOffice, CSV, HTML et texte, et importe un CSV ou une base.
 
+## Voir l'essentiel d'un coup d'œil
+
+Le « Tableau de bord » s'ouvre au démarrage. Il compte les objets, additionne les dernières estimations et les prix payés, monnaie par monnaie, et liste les prêts en cours, les pannes et les entretiens des 30 prochains jours. Les retards sont en tête. Un clic ouvre la fiche. Les objets vendus ne sont pas comptés. Dans le navigateur, un compte qui ne voit pas les données personnelles n'a que le nombre d'objets et ceux en panne.
+
+## Imprimer des étiquettes
+
+Dans « Export et import > Étiquettes », choisis des objets : le logiciel crée une planche A4 pour Word ou LibreOffice, à retoucher puis à imprimer. Le bouton « Exporter » d'une fiche mène aussi à son étiquette, et le navigateur en propose pour la liste affichée ou pour une fiche. Chaque étiquette porte le nom de l'objet, son fabricant, son année et un code QR.
+
+- **Code QR :** l'appareil photo d'un téléphone y lit l'adresse de la fiche, et le navigateur l'ouvre après la connexion. Le serveur web doit être démarré, et le téléphone doit être sur le même réseau.
+- **Adresse :** le logiciel propose le nom de l'ordinateur (`https://mon-mac.local:8443`), car une adresse IP peut changer. Si tu renommes l'ordinateur ou changes le port, les étiquettes déjà collées ne marchent plus.
+- **Planches :** 63,5 × 33,9 mm (24 par page), 63,5 × 38,1 mm (21), 70 × 37 mm (24), 99,1 × 38,1 mm (14) et 99,1 × 57 mm (10). « Première étiquette libre » réutilise une planche entamée.
+- **Impression :** à 100 %, sans « ajuster à la page », avec un premier essai sur du papier ordinaire.
+
 ## Suivre l'entretien
 
 La fiche d'une machine ou d'un périphérique garde les entretiens faits et à faire, comme retirer une pile ou remplacer des condensateurs. Quand la date prévue arrive, « Entretien à faire » apparaît au-dessus de la liste et n'affiche que les objets concernés. Un entretien sans date est à faire tout de suite.
@@ -20,6 +33,59 @@ Deux boutons cherchent les valeurs d'une fiche (année, processeur, mémoire, et
 
 - **Remplir via Internet :** lit l'encadré d'un article de Wikipédia, en anglais ou en français. Internet est désactivé au départ.
 - **Remplir avec l'IA :** interroge le modèle choisi dans la page « Configuration ». Si Internet est autorisé, l'IA lit d'abord l'article de Wikipédia. Sinon, elle répond de mémoire et se trompe plus souvent, surtout avec un petit modèle.
+
+Un logiciel a une plate-forme (MSX, Amiga, Commodore 64), un type (jeu, utilitaire), un genre (shoot'em up, traitement de textes) et un support (cassette, disquette, cartouche, ROM). Ces listes et celle des fabricants et éditeurs se modifient dans « Configuration », « Choix proposés ». Le même nom peut exister sur plusieurs plates-formes, et chacune peut avoir plusieurs exemplaires.
+
+Les photos d'iPhone au format HEIC sont acceptées. Chaque photo est convertie en JPEG à l'ajout, sans le lieu de prise de vue. L'original n'est pas gardé dans la collection.
+
+## Consulter la collection depuis un navigateur
+
+Le mode serveur donne accès à la collection depuis un téléphone, une tablette ou un autre ordinateur, toujours en HTTPS. Chaque compte a un rôle, et tous les rôles peuvent lire la collection. Au départ, il y en a trois :
+
+| Droit | Consultation | Lecteur et utilisateur IA | Administration |
+|---|---|---|---|
+| Créer et modifier les fiches et les photos | non | non | oui |
+| Supprimer des fiches | non | non | oui |
+| Remplir une fiche avec l'IA ou via Internet | non | non | oui |
+| Voir les données personnelles | non | non | oui |
+| Exporter les listes et les fiches | oui | oui | oui |
+| Chercher avec une phrase et l'IA | oui | oui | oui |
+| Discuter avec l'IA | non | oui | oui |
+
+Dans « Configuration », « Serveur », « Rôles », ou dans « Configuration », « Rôles » dans le navigateur, un administrateur crée des rôles et coche leurs droits. Le changement agit tout de suite. Seul le rôle Administration est fixe : il garde tous les droits et gère seul les comptes et les rôles.
+
+Les conversations d'un compte qui peut modifier les fiches sont dans la base, comme celles du logiciel. Celles des autres comptes restent en mémoire, et disparaissent à l'arrêt du serveur. L'IA ne reçoit alors que ce que ce compte peut voir.
+
+La page « Configuration », partie « Serveur », crée les comptes, démarre et arrête le serveur, et installe un certificat. Sans interface, deux commandes suffisent :
+
+```bash
+RetroDeepInventory user add NOM --role administration      # ou reader, reader-ai, ou le nom d'un autre rôle
+RetroDeepInventory server
+```
+
+Depuis le code source, remplace `RetroDeepInventory` par `dotnet run --project src/RetroDeepInventory.Desktop --`.
+
+- **Photos et documents :** un compte qui peut modifier les fiches y ajoute aussi des photos et des documents, par exemple une facture. Un PDF ou une image s'ouvre dans le navigateur, les autres documents se téléchargent. Seuls les comptes qui voient les données personnelles ont accès aux documents.
+- **Exporter :** la liste affichée, avec sa recherche et son tri, se télécharge en Excel, LibreOffice, CSV, HTML ou texte, et une fiche aussi en PDF. Les listes Excel, LibreOffice et HTML peuvent contenir la photo principale de chaque objet. Un compte qui ne voit pas les données personnelles obtient un fichier sans elles, et des fiches sans photos. L'export de la base entière se fait dans le logiciel.
+- **Comptes :** le serveur refuse de démarrer sans compte Administration, et aucun mot de passe n'existe au départ. Sans le droit de les voir, un compte n'a pas accès aux données personnelles : prix, propriétaires, vendeurs, emplacements, numéros de série, notes, pannes, prêts et documents. Le logiciel lui-même reste sans mot de passe.
+- **Réseau :** le serveur écoute sur `0.0.0.0`, port 8443, donc sur toutes les cartes réseau. `--port` change le port et `--local` refuse les autres appareils.
+- **Certificat :** le serveur crée le sien. Le navigateur affiche donc un avertissement à la première visite. Pour l'éviter, installe ton propre certificat avec sa clé privée (`.pfx`, `.p12` ou `.pem`).
+- **Sauvegarde :** les sauvegardes automatiques copient aussi les comptes et les rôles, dans un fichier `.comptes` à part, sans aucun mot de passe lisible. La page « Serveur » les importe, et exporte les comptes dans un fichier chiffré.
+- **Fichiers :** les comptes et le certificat sont dans le sous-dossier `serveur` du dossier de l'application, jamais dans la collection ni dans ses exports.
+
+### Configurer depuis le navigateur
+
+Un compte Administration trouve « Configuration » dans le menu du navigateur : langue du logiciel, Internet, IA, choix proposés, sauvegarde, port du serveur, comptes, rôles et journaux. Pour la sécurité, les emplacements des fichiers, le certificat et le téléchargement des modèles se changent seulement dans le logiciel, sur l'ordinateur du serveur.
+
+## Suivre les opérations dans les journaux
+
+« Configuration », « Journaux » montre qui a fait quoi, et quand. Trois journaux existent, dans le dossier `journaux` des données :
+
+- **Audit**, toujours actif : fiches, listes, exportations, sauvegardes, comptes, réglages, connexions acceptées et refusées, dans le logiciel, le navigateur et la ligne de commande. Pour une fiche, il donne les champs modifiés, jamais leurs valeurs. Il n'est ni dans la collection, ni dans ses exportations.
+- **Accès**, à activer : chaque demande reçue par le serveur web, avec l'adresse de l'appareil et le compte. Les mots cherchés n'y sont pas.
+- **Logiciel** : messages techniques, avec quatre niveaux de détail. Le changement agit tout de suite.
+
+Les journaux sont gardés 12 mois. Tu peux choisir 1 mois, 3 mois ou toujours.
 
 ## Choisir une IA
 
@@ -48,6 +114,12 @@ Chaque fiche enregistrée a ses conversations, gardées dans la base. Une fiche 
 - **Limites :** un synonyme absent de tes listes, comme « écran » pour « Moniteur », n'est pas reconnu. Si l'IA ne répond pas, la recherche par mots reste affichée.
 
 La page « Configuration » règle Internet, l'IA, les choix proposés et l'emplacement des fichiers.
+
+## Changer de langue
+
+L'interface existe en français et en anglais. Au départ, elle suit la langue de l'ordinateur, et le français s'affiche si cette langue n'est pas traduite. Le choix se fait dans « Configuration », « Général », et s'applique au lancement suivant.
+
+Les fiches et les choix des listes ne sont pas traduits. Une nouvelle base reçoit ses listes de départ dans la langue affichée. Un tableau CSV écrit dans l'autre langue peut être importé.
 
 ## Installer
 
@@ -120,8 +192,8 @@ Wikipédia reçoit seulement le nom et le fabricant de l'objet. Pour remplir une
 dotnet test
 ```
 
-- **Textes :** aucun texte dans les écrans. Tout est dans `src/RetroDeepInventory.UI/Localization/Strings.resx`. Une langue s'ajoute avec un fichier `Strings.xx.resx`, et les tests signalent les traductions manquantes.
-- **Base :** après un changement du modèle, `dotnet tool restore` puis `dotnet ef migrations add NomDuChangement --project src/RetroDeepInventory.Data.Sqlite`.
+- **Textes :** aucun texte dans les écrans. Tout est dans `src/RetroDeepInventory.Presentation/Localization/Strings.resx`. L'anglais est dans `Strings.en.resx`. Une langue s'ajoute avec un fichier `Strings.xx.resx`, son code dans `AppLanguage.cs`, son nom dans `SettingsViewModel.cs` et ses listes dans `StarterLists.cs`. Les tests signalent les traductions manquantes.
+- **Base :** après un changement du modèle, `dotnet tool restore` puis `dotnet ef migrations add NomDuChangement --context InventoryDbContext --project src/RetroDeepInventory.Data.Sqlite`. Les comptes web ont leur propre base : `--context AccountDbContext --output-dir Accounts/Migrations`.
 - **Paquets :** les versions sont dans `Directory.Packages.props` et figées par les fichiers `packages.lock.json`. Une vulnérabilité connue fait échouer la compilation.
 - **IA intégrée :** `RETRODEEPINVENTORY_MODELE=/chemin/modele.gguf dotnet test tests/RetroDeepInventory.EmbeddedAi.Tests` ajoute un essai avec un vrai modèle.
 - **Bibliothèques :** une nouvelle bibliothèque doit être ajoutée avec sa licence à `THIRD-PARTY-NOTICES.txt`. Un test le vérifie.

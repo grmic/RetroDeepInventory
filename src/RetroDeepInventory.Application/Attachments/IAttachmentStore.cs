@@ -5,7 +5,10 @@ namespace RetroDeepInventory.Application.Attachments;
 /// <summary>Fichier choisi par l'utilisateur, pas encore copié.</summary>
 public sealed record AttachmentSource(string FileName, Func<Task<Stream>> OpenAsync);
 
-public sealed record StoredFile(string StoredName, long Size);
+/// <param name="StoredName">Nom interne.</param>
+/// <param name="Size">Taille en octets.</param>
+/// <param name="FileName">Nom montré : celui de l'utilisateur, avec l'extension du fichier gardé.</param>
+public sealed record StoredFile(string StoredName, long Size, string FileName);
 
 public enum AttachmentProblem
 {
@@ -29,6 +32,10 @@ public interface IAttachmentStore
 {
     /// <exception cref="AttachmentRejectedException">Type, contenu ou taille refusés.</exception>
     Task<StoredFile> StoreAsync(AttachmentSource source, AttachmentKind kind, CancellationToken cancellationToken);
+
+    /// <summary>Ouvre un fichier choisi tel qu'il sera gardé : une photo HEIC est déjà un JPEG.</summary>
+    /// <exception cref="AttachmentRejectedException">Photo HEIC illisible ou trop grande.</exception>
+    Task<Stream> OpenAsync(AttachmentSource source, CancellationToken cancellationToken);
 
     /// <summary>Remet un fichier importé sous son nom interne, après les mêmes contrôles qu'à la saisie.</summary>
     /// <returns><see langword="false"/> si le fichier est refusé.</returns>

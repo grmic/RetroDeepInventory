@@ -1,0 +1,135 @@
+@page "/comptes"
+@attribute [Authorize(Policy = Session.AdministrationOnly)]
+@inject IAccountService Accounts
+<PageTitle>@Texts.Get("Server_Accounts")</PageTitle>
+<SettingsMenu />
+@if (_problem is { } problem)
+{
+  <p class="problem" role="alert">@AccountLabels.Describe(problem)</p>
+}
+@if (_newPassword is not null)
+{
+  <p class="card secret" role="status">@_newPassword</p>
+}
+@foreach (var account in _accounts)
+{
+  <form class="card" method="post" @formname="@($"compte-{account.Id}")" @onsubmit="ChangeAsync">
+    <AntiforgeryToken />
+    <input type="hidden" name="id" value="@account.Id" />
+    <h2>@account.Name</h2>
+    <p>@AccountLabels.Details(account)</p>
+    <div class="actions">
+      @if (account.Id == Me.Id)
+      {
+        <a class="button" href="@Site.PasswordPath">@Texts.Get("Web_ChangePassword")</a>
+      }
+      else
+      {
+        <button name="geste" value="mot-de-passe">@Texts.Get("Server_NewPassword")</button>
+        @if (!account.Can(AccountRights.PersonalData))
+        {
+          <button name="geste" value="donnees">@Texts.Get("Server_PersonalData")</button>
+        }
+        <button name="geste" value="etat">@Texts.Get("Server_Disable")</button>
+        <details>
+          <summary>@Texts.Get("Server_ChangeRole")</summary>
+          <div class="actions">
+            <select name="role" aria-label="@Texts.Get("Server_Role")">
+              @foreach (var role in _roles)
+              {
+                <option value="@role.Key" selected="@(role.Id == account.Role.Id)">@role.Label</option>
+              }
+            </select>
+            <button name="geste" value="role">@Texts.Get("Server_ChangeRole")</button>
+          </div>
+        </details>
+        <details>
+          <summary>@Texts.Get("Server_Delete")</summary>
+          <button name="geste" value="supprimer">@Texts.Get("Server_ConfirmDelete")</button>
+        </details>
+      }
+    </div>
+  </form>
+}
+<form class="card" method="post" @formname="nouveau" @onsubmit="AddAsync">
+  <AntiforgeryToken />
+  <h2>@Texts.Get("Server_AddAccount")</h2>
+  <p class="note">@Texts.Get("Server_AccountsNote")</p>
+  <div class="fields">
+    <label><span>@Texts.Get("Web_AccountName")</span><input name="nom" required maxlength="@ReferenceEntry.MaxNameLength" autocomplete="off" /></label>
+    <label>
+      <span>@Texts.Get("Server_Role")</span>
+      <select name="role">
+        @foreach (var role in _roles)
+        {
+          <option value="@role.Key">@role.Label</option>
+        }
+      </select>
+    </label>
+    <button class="main">@Texts.Get("Server_AddAccount")</button>
+  </div>
+</form>
+
+@code {
+  public const string Path = "/comptes";
+  private IReadOnlyList<Account> _accounts = [];
+  private IReadOnlyList<AccountRole> _roles = [];
+  private AccountProblem? _problem;
+  private string? _newPassword;
+
+  [CascadingParameter]
+  private HttpContext Context { get; set; } = null!;
+
+  private AccountRole? ChosenRole => _roles.FirstOrDefault(role => role.Key == Context.Request.Form["role"]);
+
+  private Account Me => Session.Current(Context)!;
+
+  protected override async Task OnInitializedAsync()
+  {
+    _accounts = await Accounts.ListAsync(Context.RequestAborted);
+    _roles = await Accounts.ListRolesAsync(Context.RequestAborted);
+  }
+
+  private async Task AddAsync()
+  {
+    var name = Context.Request.Form["nom"].ToString().Trim();
+    var password = PasswordRules.Generate();
+    _problem = ChosenRole is { } role
+      ? await Accounts.AddAsync(name, role, password, isTemporary: true, Context.RequestAborted)
+      : AccountProblem.RoleNotFound;
+    Show(name, password);
+    _accounts = await Accounts.ListAsync(Context.RequestAborted);
+  }
+
+  private async Task ChangeAsync()
+  {
+    // Son propre compte se modifie ailleurs : une erreur ici fermerait la seule connexion ouverte.
+    if (!Guid.TryParse(Context.Request.Form["id"], out var id) || id == Me.Id || _accounts.FirstOrDefault(entry => entry.Id == id) is not { } account)
+    {
+      _problem = AccountProblem.NotFound;
+      return;
+    }
+
+    var password = PasswordRules.Generate();
+    var action = Context.Request.Form["geste"].ToString();
+    _problem = action switch
+    {
+      "mot-de-passe" => await Accounts.SetPasswordAsync(id, password, isTemporary: true, Context.RequestAborted),
+      "role" => ChosenRole is { } role ? await Accounts.SetRoleAsync(id, role, Context.RequestAborted) : AccountProblem.RoleNotFound,
+      "etat" => await Accounts.SetDisabledAsync(id, !account.IsDisabled, Context.RequestAborted),
+      "donnees" => await Accounts.SetPersonalDataAsync(id, !account.ShowsPersonalData, Context.RequestAborted),
+      "supprimer" => await Accounts.DeleteAsync(id, Context.RequestAborted),
+      _ => null,
+    };
+    if (action == "mot-de-passe")
+    {
+      Show(account.Name, password);
+    }
+
+    _accounts = await Accounts.ListAsync(Context.RequestAborted);
+  }
+
+  // La page n'est pas gardée par le navigateur : le mot de passe n'apparaît qu'une fois.
+  private void Show(string name, string password) =>
+    _newPassword = _problem is null ? Texts.Format("Server_TemporaryPassword", name, password) : null;
+}

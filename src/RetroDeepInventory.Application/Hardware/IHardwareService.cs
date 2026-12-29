@@ -7,16 +7,45 @@ namespace RetroDeepInventory.Application.Hardware;
 /// <summary>Ligne de la liste. Les textes vides sont absents. LentTo nomme l'emprunteur tant que l'objet est sorti, et DueUpkeep l'entretien à faire aujourd'hui.</summary>
 public sealed record HardwareSummary(
     Guid Id, string Name, string? Manufacturer, string? Family, string? Category, string? Condition, WorkingState Working,
-    string? LentTo = null, bool IsSold = false, string? Medium = null, string? WorksWith = null, string? DueUpkeep = null);
+    string? LentTo = null, bool IsSold = false, string? Medium = null, string? WorksWith = null, string? DueUpkeep = null,
+    string? Genre = null, Guid? PhotoId = null);
 
 /// <summary>Modèle connu : le choisir remplit la fiche technique.</summary>
-public sealed record KnownModel(string Name, string? Manufacturer, HardwareDraft Template);
+public sealed record KnownModel(string Name, string? Manufacturer, HardwareDraft Template)
+{
+    /// <summary>
+    /// Modèle désigné par la saisie. Sans fabricant, un nom porté par un seul modèle suffit.
+    /// Un logiciel doit aussi avoir la même plate-forme : Pac-Man sur MSX ne remplit pas la fiche de Pac-Man sur Commodore 64.
+    /// </summary>
+    public static KnownModel? Find(IReadOnlyList<KnownModel> models, HardwareDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(models);
+        ArgumentNullException.ThrowIfNull(draft);
+        if (string.IsNullOrWhiteSpace(draft.Name))
+        {
+            return null;
+        }
+
+        if (!string.IsNullOrWhiteSpace(draft.Manufacturer))
+        {
+            return models.FirstOrDefault(model => model.Template.ModelKey == draft.ModelKey);
+        }
+
+        var matches = models.Where(model => (model.Template with { Manufacturer = null }).ModelKey == draft.ModelKey).Take(2).ToList();
+        return matches.Count == 1 ? matches[0] : null;
+    }
+}
 
 public enum NewEntryList
 {
+    Manufacturer,
     Family,
     Category,
     PeripheralType,
+    SoftwareType,
+    SoftwareGenre,
+    Platform,
+    Medium,
 }
 
 /// <summary>Nom absent d'une liste, à confirmer avant de le créer.</summary>
@@ -35,6 +64,9 @@ public sealed record SaveResult
 
     /// <summary>La fiche a été supprimée entre-temps.</summary>
     public bool IsMissing { get; init; }
+
+    /// <summary>La fiche a été modifiée ailleurs depuis sa lecture. Rien n'est enregistré.</summary>
+    public bool IsOutdated { get; init; }
 }
 
 public interface IHardwareService
@@ -65,6 +97,9 @@ public interface IHardwareService
     /// <summary>Périphériques ou logiciels de la collection qui fonctionnent avec cette machine.</summary>
     Task<IReadOnlyList<HardwareSummary>> FindCompatibleAsync(
         Guid machineId, HardwareKind kind, CancellationToken cancellationToken = default);
+
+    /// <summary>Ouvre un fichier choisi mais pas encore enregistré, pour le montrer.</summary>
+    Task<Stream> OpenNewFileAsync(AttachmentSource file, CancellationToken cancellationToken = default);
 
     /// <returns>Chemin local, ou <see langword="null"/> si le fichier a disparu.</returns>
     Task<string?> FindAttachmentPathAsync(Guid itemId, Guid attachmentId, CancellationToken cancellationToken = default);

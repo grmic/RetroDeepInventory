@@ -56,6 +56,7 @@ case $rid in
     ;;
   win-x64)
     publish "$staging/RetroDeepInventory"
+    build/windows/console.sh "$staging/RetroDeepInventory"
     (cd "$staging" && 7z a -tzip -bso0 "../../$name.zip" RetroDeepInventory)
     MSYS2_ARG_CONV_EXCL='*' "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" /Q "/DAppVersion=$version" "/DAppName=$name" build/windows/installer.iss
     ;;

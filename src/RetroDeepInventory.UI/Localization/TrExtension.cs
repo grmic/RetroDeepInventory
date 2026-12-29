@@ -1,4 +1,5 @@
 using Avalonia.Markup.Xaml;
+using RetroDeepInventory.Presentation;
 
 namespace RetroDeepInventory.UI.Localization;
 

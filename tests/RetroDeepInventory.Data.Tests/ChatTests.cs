@@ -26,6 +26,7 @@ public sealed class ChatTests : IAsyncLifetime
             Processor = "Motorola 68000",
             Faults = [new(day, "Écran vert <fiche>", "Puces nettoyées", null, false)],
             SerialNumber = "SECRET-serie",
+            Owner = "SECRET-proprietaire",
             Location = "SECRET-lieu",
             Seller = "SECRET-vendeur",
             Notes = "SECRET-notes",

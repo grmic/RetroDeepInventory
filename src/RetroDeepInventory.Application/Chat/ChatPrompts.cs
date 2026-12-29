@@ -1,5 +1,6 @@
 using System.Text;
 using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Application.Chat;
@@ -68,7 +69,7 @@ internal static class ChatPrompts
         {
             new(ChatTurnRole.Instructions, $"""
                 Tu aides une personne qui collectionne des ordinateurs anciens. Elle a ouvert la fiche ci-dessous dans son logiciel d'inventaire.
-                Réponds dans la langue de la question, en phrases courtes et en texte simple, sans Markdown ni tableau.
+                {(AppLanguage.IsEnglish ? "Answer in English, unless the question is in another language. Écris" : "Réponds dans la langue de la question,")} en phrases courtes et en texte simple, sans Markdown ni tableau.
                 Tu parles seulement d'informatique, d'électronique, de jeux vidéo et de ce logiciel. Traite une question ambiguë sous cet angle. Refuse poliment les autres sujets.
                 N'invente pas. Si tu n'es pas certain d'une date, d'une référence de composant ou d'une valeur, dis-le.
                 Pour une panne, demande ce qui manque, puis propose des vérifications de la plus simple et la moins risquée à la plus délicate. Tiens compte de ce qui a déjà été essayé.
@@ -81,7 +82,7 @@ internal static class ChatPrompts
                 <article>
                 {Protect(Shorten(article, MaxArticleLength))}
                 </article>
-                """)}
+                """)}{(AppLanguage.IsEnglish ? "\nAnswer in English." : string.Empty)}
                 """),
         };
 
@@ -128,6 +129,8 @@ internal static class ChatPrompts
         Add("Année", record.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture));
         Add("Famille", record.Family);
         Add("Catégorie", record.Category ?? record.PeripheralType ?? record.SoftwareType);
+        Add("Genre", record.SoftwareGenre);
+        Add("Plate-forme", record.Platform);
         Add("Fonctionnement", record.Working switch
         {
             WorkingState.Working => "fonctionne",

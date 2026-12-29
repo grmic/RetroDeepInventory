@@ -14,12 +14,16 @@
     <ProjectReference Include="../RetroDeepInventory.Online/RetroDeepInventory.Online.csproj" />
     <ProjectReference Include="../RetroDeepInventory.Pdf/RetroDeepInventory.Pdf.csproj" />
     <ProjectReference Include="../RetroDeepInventory.UI/RetroDeepInventory.UI.csproj" />
+    <ProjectReference Include="../RetroDeepInventory.Web/RetroDeepInventory.Web.csproj" />
     <PackageReference Include="Avalonia.Desktop" />
+    <!-- Déjà utilisé par Files : ici, seulement pour livrer ses licences. -->
+    <PackageReference Include="Magick.NET-Q8-AnyCPU" GeneratePathProperty="true" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.Logging.Console" />
   </ItemGroup>
   <ItemGroup>
     <None Include="../../LICENSE" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="LICENSE" />
     <None Include="../../THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="THIRD-PARTY-NOTICES.txt" />
+    <None Include="$(PkgMagick_NET-Q8-AnyCPU)/Notice.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="THIRD-PARTY-NOTICES-IMAGEMAGICK.txt" />
   </ItemGroup>
 </Project>

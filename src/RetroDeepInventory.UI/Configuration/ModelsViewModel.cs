@@ -4,7 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Lookup;
-using RetroDeepInventory.UI.Localization;
+using RetroDeepInventory.Presentation;
 using RetroDeepInventory.UI.Lookup;
 using RetroDeepInventory.UI.Platform;
 

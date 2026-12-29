@@ -11,12 +11,14 @@ internal static class HardwareMapper
     {
         Kind = model.Kind,
         Name = model.Name,
-        Manufacturer = model.Manufacturer,
+        Manufacturer = model.Manufacturer?.Name,
         Year = model.Year,
         Family = model.Family?.Name,
         Category = model.Category?.Name,
         PeripheralType = model.PeripheralType?.Name,
-        SoftwareType = model.SoftwareType,
+        SoftwareType = model.SoftwareType?.Name,
+        SoftwareGenre = model.SoftwareGenre?.Name,
+        Platform = model.Platform?.Name,
         Connector = model.Connector,
         Processor = model.Processor,
         Memory = model.Memory,
@@ -33,7 +35,7 @@ internal static class HardwareMapper
     {
         Id = item.Id,
         KeyboardLayout = item.KeyboardLayout,
-        Medium = item.Medium,
+        Medium = item.Medium?.Name,
         MediumCount = item.MediumCount,
         MediumFormat = item.MediumFormat,
         HasSccChip = item.HasSccChip,
@@ -41,6 +43,7 @@ internal static class HardwareMapper
         SoftwareVersion = item.SoftwareVersion,
         SoftwareLanguage = item.SoftwareLanguage,
         SerialNumber = item.SerialNumber,
+        Owner = item.Owner,
         Working = item.Working,
         ConditionId = item.ConditionId,
         HasOriginalBox = item.HasOriginalBox,
@@ -83,11 +86,13 @@ internal static class HardwareMapper
     };
 
     public static void Apply(
-        HardwareDraft draft, HardwareModel model, Func<string?, Guid?> findFamily, Guid? categoryId, Guid? peripheralTypeId)
+        HardwareDraft draft, HardwareModel model, Guid? manufacturerId, Func<string?, Guid?> findFamily, Guid? categoryId, Guid? peripheralTypeId,
+        Guid? softwareTypeId, Guid? softwareGenreId, Guid? platformId)
     {
         model.Name = draft.Name!.Trim();
-        model.Manufacturer = Clean(draft.Manufacturer);
-        model.NormalizedKey = HardwareModel.KeyOf(draft.Manufacturer, draft.Name);
+        model.NormalizedKey = ReferenceEntry.Normalize(draft.Name);
+        model.Manufacturer = null;
+        model.ManufacturerId = manufacturerId;
         model.Year = draft.Year;
         model.Family = null;
         model.FamilyId = findFamily(draft.Family);
@@ -95,7 +100,12 @@ internal static class HardwareMapper
         model.CategoryId = categoryId;
         model.PeripheralType = null;
         model.PeripheralTypeId = peripheralTypeId;
-        model.SoftwareType = draft.Kind == HardwareKind.Software ? Clean(draft.SoftwareType) : null;
+        model.SoftwareType = null;
+        model.SoftwareTypeId = softwareTypeId;
+        model.SoftwareGenre = null;
+        model.SoftwareGenreId = softwareGenreId;
+        model.Platform = null;
+        model.PlatformId = platformId;
         model.Connector = draft.Kind == HardwareKind.Peripheral ? Clean(draft.Connector) : null;
         model.Processor = Clean(draft.Processor);
         model.Memory = Clean(draft.Memory);
@@ -130,24 +140,25 @@ internal static class HardwareMapper
         HardwareDraft draft,
         Guid modelId,
         Guid? locationId,
+        Guid? mediumId,
         HardwareItem? existing,
         Dictionary<Guid, StoredFile> newFiles)
     {
         var isSoftware = draft.Kind == HardwareKind.Software;
-        var isMsxCartridge = MsxCartridge.Is(draft);
         var item = new HardwareItem
         {
             Id = existing?.Id ?? Guid.CreateVersion7(),
             ModelId = modelId,
             KeyboardLayout = Clean(draft.KeyboardLayout),
-            Medium = isSoftware ? Clean(draft.Medium) : null,
+            MediumId = mediumId,
             MediumCount = isSoftware ? draft.MediumCount : null,
             MediumFormat = isSoftware ? Clean(draft.MediumFormat) : null,
-            HasSccChip = draft.HasSccChip && isMsxCartridge,
-            IsMegaRom = draft.IsMegaRom && isMsxCartridge,
+            HasSccChip = draft.HasSccChip,
+            IsMegaRom = draft.IsMegaRom,
             SoftwareVersion = isSoftware ? Clean(draft.SoftwareVersion) : null,
             SoftwareLanguage = isSoftware ? Clean(draft.SoftwareLanguage) : null,
             SerialNumber = Clean(draft.SerialNumber),
+            Owner = Clean(draft.Owner),
             Working = draft.Working,
             ConditionId = draft.ConditionId,
             HasOriginalBox = draft.HasOriginalBox,
@@ -250,7 +261,7 @@ internal static class HardwareMapper
                 ItemId = item.Id,
                 Order = order++,
                 Kind = kept?.Kind ?? attachment.Kind,
-                FileName = kept?.FileName ?? attachment.FileName,
+                FileName = kept?.FileName ?? file!.FileName,
                 StoredName = file?.StoredName ?? kept!.StoredName,
                 Size = file?.Size ?? kept!.Size,
                 IsMain = attachment == main,

@@ -1,3 +1,4 @@
+using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Application.Hardware;
@@ -26,10 +27,13 @@ public interface IHardwareStore
 /// <summary>Valeurs déjà saisies, pour l'auto-complétion.</summary>
 public sealed record HardwareSuggestions(
     IReadOnlyList<string> Manufacturers,
+    IReadOnlyList<string> UsedManufacturers,
     IReadOnlyList<string> Families,
     IReadOnlyList<string> Categories,
     IReadOnlyList<string> PeripheralTypes,
     IReadOnlyList<string> SoftwareTypes,
+    IReadOnlyList<string> SoftwareGenres,
+    IReadOnlyList<string> Platforms,
     IReadOnlyList<string> Media,
     IReadOnlyList<string> MediumFormats,
     IReadOnlyList<string> SoftwareLanguages,
@@ -37,6 +41,7 @@ public sealed record HardwareSuggestions(
     IReadOnlyList<string> Processors,
     IReadOnlyList<string> Languages,
     IReadOnlyList<string> Locations,
+    IReadOnlyList<string> Owners,
     IReadOnlyList<string> Sellers,
     IReadOnlyList<string> Accessories,
     IReadOnlyList<string> AccessoryFunctions,
@@ -46,4 +51,15 @@ public sealed record HardwareSuggestions(
     IReadOnlyList<string> LoanPurposes,
     IReadOnlyList<string> UpkeepTasks,
     IReadOnlyList<string> SpecNames,
-    string? LastCountry);
+    string? LastCountry)
+{
+    /// <summary>Valeurs permises des champs qui viennent d'une liste de l'utilisateur.</summary>
+    public IReadOnlyDictionary<FactField, IReadOnlyList<string>> Choices { get; } = new Dictionary<FactField, IReadOnlyList<string>>
+    {
+        [FactField.Family] = Families,
+        [FactField.Category] = Categories,
+        [FactField.PeripheralType] = PeripheralTypes,
+        [FactField.SoftwareType] = SoftwareTypes,
+        [FactField.SoftwareGenre] = SoftwareGenres,
+    };
+}

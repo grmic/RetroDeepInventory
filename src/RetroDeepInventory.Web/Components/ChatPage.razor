@@ -1,0 +1,152 @@
+@page "/fiche/{Id:guid}/discussion"
+@page "/fiche/{Id:guid}/discussion/{Conversation:guid}"
+@attribute [Authorize(Policy = nameof(AccountRights.TalkToAi))]
+@inject AiDesk Desk
+@inject ICollectionReader Reader
+@if (_record is null)
+{
+  <PageTitle>@Texts.Get("Web_NotFound")</PageTitle>
+  <h1>@Texts.Get("Web_NotFound")</h1>
+  <p><a href="/">@Texts.Get("Web_Back")</a></p>
+}
+else
+{
+  <PageTitle>@Texts.Get("Chat_Open")</PageTitle>
+  <p><a href="/fiche/@Id">@Texts.Get("Chat_Close")</a></p>
+  <h1>@_record.Name</h1>
+  @if (_conversations.Count > 0)
+  {
+    <details>
+      <summary>@(_current?.Title ?? Texts.Get("Chat_New"))</summary>
+      <ul class="card links">
+        <li><a href="@AiPages.ChatPath(Id)" aria-current="@(_current is null ? "page" : null)">@Texts.Get("Chat_New")</a></li>
+        @foreach (var entry in _conversations)
+        {
+          <li><a href="@AiPages.ChatPath(Id)/@entry.Id" aria-current="@(entry == _current ? "page" : null)">@entry.Title</a></li>
+        }
+      </ul>
+    </details>
+  }
+  @if (_current is not null)
+  {
+    <details>
+      <summary>@Texts.Get("Chat_Rename")</summary>
+      <form class="card search" method="post" action="@AiPages.ChatPath(Id)/@_current.Id/renommer">
+        <AntiforgeryToken />
+        <input name="titre" value="@_current.Title" required maxlength="@Domain.Hardware.Conversation.MaxTitleLength" aria-label="@Texts.Get("Chat_Rename")" />
+        <button>@Texts.Get("Common_Save")</button>
+      </form>
+    </details>
+    <details>
+      <summary>@Texts.Get("Common_Delete")</summary>
+      <form class="card" method="post" action="@AiPages.ChatPath(Id)/@_current.Id/supprimer">
+        <AntiforgeryToken />
+        <p>@Texts.Get("Chat_ConfirmDelete")</p>
+        <button>@Texts.Get("Common_Delete")</button>
+      </form>
+    </details>
+  }
+  <p class="note">@Texts.Get("Chat_Welcome")</p>
+  @if (!_account.Can(AccountRights.Edit))
+  {
+    <p class="note">@Texts.Get("Web_ChatNotKept")</p>
+  }
+  @foreach (var message in _messages)
+  {
+    <div class="@(message.Role == ChatRole.User ? "bubble mine" : "bubble")">
+      <small>@(message.Role == ChatRole.User ? Texts.Get("Chat_You") : message.Model ?? Texts.Get("Chat_App"))</small>
+      <p>@message.Text</p>
+      @if (IsSafe(message.Source))
+      {
+        <a href="@message.Source" target="_blank" rel="noopener noreferrer">@Texts.Get("Chat_Source")</a>
+      }
+    </div>
+  }
+  <div id="fin"></div>
+  @if (_request?.Message is { } problem)
+  {
+    <p class="problem" role="alert">@problem</p>
+  }
+  @if (!Desk.HasModel)
+  {
+    <p class="problem">@Texts.Get("Web_NeedsModel")</p>
+  }
+  else
+  {
+    @if (_current is null && _faults.Count > 0)
+    {
+      <form method="post" action="@AiPages.ChatPath(Id)">
+        <AntiforgeryToken />
+        @WikipediaChoice
+        <h2>@Texts.Get("Hardware_Faults")</h2>
+        @foreach (var (index, fault) in _faults)
+        {
+          <div class="card">
+            <p>@fault.Problem</p>
+            <button name="panne" value="@index">@Texts.Get("Chat_AskFault")</button>
+          </div>
+        }
+      </form>
+    }
+    <form class="ask" method="post" action="@AiPages.ChatPath(Id)">
+      <AntiforgeryToken />
+      <input type="hidden" name="conversation" value="@_current?.Id" />
+      <textarea name="question" rows="3" required maxlength="@ChatRequest.MaxQuestionLength" aria-label="@Texts.Get("Web_PlaceholderQuestion")" placeholder="@Texts.Get("Web_PlaceholderQuestion")">@_request?.Question</textarea>
+      @WikipediaChoice
+      <button class="main">@Texts.Get("Chat_Send")</button>
+    </form>
+  }
+}
+
+@code {
+  private Account _account = null!;
+  private HardwareDraft? _record;
+  private AiRequest? _request;
+  private ConversationSummary? _current;
+  private IReadOnlyList<ConversationSummary> _conversations = [];
+  private IReadOnlyList<ConversationMessage> _messages = [];
+  private IReadOnlyList<(int Index, FaultDraft Fault)> _faults = [];
+
+  [Parameter]
+  public Guid Id { get; set; }
+
+  [Parameter]
+  public Guid? Conversation { get; set; }
+
+  [SupplyParameterFromQuery(Name = AiRequest.Key)]
+  private string? Request { get; set; }
+
+  [CascadingParameter]
+  private HttpContext Context { get; set; } = null!;
+
+  private RenderFragment WikipediaChoice => @<text>
+    @if (Desk.AllowsInternet)
+    {
+      <label class="check"><input type="checkbox" name="wikipedia" value="oui" checked />@Texts.Get("Chat_ReadWikipedia")</label>
+    }
+  </text>;
+
+  protected override async Task OnInitializedAsync()
+  {
+    _account = Session.Current(Context)!;
+    _record = await Reader.ReadDraftAsync(Id, _account.SeesPersonalData, Context.RequestAborted);
+    if (_record is not null)
+    {
+      var chats = Desk.ChatsOf(_account);
+      _conversations = await chats.ListAsync(Id, Context.RequestAborted);
+      _current = _conversations.FirstOrDefault(entry => entry.Id == Conversation);
+      _messages = _current is null ? [] : await chats.ReadAsync(_current.Id, Context.RequestAborted);
+      _faults = [.. _record.Faults.Index().Where(entry => !entry.Item.IsResolved && !string.IsNullOrWhiteSpace(entry.Item.Problem))];
+      _request = Desk.Find(_account, Request);
+    }
+
+    if (_record is null || (Conversation is not null && _current is null))
+    {
+      _record = null;
+      Context.Response.StatusCode = StatusCodes.Status404NotFound;
+    }
+  }
+
+  // Une base importée peut contenir n'importe quelle adresse.
+  private static bool IsSafe(string? address) => Uri.TryCreate(address, UriKind.Absolute, out var source) && source.Scheme == Uri.UriSchemeHttps;
+}

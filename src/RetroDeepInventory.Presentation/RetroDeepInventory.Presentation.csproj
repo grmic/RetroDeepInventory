@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Textes et libellés communs au client lourd et au serveur web. -->
+  <ItemGroup>
+    <ProjectReference Include="../RetroDeepInventory.Application/RetroDeepInventory.Application.csproj" />
+  </ItemGroup>
+</Project>

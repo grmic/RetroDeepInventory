@@ -1,0 +1,82 @@
+@page "/configuration"
+@attribute [Authorize(Policy = Session.AdministrationOnly)]
+@inject AppSettings Settings
+@inject SettingsDesk Desk
+<PageTitle>@Texts.Get("Settings_Title")</PageTitle>
+<SettingsMenu />
+@if (_isSaved)
+{
+  <p role="status">@Texts.Get("Web_SettingsSaved")</p>
+}
+<form class="card" method="post" @formname="general" @onsubmit="SaveGeneral">
+  <AntiforgeryToken />
+  <h2>@Texts.Get("Settings_General")</h2>
+  <div class="fields">
+    <label><span>@Texts.Get("Web_ServerLanguage")</span>
+      <select name="langue">
+        @foreach (var language in Languages)
+        {
+          <option value="@(language ?? string.Empty)" selected="@(Settings.Language == language)">@SettingLabels.LanguageLabel(language)</option>
+        }
+      </select>
+    </label>
+    <label class="check wide"><input type="checkbox" name="internet" value="oui" checked="@Settings.AllowsInternet" />@Texts.Get("Settings_AllowInternet")</label>
+  </div>
+  <p class="note">@Texts.Get("Settings_LanguageNote")</p>
+  <p class="note">@Texts.Get("Settings_InternetNote")</p>
+  <button class="main">@Texts.Get("Common_Save")</button>
+</form>
+<form class="card" method="post" @formname="serveur" @onsubmit="SaveServer">
+  <AntiforgeryToken />
+  <h2>@Texts.Get("Server_Title")</h2>
+  <div class="fields">
+    <label><span>@Texts.Get("Server_Port")</span><input type="number" name="port" value="@Settings.ServerPort" min="1" max="65535" required /></label>
+    <label class="check wide"><input type="checkbox" name="auto" value="oui" checked="@Settings.StartsServer" />@Texts.Get("Server_StartWithApp")</label>
+  </div>
+  <p class="note">@Texts.Get("Web_NextStart")</p>
+  <button class="main">@Texts.Get("Common_Save")</button>
+</form>
+<div class="card">
+  <h2>@Texts.Get("Storage_Title")</h2>
+  <dl>
+    <div><dt>@Texts.Get("Storage_Database")</dt><dd>@Desk.Paths.Database</dd></div>
+    <div><dt>@Texts.Get("Storage_Files")</dt><dd>@Desk.Paths.Files</dd></div>
+    <div><dt>@Texts.Get("Backup_Folder")</dt><dd>@Desk.Paths.Backups</dd></div>
+    <div><dt>@Texts.Get("Server_Certificate")</dt><dd>@CertificateLabel</dd></div>
+  </dl>
+  <p class="note">@Texts.Get("Web_OnlyOnComputer")</p>
+</div>
+
+@code {
+  public const string Path = "/configuration";
+  private static readonly string?[] Languages = [null, AppLanguage.French, AppLanguage.English];
+  private bool _isSaved;
+
+  [CascadingParameter]
+  private HttpContext Context { get; set; } = null!;
+
+  private string CertificateLabel => Desk.Certificate switch
+  {
+    { IsPersonal: true } known => Texts.Format("Server_PersonalCertificate", known.Name, known.ExpiresOn),
+    { } known => Texts.Format("Server_OwnCertificate", known.ExpiresOn),
+    null => Texts.Get("Server_NoCertificate"),
+  };
+
+  private void SaveGeneral()
+  {
+    var language = Context.Request.Form["langue"].ToString();
+    Settings.Language = AppLanguage.All.Contains(language) ? language : null;
+    Settings.AllowsInternet = Context.Request.Form["internet"] == "oui";
+    _isSaved = true;
+  }
+
+  private void SaveServer()
+  {
+    if (int.TryParse(Context.Request.Form["port"], NumberStyles.None, CultureInfo.InvariantCulture, out var port) && port is > 0 and <= 65535)
+    {
+      Settings.ServerPort = port;
+      Settings.StartsServer = Context.Request.Form["auto"] == "oui";
+      _isSaved = true;
+    }
+  }
+}

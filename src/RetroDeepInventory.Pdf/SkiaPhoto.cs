@@ -1,0 +1,54 @@
+using RetroDeepInventory.Application.Web;
+using SkiaSharp;
+
+namespace RetroDeepInventory.Pdf;
+
+internal sealed class SkiaPhoto : IPhotoResizer
+{
+    private const int Quality = 82;
+
+    public ResizedPhoto? ToJpeg(string path, int maxSide)
+    {
+        using var image = Load(path, maxSide);
+        using var content = image?.Encode(SKEncodedImageFormat.Jpeg, Quality);
+        return content is null ? null : new ResizedPhoto(content.ToArray(), image!.Width, image.Height);
+    }
+
+    /// <summary>Lit une photo dans le bon sens, réduite si elle est grande.</summary>
+    public static SKImage? Load(string path, int maxSide)
+    {
+        using var data = SKData.Create(path);
+        using var codec = data is null ? null : SKCodec.Create(data);
+        using var source = codec is null ? null : SKBitmap.Decode(codec);
+        if (source is null)
+        {
+            return null;
+        }
+
+        var turned = codec!.EncodedOrigin >= SKEncodedOrigin.LeftTop;
+        var (width, height) = turned ? (source.Height, source.Width) : (source.Width, source.Height);
+        var scale = Math.Min(1f, (float)maxSide / Math.Max(width, height));
+        using var surface = SKSurface.Create(new SKImageInfo(
+            Math.Max(1, (int)(width * scale)), Math.Max(1, (int)(height * scale)), SKColorType.Rgba8888, SKAlphaType.Opaque));
+        var canvas = surface.Canvas;
+        canvas.Clear(SKColors.White);
+        canvas.Scale(scale);
+        canvas.Concat(ToUpright(codec.EncodedOrigin, width, height));
+        using var image = SKImage.FromBitmap(source);
+        canvas.DrawImage(image, 0, 0, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+        return surface.Snapshot();
+    }
+
+    /// <summary>Un téléphone enregistre souvent la photo couchée, avec le sens à appliquer à côté.</summary>
+    private static SKMatrix ToUpright(SKEncodedOrigin origin, float width, float height) => origin switch
+    {
+        SKEncodedOrigin.TopRight => new SKMatrix(-1, 0, width, 0, 1, 0, 0, 0, 1),
+        SKEncodedOrigin.BottomRight => new SKMatrix(-1, 0, width, 0, -1, height, 0, 0, 1),
+        SKEncodedOrigin.BottomLeft => new SKMatrix(1, 0, 0, 0, -1, height, 0, 0, 1),
+        SKEncodedOrigin.LeftTop => new SKMatrix(0, 1, 0, 1, 0, 0, 0, 0, 1),
+        SKEncodedOrigin.RightTop => new SKMatrix(0, -1, width, 1, 0, 0, 0, 0, 1),
+        SKEncodedOrigin.RightBottom => new SKMatrix(0, -1, width, -1, 0, height, 0, 0, 1),
+        SKEncodedOrigin.LeftBottom => new SKMatrix(0, 1, 0, -1, 0, height, 0, 0, 1),
+        _ => SKMatrix.Identity,
+    };
+}

@@ -4,11 +4,14 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.Logging.Abstractions;
+using RetroDeepInventory.Application.Accounts;
 using RetroDeepInventory.Application.Ai;
+using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Application.Storage;
+using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Domain;
+using RetroDeepInventory.Presentation;
 using RetroDeepInventory.UI.About;
-using RetroDeepInventory.UI.Localization;
 using RetroDeepInventory.UI.ReferenceLists;
 using RetroDeepInventory.UI.Shell;
 
@@ -21,6 +24,8 @@ public class MainWindowTests
 
     private readonly FakeReleases _releases = new();
     private readonly FakePlatform _platform = new();
+    private readonly AppSettings _settings = new(new FakePreferences());
+    private readonly FakeAudit _audit = new();
 
     [AvaloniaFact]
     public async Task About_page_checks_for_an_update_only_on_demand()
@@ -124,16 +129,54 @@ public class MainWindowTests
             .Single(text => text.Name == "StartupErrorText").Text);
     }
 
+    [AvaloniaFact]
+    public async Task Settings_changed_in_the_browser_appear_after_a_tab_change()
+    {
+        var (_, main) = await OpenAsync();
+        _settings.LogsAccess = true;
+        _settings.BackupCount = 4;
+        _settings.AiAddress = AppSettings.OllamaAddress;
+        _settings.AiModel = "qwen";
+        main.SelectedTab = 0;
+        main.SelectedTab = 5;
+        main.SelectedSettings = 6;
+        Assert.True(main.Journals.LogsAccess);
+        Assert.Equal(4, main.Backup.Count);
+        Assert.Equal((AppSettings.OllamaAddress, "qwen"), (main.Settings.Server.Value, main.Settings.Model));
+        Assert.Equal((AppSettings.OllamaAddress, "qwen"), (_settings.AiAddress, _settings.AiModel));
+    }
+
+    [AvaloniaFact]
+    public async Task The_audit_journal_is_shown_with_its_settings()
+    {
+        var (window, main) = await OpenAsync();
+        _audit.Write(AuditAction.RecordChanged, "Toshiba HX-10", "Seller,ConditionId");
+        _audit.Write(AuditAction.SettingChanged, "sauvegarde.frequence", "Weekly");
+        main.SelectedSettings = 6;
+        window.UpdateLayout();
+        Assert.Equal($"Toshiba HX-10 · {Texts.Get("Hardware_Seller")}, {Texts.Get("Hardware_Condition")}", main.Journals.Rows[1].About);
+        Assert.Equal($"{Texts.Get("Backup_Frequency")} · {Texts.Get("Backup_Weekly")}", main.Journals.Rows[0].About);
+        Assert.All(Enum.GetValues<AuditAction>(), action => Assert.NotEmpty(JournalLabels.ActionLabel(action)));
+        Screenshot.Save(window, "journaux.png");
+    }
+
     private async Task<(MainWindow Window, MainViewModel Main)> OpenAsync(FakeStorage? storage = null)
     {
+        var accounts = FakeAccounts.CreateService();
         var main = new MainViewModel(
             storage ?? new FakeStorage(),
             new EmptyHardware(),
+            new FakeList<Manufacturer>([.. StarterLists.Manufacturers]),
             _families,
             _categories,
             new FakeList<PeripheralType>([.. StarterLists.PeripheralTypes]),
+            new FakeList<SoftwareType>([.. StarterLists.SoftwareTypes]),
+            new FakeList<SoftwareGenre>([.. StarterLists.SoftwareGenres]),
+            new FakeList<Domain.Platform>([.. StarterLists.Platforms]),
+            new FakeList<SoftwareMedium>([.. StarterLists.Media]),
             new FakeList<Condition>(),
             new FakeList<Domain.Location>(),
+            new NoOverview(),
             new NoTables(),
             new FakePreferences(),
             new NoExport(),
@@ -143,15 +186,21 @@ public class MainWindowTests
             new NoChat(),
             new NoSearch(),
             new ModelLibrary(new FakeModelFiles(), new NoModelSource(), new AppSettings(new FakePreferences())),
-            new AppSettings(new FakePreferences()),
+            _settings,
+            _audit,
+            new FakeJournals(),
             new NoBackup(),
+            new FakeServer(),
+            accounts.Accounts,
+            accounts.Archive,
+            new FakeCertificates(),
             _releases,
             _platform,
             NullLogger<MainViewModel>.Instance);
         var window = new MainWindow { DataContext = main };
         window.Show();
         await main.InitializeAsync();
-        main.SelectedTab = 4;
+        main.SelectedTab = 5;
         main.SelectedSettings = 2;
         window.UpdateLayout();
         return (window, main);

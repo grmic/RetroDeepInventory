@@ -170,7 +170,8 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
-          "RetroDeepInventory.Domain": "[0.3.0-essai, )"
+          "Net.Codecrete.QrCodeGenerator": "[3.2.1, )",
+          "RetroDeepInventory.Domain": "[0.6.0-essai, )"
         }
       },
       "retrodeepinventory.domain": {
@@ -181,7 +182,7 @@
         "dependencies": {
           "AngleSharp": "[1.11.4, )",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
-          "RetroDeepInventory.Application": "[0.3.0-essai, )"
+          "RetroDeepInventory.Application": "[0.6.0-essai, )"
         }
       },
       "AngleSharp": {
@@ -195,6 +196,12 @@
         "requested": "[11.0.1, )",
         "resolved": "11.0.1",
         "contentHash": "mvuQFlzKlwR+g6igrL1So6G1IpOCDwbAHe46fMoynN1nE9G9QS8v6AZYiefkUYS0wq91kr69AgMufn0MuvvDig=="
+      },
+      "Net.Codecrete.QrCodeGenerator": {
+        "type": "CentralTransitive",
+        "requested": "[3.2.1, )",
+        "resolved": "3.2.1",
+        "contentHash": "MLseDo4x2T8+7gbXDt5vLjC4b6v4SavtrwoM+adKjlicnTHAqII4zAWy8VL5D94oB3VA8qz7bvMyOxfVLJnARg=="
       }
     },
     "net10.0/linux-x64": {

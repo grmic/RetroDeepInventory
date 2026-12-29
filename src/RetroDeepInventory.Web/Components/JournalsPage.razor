@@ -1,0 +1,140 @@
+@page "/configuration/journaux"
+@attribute [Authorize(Policy = Session.AdministrationOnly)]
+@inject AppSettings Settings
+@inject IAuditLog Audit
+@inject IJournalFiles Journals
+@inject IAccountService Accounts
+<PageTitle>@Texts.Get("Journal_Title")</PageTitle>
+<SettingsMenu />
+@if (_isSaved)
+{
+  <p role="status">@Texts.Get("Web_SettingsSaved")</p>
+}
+@if (Journals.HasFailed)
+{
+  <p class="problem" role="alert">@Texts.Get("Journal_Failed")</p>
+}
+<form class="card" method="post" @formname="reglages" @onsubmit="Save">
+  <AntiforgeryToken />
+  <h2>@Texts.Get("Journal_Settings")</h2>
+  <div class="fields">
+    <label class="check wide"><input type="checkbox" name="acces" value="oui" checked="@Settings.LogsAccess" />@Texts.Get("Journal_LogsAccess")</label>
+    <label><span>@Texts.Get("Journal_Detail")</span>
+      <select name="niveau">
+        @foreach (var detail in Enum.GetValues<LogDetail>())
+        {
+          <option value="@detail" selected="@(detail == Settings.LogDetail)">@JournalLabels.DetailLabel(detail)</option>
+        }
+      </select>
+    </label>
+    <label><span>@Texts.Get("Journal_Keep")</span>
+      <select name="mois">
+        @foreach (var months in AppSettings.JournalDurations)
+        {
+          <option value="@months" selected="@(months == Settings.JournalMonths)">@JournalLabels.DurationLabel(months)</option>
+        }
+      </select>
+    </label>
+  </div>
+  <p class="note">@Texts.Get("Journal_AccessNote")</p>
+  <p class="note">@($"{Texts.Get("Journal_Folder")} · {Journals.Folder}")</p>
+  <button class="main">@Texts.Get("Common_Save")</button>
+</form>
+<div class="menu">
+  <a class="button" href="@Path" aria-current="@(Kind == JournalKind.Audit ? "true" : null)">@Texts.Get("Journal_AuditHeading")</a>
+  <a class="button" href="@($"{Path}?vue=acces")" aria-current="@(Kind == JournalKind.Access ? "true" : null)">@Texts.Get("Journal_Access")</a>
+  <a class="button" href="@($"{Path}?vue=logiciel")" aria-current="@(Kind == JournalKind.Technical ? "true" : null)">@Texts.Get("Journal_Technical")</a>
+</div>
+@if (Kind != JournalKind.Audit)
+{
+  var lines = Journals.ReadLast(Kind, MaxRows);
+  @if (lines.Count == 0)
+  {
+    <p>@Texts.Get("Journal_Empty")</p>
+  }
+  else
+  {
+    <pre class="log" tabindex="0">@string.Join('\n', lines)</pre>
+  }
+}
+else
+{
+  <p class="note">@Texts.Get("Journal_AuditNote")</p>
+  <form method="get" class="actions">
+    <label><span>@Texts.Get("Journal_Account")</span>
+      <select name="compte">
+        <option value="">@Texts.Get("Journal_AllAccounts")</option>
+        @foreach (var name in _names)
+        {
+          <option value="@name" selected="@(name == Account)">@name</option>
+        }
+      </select>
+    </label>
+    <button>@Texts.Get("Journal_Refresh")</button>
+  </form>
+  <div class="table" tabindex="0">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">@Texts.Get("Journal_Date")</th>
+          <th scope="col">@Texts.Get("Journal_Who")</th>
+          <th scope="col">@Texts.Get("Journal_What")</th>
+          <th scope="col">@Texts.Get("Journal_About")</th>
+        </tr>
+      </thead>
+      <tbody>
+        @foreach (var entry in Audit.Read(MaxRows, Account))
+        {
+          <tr>
+            <th scope="row">@JournalLabels.DateOf(entry)</th>
+            <td>@JournalLabels.WhoOf(entry)</td>
+            <td>@JournalLabels.ActionLabel(entry.Action)</td>
+            <td class="long">@JournalLabels.AboutOf(entry)</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+@code {
+  public const string Path = "/configuration/journaux";
+  private const int MaxRows = 300;
+  private IReadOnlyList<string> _names = [];
+  private bool _isSaved;
+
+  [CascadingParameter]
+  private HttpContext Context { get; set; } = null!;
+
+  [SupplyParameterFromQuery(Name = "vue")]
+  private string? Wanted { get; set; }
+
+  [SupplyParameterFromQuery(Name = "compte")]
+  private string? Account { get; set; }
+
+  private JournalKind Kind => Wanted switch
+  {
+    "acces" => JournalKind.Access,
+    "logiciel" => JournalKind.Technical,
+    _ => JournalKind.Audit,
+  };
+
+  protected override async Task OnInitializedAsync() => _names = [.. (await Accounts.ListAsync(Context.RequestAborted)).Select(account => account.Name)];
+
+  private void Save()
+  {
+    var form = Context.Request.Form;
+    Settings.LogsAccess = form["acces"] == "oui";
+    if (Enum.TryParse<LogDetail>(form["niveau"], out var detail) && Enum.IsDefined(detail))
+    {
+      Settings.LogDetail = detail;
+    }
+
+    if (int.TryParse(form["mois"], NumberStyles.None, CultureInfo.InvariantCulture, out var months) && AppSettings.JournalDurations.Contains(months))
+    {
+      Settings.JournalMonths = months;
+    }
+
+    _isSaved = true;
+  }
+}

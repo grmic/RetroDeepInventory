@@ -2,7 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RetroDeepInventory.Application.Storage;
-using RetroDeepInventory.UI.Localization;
+using RetroDeepInventory.Presentation;
 using RetroDeepInventory.UI.Platform;
 
 namespace RetroDeepInventory.UI.Configuration;
@@ -31,13 +31,7 @@ public sealed partial class BackupViewModel(
     private bool _hasFailed;
 
     public static IReadOnlyList<Choice<BackupFrequency>> Frequencies { get; } =
-    [
-        new(BackupFrequency.Startup, Texts.Get("Backup_Startup")),
-        new(BackupFrequency.Hourly, Texts.Get("Backup_Hourly")),
-        new(BackupFrequency.Daily, Texts.Get("Backup_Daily")),
-        new(BackupFrequency.Weekly, Texts.Get("Backup_Weekly")),
-        new(BackupFrequency.Monthly, Texts.Get("Backup_Monthly")),
-    ];
+        [.. Enum.GetValues<BackupFrequency>().Select(frequency => new Choice<BackupFrequency>(frequency, SettingLabels.FrequencyLabel(frequency)))];
 
     public static decimal MaxCount => AppSettings.MaxBackupCount;
 
@@ -80,9 +74,13 @@ public sealed partial class BackupViewModel(
 
     partial void OnIncludesFilesChanged(bool value) => settings.BackupIncludesFiles = value;
 
-    /// <summary>La collection ouverte a pu changer.</summary>
+    /// <summary>La collection ouverte, ou un réglage dans le navigateur, a pu changer.</summary>
     public void Refresh()
     {
+        IsEnabled = settings.BacksUp;
+        Frequency = Frequencies.First(choice => choice.Value == settings.BackupFrequency);
+        Count = settings.BackupCount;
+        IncludesFiles = settings.BackupIncludesFiles;
         OnPropertyChanged(nameof(Folder));
         OnPropertyChanged(nameof(Last));
     }

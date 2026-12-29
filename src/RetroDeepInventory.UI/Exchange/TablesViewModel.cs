@@ -1,10 +1,13 @@
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Exchange.Tables;
+using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Domain.Hardware;
+using RetroDeepInventory.Presentation;
 using RetroDeepInventory.UI.Hardware;
-using RetroDeepInventory.UI.Localization;
 using RetroDeepInventory.UI.Platform;
 
 namespace RetroDeepInventory.UI.Exchange;
@@ -39,6 +42,9 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
     private bool _includesSold;
 
     [ObservableProperty]
+    private bool _withPhotos = true;
+
+    [ObservableProperty]
     private string? _exportMessage;
 
     [ObservableProperty]
@@ -51,23 +57,7 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
         [.. Enum.GetValues<HardwareKind>().Select(kind => new Choice<HardwareKind>(kind, TableLabels.TitleOf(kind)))];
 
     public static IReadOnlyList<Choice<TableFormat>> Formats { get; } =
-    [
-        new(TableFormat.Excel, Texts.Get("Table_Excel")),
-        new(TableFormat.OpenDocument, Texts.Get("Table_OpenDocument")),
-        new(TableFormat.Csv, Texts.Get("Table_Csv")),
-        new(TableFormat.Html, Texts.Get("Table_Html")),
-        new(TableFormat.Text, Texts.Get("Table_Text")),
-    ];
-
-    public static string ExtensionOf(TableFormat format) => format switch
-    {
-        TableFormat.Excel => "xlsx",
-        TableFormat.OpenDocument => "ods",
-        TableFormat.Csv => "csv",
-        TableFormat.Html => "html",
-        TableFormat.Pdf => "pdf",
-        _ => "txt",
-    };
+        [.. TableFiles.Formats.Select(format => new Choice<TableFormat>(format, TableFiles.LabelOf(format)))];
 
     /// <summary>Recharge les écrans après un import.</summary>
     public Func<Task> Reload { get; init; } = () => Task.CompletedTask;
@@ -112,11 +102,11 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
 
         try
         {
-            await using var destination = await platform.CreateFileAsync($"{Kind.Label}-{DateTime.Today:yyyy-MM-dd}.{ExtensionOf(Format.Value)}");
+            await using var destination = await platform.CreateFileAsync(TableFiles.NameOf($"{Kind.Label}-{DateTime.Today:yyyy-MM-dd}", Format.Value));
             if (destination is not null)
             {
                 await tables.WriteAsync(
-                    destination, new TableRequest(Kind.Value, Format.Value, columns, IncludesSold, TableLabels.For(Kind.Value)));
+                    destination, new TableRequest(Kind.Value, Format.Value, columns, IncludesSold, TableLabels.For(Kind.Value)) { WithPhotos = WithPhotos });
                 ExportMessage = Texts.Get("Export_Done");
             }
         }
@@ -148,8 +138,7 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
             return;
         }
 
-        await using var source = await file.OpenAsync();
-        var content = await tables.ReadAsync(source, Kind.Value, TableLabels.For(Kind.Value));
+        var content = await ReadAsync(file);
         if (content.Issues.Count > 0)
         {
             var more = content.Issues.Count - MaxShownIssues;
@@ -168,6 +157,37 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
             : Texts.Format("Table_IgnoredColumns", string.Join(", ", content.IgnoredColumns));
         Question = Texts.Format("Table_ConfirmImport", content.Rows.Count);
     });
+
+    /// <summary>Un tableau écrit dans une autre langue du logiciel est accepté aussi.</summary>
+    private async Task<TableContent> ReadAsync(AttachmentSource file)
+    {
+        async Task<TableContent> ReadWithAsync(TableTexts texts)
+        {
+            await using var source = await file.OpenAsync();
+            return await tables.ReadAsync(source, Kind.Value, texts);
+        }
+
+        try
+        {
+            return await ReadWithAsync(TableLabels.For(Kind.Value));
+        }
+        catch (TableRejectedException exception) when (exception.Problem == TableFileProblem.NoNameColumn)
+        {
+            foreach (var language in AppLanguage.All.Where(language => language != CultureInfo.CurrentUICulture.TwoLetterISOLanguageName))
+            {
+                try
+                {
+                    return await ReadWithAsync(AppLanguage.In(language, () => TableLabels.For(Kind.Value)));
+                }
+                catch (TableRejectedException other) when (other.Problem == TableFileProblem.NoNameColumn)
+                {
+                    // Ce n'est pas non plus cette langue.
+                }
+            }
+
+            throw;
+        }
+    }
 
     [RelayCommand]
     private Task ConfirmImportAsync() => GuardImportAsync(async () =>
@@ -202,7 +222,7 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
         return Texts.Format(
             "Table_InvalidLine",
             issue.Line,
-            issue.Column == TableColumn.SoldOn ? Texts.Get("Table_SaleWithoutDate") : HardwarePageViewModel.Describe(issue.Problem!.Value));
+            issue.Column == TableColumn.SoldOn ? Texts.Get("Table_SaleWithoutDate") : HardwareLabels.Describe(issue.Problem!.Value));
     }
 
     private async Task GuardImportAsync(Func<Task> action)

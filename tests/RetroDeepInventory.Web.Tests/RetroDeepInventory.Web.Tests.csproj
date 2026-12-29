@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!-- CA1707 : les noms de tests utilisent des soulignés. -->
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <PackageReference Include="AngleSharp" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <ProjectReference Include="../../src/RetroDeepInventory.Data.Sqlite/RetroDeepInventory.Data.Sqlite.csproj" />
+    <ProjectReference Include="../../src/RetroDeepInventory.Files/RetroDeepInventory.Files.csproj" />
+    <ProjectReference Include="../../src/RetroDeepInventory.Pdf/RetroDeepInventory.Pdf.csproj" />
+    <ProjectReference Include="../../src/RetroDeepInventory.Web/RetroDeepInventory.Web.csproj" />
+  </ItemGroup>
+</Project>

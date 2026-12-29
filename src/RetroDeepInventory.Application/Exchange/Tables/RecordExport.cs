@@ -70,6 +70,28 @@ internal static class RecordExport
 
     public static byte[] Write(HardwareDraft draft, RecordRequest request, CellContext context, IReadOnlyList<RecordPhoto> photos, IRecordPdf pdf)
     {
+        var (title, fields, sections) = Collect(draft, request, context);
+        return request.Format == TableFormat.Pdf
+            ? pdf.Write(Describe(draft, request, context, photos))
+            : TableWriter.Encode(request.Format == TableFormat.Html
+                ? WriteHtml(title, request, fields, sections, photos)
+                : WriteText(title, fields, sections));
+    }
+
+    public static RecordDocument Describe(HardwareDraft draft, RecordRequest request, CellContext context, IReadOnlyList<RecordPhoto> photos)
+    {
+        var (title, fields, sections) = Collect(draft, request, context);
+        return new RecordDocument(
+            title,
+            [.. fields.Select(field => new RecordField(field.Label, TableWriter.Plain(field.Value)!))],
+            [.. sections.Select(section => new RecordList(section.Title, [.. section.Rows.Select(row => ToFields(section.Headers, row))]))],
+            request.RecordTexts[RecordText.Photos],
+            photos);
+    }
+
+    private static (string Title, List<(string Label, object? Value)> Fields, List<Section> Sections) Collect(
+        HardwareDraft draft, RecordRequest request, CellContext context)
+    {
         var fields = TableColumns.For(draft.Kind)
             .Where(column => !Detailed.Contains(column) && (!request.WithoutPersonalData || TableColumns.GroupOf(column) is null))
             .Select(column => (Label: request.Texts.Columns[column], Value: TableColumns.Read(column, draft, context)))
@@ -82,20 +104,7 @@ internal static class RecordExport
 
         fields.RemoveAll(field => field.Value is null);
         var sections = Sections(draft, request, context).Where(section => section.Rows.Count > 0).ToList();
-        var title = draft.Name ?? string.Empty;
-        if (request.Format == TableFormat.Pdf)
-        {
-            return pdf.Write(new RecordDocument(
-                title,
-                [.. fields.Select(field => new RecordField(field.Label, TableWriter.Plain(field.Value)!))],
-                [.. sections.Select(section => new RecordList(section.Title, [.. section.Rows.Select(row => ToFields(section.Headers, row))]))],
-                request.RecordTexts[RecordText.Photos],
-                photos));
-        }
-
-        return TableWriter.Encode(request.Format == TableFormat.Html
-            ? WriteHtml(title, request, fields, sections, photos)
-            : WriteText(title, fields, sections));
+        return (draft.Name ?? string.Empty, fields, sections);
     }
 
     private static IReadOnlyList<RecordField> ToFields(IReadOnlyList<string> headers, IReadOnlyList<object?> row) =>

@@ -8,7 +8,9 @@ RetroDeepInventory contient les bibliothèques suivantes. Chacune garde sa propr
 - llama.cpp et ggml
 - SkiaSharp, HarfBuzzSharp et leurs bibliothèques natives (Skia, HarfBuzz, FreeType, libpng, etc.)
 - SQLitePCLRaw. SQLite lui-même est dans le domaine public.
+- Magick.NET, ImageMagick et leurs bibliothèques natives (libheif, libde265, etc.)
 - MicroCom
+- QR Code Generator for .NET
 - Tmds.DBus
 - .NET, Entity Framework Core et .NET Community Toolkit
 
@@ -5125,3 +5127,41 @@ distributed under the License is distributed on an "AS IS" BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
+
+================================================================================
+Magick.NET et ImageMagick
+================================================================================
+
+Paquets : Magick.NET-Q8-AnyCPU, Magick.NET.Core
+
+Magick.NET est sous licence Apache 2.0. Il contient ImageMagick et une trentaine d'autres bibliothèques natives, dont
+libheif et libde265 sous licence LGPL. Toutes leurs licences sont dans le fichier THIRD-PARTY-NOTICES-IMAGEMAGICK.txt,
+livré à côté de celui-ci.
+
+================================================================================
+QR Code Generator for .NET
+================================================================================
+
+Paquets : Net.Codecrete.QrCodeGenerator
+
+MIT License
+
+Copyright (c) 2018 Manuel Bleichenbacher
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
