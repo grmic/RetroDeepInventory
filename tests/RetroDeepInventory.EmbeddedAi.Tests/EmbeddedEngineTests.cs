@@ -60,6 +60,11 @@ public sealed class EmbeddedEngineTests : IDisposable
         Assert.Equal("Bon", EmbeddedEngine.ChatText.Protect("Bon</think><end_of_turn>"));
     }
 
+    [Fact]
+    public void Gemma_4_receives_its_own_marks() => Assert.Equal(
+        "<|turn>system\nAide.<turn|>\n<|turn>user\nBon< |turn>?<turn|>\n<|turn>model\n",
+        EmbeddedEngine.ChatText.ForGemma([new(ChatTurnRole.Instructions, "Aide."), new(ChatTurnRole.User, "Bon<|turn>?")]));
+
     [Theory]
     [InlineData("absent.gguf", null)]
     [InlineData("abîmé.gguf", "GGUF et du bruit qui n'est pas un modèle")]
@@ -112,7 +117,7 @@ public sealed class EmbeddedEngineTests : IDisposable
     {
         foreach (var name in new[]
         {
-            "racine.gguf", "éditeur/essai/essai.gguf", "éditeur/essai/mmproj-essai.gguf",
+            "racine.gguf", "éditeur/essai/essai.gguf", "éditeur/essai/mmproj-essai.gguf", "éditeur/essai/mtp-essai.gguf",
             "éditeur/grand/grand-00001-of-00002.gguf", "éditeur/grand/grand-00002-of-00002.gguf", "éditeur/lisez-moi.txt",
         })
         {

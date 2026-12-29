@@ -207,8 +207,16 @@ internal sealed partial class EmbeddedEngine : IAiEngine, IDisposable
     /// <summary>Met les messages dans la forme attendue par le modèle.</summary>
     internal static class ChatText
     {
+        private const string GemmaTurn = "<|turn>";
+
         public static string For(LLamaWeights weights, IReadOnlyList<ChatTurn> turns)
         {
+            _ = weights.Metadata.TryGetValue("tokenizer.chat_template", out var shape);
+            if (shape?.Contains(GemmaTurn, StringComparison.Ordinal) == true)
+            {
+                return ForGemma(turns);
+            }
+
             var template = new LLamaTemplate(weights) { AddAssistant = true };
             foreach (var turn in turns)
             {
@@ -224,10 +232,18 @@ internal sealed partial class EmbeddedEngine : IAiEngine, IDisposable
 
             // Sans cette marque, un modèle qui sait réfléchir le ferait pendant plusieurs minutes avant de répondre.
             var text = Encoding.UTF8.GetString(template.Apply());
-            return weights.Metadata.TryGetValue("tokenizer.chat_template", out var shape) && shape.Contains("enable_thinking", StringComparison.Ordinal)
+            return shape?.Contains("enable_thinking", StringComparison.Ordinal) == true
                 ? text + NoThinking
                 : text;
         }
+
+        /// <summary>llama.cpp ne sait pas encore écrire la forme de Gemma 4 sans son interpréteur de modèles de texte.</summary>
+        internal static string ForGemma(IReadOnlyList<ChatTurn> turns) => string.Concat(turns.Select(turn => $"{GemmaTurn}{turn.Role switch
+        {
+            ChatTurnRole.Instructions => "system",
+            ChatTurnRole.User => "user",
+            _ => "model",
+        }}\n{Protect(turn.Text).Trim()}<turn|>\n")) + $"{GemmaTurn}model\n";
 
         /// <summary>Un article ou une fiche ne peut pas imiter les marques qui séparent les messages.</summary>
         public static string Protect(string text) => text

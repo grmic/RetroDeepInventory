@@ -92,8 +92,8 @@ internal sealed partial class LocalModelFiles(string folder) : IModelFiles
         }
     }
 
-    /// <summary>Partie « image » d'un modèle, ou suite d'un modèle en plusieurs fichiers : inutilisables seules.</summary>
-    [GeneratedRegex(@"^mmproj|-(?!00001-)\d{5}-of-\d{5}\.gguf$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    /// <summary>Partie « image » ou accélérateur d'un modèle, ou suite d'un modèle en plusieurs fichiers : inutilisables seules.</summary>
+    [GeneratedRegex(@"^(mmproj|mtp)-|-(?!00001-)\d{5}-of-\d{5}\.gguf$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Companion();
 
     /// <returns>Le dossier et ses sous-dossiers, les plus proches d'abord. Un lien vers un dossier peut tourner en rond : il n'est pas suivi.</returns>
