@@ -39,9 +39,16 @@ internal sealed class TableExchange(
         HardwareKind kind, HardwareFilter filter, bool includesSold, TableTexts texts, CancellationToken cancellationToken)
     {
         var context = await CreateContextAsync(texts, cancellationToken);
-        var drafts = (await store.ListAsync(kind, cancellationToken)).ToDictionary(item => item.Id, HardwareMapper.ToDraft);
+        return RowsOf(
+            kind, await store.ListAsync(kind, cancellationToken), await hardware.FindAsync(kind, filter, cancellationToken), includesSold, context);
+    }
+
+    internal static IReadOnlyList<TableRow> RowsOf(
+        HardwareKind kind, IEnumerable<HardwareItem> items, IReadOnlyList<HardwareSummary> chosen, bool includesSold, CellContext context)
+    {
+        var drafts = items.ToDictionary(item => item.Id, HardwareMapper.ToDraft);
         var columns = TableColumns.For(kind);
-        return [.. (await hardware.FindAsync(kind, filter, cancellationToken))
+        return [.. chosen
             .Where(found => (includesSold || !found.IsSold) && drafts.ContainsKey(found.Id))
             .Select(found => new TableRow(
                 found.Id, columns.ToDictionary(column => column, column => TableColumns.Read(column, drafts[found.Id], context))))];

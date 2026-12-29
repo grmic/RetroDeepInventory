@@ -14,13 +14,66 @@
   <button class="main">@Texts.Get("Hardware_Search")</button>
   <label class="check"><input type="checkbox" name="vendus" value="true" checked="@(Sold == true)" />@Texts.Get("Hardware_ShowSold")</label>
 </form>
-@if (_items.Count == 0)
+<div class="view">
+  <form method="post" action="@ListView.Path">
+    <AntiforgeryToken />
+    <input type="hidden" name="retour" value="@Address" />
+    <button name="vue" value="@ListView.Cards" aria-pressed="@(_showsTable ? "false" : "true")">@Texts.Get("List_Cards")</button>
+    <button name="vue" value="@ListView.Table" aria-pressed="@(_showsTable ? "true" : "false")">@Texts.Get("List_Table")</button>
+  </form>
+  @if (_showsTable)
+  {
+    <details>
+      <summary>@Texts.Get("List_Columns")</summary>
+      <form class="card" method="post" action="@ListView.Path">
+        <AntiforgeryToken />
+        <input type="hidden" name="retour" value="@Address" />
+        <input type="hidden" name="genre" value="@_kind" />
+        <div class="fields">
+          @foreach (var column in _possible)
+          {
+            <label class="check"><input type="checkbox" name="colonnes" value="@column" checked="@_columns.Contains(column)" />@LabelOf(column)</label>
+          }
+        </div>
+        <p class="actions"><button class="main">@Texts.Get("Web_ShowColumns")</button><button name="defaut" value="1">@Texts.Get("List_Reset")</button></p>
+      </form>
+    </details>
+  }
+</div>
+@if (_count == 0)
 {
   <p>@Texts.Get(string.IsNullOrWhiteSpace(Words) ? "Web_Empty" : "Web_NothingFound")</p>
 }
 else
 {
-  <p class="note">@Texts.Format("Web_Count", _items.Count)</p>
+  <p class="note">@Texts.Format("Web_Count", _count)</p>
+}
+@if (_showsTable && _count > 0)
+{
+  <div class="table" tabindex="0" role="region" aria-label="@TableLabels.TitleOf(_kind)">
+    <table>
+      <thead>
+        <tr>
+          @foreach (var column in _columns)
+          {
+            <th scope="col" aria-sort="@(column != _sort ? null : _isDescending ? "descending" : "ascending")"><a href="@SortAddress(column)">@LabelOf(column)</a></th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @foreach (var row in _rows.Take(_shown))
+        {
+          <tr>
+            <th scope="row"><a href="/fiche/@row.Id">@TableCells.Write(row.Cells[TableColumn.Name])</a></th>
+            @foreach (var column in _columns.Skip(1))
+            {
+              <td class="@(row.Cells[column] is int or decimal ? "number" : null)">@TableCells.Write(row.Cells[column])</td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
 }
 <ul class="items">
   @foreach (var item in _items.Take(_shown))
@@ -43,7 +96,7 @@ else
     </li>
   }
 </ul>
-@if (_items.Count > _shown)
+@if (_count > _shown)
 {
   <p><a class="button" href="@MoreAddress">@Texts.Get("Web_More")</a></p>
 }
@@ -52,7 +105,14 @@ else
   private const int PageSize = 100;
   private HardwareKind _kind;
   private int _shown;
+  private int _count;
+  private bool _showsTable;
+  private bool _isDescending;
+  private TableColumn _sort;
   private IReadOnlyList<HardwareSummary> _items = [];
+  private IReadOnlyList<TableRow> _rows = [];
+  private IReadOnlyList<TableColumn> _columns = [];
+  private IReadOnlyList<TableColumn> _possible = [];
 
   internal static readonly IReadOnlyList<(HardwareKind Kind, string Path)> Paths =
   [
@@ -71,17 +131,45 @@ else
   [SupplyParameterFromQuery(Name = "nombre")]
   private int? Shown { get; set; }
 
-  private string MoreAddress => Context.Request.Path + QueryString.Create("mots", Words ?? string.Empty)
-    .Add("vendus", Sold == true ? "true" : "false").Add("nombre", (_shown + PageSize).ToString(CultureInfo.InvariantCulture));
+  [SupplyParameterFromQuery(Name = "tri")]
+  private string? Sort { get; set; }
+
+  private string Address => Context.Request.Path + Context.Request.QueryString;
+
+  private string MoreAddress => AddressOf(_sort, _isDescending, _shown + PageSize);
+
+  // Un second appui sur le même titre inverse l'ordre.
+  private string SortAddress(TableColumn column) => AddressOf(column, column == _sort && !_isDescending, _shown);
+
+  private string AddressOf(TableColumn sort, bool isDescending, int count) => Context.Request.Path + QueryString.Create("mots", Words ?? string.Empty)
+    .Add("vendus", Sold == true ? "true" : "false").Add("nombre", count.ToString(CultureInfo.InvariantCulture))
+    .Add("tri", isDescending ? $"-{sort}" : $"{sort}");
+
+  private string LabelOf(TableColumn column) => TableLabels.ColumnLabel(column, _kind);
 
   protected override async Task OnInitializedAsync()
   {
     _kind = Paths.FirstOrDefault(entry => Context.Request.Path.StartsWithSegments(entry.Path), Paths[0]).Kind;
     _shown = Math.Max(PageSize, Shown ?? 0);
     var words = Words is { Length: > 200 } ? Words[..200] : Words;
-    var found = await Reader.FindAsync(
-      _kind, new HardwareFilter { Words = words }, Session.Current(Context)!.SeesPersonalData, Context.RequestAborted);
-    _items = [.. found.Where(item => Sold == true || !item.IsSold)];
+    var filter = new HardwareFilter { Words = words };
+    var seesPersonalData = Session.Current(Context)!.SeesPersonalData;
+    _showsTable = ListView.ShowsTable(Context);
+    if (!_showsTable)
+    {
+      var found = await Reader.FindAsync(_kind, filter, seesPersonalData, Context.RequestAborted);
+      _items = [.. found.Where(item => Sold == true || !item.IsSold)];
+      _count = _items.Count;
+      return;
+    }
+
+    _possible = [.. ListView.ColumnsFor(_kind, seesPersonalData).Skip(1)];
+    _columns = ListView.Chosen(Context, _kind, seesPersonalData);
+    _isDescending = Sort is ['-', ..];
+    _sort = Enum.TryParse<TableColumn>(Sort?.TrimStart('-'), out var sort) && _columns.Contains(sort) ? sort : TableColumn.Name;
+    var rows = await Reader.ListAsync(_kind, filter, Sold == true, seesPersonalData, TableLabels.For(_kind), Context.RequestAborted);
+    _rows = [.. _isDescending ? rows.OrderByDescending(row => row.Cells[_sort], TableCells.Order) : rows.OrderBy(row => row.Cells[_sort], TableCells.Order)];
+    _count = _rows.Count;
   }
 
   private static string Details(HardwareSummary item) => string.Join(" · ", new[]

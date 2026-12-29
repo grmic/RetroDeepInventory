@@ -12,7 +12,7 @@ internal static class FactLabels
     {
         FactField.Manufacturer => kind == HardwareKind.Software ? "Software_Publisher" : "Hardware_Manufacturer",
         FactField.Year => "Hardware_Year",
-        FactField.Family => "Hardware_Family",
+        FactField.Family => kind == HardwareKind.Peripheral ? "Peripheral_Machine" : "Hardware_Family",
         FactField.Category => "Hardware_Category",
         FactField.PeripheralType or FactField.SoftwareType => "Table_Type",
         FactField.SoftwareGenre => "Software_Genre",

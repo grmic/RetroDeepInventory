@@ -79,7 +79,7 @@ public static class TableLabels
         TableColumn.Name => "Hardware_Name",
         TableColumn.Manufacturer => kind == HardwareKind.Software ? "Software_Publisher" : "Hardware_Manufacturer",
         TableColumn.Year => "Hardware_Year",
-        TableColumn.Family => "Hardware_Family",
+        TableColumn.Family => kind == HardwareKind.Peripheral ? "Peripheral_Machine" : "Hardware_Family",
         TableColumn.Category => "Hardware_Category",
         TableColumn.PeripheralType or TableColumn.SoftwareType => "Table_Type",
         TableColumn.SoftwareGenre => "Software_Genre",

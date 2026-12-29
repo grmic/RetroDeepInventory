@@ -172,6 +172,26 @@ public static partial class TableColumns
     public static IReadOnlyList<TableColumn> For(HardwareKind kind) =>
         [.. Enum.GetValues<TableColumn>().Where(column => Rules[column].Kinds is [] || Rules[column].Kinds.Contains(kind))];
 
+    /// <summary>Colonnes de la vue Liste tant que l'utilisateur n'en a pas choisi d'autres.</summary>
+    public static IReadOnlyList<TableColumn> Usual(HardwareKind kind) => kind switch
+    {
+        HardwareKind.Machine =>
+        [
+            TableColumn.Name, TableColumn.Manufacturer, TableColumn.Year, TableColumn.Family, TableColumn.Condition,
+            TableColumn.Working, TableColumn.Location,
+        ],
+        HardwareKind.Peripheral =>
+        [
+            TableColumn.Name, TableColumn.Manufacturer, TableColumn.PeripheralType, TableColumn.Connector, TableColumn.Condition,
+            TableColumn.Working, TableColumn.Location,
+        ],
+        _ =>
+        [
+            TableColumn.Name, TableColumn.Platform, TableColumn.Manufacturer, TableColumn.SoftwareType, TableColumn.SoftwareGenre,
+            TableColumn.Medium, TableColumn.MediumCount, TableColumn.Condition, TableColumn.Location,
+        ],
+    };
+
     /// <summary>Groupe de données personnelles de la colonne, ou <see langword="null"/>.</summary>
     public static PersonalData? GroupOf(TableColumn column) => Rules[column].Group;
 

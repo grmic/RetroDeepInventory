@@ -24,10 +24,13 @@ public enum FieldType
 /// <param name="Type">Forme de la saisie.</param>
 /// <param name="Suggestions">Valeurs proposées à la saisie, sans obligation.</param>
 /// <param name="Choices">Seules valeurs possibles.</param>
+/// <param name="Groups">Autres valeurs proposées, rangées sous un titre.</param>
+/// <param name="IsTyped">On écrit d'abord : les suggestions aident à la frappe au lieu de former une liste déroulante.</param>
 /// <param name="Default">Valeur d'une nouvelle ligne. Elle ne suffit pas à rendre la ligne remplie.</param>
 public sealed record Field(
     string Name, string Label, FieldType Type = FieldType.Text, IReadOnlyList<string>? Suggestions = null,
-    IReadOnlyList<KeyValuePair<string, string>>? Choices = null, string? Default = null);
+    IReadOnlyList<KeyValuePair<string, string>>? Choices = null, string? Default = null,
+    IReadOnlyList<KeyValuePair<string, IReadOnlyList<string>>>? Groups = null, bool IsTyped = false);
 
 /// <param name="Title">Titre.</param>
 /// <param name="Fields">Champs de la partie, ou d'une ligne si <paramref name="List"/> est donné.</param>
@@ -85,10 +88,10 @@ internal static class RecordForm
         var sections = new List<Section>
         {
             new(Texts.Get("Hardware_Model"), Only(
-                (true, Of("nom", "Hardware_Name", NamesOf(models))),
+                (true, Of("nom", "Hardware_Name", NamesOf(models)) with { IsTyped = true }),
                 (isSoftware, Of("plate-forme", "Software_PlatformField", known.Platforms)),
                 (true, Of("fabricant", isSoftware ? "Software_Publisher" : "Hardware_Manufacturer", known.Manufacturers)),
-                (!isSoftware, Of("famille", "Hardware_Family", known.Families)),
+                (!isSoftware, Of("famille", isPeripheral ? "Peripheral_Machine" : "Hardware_Family", known.Families)),
                 (isMachine, Of("categorie", "Hardware_Category", known.Categories)),
                 (isPeripheral, Of("type-peripherique", "Hardware_PeripheralType", known.PeripheralTypes)),
                 (isPeripheral, Of("connecteur", "Hardware_Connector", Join(Texts.List("Hardware_UsualConnectors"), known.Connectors))),
@@ -125,11 +128,11 @@ internal static class RecordForm
                 (!isSoftware, Of("clavier", "Hardware_Keyboard", Join(UsualKeyboardLayouts, known.KeyboardLayouts))),
                 (isSoftware, Of("support", "Software_Medium", known.Media)),
                 (isSoftware, Typed("nombre-supports", "Software_MediumCount", FieldType.Whole)),
-                (isSoftware, Of("format", "Software_MediumFormat", known.MediumFormats)),
+                (isSoftware, Of("format", "Software_MediumFormat", known.MediumFormats) with { Groups = MediaCatalog.FormatsByMedium }),
                 (isSoftware, Typed("scc", "Web_SccChip", FieldType.Check)),
                 (isSoftware, Typed("megarom", "Web_MegaRom", FieldType.Check)),
                 (isSoftware, Of("version", "Software_Version")),
-                (isSoftware, Of("langue", "Software_Language", known.SoftwareLanguages)),
+                (isSoftware, Of("langue", "Software_Language", Join(Texts.List("Software_UsualLanguages"), known.SoftwareLanguages))),
                 (true, Of("serie", isSoftware ? "Software_Serial" : "Hardware_Serial")),
                 (true, Of("emplacement", "Hardware_Location", known.Locations)),
                 (!isSoftware, Typed("modifications", "Hardware_Modifications", FieldType.LongText)),

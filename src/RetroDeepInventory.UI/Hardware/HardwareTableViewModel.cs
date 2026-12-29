@@ -140,28 +140,7 @@ public sealed partial class HardwareTableViewModel : ObservableObject
         return columns.Exists(column => column.Column == TableColumn.Name) ? columns : null;
     }
 
-    private List<ListColumn> DefaultLayout()
-    {
-        TableColumn[] columns = _kind switch
-        {
-            HardwareKind.Machine =>
-            [
-                TableColumn.Name, TableColumn.Manufacturer, TableColumn.Year, TableColumn.Family, TableColumn.Condition,
-                TableColumn.Working, TableColumn.Location,
-            ],
-            HardwareKind.Peripheral =>
-            [
-                TableColumn.Name, TableColumn.Manufacturer, TableColumn.PeripheralType, TableColumn.Connector, TableColumn.Condition,
-                TableColumn.Working, TableColumn.Location,
-            ],
-            _ =>
-            [
-                TableColumn.Name, TableColumn.Platform, TableColumn.Manufacturer, TableColumn.SoftwareType, TableColumn.SoftwareGenre,
-                TableColumn.Medium, TableColumn.MediumCount, TableColumn.Condition, TableColumn.Location,
-            ],
-        };
-        return [.. columns.Select(column => CreateColumn(column))];
-    }
+    private List<ListColumn> DefaultLayout() => [.. TableColumns.Usual(_kind).Select(column => CreateColumn(column))];
 
     private ListColumn CreateColumn(TableColumn column, double? width = null) => new(
         column,

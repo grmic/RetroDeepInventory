@@ -203,7 +203,7 @@ else
 
   private string? ValueOf(Field field) => _values[field.Name] is { Length: > 0 } value ? value : field.Default;
 
-  private static bool HasSuggestions(Field field) => field.Suggestions is { Count: > 0 };
+  private static bool HasSuggestions(Field field) => field.IsTyped && field.Suggestions is { Count: > 0 };
 
   private static string? ListId(Section part, Field field) => HasSuggestions(field) ? $"choix-{part.List}-{field.Name}" : null;
 }

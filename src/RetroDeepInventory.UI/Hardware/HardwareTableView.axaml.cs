@@ -9,6 +9,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using RetroDeepInventory.Application.Exchange.Tables;
+using RetroDeepInventory.Presentation;
 
 namespace RetroDeepInventory.UI.Hardware;
 
@@ -98,28 +99,15 @@ public sealed partial class HardwareTableView : UserControl
     private sealed class CellText(TableColumn column) : IValueConverter
     {
         public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-            (value as TableRow)?.Cells.GetValueOrDefault(column) switch
-            {
-                DateOnly date => date.ToString("d", CultureInfo.CurrentCulture),
-                decimal number => number.ToString("N2", CultureInfo.CurrentCulture),
-                int number => number.ToString(CultureInfo.CurrentCulture),
-                string text => text.ReplaceLineEndings(" "),
-                _ => null,
-            };
+            TableCells.Write((value as TableRow)?.Cells.GetValueOrDefault(column));
 
         public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
             throw new NotSupportedException();
     }
 
-    /// <summary>Trie les nombres et les dates par valeur, et les textes selon la langue. Une case vide vient en premier.</summary>
     private sealed class CellComparer(TableColumn column) : IComparer
     {
-        public int Compare(object? x, object? y) =>
-            (Read(x), Read(y)) switch
-            {
-                (string left, string right) => CultureInfo.CurrentCulture.CompareInfo.Compare(left, right, CompareOptions.IgnoreCase),
-                var (left, right) => Comparer.Default.Compare(left, right),
-            };
+        public int Compare(object? x, object? y) => TableCells.Order.Compare(Read(x), Read(y));
 
         private object? Read(object? row) => (row as TableRow)?.Cells.GetValueOrDefault(column);
     }

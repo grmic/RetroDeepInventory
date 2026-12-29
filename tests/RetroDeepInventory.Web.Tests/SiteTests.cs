@@ -144,6 +144,35 @@ public sealed class SiteTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_list_view_is_kept_sorted_and_has_chosen_columns()
+    {
+        await _site.StartAsync();
+        foreach (var (name, year) in new[] { ("Amiga 500", 1987), ("ZX81", 1981), ("MO5", 1984) })
+        {
+            await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = name, Year = year, Processor = $"Puce {year}" });
+        }
+
+        using var browser = await _site.SignInAsync("Zem");
+        Assert.DoesNotContain("<table", await browser.ReadAsync("/machines"), StringComparison.Ordinal);
+        var kept = await browser.PostAsync("/machines", "/affichage", ("vue", "liste"), ("retour", "/machines?mots=5"));
+        Assert.Equal("/machines?mots=5", kept.Headers.Location!.OriginalString);
+        async Task<string[]> NamesAsync(string address) =>
+            [.. new AngleSharp.Html.Parser.HtmlParser().ParseDocument(await browser.ReadAsync(address)).QuerySelectorAll("tbody th").Select(cell => cell.TextContent)];
+        Assert.Equal(["Amiga 500", "MO5"], await NamesAsync("/machines?mots=5"));
+        Assert.Equal(["ZX81", "MO5", "Amiga 500"], await NamesAsync("/machines?tri=Year"));
+        Assert.Equal(["Amiga 500", "MO5", "ZX81"], await NamesAsync("/machines?tri=-Year"));
+        Assert.Equal(3, (await NamesAsync("/machines?tri=nimporte")).Length);
+
+        Assert.DoesNotContain("Puce", await browser.ReadAsync("/machines"), StringComparison.Ordinal);
+        await browser.PostAsync("/machines", "/affichage", ("genre", "Machine"), ("colonnes", "Processor"), ("colonnes", "inconnue"));
+        Assert.Contains("Puce 1984", await browser.ReadAsync("/machines"), StringComparison.Ordinal);
+        await browser.PostAsync("/machines", "/affichage", ("genre", "Machine"), ("defaut", "1"));
+        Assert.DoesNotContain("Puce", await browser.ReadAsync("/machines"), StringComparison.Ordinal);
+        await browser.PostAsync("/machines", "/affichage", ("vue", "fiches"));
+        Assert.DoesNotContain("<table", await browser.ReadAsync("/machines"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_visitor_never_sees_or_finds_personal_data()
     {
         await _site.StartAsync();
@@ -172,6 +201,15 @@ public sealed class SiteTests : IAsyncLifetime
         Assert.Contains("Alimentation", pages, StringComparison.Ordinal);
         Assert.DoesNotContain("SECRET", pages, StringComparison.Ordinal);
         Assert.DoesNotContain("4242", pages, StringComparison.Ordinal);
+
+        // Même en demandant ces colonnes, la vue Liste ne montre rien de plus.
+        await visitor.PostAsync("/machines", "/affichage", ("vue", "liste"), ("retour", "/machines"));
+        await visitor.PostAsync("/machines", "/affichage", ("genre", "Machine"), ("colonnes", "Processor"), ("colonnes", "Seller"), ("colonnes", "PurchasePrice"), ("colonnes", "SerialNumber"));
+        var table = await visitor.ReadAsync("/machines?tri=-Seller");
+        Assert.Contains("MOS 6510", table, StringComparison.Ordinal);
+        Assert.DoesNotContain("SECRET", table, StringComparison.Ordinal);
+        Assert.DoesNotContain("value=\"Seller\"", table, StringComparison.Ordinal);
+        Assert.DoesNotContain("4242", table, StringComparison.Ordinal);
         Assert.Contains("Aucune fiche ne correspond.", await visitor.ReadAsync("/machines?mots=vendeur"), StringComparison.Ordinal);
         Assert.Equal("image/jpeg", (await visitor.GetAsync($"/fiche/{id}/photo/{photo.Id}?mini=true")).Content.Headers.ContentType!.MediaType);
 

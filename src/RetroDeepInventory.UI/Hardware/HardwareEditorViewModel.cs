@@ -191,6 +191,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         KeyboardLayouts =
             [.. UsualKeyboardLayouts.Union(suggestions.KeyboardLayouts, StringComparer.CurrentCultureIgnoreCase)];
         Connectors = [.. Texts.List("Hardware_UsualConnectors").Union(suggestions.Connectors, StringComparer.CurrentCultureIgnoreCase)];
+        SoftwareLanguages = [.. Texts.List("Software_UsualLanguages").Union(suggestions.SoftwareLanguages, StringComparer.CurrentCultureIgnoreCase)];
         UpkeepTasks = [.. Texts.List("Upkeep_UsualTasks").Union(suggestions.UpkeepTasks, StringComparer.CurrentCultureIgnoreCase)];
         ModelNames = NamesOf(models);
         Conditions =
@@ -373,6 +374,9 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     public bool HasCompatibilities => !IsMachine;
 
+    /// <summary>La famille d'un périphérique est celle de la machine à laquelle il se branche.</summary>
+    public string FamilyLabel => Texts.Get(IsPeripheral ? "Peripheral_Machine" : "Hardware_Family");
+
     public string ManufacturerLabel => Texts.Get(IsSoftware ? "Software_Publisher" : "Hardware_Manufacturer");
 
     public string SpecsTitle => Texts.Get(IsSoftware ? "Software_Requirements" : "Hardware_Specs");
@@ -388,6 +392,8 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     public IReadOnlyList<string> KeyboardLayouts { get; }
 
     public IReadOnlyList<string> Connectors { get; }
+
+    public IReadOnlyList<string> SoftwareLanguages { get; }
 
     /// <summary>Formats du support choisi, par exemple ceux des disquettes 3 pouces.</summary>
     public IReadOnlyList<string> MediumFormats => MediaCatalog.FormatsOf(Medium, Suggestions.MediumFormats);

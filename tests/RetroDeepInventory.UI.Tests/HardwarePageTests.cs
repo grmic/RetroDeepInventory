@@ -511,6 +511,19 @@ public sealed class HardwarePageTests : IDisposable
         window.UpdateLayout();
         var box = window.GetVisualDescendants().OfType<AutoCompleteBox>()
             .Single(box => box.IsEffectivelyVisible && ReferenceEquals(box.ItemsSource, page.Editor.Suggestions.Families));
+        // La flèche montre toute la liste, même si le champ est rempli.
+        var arrow = Assert.Single(box.GetVisualDescendants().OfType<Button>(), button => button.IsEffectivelyVisible);
+        page.Editor.Family = "MSX";
+        arrow.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        await WaitUntilAsync(() => box.IsDropDownOpen);
+        window.UpdateLayout();
+        Assert.Equal(page.Editor.Suggestions.Families.Count, box.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.Popup>().Single()
+            .Child!.GetVisualDescendants().OfType<ListBox>().Single().ItemCount);
+        Screenshot.Save(window, "liste-deroulante.png");
+        arrow.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        Assert.False(box.IsDropDownOpen);
+        page.Editor.Family = null;
+
         box.GetVisualDescendants().OfType<TextBox>().Single().Focus();
         window.KeyTextInput("M");
         await WaitUntilAsync(() => box.IsDropDownOpen);

@@ -304,7 +304,7 @@
     <value>Supprimer cette fiche, ses photos et ses documents ?</value>
   </data>
   <data name="Hardware_NewFamily" xml:space="preserve">
-    <value>La famille « {0} » n’existe pas encore.</value>
+    <value>La famille de machines « {0} » n’existe pas encore.</value>
   </data>
   <data name="Hardware_NewCategory" xml:space="preserve">
     <value>La catégorie « {0} » n’existe pas encore.</value>
@@ -1898,5 +1898,23 @@ Transmets-le à cette personne. Il ne sera plus affiché, et elle devra le rempl
   </data>
   <data name="Problem_NotAnMsxCartridge" xml:space="preserve">
     <value>Les cases SCC et MegaROM demandent le support « Cartouche » et la plate-forme MSX ou MSX2.</value>
+  </data>
+  <data name="Common_ShowChoices" xml:space="preserve">
+    <value>Afficher les choix</value>
+  </data>
+  <data name="Web_OtherValue" xml:space="preserve">
+    <value>Autre valeur…</value>
+  </data>
+  <data name="Web_OtherValueOf" xml:space="preserve">
+    <value>{0}, autre valeur</value>
+  </data>
+  <data name="Software_UsualLanguages" xml:space="preserve">
+    <value>Français|Anglais|Allemand|Italien|Espagnol|Néerlandais|Japonais|Multilingue</value>
+  </data>
+  <data name="Web_ShowColumns" xml:space="preserve">
+    <value>Afficher ces colonnes</value>
+  </data>
+  <data name="Peripheral_Machine" xml:space="preserve">
+    <value>Machine</value>
   </data>
 </root>

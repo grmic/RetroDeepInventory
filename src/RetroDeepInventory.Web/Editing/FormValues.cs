@@ -7,6 +7,9 @@ namespace RetroDeepInventory.Web.Editing;
 internal sealed class FormValues
 {
     public const string Checked = "oui";
+
+    /// <summary>Choix d'une liste déroulante qui renvoie au champ de texte placé dessous.</summary>
+    public const string Other = "-autre-";
     private readonly Dictionary<string, string> _values = [];
 
     /// <summary>Un nombre, une date ou un choix lu jusqu'ici n'a pas de sens.</summary>
@@ -16,12 +19,15 @@ internal sealed class FormValues
 
     public static string Key(string list, int row, string name) => $"{list}.{row.ToString(CultureInfo.InvariantCulture)}.{name}";
 
+    public static string OtherKey(string key) => $"{key}-autre";
+
     public static FormValues From(IFormCollection form)
     {
         var values = new FormValues();
         foreach (var (key, value) in form)
         {
-            values._values[key] = value.ToString().ReplaceLineEndings("\n");
+            var text = value == Other ? form[OtherKey(key)] : value;
+            values._values[key] = text.ToString().ReplaceLineEndings("\n");
         }
 
         return values;

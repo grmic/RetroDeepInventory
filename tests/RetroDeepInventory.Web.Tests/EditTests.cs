@@ -135,6 +135,12 @@ public sealed class EditTests : IAsyncLifetime
         var draft = (await Hardware.GetAsync(id, None))!;
         Assert.Equal(("MSX", true, true, "Relue"), (draft.Platform, draft.HasSccChip, draft.IsMegaRom, draft.Notes));
 
+        // Une valeur absente de la liste s'écrit dans le champ placé dessous.
+        Assert.Contains("<select name=\"plate-forme\"", await browser.ReadAsync(page), StringComparison.Ordinal);
+        var asked = await browser.SubmitAsync($"/fiche/{id}/modifier", null, ("support", "-autre-"), ("support-autre", "Cartouche double"));
+        await AssertSavedAsync(await browser.SubmitAsync($"/fiche/{id}/modifier", await asked.Content.ReadAsStringAsync(None), ("creer", "oui")), id);
+        Assert.Equal("Cartouche double", (await Hardware.GetAsync(id, None))!.Medium);
+
         await browser.SubmitAsync(page, null, ("nom", "Salamander"), ("plate-forme", "Amiga"));
         await browser.SubmitAsync(page, null, ("nom", "Salamander"), ("plate-forme", "MSX"));
         Assert.Equal(["Amiga", "MSX", "MSX"],

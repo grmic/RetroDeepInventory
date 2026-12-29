@@ -145,6 +145,11 @@ internal static class Site
         }).AllowAnonymous();
         site.MapPost(SignInPath, SignInAsync).AllowAnonymous();
         site.MapPost("/langue", ChooseLanguage).AllowAnonymous();
+        site.MapPost(ListView.Path, (IFormCollection form, HttpContext context) =>
+        {
+            ListView.Keep(context, form);
+            return Results.LocalRedirect(SafeReturn(form["retour"]));
+        });
         site.MapPost("/deconnexion", async (HttpContext context, [FromForm] string? _) =>
         {
             await context.SignOutAsync();

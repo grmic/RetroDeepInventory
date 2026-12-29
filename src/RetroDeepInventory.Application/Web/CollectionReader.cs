@@ -14,9 +14,22 @@ internal sealed class CollectionReader(
     public async Task<IReadOnlyList<HardwareSummary>> FindAsync(
         HardwareKind kind, HardwareFilter filter, bool seesPersonalData, CancellationToken cancellationToken)
     {
+        return HardwareService.Select(await ReadAsync(kind, seesPersonalData, cancellationToken), filter);
+    }
+
+    public async Task<IReadOnlyList<TableRow>> ListAsync(
+        HardwareKind kind, HardwareFilter filter, bool includesSold, bool seesPersonalData, TableTexts texts, CancellationToken cancellationToken)
+    {
+        var items = await ReadAsync(kind, seesPersonalData, cancellationToken);
+        var context = CellContext.Create(texts, await conditions.ListAsync(cancellationToken));
+        return TableExchange.RowsOf(kind, items, HardwareService.Select(items, filter), includesSold, context);
+    }
+
+    private async Task<IReadOnlyList<HardwareItem>> ReadAsync(HardwareKind kind, bool seesPersonalData, CancellationToken cancellationToken)
+    {
         // Effacer avant de chercher : une recherche ne doit pas confirmer le nom d'un vendeur caché.
         var items = await store.ListAsync(kind, cancellationToken);
-        return HardwareService.Select(seesPersonalData ? items : items.Select(PersonalDataEraser.Erase), filter);
+        return seesPersonalData ? items : [.. items.Select(PersonalDataEraser.Erase)];
     }
 
     public async Task<RecordView?> OpenAsync(

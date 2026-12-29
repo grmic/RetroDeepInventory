@@ -304,7 +304,7 @@
     <value>Delete this record, its photos and its documents?</value>
   </data>
   <data name="Hardware_NewFamily" xml:space="preserve">
-    <value>The family “{0}” does not exist yet.</value>
+    <value>The machine family “{0}” does not exist yet.</value>
   </data>
   <data name="Hardware_NewCategory" xml:space="preserve">
     <value>The category “{0}” does not exist yet.</value>
@@ -1898,5 +1898,23 @@ Give it to this person. It will not be shown again, and they will have to replac
   </data>
   <data name="Problem_NotAnMsxCartridge" xml:space="preserve">
     <value>The SCC and MegaROM boxes need the “Cartridge” medium and the MSX or MSX2 platform.</value>
+  </data>
+  <data name="Common_ShowChoices" xml:space="preserve">
+    <value>Show the choices</value>
+  </data>
+  <data name="Web_OtherValue" xml:space="preserve">
+    <value>Other value…</value>
+  </data>
+  <data name="Web_OtherValueOf" xml:space="preserve">
+    <value>{0}, other value</value>
+  </data>
+  <data name="Software_UsualLanguages" xml:space="preserve">
+    <value>English|French|German|Italian|Spanish|Dutch|Japanese|Multilingual</value>
+  </data>
+  <data name="Web_ShowColumns" xml:space="preserve">
+    <value>Show these columns</value>
+  </data>
+  <data name="Peripheral_Machine" xml:space="preserve">
+    <value>Machine</value>
   </data>
 </root>

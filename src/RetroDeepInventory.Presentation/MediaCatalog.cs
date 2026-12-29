@@ -16,6 +16,10 @@ public static class MediaCatalog
         ("Media_EightInch", "Media_EightInchFormats"),
     ];
 
+    /// <summary>Formats de chaque sorte de disquette.</summary>
+    public static IReadOnlyList<KeyValuePair<string, IReadOnlyList<string>>> FormatsByMedium =>
+        [.. Disks.Select(disk => KeyValuePair.Create(Texts.Get(disk.Name), Texts.List(disk.Formats)))];
+
     /// <summary>
     /// Formats de ce support, reconnu dans toutes les langues : une fiche garde le nom choisi à sa saisie.
     /// Un support inconnu ne propose que les formats déjà saisis.

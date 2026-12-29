@@ -18,6 +18,10 @@ public interface ICollectionReader
     Task<IReadOnlyList<HardwareSummary>> FindAsync(
         HardwareKind kind, HardwareFilter filter, bool seesPersonalData, CancellationToken cancellationToken = default);
 
+    /// <summary>Lignes de la vue Liste, triées par nom.</summary>
+    Task<IReadOnlyList<TableRow>> ListAsync(
+        HardwareKind kind, HardwareFilter filter, bool includesSold, bool seesPersonalData, TableTexts texts, CancellationToken cancellationToken = default);
+
     /// <returns><see langword="null"/> si la fiche n'existe pas.</returns>
     Task<RecordView?> OpenAsync(
         Guid id, bool seesPersonalData, Func<HardwareKind, RecordTexts> texts, CancellationToken cancellationToken = default);
