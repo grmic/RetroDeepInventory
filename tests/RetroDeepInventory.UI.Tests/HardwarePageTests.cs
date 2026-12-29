@@ -49,9 +49,11 @@ public sealed class HardwarePageTests : IDisposable
     private readonly FakeChat _chat = new();
     private readonly FakeCertificates _certificates = new();
     private readonly FakeModelFiles _models = new();
-    private readonly ServiceProvider _services;
+    private ServiceProvider _services;
 
-    public HardwarePageTests() => _services = new ServiceCollection()
+    public HardwarePageTests() => _services = CreateServices();
+
+    private ServiceProvider CreateServices() => new ServiceCollection()
         .AddLogging()
         .AddApplicationModule()
         .AddSqliteDataModule()
@@ -945,9 +947,14 @@ public sealed class HardwarePageTests : IDisposable
     [AvaloniaFact]
     public async Task A_missing_database_is_not_replaced_by_an_empty_one()
     {
-        var (_, page) = await OpenAsync();
+        var (window, page) = await OpenAsync();
         await AddAsync(page, editor => editor.Name = "Amiga 500");
+
+        // Le logiciel se ferme, puis la base disparaît avant le lancement suivant.
+        window.Close();
+        await _services.DisposeAsync();
         SqliteConnection.ClearAllPools();
+        _services = CreateServices();
         var path = Path.Combine(_folder, "collection.db");
         var moved = Path.Combine(_folder, "deplacee.db");
         foreach (var suffix in new[] { "", "-wal", "-shm" })
@@ -959,8 +966,8 @@ public sealed class HardwarePageTests : IDisposable
         }
 
         var main = _services.GetRequiredService<MainViewModel>();
-        main.IsReady = false;
         await main.InitializeAsync();
+        Assert.False(main.IsReady);
         Assert.Equal(Texts.Format("Storage_Missing", path), main.StartupError);
         Assert.False(File.Exists(path));
 
