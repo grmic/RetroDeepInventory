@@ -90,14 +90,16 @@ public class LookupTests
         using var handler = new Handler(request => request.RequestUri!.AbsolutePath == "/usage"
             ? """{"key":{"usage":3,"limit":null},"account":{"plan_usage":7,"plan_limit":1000}}"""
             : """
-              {"results":[{"title":"Un","url":"https://a.test/1","content":"Extrait","raw_content":"Page entière"},
+              {"answer":"Un résumé","results":[{"title":"Un","url":"https://a.test/1","content":"Extrait","raw_content":"Page entière"},
               {"title":"Deux","url":"http://b.test","content":"x"},{"title":"Trois","url":"javascript:alert(1)","content":"x"},
               {"title":"Quatre","url":"https://c.test","content":"","raw_content":null}]}
               """);
         using var services = Create(handler);
         var search = services.GetRequiredService<IWebSearch>();
 
-        Assert.Equal([new FoundPage("Un", new Uri("https://a.test/1"), "Extrait\nPage entière")], await search.SearchAsync("tvly-cle", "Canon V-20", None));
+        var found = await search.SearchAsync("tvly-cle", "Canon V-20", None);
+        Assert.Equal("Un résumé", found.Summary);
+        Assert.Equal([new FoundPage("Un", new Uri("https://a.test/1"), "Extrait\nPage entière")], found.Pages);
         Assert.Equal(new SearchCredits(7, 1000), await search.CheckAsync("tvly-cle", None));
         Assert.Equal(["https://api.tavily.com/search", "https://api.tavily.com/usage"], handler.Requests.Select(request => request.Address.AbsoluteUri));
         Assert.Equal("Canon V-20", JsonNode.Parse(handler.Requests[0].Body!)!["query"]!.GetValue<string>());
@@ -198,6 +200,7 @@ public class LookupTests
         Assert.Equal(["", "Atari", "MSX"], sent["response_format"]!["json_schema"]!["schema"]!["properties"]!["Family"]!["enum"]!
             .AsArray().Select(choice => (string?)choice));
         Assert.Contains("Texte  piégé", (string?)sent["messages"]![1]!["content"], StringComparison.Ordinal);
+        Assert.Contains("objet JSON", (string?)sent["messages"]![0]!["content"], StringComparison.Ordinal);
     }
 
     [Fact]

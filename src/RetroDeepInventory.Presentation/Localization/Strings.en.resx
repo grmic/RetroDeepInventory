@@ -2566,4 +2566,13 @@ Give it to this person. It will not be shown again, and they will have to replac
   <data name="Chat_SearchWarning" xml:space="preserve">
     <value>Tavily receives the name of the item and words from your question: do not write anything private in it.</value>
   </data>
+  <data name="WebSearch_NotNeeded" xml:space="preserve">
+    <value>No Internet search: the AI considered its answer complete. To force one, write "search the Internet" in your question.</value>
+  </data>
+  <data name="WebSearch_NoPage" xml:space="preserve">
+    <value>Tavily found no page for "{0}".</value>
+  </data>
+  <data name="WebSearch_Done" xml:space="preserve">
+    <value>Search made with Tavily: "{0}".</value>
+  </data>
 </root>

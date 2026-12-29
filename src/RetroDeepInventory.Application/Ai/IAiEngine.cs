@@ -31,7 +31,7 @@ internal static class AiEngines
     public static async Task<IReadOnlyDictionary<string, string>?> ReadFieldsAsync(
         this IEnumerable<IAiEngine> engines, AiServer server, IReadOnlyList<ChatTurn> turns, IReadOnlyList<AiField> fields, int maxTokens, CancellationToken cancellationToken)
     {
-        var answer = await engines.For(server.Address).FillAsync(server, turns, fields, maxTokens, cancellationToken);
+        var answer = await engines.For(server.Address).FillAsync(server, WithFormat(turns, fields), fields, maxTokens, cancellationToken);
 
         // Un modèle qui réfléchit écrit parfois du texte, et même des accolades, avant sa réponse.
         var thinking = answer.LastIndexOf(EndOfThinking, StringComparison.Ordinal);
@@ -44,4 +44,17 @@ internal static class AiEngines
                 .Where(field => field.Value.Length > 0)
                 .ToDictionary(field => field.Name, field => field.Value));
     }
+
+    /// <summary>
+    /// Le moteur impose déjà ce format. Un modèle qui ne le connaît pas voudrait écrire autre chose, et remplit mal ses champs.
+    /// </summary>
+    private static IReadOnlyList<ChatTurn> WithFormat(IReadOnlyList<ChatTurn> turns, IReadOnlyList<AiField> fields) =>
+    [
+        turns[0] with
+        {
+            Text = $"{turns[0].Text}\nRéponds seulement avec un objet JSON, dans cet ordre : {{{string.Join(", ", fields.Select(field =>
+                $"\"{field.Name}\": \"{(field.Choices is null ? "…" : "une valeur de sa liste")}\""))}}}",
+        },
+        .. turns.Skip(1),
+    ];
 }

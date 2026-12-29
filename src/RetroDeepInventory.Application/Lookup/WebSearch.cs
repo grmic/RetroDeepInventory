@@ -7,6 +7,10 @@ namespace RetroDeepInventory.Application.Lookup;
 /// <param name="Text">Texte de la page, l'extrait lié à la recherche en premier.</param>
 public sealed record FoundPage(string Title, Uri Address, string Text);
 
+/// <param name="Summary">Réponse courte proposée par le service, à vérifier dans les pages.</param>
+/// <param name="Pages">Pages trouvées, la plus probable en premier.</param>
+public sealed record SearchResult(string? Summary, IReadOnlyList<FoundPage> Pages);
+
 /// <param name="Used">Recherches faites ce mois-ci, si le service le dit.</param>
 /// <param name="Limit">Recherches permises par mois, si le service le dit.</param>
 public sealed record SearchCredits(long? Used, long? Limit);
@@ -17,8 +21,7 @@ public sealed record SearchCredits(long? Used, long? Limit);
 /// </summary>
 public interface IWebSearch
 {
-    /// <returns>Pages trouvées, la plus probable en premier.</returns>
-    Task<IReadOnlyList<FoundPage>> SearchAsync(string key, string words, CancellationToken cancellationToken = default);
+    Task<SearchResult> SearchAsync(string key, string words, CancellationToken cancellationToken = default);
 
     /// <summary>Vérifie une clé sans faire de recherche.</summary>
     Task<SearchCredits> CheckAsync(string key, CancellationToken cancellationToken = default);

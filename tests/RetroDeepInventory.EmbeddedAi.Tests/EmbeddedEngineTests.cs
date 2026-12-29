@@ -45,7 +45,8 @@ public sealed class EmbeddedEngineTests : IDisposable
         var grammar = JsonGrammar.For([new("famille", ["", "MSX", "Dit \"l'éléphant\" \\"]), new("nom")]);
         Assert.Equal(
             """
-            root ::= "{" "\"famille\":" f0 ",\"nom\":" text "}"
+            root ::= "{" gap "\"famille\":" gap f0 "," gap "\"nom\":" gap text gap "}"
+            gap ::= [ \n]{0,4}
             f0 ::= "\"\"" | "\"MSX\"" | "\"Dit \\\"l'\U000000E9l\U000000E9phant\\\" \\\\\""
             text ::= "\"" ([^"\\\x00-\x1F] | "\\" ["\\/bfnrt]){0,400} "\""
 

@@ -217,7 +217,7 @@ public sealed partial class ChatViewModel(
             {
                 Messages.Remove(answer);
                 Messages.Add(ChatRow.From(result.Message));
-                Message = result.SearchProblem is { } problem ? LookupLabels.DescribeSearch(problem) : null;
+                Message = LookupLabels.Describe(result.Search);
                 await ListAsync(id, result.ConversationId);
             }
         }

@@ -44,6 +44,16 @@ public static class LookupLabels
         _ => "WebSearch_Failed",
     });
 
+    /// <summary>Dit après une réponse si une recherche est partie, et avec quels mots.</summary>
+    public static string? Describe(SearchReport? search) => search switch
+    {
+        null => null,
+        { Problem: { } problem } => DescribeSearch(problem),
+        { Words: null } => Texts.Get("WebSearch_NotNeeded"),
+        { PageCount: 0 } => Texts.Format("WebSearch_NoPage", search.Words),
+        _ => Texts.Format("WebSearch_Done", search.Words),
+    };
+
     /// <summary>Texte de l'étape en cours d'une question à l'IA.</summary>
     public static string KeyOf(ChatStep step) => step switch
     {

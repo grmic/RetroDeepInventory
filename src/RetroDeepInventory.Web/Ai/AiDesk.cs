@@ -101,7 +101,7 @@ internal sealed partial class AiDesk(
                 request.Answer = progress.Text;
             }, cancellationToken);
             request.IsAnswered = true;
-            request.Message = answer.SearchProblem is { } problem ? LookupLabels.DescribeSearch(problem) : null;
+            request.Message = LookupLabels.Describe(answer.Search);
             request.Next = $"{page}/{answer.ConversationId}{(request.Message is null ? string.Empty : $"?{AiRequest.Key}={request.Id}")}#fin";
         });
     }

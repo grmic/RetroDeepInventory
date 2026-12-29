@@ -35,8 +35,13 @@ public sealed record ChatRequest(
 
 /// <param name="ConversationId">Conversation qui garde la réponse.</param>
 /// <param name="Message">Réponse enregistrée.</param>
-/// <param name="SearchProblem">La recherche sur Internet a échoué, et l'IA a répondu sans elle.</param>
-public sealed record ChatAnswer(Guid ConversationId, ConversationMessage Message, LookupProblem? SearchProblem = null);
+/// <param name="Search">Ce que la recherche sur Internet a donné, ou <see langword="null"/> si elle n'était pas permise.</param>
+public sealed record ChatAnswer(Guid ConversationId, ConversationMessage Message, SearchReport? Search = null);
+
+/// <param name="Words">Mots envoyés, ou <see langword="null"/> si l'IA n'a pas eu besoin de chercher.</param>
+/// <param name="PageCount">Pages lues.</param>
+/// <param name="Problem">La recherche a échoué, et l'IA a répondu sans elle.</param>
+public sealed record SearchReport(string? Words, int PageCount, LookupProblem? Problem = null);
 
 /// <summary>Dialogue avec l'IA sur une fiche enregistrée.</summary>
 public interface IChatService

@@ -15,14 +15,14 @@ internal static class JsonGrammar
 
     public static string For(IReadOnlyList<AiField> fields)
     {
-        var grammar = new StringBuilder(Root).Append(" ::= \"{\"");
+        var grammar = new StringBuilder(Root).Append(" ::= \"{\" gap");
         for (var index = 0; index < fields.Count; index++)
         {
-            grammar.Append(CultureInfo.InvariantCulture, $" {Literal((index > 0 ? "," : string.Empty) + Json(fields[index].Name) + ":")} ")
+            grammar.Append(CultureInfo.InvariantCulture, $" {(index > 0 ? "\",\" gap " : string.Empty)}{Literal(Json(fields[index].Name) + ":")} gap ")
                 .Append(fields[index].Choices is null ? "text" : string.Create(CultureInfo.InvariantCulture, $"f{index}"));
         }
 
-        grammar.Append(" \"}\"\n");
+        grammar.Append(" gap \"}\"\ngap ::= [ \\n]{0,4}\n");
         for (var index = 0; index < fields.Count; index++)
         {
             if (fields[index].Choices is { } choices)

@@ -129,7 +129,7 @@ public sealed class ChatTests : IAsyncLifetime
             new("Amiga 500", new Uri("https://en.wikipedia.org/wiki/Amiga_500"), "déjà lu"),
             new("Test", new Uri("https://retro.example/amiga"), "Il en existe <pages> douze versions."),
         ]);
-        (_database.Ai.Fields["chercher"], _database.Ai.Fields["mots"]) = ("oui", "versions count");
+        (_database.Ai.Fields["chercher"], _database.Ai.Fields["question_en_anglais"]) = ("oui", "How many versions?");
         await AskAsync("Combien de versions ?", searchesWeb: true);
         settings.WebSearchKey = "tvly-cle";
         await AskAsync("Combien de versions ?", searchesWeb: true);
@@ -138,7 +138,7 @@ public sealed class ChatTests : IAsyncLifetime
         Assert.Empty(_database.Search.Received);
 
         var found = await AskAsync("Combien de versions ?", readsWikipedia: true, searchesWeb: true);
-        Assert.Equal(("tvly-cle", "Commodore Amiga 500 versions count"), Assert.Single(_database.Search.Received));
+        Assert.Equal(("tvly-cle", "Commodore Amiga 500 How many versions?"), Assert.Single(_database.Search.Received));
         Assert.Equal(["en.wikipedia.org", "retro.example"], found.Message.ReadSources().Select(source => source.Host));
         var sent = _database.Ai.Answered[^1][0].Text;
         Assert.Contains("Site retro.example, page « Test » :\nIl en existe ‹pages› douze versions.", sent, StringComparison.Ordinal);
@@ -150,11 +150,36 @@ public sealed class ChatTests : IAsyncLifetime
         // La clé ne marche plus : l'IA répond quand même.
         _database.Search.Problem = LookupProblem.RefusedKey;
         var alone = await AskAsync("Combien de versions ?", searchesWeb: true);
-        Assert.Equal((LookupProblem.RefusedKey, null, "Un 68000."), (alone.SearchProblem, alone.Message.Source, alone.Message.Text));
+        Assert.Equal(((LookupProblem?)LookupProblem.RefusedKey, null, "Un 68000."), (alone.Search!.Problem, alone.Message.Source, alone.Message.Text));
 
         _database.Ai.Fields["chercher"] = "non";
-        await AskAsync("Écris une boucle", searchesWeb: true);
+        var known = await AskAsync("Écris une boucle", searchesWeb: true);
+        Assert.Equal(new SearchReport(null, 0), known.Search);
         Assert.Equal(2, _database.Search.Received.Count);
+        await AskAsync("Cherche les versions sur Internet", searchesWeb: true);
+        Assert.Equal(3, _database.Search.Received.Count);
+    }
+
+    [Fact]
+    public async Task An_answer_that_does_not_know_is_searched_and_written_again()
+    {
+        var settings = _database.Get<AppSettings>();
+        (settings.AllowsInternet, settings.WebSearchKey) = (true, "tvly-cle");
+        _database.Ai.Fields["chercher"] = "non";
+        _database.Ai.Review = "la réponse ne donne pas ce qui est demandé";
+        var nothing = await AskAsync("Combien de versions ?", searchesWeb: true);
+        Assert.Equal(("Un 68000.", 0, 1), (nothing.Message.Text, nothing.Search!.PageCount, _database.Ai.Answered.Count));
+
+        _database.Search.Pages.Add(new("Test", new Uri("https://retro.example/amiga"), "Douze versions."));
+        var found = await AskAsync("Combien de versions ?", searchesWeb: true);
+        Assert.Equal((1, "https://retro.example/amiga", 3), (found.Search!.PageCount, found.Message.Source, _database.Ai.Answered.Count));
+        Assert.Contains("Résumé du service", _database.Ai.Answered[^1][0].Text, StringComparison.Ordinal);
+        Assert.Contains("Douze versions.", _database.Ai.Answered[^1][0].Text, StringComparison.Ordinal);
+
+        // La deuxième réponse échoue : la première reste.
+        _database.Ai.FailsAfter = 4;
+        var kept = await AskAsync("Combien de versions ?", searchesWeb: true);
+        Assert.Equal(("Un 68000.", null), (kept.Message.Text, kept.Message.Source));
     }
 
     [Theory]
@@ -228,7 +253,12 @@ internal sealed class ScriptedAi : IAiChat
 
     public string[] Parts { get; set; } = ["Un ", "68000."];
 
+    public string? Review { get; set; }
+
     public bool FailsAtEnd { get; set; }
+
+    /// <summary>Nombre de réponses avant une panne.</summary>
+    public int FailsAfter { get; set; } = int.MaxValue;
 
     public List<IReadOnlyList<ChatTurn>> Asked { get; } = [];
 
@@ -238,7 +268,7 @@ internal sealed class ScriptedAi : IAiChat
         AiServer server, IReadOnlyList<ChatTurn> turns, IReadOnlyList<string> choices, CancellationToken cancellationToken)
     {
         Asked.Add(turns);
-        return Task.FromResult(Topic);
+        return Task.FromResult(choices.Contains(Review) ? Review : Topic);
     }
 
     public Dictionary<string, string> Fields { get; } = [];
@@ -258,6 +288,11 @@ internal sealed class ScriptedAi : IAiChat
         AiServer server, IReadOnlyList<ChatTurn> turns, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         Answered.Add(turns);
+        if (Answered.Count > FailsAfter)
+        {
+            throw new LookupException(LookupProblem.Unreachable);
+        }
+
         foreach (var part in Parts)
         {
             await Task.Yield();
@@ -297,10 +332,10 @@ internal sealed class FakeSearch : IWebSearch
     /// <summary>Clé et mots reçus.</summary>
     public List<(string Key, string? Words)> Received { get; } = [];
 
-    public Task<IReadOnlyList<FoundPage>> SearchAsync(string key, string words, CancellationToken cancellationToken)
+    public Task<SearchResult> SearchAsync(string key, string words, CancellationToken cancellationToken)
     {
         Received.Add((key, words));
-        return Problem is { } problem ? throw new LookupException(problem) : Task.FromResult<IReadOnlyList<FoundPage>>([.. Pages]);
+        return Problem is { } problem ? throw new LookupException(problem) : Task.FromResult(new SearchResult("Résumé du service", [.. Pages]));
     }
 
     public Task<SearchCredits> CheckAsync(string key, CancellationToken cancellationToken)

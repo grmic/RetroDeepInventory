@@ -104,7 +104,7 @@ public static class AiPrompts
         Écris d'abord le fait demandé, puis le passage de l'article qui le donne pour la bonne version de l'objet. Laisse le passage vide s'il n'y en a pas.
         Réponds « oui » pour chercher si la question demande un fait précis que les passages ne donnent pas : nombre, date, nom, liste, référence, compatibilité, valeur ou lieu de vente. Réponds « oui » aussi si la personne demande de chercher.
         Réponds « non » si un passage donne ce fait, ou si la question demande une explication générale, un conseil courant ou du code.
-        Écris enfin 4 à 8 mots en anglais pour un moteur de recherche : le nom de l'objet, sa plate-forme et ce qui est demandé.
+        Écris enfin la question à poser à un moteur de recherche : une seule phrase complète en anglais, avec le nom de l'objet, son fabricant, sa plate-forme et ce qui est demandé. Exemple : « How many colors can the Atari 520 ST display? »
         """;
 
     private const string FillText = """

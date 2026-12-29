@@ -1300,12 +1300,12 @@ public sealed class HardwarePageTests : IDisposable
         settings.AiModel = "qwen";
         _search.Pages.Add(new FoundPage("Atari ST", new Uri("https://www.atari-forum.com/st"), "Le 520 ST a 512 Ko."));
         _search.Pages.Add(new FoundPage("ST", new Uri("https://www.old-computers.com/st"), "512 Ko de mémoire."));
-        _chat.Fields.SetResult(new Dictionary<string, string> { ["chercher"] = "oui", ["mots"] = "Atari 520 ST memory" });
+        _chat.Fields.SetResult(new Dictionary<string, string> { ["chercher"] = "oui", ["question_en_anglais"] = "How much memory in the Atari 520 ST?" });
         await page.Chat.OpenCommand.ExecuteAsync(null);
         page.Chat.Input = "Combien de mémoire ?";
         await page.Chat.SendCommand.ExecuteAsync(null);
         Assert.Equal(["www.atari-forum.com", "www.old-computers.com"], page.Chat.Messages[^1].Sources.Select(source => source.Host));
-        Assert.Null(page.Chat.Message);
+        Assert.Contains("How much memory in the Atari 520 ST?", page.Chat.Message, StringComparison.Ordinal);
         window.UpdateLayout();
         Screenshot.Save(window, "chat-internet.png");
 

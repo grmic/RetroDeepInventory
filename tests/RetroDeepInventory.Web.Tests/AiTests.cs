@@ -137,10 +137,11 @@ public sealed class AiTests : IAsyncLifetime
         Assert.DoesNotContain("tvly-secret", saved + await browser.ReadAsync(settings) + await browser.ReadAsync("/configuration/journaux"), StringComparison.Ordinal);
 
         _site.Search.Pages.Add(new FoundPage("MSX", new Uri("https://www.msx.org/wiki"), "Sorti en 1986."));
-        (_site.Ai.Fields["chercher"], _site.Ai.Fields["mots"]) = ("oui", "FS-A1 release");
+        (_site.Ai.Fields["chercher"], _site.Ai.Fields["question_en_anglais"]) = ("oui", "When was the FS-A1 released?");
         var chat = $"/fiche/{id}/discussion";
         var (_, answer) = await browser.FollowAsync(await browser.PostAsync(chat, chat, ("question", "Quelle année ?"), ("internet", "oui")));
         Assert.Contains("href=\"https://www.msx.org/wiki\"", answer, StringComparison.Ordinal);
+        Assert.Contains("« When was the FS-A1 released? »", answer, StringComparison.Ordinal);
         _site.Search.Problem = LookupProblem.NoCredit;
         var (_, alone) = await browser.FollowAsync(await browser.PostAsync(chat, chat, ("question", "Quel prix ?"), ("internet", "oui")));
         Assert.Contains("n’a plus de crédit", alone, StringComparison.Ordinal);

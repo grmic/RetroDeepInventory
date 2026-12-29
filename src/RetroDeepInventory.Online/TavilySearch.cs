@@ -9,11 +9,15 @@ namespace RetroDeepInventory.Online;
 /// <summary>Cherche avec Tavily, qui rend le texte des pages. Une recherche simple compte pour un crédit.</summary>
 internal sealed class TavilySearch(HttpClient client) : IWebSearch
 {
-    private const int MaxPages = 5;
+    private const int MaxPages = 8;
+
+    // Sans texte utile : vidéos, images et réseaux sociaux.
+    private static readonly string[] Excluded =
+        ["youtube.com", "tiktok.com", "facebook.com", "instagram.com", "pinterest.com", "x.com", "twitch.tv", "dailymotion.com"];
     private const int MaxTextLength = 100_000;
     private static readonly Uri Site = new("https://api.tavily.com/");
 
-    public async Task<IReadOnlyList<FoundPage>> SearchAsync(string key, string words, CancellationToken cancellationToken)
+    public async Task<SearchResult> SearchAsync(string key, string words, CancellationToken cancellationToken)
     {
         using var content = JsonContent.Create(new
         {
@@ -21,6 +25,8 @@ internal sealed class TavilySearch(HttpClient client) : IWebSearch
             search_depth = "basic",
             max_results = MaxPages,
             include_raw_content = "text",
+            include_answer = "basic",
+            exclude_domains = Excluded,
             safe_search = true,
         });
         return Read(await SendAsync(HttpMethod.Post, "search", key, content, cancellationToken), root =>
@@ -38,7 +44,7 @@ internal sealed class TavilySearch(HttpClient client) : IWebSearch
                 }
             }
 
-            return pages;
+            return new SearchResult(TextOf(root, "answer") is { Length: > 0 } answer ? answer : null, pages);
         });
     }
 

@@ -69,7 +69,7 @@ else
   <div id="fin"></div>
   @if (_request?.Message is { } problem)
   {
-    <p class="problem" role="alert">@problem</p>
+    <p class="@(_request.IsAnswered ? "note" : "problem")" role="status">@problem</p>
   }
   @if (!Desk.HasModel)
   {
