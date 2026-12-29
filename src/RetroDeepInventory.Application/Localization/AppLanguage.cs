@@ -13,13 +13,13 @@ public static class AppLanguage
 
     public static bool IsEnglish => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == English;
 
-    /// <returns>La langue choisie, sinon celle du système si elle est traduite, sinon l'anglais.</returns>
+    /// <returns>La langue choisie, sinon celle du système si elle est traduite, sinon le français.</returns>
     public static string Resolve(string? chosen, CultureInfo system)
     {
         ArgumentNullException.ThrowIfNull(system);
         return All.FirstOrDefault(language => language == chosen)
             ?? All.FirstOrDefault(language => language == system.TwoLetterISOLanguageName)
-            ?? English;
+            ?? French;
     }
 
     /// <summary>À appeler au lancement, avant tout affichage.</summary>

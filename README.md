@@ -51,7 +51,7 @@ La page « Configuration » règle Internet, l'IA, les choix proposés et l'empl
 
 ## Changer de langue
 
-L'interface existe en français et en anglais. Au départ, elle suit la langue de l'ordinateur, et l'anglais s'affiche si cette langue n'est pas traduite. Le choix se fait dans « Configuration », « Général », et s'applique au lancement suivant.
+L'interface existe en français et en anglais. Au départ, elle suit la langue de l'ordinateur, et le français s'affiche si cette langue n'est pas traduite. Le choix se fait dans « Configuration », « Général », et s'applique au lancement suivant.
 
 Les fiches et les choix des listes ne sont pas traduits. Une nouvelle base reçoit ses listes de départ dans la langue affichée. Un tableau CSV écrit dans l'autre langue peut être importé.
 

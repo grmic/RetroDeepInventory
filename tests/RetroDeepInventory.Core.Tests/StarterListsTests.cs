@@ -32,7 +32,7 @@ public class StarterListsTests
     [InlineData("en", "fr-CH", "en")]
     [InlineData(null, "fr-CH", "fr")]
     [InlineData(null, "en-US", "en")]
-    [InlineData(null, "de-CH", "en")]
+    [InlineData(null, "de-CH", "fr")]
     [InlineData("xx", "fr-CH", "fr")]
     public void The_chosen_language_wins_over_the_system(string? chosen, string system, string expected) =>
         Assert.Equal(expected, AppLanguage.Resolve(chosen, CultureInfo.GetCultureInfo(system)));
