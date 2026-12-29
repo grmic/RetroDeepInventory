@@ -68,7 +68,9 @@ jobs:
           retention-days: 7
 
   attach:
-    if: github.event_name == 'release'
+    # Un système en échec, souvent faute de Mac libre chez GitHub, ne prive pas les autres de leurs fichiers.
+    # Relancer ce système ajoute ensuite les siens.
+    if: always() && github.event_name == 'release'
     needs: package
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -86,4 +88,4 @@ jobs:
           find binaires -type f -exec mv {} livraison/ \;
           cd livraison
           sha256sum -- * > SHA256SUMS.txt
-          gh release upload "$TAG" -- *
+          gh release upload "$TAG" --clobber -- *
