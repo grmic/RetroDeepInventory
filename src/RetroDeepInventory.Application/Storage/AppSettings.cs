@@ -1,3 +1,4 @@
+using System.Globalization;
 using RetroDeepInventory.Application.Lookup;
 
 namespace RetroDeepInventory.Application.Storage;
@@ -9,6 +10,13 @@ public sealed class AppSettings(IPreferences preferences)
     private const string AddressKey = "ia.adresse";
     private const string ModelKey = "ia.modele";
     private const string ModelFolderKey = "ia.dossier";
+
+    private const string BacksUpKey = "sauvegarde.active";
+    private const string BackupFrequencyKey = "sauvegarde.frequence";
+    private const string BackupCountKey = "sauvegarde.versions";
+    private const string BackupFilesKey = "sauvegarde.fichiers";
+
+    public const int MaxBackupCount = 100;
 
     /// <summary>IA intégrée au logiciel. Cette adresse ne mène à aucun réseau.</summary>
     public static Uri EmbeddedAddress { get; } = new("integree:modele");
@@ -41,6 +49,36 @@ public sealed class AppSettings(IPreferences preferences)
     {
         get => preferences.Find(ModelFolderKey) is { } folder && Path.IsPathFullyQualified(folder) ? folder : null;
         set => preferences.Save(ModelFolderKey, value ?? string.Empty);
+    }
+
+    public bool BacksUp
+    {
+        get => preferences.Find(BacksUpKey) != "non";
+        set => preferences.Save(BacksUpKey, value ? "oui" : "non");
+    }
+
+    public BackupFrequency BackupFrequency
+    {
+        get => Enum.TryParse<BackupFrequency>(preferences.Find(BackupFrequencyKey), out var frequency) && Enum.IsDefined(frequency)
+            ? frequency
+            : BackupFrequency.Daily;
+        set => preferences.Save(BackupFrequencyKey, value.ToString());
+    }
+
+    /// <summary>Nombre de versions gardées. Les plus anciennes sont supprimées.</summary>
+    public int BackupCount
+    {
+        get => int.TryParse(preferences.Find(BackupCountKey), NumberStyles.None, CultureInfo.InvariantCulture, out var count)
+            ? Math.Clamp(count, 1, MaxBackupCount)
+            : 10;
+        set => preferences.Save(BackupCountKey, Math.Clamp(value, 1, MaxBackupCount).ToString(CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>Les photos peuvent être lourdes : elles ne sont copiées que sur demande.</summary>
+    public bool BackupIncludesFiles
+    {
+        get => preferences.Find(BackupFilesKey) == "oui";
+        set => preferences.Save(BackupFilesKey, value ? "oui" : "non");
     }
 
     public AiServer? Ai => AiModel is { } model ? new AiServer(AiAddress, model) : null;

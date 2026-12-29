@@ -4,6 +4,7 @@
     <OutputType>WinExe</OutputType>
     <AssemblyName>RetroDeepInventory</AssemblyName>
     <RootNamespace>RetroDeepInventory.Desktop</RootNamespace>
+    <ApplicationIcon>../../build/icon/RetroDeepInventory.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
@@ -11,6 +12,7 @@
     <ProjectReference Include="../RetroDeepInventory.EmbeddedAi/RetroDeepInventory.EmbeddedAi.csproj" />
     <ProjectReference Include="../RetroDeepInventory.Files/RetroDeepInventory.Files.csproj" />
     <ProjectReference Include="../RetroDeepInventory.Online/RetroDeepInventory.Online.csproj" />
+    <ProjectReference Include="../RetroDeepInventory.Pdf/RetroDeepInventory.Pdf.csproj" />
     <ProjectReference Include="../RetroDeepInventory.UI/RetroDeepInventory.UI.csproj" />
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
@@ -18,5 +20,6 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="../../LICENSE" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="LICENSE" />
+    <None Include="../../THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="THIRD-PARTY-NOTICES.txt" />
   </ItemGroup>
 </Project>

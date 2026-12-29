@@ -34,6 +34,8 @@ public sealed class ExportTests : IAsyncLifetime
         ["SERIE-42"] = PersonalData.SerialNumbers,
         ["texte-notes"] = PersonalData.FreeTexts,
         ["texte-reparation"] = PersonalData.FreeTexts,
+        ["texte-entretien"] = PersonalData.FreeTexts,
+        ["texte-precision"] = PersonalData.FreeTexts,
         ["texte-panne"] = PersonalData.FreeTexts,
         ["texte-accessoire"] = PersonalData.FreeTexts,
         ["texte-motif"] = PersonalData.FreeTexts,
@@ -66,6 +68,7 @@ public sealed class ExportTests : IAsyncLifetime
             Notes = "texte-notes",
             Modifications = "texte-reparation",
             Faults = [new(day, "texte-panne", null, null, false)],
+            Upkeeps = [new("texte-entretien", day, null, "texte-precision")],
             Accessories = [new("Souris", 1, true, null, "texte-accessoire")],
             Estimates = [new(day, 888.12m, null, "CHF", "CH", "source-estimation", null)],
             Loans =

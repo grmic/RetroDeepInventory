@@ -57,6 +57,9 @@ jobs:
         with:
           name: ${{ matrix.rid }}
           path: |
+            artifacts/*.dmg
+            artifacts/*.exe
+            artifacts/*.deb
             artifacts/*.zip
             artifacts/*.tar.gz
           if-no-files-found: error

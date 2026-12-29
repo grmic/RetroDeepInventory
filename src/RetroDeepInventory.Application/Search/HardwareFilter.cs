@@ -36,6 +36,9 @@ public sealed record HardwareFilter
 
     public bool? IsSold { get; init; }
 
+    /// <summary>Entretien à faire ce jour-là, ou en retard. Un objet vendu n'en demande plus.</summary>
+    public DateOnly? UpkeepDueOn { get; init; }
+
     public bool Matches(HardwareItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -51,6 +54,7 @@ public sealed record HardwareFilter
             && (Medium is null || Same(Medium, item.Medium))
             && (Location is null || Same(Location, item.Location?.Name))
             && (IsLent is null || item.Loans.Exists(loan => loan.ReturnedOn is null) == IsLent)
+            && (UpkeepDueOn is not { } day || (item.Sale is null && item.Upkeeps.Exists(row => row.IsDue(day))))
             && (IsSold is null || item.Sale is not null == IsSold);
     }
 

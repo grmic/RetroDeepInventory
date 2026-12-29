@@ -22,7 +22,7 @@ internal sealed class CollectionExport(IDatabaseSnapshot database, IAttachmentSt
             await using (var archive = await ZipFile.OpenAsync(archivePath, ZipArchiveMode.Create, cancellationToken))
             {
                 await archive.CreateEntryFromFileAsync(snapshot, "collection.db", cancellationToken);
-                foreach (var name in storedNames)
+                foreach (var name in options.IncludesFiles ? storedNames : [])
                 {
                     if (files.FindPath(name) is { } path)
                     {

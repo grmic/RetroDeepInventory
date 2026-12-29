@@ -42,7 +42,8 @@ internal sealed class CollectionImport(IDatabaseImport database, IAttachmentStor
             var path = Path.Combine(import.FilesFolder, attachment.StoredName);
             var isStored = File.Exists(path)
                 && await files.TryRestoreAsync(attachment.StoredName, attachment.Kind, () => File.OpenRead(path), cancellationToken);
-            missing += isStored ? 0 : 1;
+            // Une sauvegarde peut ne contenir que la base : ses fichiers sont encore dans le dossier.
+            missing += isStored || files.FindPath(attachment.StoredName) is not null ? 0 : 1;
         }
 
         await database.ReplaceAsync(import.DatabasePath, cancellationToken);

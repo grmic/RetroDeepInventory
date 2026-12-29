@@ -19,7 +19,13 @@
       <HeaderedContentControl Classes="field" Header="{l:Tr About_License}">
         <TextBlock Text="{l:Tr About_LicenseText}" TextWrapping="Wrap" />
       </HeaderedContentControl>
-  <TextBlock Classes="section" Text="{l:Tr About_Updates}" />
+      <HeaderedContentControl Classes="field" Header="{l:Tr About_Libraries}">
+        <StackPanel Spacing="8">
+          <TextBlock Text="{l:Tr About_LibrariesText}" TextWrapping="Wrap" />
+          <Button Name="NoticesButton" Content="{l:Tr About_OpenNotices}" Command="{Binding OpenNoticesCommand}" />
+        </StackPanel>
+      </HeaderedContentControl>
+      <TextBlock Classes="section" Text="{l:Tr About_Updates}" />
       <TextBlock Classes="note" Text="{l:Tr About_UpdatesNote}" />
       <StackPanel Orientation="Horizontal" Spacing="8">
         <Button Content="{l:Tr About_Check}" Command="{Binding CheckForUpdateCommand}" Classes="accent" />

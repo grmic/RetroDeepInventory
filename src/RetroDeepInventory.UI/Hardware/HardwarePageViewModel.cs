@@ -41,9 +41,9 @@ public sealed partial class HardwarePageViewModel(
     private const int ThumbnailWidth = 320;
     private const string TableView = "liste";
 
-    /// <summary>La page HTML et le texte contiennent la fiche entière : ils viennent en premier.</summary>
+    /// <summary>Le PDF, la page HTML et le texte contiennent la fiche entière : ils viennent en premier.</summary>
     public static IReadOnlyList<Choice<TableFormat>> RecordFormats { get; } =
-        [.. TablesViewModel.Formats.OrderBy(format => format.Value switch
+        [new(TableFormat.Pdf, Texts.Get("Record_Pdf")), .. TablesViewModel.Formats.OrderBy(format => format.Value switch
         {
             TableFormat.Html => 0,
             TableFormat.Text => 1,
@@ -60,6 +60,15 @@ public sealed partial class HardwarePageViewModel(
     /// <summary>Les appareils vendus sont gardés, mais ne comptent plus dans la collection.</summary>
     [ObservableProperty]
     private bool _showsSold;
+
+    /// <summary>Seulement les objets dont un entretien est à faire aujourd'hui ou en retard.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUpkeepFilter))]
+    private bool _showsDueUpkeep;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUpkeepFilter), nameof(DueUpkeepLabel))]
+    private int _dueUpkeepCount;
 
     /// <summary>Vue Liste à la place des fiches.</summary>
     [ObservableProperty]
@@ -94,6 +103,11 @@ public sealed partial class HardwarePageViewModel(
 
     public ObservableCollection<HardwareListItem> Items { get; } = [];
 
+    /// <summary>Le rappel n'apparaît que s'il y a quelque chose à faire.</summary>
+    public bool HasUpkeepFilter => ShowsDueUpkeep || DueUpkeepCount > 0;
+
+    public string DueUpkeepLabel => Texts.Format("Upkeep_Due", DueUpkeepCount);
+
     public FillViewModel Fill => fill;
 
     public ChatViewModel Chat => field ??= Watch(chat);
@@ -108,6 +122,7 @@ public sealed partial class HardwarePageViewModel(
     /// <summary>Ce que le format choisi contient.</summary>
     public string RecordNote => Texts.Get(RecordFormat.Value switch
     {
+        TableFormat.Pdf => "Record_PdfNote",
         TableFormat.Html => "Record_HtmlNote",
         TableFormat.Text => "Record_TextNote",
         _ => "Record_TableNote",
@@ -152,6 +167,8 @@ public sealed partial class HardwarePageViewModel(
     }
 
     partial void OnShowsSoldChanged(bool value) => _ = GuardAsync(() => LoadListAsync(Editor?.Id));
+
+    partial void OnShowsDueUpkeepChanged(bool value) => _ = GuardAsync(() => LoadListAsync(Editor?.Id));
 
     partial void OnShowsTableChanged(bool value) => _ = GuardAsync(async () =>
     {
@@ -405,14 +422,17 @@ public sealed partial class HardwarePageViewModel(
     {
         // Une recherche lente ne doit pas remplacer le résultat d'une plus récente.
         var number = ++_searchNumber;
-        var filter = SmartSearch.Filter ?? new HardwareFilter { Words = SearchText };
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var filter = (SmartSearch.Filter ?? new HardwareFilter { Words = SearchText }) with { UpkeepDueOn = ShowsDueUpkeep ? today : null };
         var includesSold = ShowsSold || filter.IsSold == true;
         var found = await service.FindAsync(kind, filter);
+        var due = kind == HardwareKind.Software ? 0 : (await service.FindAsync(kind, new HardwareFilter { UpkeepDueOn = today })).Count;
         if (number != _searchNumber)
         {
             return;
         }
 
+        DueUpkeepCount = due;
         _isRefreshing = true;
         Items.Clear();
         foreach (var item in found.Where(item => includesSold || !item.IsSold))
@@ -421,6 +441,7 @@ public sealed partial class HardwarePageViewModel(
             {
                 item.IsSold ? Texts.Get("Hardware_Sold") : null,
                 item.LentTo is null ? null : Texts.Format("Hardware_LentTo", item.LentTo),
+                item.DueUpkeep is null ? null : Texts.Format("Upkeep_Next", item.DueUpkeep),
                 item.Category,
                 item.WorksWith,
                 item.Medium,
@@ -533,6 +554,7 @@ public sealed partial class HardwarePageViewModel(
         DraftProblem.InvalidMediumCount => Texts.Format("Problem_InvalidMediumCount", HardwareValidator.MaxQuantity),
         DraftProblem.InvalidAccessory => Texts.Get("Problem_InvalidAccessory"),
         DraftProblem.InvalidFault => Texts.Get("Problem_InvalidFault"),
+        DraftProblem.UpkeepTaskRequired => Texts.Get("Problem_UpkeepTaskRequired"),
         DraftProblem.BorrowerRequired => Texts.Get("Problem_BorrowerRequired"),
         DraftProblem.InvalidLoanDates => Texts.Get("Problem_InvalidLoanDates"),
         DraftProblem.InvalidSale => Texts.Get("Problem_InvalidSale"),

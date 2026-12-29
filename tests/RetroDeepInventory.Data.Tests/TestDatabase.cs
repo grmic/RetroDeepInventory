@@ -8,8 +8,17 @@ using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Data.Sqlite;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Files;
+using RetroDeepInventory.Pdf;
 
 namespace RetroDeepInventory.Data.Tests;
+
+/// <summary>Heure réelle, que le test peut avancer.</summary>
+internal sealed class ShiftedClock : TimeProvider
+{
+    public TimeSpan Shift { get; set; }
+
+    public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + Shift;
+}
 
 /// <summary>Vraie base SQLite dans un dossier temporaire.</summary>
 public sealed class TestDatabase : IDisposable
@@ -20,6 +29,8 @@ public sealed class TestDatabase : IDisposable
     public TestDatabase() => _services = CreateServices();
 
     internal ScriptedAi Ai { get; } = new();
+
+    internal ShiftedClock Clock { get; } = new();
 
     internal ScriptedWeb Web { get; } = new();
 
@@ -41,6 +52,8 @@ public sealed class TestDatabase : IDisposable
         .AddApplicationModule()
         .AddSqliteDataModule()
         .AddFilesModule(Folder)
+        .AddPdfModule()
+        .AddSingleton<TimeProvider>(Clock)
         .AddSingleton<IAiChat>(Ai)
         .AddSingleton<IWebLookup>(Web)
         .BuildServiceProvider();

@@ -945,9 +945,6 @@
   <data name="Storage_Files" xml:space="preserve">
     <value>Photos et documents</value>
   </data>
-  <data name="Storage_Backups" xml:space="preserve">
-    <value>Sauvegardes automatiques</value>
-  </data>
   <data name="Storage_Change" xml:space="preserve">
     <value>Changer…</value>
   </data>
@@ -1388,5 +1385,122 @@
   </data>
   <data name="Models_Interrupted" xml:space="preserve">
     <value>Le téléchargement s’est interrompu. Vérifie ta connexion, puis clique de nouveau sur Télécharger.</value>
+  </data>
+  <data name="Upkeep_Title" xml:space="preserve">
+    <value>Entretien</value>
+  </data>
+  <data name="Upkeep_Add" xml:space="preserve">
+    <value>Ajouter un entretien</value>
+  </data>
+  <data name="Upkeep_Task" xml:space="preserve">
+    <value>Travail</value>
+  </data>
+  <data name="Upkeep_PlannedOn" xml:space="preserve">
+    <value>À faire le</value>
+  </data>
+  <data name="Upkeep_Done" xml:space="preserve">
+    <value>Fait</value>
+  </data>
+  <data name="Upkeep_DoneOn" xml:space="preserve">
+    <value>Fait le</value>
+  </data>
+  <data name="Upkeep_ToDo" xml:space="preserve">
+    <value>Entretien à faire</value>
+  </data>
+  <data name="Upkeep_Due" xml:space="preserve">
+    <value>Entretien à faire ({0})</value>
+  </data>
+  <data name="Upkeep_Next" xml:space="preserve">
+    <value>À faire : {0}</value>
+  </data>
+  <data name="Upkeep_UsualTasks" xml:space="preserve">
+    <value>Retirer la pile|Remplacer les condensateurs|Nettoyer le clavier|Nettoyer le boîtier|Nettoyer la tête du lecteur|Remplacer la courroie|Contrôler l’alimentation|Mettre sous tension</value>
+  </data>
+  <data name="Problem_UpkeepTaskRequired" xml:space="preserve">
+    <value>Un entretien doit dire ce qui est à faire.</value>
+  </data>
+  <data name="Record_Pdf" xml:space="preserve">
+    <value>PDF</value>
+  </data>
+  <data name="Record_PdfNote" xml:space="preserve">
+    <value>La fiche entière avec ses photos, en pages A4 prêtes à imprimer ou à envoyer.</value>
+  </data>
+  <data name="About_Libraries" xml:space="preserve">
+    <value>Bibliothèques utilisées</value>
+  </data>
+  <data name="About_LibrariesText" xml:space="preserve">
+    <value>Ce logiciel contient .NET, Avalonia, Skia, SQLite, AngleSharp, LLamaSharp, llama.cpp et d’autres bibliothèques libres. Chacune garde sa licence.</value>
+  </data>
+  <data name="About_OpenNotices" xml:space="preserve">
+    <value>Ouvrir les licences</value>
+  </data>
+  <data name="Backup_Tab" xml:space="preserve">
+    <value>Sauvegarde</value>
+  </data>
+  <data name="Backup_Title" xml:space="preserve">
+    <value>Sauvegarde automatique</value>
+  </data>
+  <data name="Backup_Enable" xml:space="preserve">
+    <value>Sauvegarder automatiquement la collection</value>
+  </data>
+  <data name="Backup_Frequency" xml:space="preserve">
+    <value>Fréquence</value>
+  </data>
+  <data name="Backup_Startup" xml:space="preserve">
+    <value>À chaque ouverture du logiciel</value>
+  </data>
+  <data name="Backup_Hourly" xml:space="preserve">
+    <value>Chaque heure</value>
+  </data>
+  <data name="Backup_Daily" xml:space="preserve">
+    <value>Chaque jour</value>
+  </data>
+  <data name="Backup_Weekly" xml:space="preserve">
+    <value>Chaque semaine</value>
+  </data>
+  <data name="Backup_Monthly" xml:space="preserve">
+    <value>Chaque mois</value>
+  </data>
+  <data name="Backup_Count" xml:space="preserve">
+    <value>Versions gardées</value>
+  </data>
+  <data name="Backup_Note" xml:space="preserve">
+    <value>Les versions les plus anciennes sont supprimées à la sauvegarde suivante. Rien n’est sauvegardé si la collection n’a pas changé. Le logiciel doit être ouvert.</value>
+  </data>
+  <data name="Backup_IncludeFiles" xml:space="preserve">
+    <value>Sauvegarder aussi les photos et documents</value>
+  </data>
+  <data name="Backup_FilesNote" xml:space="preserve">
+    <value>Chaque version contient alors une copie de tous les fichiers et prend plus de place. Sans cette option, une photo supprimée ne peut pas être retrouvée.</value>
+  </data>
+  <data name="Backup_Folder" xml:space="preserve">
+    <value>Dossier des sauvegardes</value>
+  </data>
+  <data name="Backup_Last" xml:space="preserve">
+    <value>Dernière sauvegarde : {0:g}</value>
+  </data>
+  <data name="Backup_None" xml:space="preserve">
+    <value>Aucune sauvegarde de cette collection dans ce dossier.</value>
+  </data>
+  <data name="Backup_Now" xml:space="preserve">
+    <value>Sauvegarder maintenant</value>
+  </data>
+  <data name="Backup_Running" xml:space="preserve">
+    <value>Sauvegarde en cours…</value>
+  </data>
+  <data name="Backup_Done" xml:space="preserve">
+    <value>La collection est sauvegardée.</value>
+  </data>
+  <data name="Backup_Failed" xml:space="preserve">
+    <value>La sauvegarde a échoué. Vérifie que le dossier est accessible et qu’il reste de l’espace libre.</value>
+  </data>
+  <data name="Backup_FailedNotice" xml:space="preserve">
+    <value>La sauvegarde automatique de ta collection a échoué.</value>
+  </data>
+  <data name="Backup_OpenSettings" xml:space="preserve">
+    <value>Voir les réglages</value>
+  </data>
+  <data name="Backup_RestoreNote" xml:space="preserve">
+    <value>Pour revenir à une version : « Export et import », « Base de données », puis importe le fichier .zip. Une copie de sécurité est aussi faite avant chaque import et chaque mise à jour de la base. Ces copies ne comptent pas dans le nombre de versions.</value>
   </data>
 </root>

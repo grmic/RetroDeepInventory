@@ -1,6 +1,7 @@
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.ReferenceLists;
+using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
 
@@ -194,6 +195,37 @@ public sealed class HardwareTests : IAsyncLifetime
 
         async Task<IEnumerable<string>> CompatibleAsync(Guid machine) =>
             (await Service.FindCompatibleAsync(machine, HardwareKind.Peripheral, None)).Select(item => item.Name);
+    }
+
+    [Fact]
+    public async Task Upkeep_is_listed_until_done_or_sold()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        UpkeepDraft[] upkeeps =
+        [
+            new("Nettoyer le clavier", null, today.AddDays(-9), "À l'alcool"),
+            new("Remplacer les condensateurs", today.AddDays(1), null, null),
+            new("Retirer la pile", today, null, null),
+        ];
+        async Task<HardwareSummary?> FindDueAsync() =>
+            (await Service.FindAsync(HardwareKind.Machine, new HardwareFilter { UpkeepDueOn = today }, None)).SingleOrDefault();
+
+        var id = (await Service.SaveAsync(C64 with { Upkeeps = upkeeps }, false, None)).Id!.Value;
+        Assert.Equal(upkeeps, (await Service.GetAsync(id, None))!.Upkeeps);
+        Assert.Equal("Retirer la pile", (await FindDueAsync())!.DueUpkeep);
+        Assert.Single(await Service.SearchAsync(HardwareKind.Machine, "condensateurs", None));
+
+        await Service.SaveAsync(
+            (await Service.GetAsync(id, None))! with { Sale = new(today, null, null, null, null, null, null) }, false, None);
+        Assert.Null(await FindDueAsync());
+
+        upkeeps[2] = upkeeps[2] with { DoneOn = today };
+        await Service.SaveAsync((await Service.GetAsync(id, None))! with { Sale = null, Upkeeps = upkeeps }, false, None);
+        Assert.Null(await FindDueAsync());
+        Assert.Null(Assert.Single(await Service.SearchAsync(HardwareKind.Machine, null, None)).DueUpkeep);
+
+        var refused = await Service.SaveAsync(C64 with { Upkeeps = [new(" ", today, null, null)] }, false, None);
+        Assert.Equal([DraftProblem.UpkeepTaskRequired], refused.Problems);
     }
 
     [Fact]

@@ -142,6 +142,11 @@ internal static class ChatPrompts
             Add("  Solution", fault.Solution);
         }
 
+        foreach (var upkeep in record.Upkeeps.OrderBy(upkeep => upkeep.DoneOn is not null).ThenByDescending(upkeep => upkeep.DoneOn).Take(5))
+        {
+            Add(upkeep.DoneOn is { } day ? $"Entretien fait le {day:yyyy-MM-dd}" : "Entretien à faire", upkeep.Task);
+        }
+
         Add("Modifications", record.Modifications);
         Add("Processeur", record.Processor);
         Add("Mémoire", record.Memory);

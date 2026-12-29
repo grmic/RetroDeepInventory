@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:RetroDeepInventory.UI.Localization"
+             xmlns:vm="using:RetroDeepInventory.UI.Configuration"
+             x:Class="RetroDeepInventory.UI.Configuration.BackupView"
+             x:DataType="vm:BackupViewModel">
+  <ScrollViewer>
+    <StackPanel MaxWidth="820" HorizontalAlignment="Left">
+      <TextBlock Classes="section" Text="{l:Tr Backup_Title}" />
+      <CheckBox Name="BackupCheck" IsChecked="{Binding IsEnabled}" Content="{l:Tr Backup_Enable}" />
+      <StackPanel IsEnabled="{Binding IsEnabled}" Margin="0,16,0,0">
+        <StackPanel Orientation="Horizontal">
+          <HeaderedContentControl Classes="field" Header="{l:Tr Backup_Frequency}">
+            <ComboBox ItemsSource="{x:Static vm:BackupViewModel.Frequencies}" SelectedItem="{Binding Frequency}" Width="260" />
+          </HeaderedContentControl>
+          <HeaderedContentControl Classes="field" Header="{l:Tr Backup_Count}">
+            <NumericUpDown Value="{Binding Count}" Minimum="1" Maximum="{x:Static vm:BackupViewModel.MaxCount}" FormatString="0" Width="160" />
+          </HeaderedContentControl>
+        </StackPanel>
+        <TextBlock Classes="note" Text="{l:Tr Backup_Note}" />
+      </StackPanel>
+      <CheckBox IsChecked="{Binding IncludesFiles}" Content="{l:Tr Backup_IncludeFiles}" />
+      <TextBlock Classes="note" Text="{l:Tr Backup_FilesNote}" Margin="0,4,0,0" />
+      <TextBlock Classes="section" Text="{l:Tr Backup_Folder}" Margin="0,24,0,10" />
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+        <SelectableTextBlock Text="{Binding Folder}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Content="{l:Tr Storage_Change}" Command="{Binding ChangeFolderCommand}" />
+      </Grid>
+      <TextBlock Text="{Binding Last}" Margin="0,16,0,8" />
+      <Button Name="BackupNowButton" Content="{l:Tr Backup_Now}" Command="{Binding RunCommand}" />
+      <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,12,0,0"
+                 IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <TextBlock Classes="note" Text="{l:Tr Backup_RestoreNote}" Margin="0,24,0,0" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

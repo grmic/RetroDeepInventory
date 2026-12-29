@@ -49,6 +49,7 @@ public enum TableColumn
     EstimateLow,
     EstimateHigh,
     EstimateCurrency,
+    Upkeep,
     LentTo,
     SoldOn,
     SalePrice,
@@ -141,6 +142,10 @@ public static partial class TableColumns
             draft => Latest(draft)?.High, (draft, text) => WithEstimate(draft, estimate => estimate with { High = ToAmount(text) }), PersonalData.Prices),
         [TableColumn.EstimateCurrency] = new(
             draft => Latest(draft)?.Currency, (draft, text) => WithEstimate(draft, estimate => estimate with { Currency = text }), PersonalData.Prices),
+        [TableColumn.Upkeep] = new(
+            draft => Join(draft.Upkeeps.Where(row => row.DoneOn is null).OrderBy(row => row.PlannedOn)
+                .Select(row => row.PlannedOn is { } day ? $"{row.Task} ({day:yyyy-MM-dd})" : row.Task)),
+            null, PersonalData.FreeTexts, Machine, Peripheral),
         [TableColumn.LentTo] = new(
             draft => draft.Loans.Where(loan => loan.ReturnedOn is null).MaxBy(loan => loan.LentOn)?.Borrower, null, PersonalData.People),
         [TableColumn.SoldOn] = new(

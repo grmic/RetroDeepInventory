@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=RetroDeepInventory
+Comment=Inventaire d'une collection d'ordinateurs rétro
+Exec=retrodeepinventory
+Icon=retrodeepinventory
+StartupWMClass=RetroDeepInventory
+Categories=Utility;Database;

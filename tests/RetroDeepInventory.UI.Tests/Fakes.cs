@@ -37,6 +37,15 @@ internal sealed class FakeStorage(Exception? failure = null) : ICollectionManage
     public void MoveBackups(string folder) => throw new NotSupportedException();
 }
 
+internal sealed class NoBackup : IAutomaticBackup
+{
+    public DateTime? FindLast() => null;
+
+    public Task<bool> RunIfDueAsync(bool isStartup, CancellationToken cancellationToken) => Task.FromResult(false);
+
+    public Task RunAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+}
+
 internal sealed class FakeList<T>(params string[] names) : IReferenceListService<T>
     where T : ReferenceEntry
 {

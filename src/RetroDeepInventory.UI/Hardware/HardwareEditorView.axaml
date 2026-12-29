@@ -109,6 +109,26 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
       </StackPanel>
+      <StackPanel IsVisible="{Binding IsDevice}">
+        <TextBlock Classes="section" Text="{l:Tr Upkeep_Title}" />
+        <Button Name="AddUpkeepButton" Content="{l:Tr Upkeep_Add}" Command="{Binding AddUpkeepCommand}" Margin="0,0,0,12" />
+        <ItemsControl ItemsSource="{Binding Upkeeps}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:UpkeepRow">
+              <StackPanel Margin="0,0,0,8">
+                <Grid ColumnDefinitions="*,170,Auto,170,Auto">
+                  <HeaderedContentControl Classes="field" Header="{l:Tr Upkeep_Task}"><ui:SuggestionBox Text="{Binding Task, Mode=TwoWay}" ItemsSource="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).UpkeepTasks}" MinimumPrefixLength="0" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+                  <HeaderedContentControl Grid.Column="1" Classes="field" Header="{l:Tr Upkeep_PlannedOn}"><CalendarDatePicker SelectedDate="{Binding PlannedOn}" /></HeaderedContentControl>
+                  <CheckBox Grid.Column="2" IsChecked="{Binding IsDone}" Content="{l:Tr Upkeep_Done}" VerticalAlignment="Bottom" Margin="0,0,12,12" />
+                  <HeaderedContentControl Grid.Column="3" Classes="field" Header="{l:Tr Upkeep_DoneOn}" IsVisible="{Binding IsDone}"><CalendarDatePicker SelectedDate="{Binding DoneOn}" /></HeaderedContentControl>
+                  <Button Grid.Column="4" Content="{l:Tr Common_Remove}" Command="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).RemoveUpkeepCommand}" CommandParameter="{Binding}" VerticalAlignment="Bottom" Margin="0,0,0,12" />
+                </Grid>
+                <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Note}"><TextBox Text="{Binding Note}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxLongText}" AcceptsReturn="True" TextWrapping="Wrap" /></HeaderedContentControl>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
       <TextBlock Classes="section" Text="{Binding AccessoriesTitle}" />
       <ItemsControl ItemsSource="{Binding Accessories}">
         <ItemsControl.ItemTemplate>

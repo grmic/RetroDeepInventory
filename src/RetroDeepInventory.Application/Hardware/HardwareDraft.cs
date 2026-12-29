@@ -86,6 +86,8 @@ public sealed record HardwareDraft
 
     public IReadOnlyList<FaultDraft> Faults { get; init; } = [];
 
+    public IReadOnlyList<UpkeepDraft> Upkeeps { get; init; } = [];
+
     public IReadOnlyList<LoanDraft> Loans { get; init; } = [];
 
     public SaleDraft? Sale { get; init; }
@@ -110,6 +112,11 @@ public sealed record CompatibilityDraft(string? Family, string? Machine, string?
 /// <param name="Solution">Ce qui a réparé la panne.</param>
 /// <param name="IsResolved">La panne est réparée.</param>
 public sealed record FaultDraft(DateOnly Date, string? Problem, string? Attempts, string? Solution, bool IsResolved);
+
+/// <param name="Task">Ce qui est à faire ou a été fait.</param>
+/// <param name="PlannedOn">Date du rappel, ou vide si c'est à faire dès que possible.</param>
+/// <param name="DoneOn">Vide tant que l'entretien reste à faire.</param>
+public sealed record UpkeepDraft(string? Task, DateOnly? PlannedOn, DateOnly? DoneOn, string? Note);
 
 /// <summary>Prêt ou autre sortie d'un exemplaire.</summary>
 public sealed record LoanDraft

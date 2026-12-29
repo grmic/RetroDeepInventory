@@ -1,3 +1,4 @@
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -45,6 +46,7 @@ public sealed partial class MainViewModel(
     INaturalSearch search,
     ModelLibrary library,
     AppSettings settings,
+    IAutomaticBackup backup,
     IReleaseSource releases,
     IPlatformServices platform,
     ILogger<MainViewModel> logger) : ObservableObject, IDisposable
@@ -52,6 +54,10 @@ public sealed partial class MainViewModel(
     private const int SettingsTab = 4;
     private const int AboutTab = 5;
     private const int AiSection = 1;
+    private const int BackupSection = 4;
+    private static readonly TimeSpan BackupCheckInterval = TimeSpan.FromMinutes(10);
+
+    private DispatcherTimer? _backupTimer;
 
     [ObservableProperty]
     private bool _isReady;
@@ -125,6 +131,7 @@ public sealed partial class MainViewModel(
             Import.ResetCommand.Execute(null);
             Tables.CancelImportCommand.Execute(null);
             await ReloadAsync();
+            Backup.Refresh();
             StartupError = null;
             IsReady = true;
         },
@@ -132,10 +139,16 @@ public sealed partial class MainViewModel(
 
     public SettingsViewModel Settings { get; } = new(settings, ai, library, platform, logger);
 
+    public BackupViewModel Backup { get; } = new(settings, backup, collection, platform, logger);
+
     public AboutViewModel About { get; } = new(releases, platform, logger);
 
     /// <summary>Efface la copie temporaire d'un import vérifié mais pas confirmé.</summary>
-    public void Dispose() => Import.ResetCommand.Execute(null);
+    public void Dispose()
+    {
+        _backupTimer?.Stop();
+        Import.ResetCommand.Execute(null);
+    }
 
     public async Task InitializeAsync()
     {
@@ -157,6 +170,21 @@ public sealed partial class MainViewModel(
             LogStartupFailure(logger, exception);
             StartupError = Texts.Get("Error_Startup");
         }
+
+        // Au-delà de ce point, l'application s'utilise pendant la sauvegarde.
+        if (IsReady)
+        {
+            await Backup.RunIfDueAsync(isStartup: true);
+        }
+
+        _backupTimer ??= new DispatcherTimer(BackupCheckInterval, DispatcherPriority.Background, (_, _) =>
+        {
+            if (IsReady)
+            {
+                _ = Backup.RunIfDueAsync(isStartup: false);
+            }
+        });
+        _backupTimer.Start();
     }
 
     /// <returns><see langword="false"/> si une fiche modifiée demande d'abord une réponse.</returns>
@@ -170,6 +198,7 @@ public sealed partial class MainViewModel(
     partial void OnSelectedTabChanged(int value)
     {
         Settings.Refresh();
+        Backup.Refresh();
         foreach (var page in Pages)
         {
             page.Chat.Refresh();
@@ -220,6 +249,13 @@ public sealed partial class MainViewModel(
 
     [RelayCommand]
     private void ShowSettings() => SelectedTab = SettingsTab;
+
+    [RelayCommand]
+    private void ShowBackupSettings()
+    {
+        SelectedSettings = BackupSection;
+        SelectedTab = SettingsTab;
+    }
 
     private void ShowAiSettings()
     {

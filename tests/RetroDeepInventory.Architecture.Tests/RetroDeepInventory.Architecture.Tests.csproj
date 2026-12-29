@@ -10,6 +10,7 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <ProjectReference Include="../../src/RetroDeepInventory.Pdf/RetroDeepInventory.Pdf.csproj" />
     <ProjectReference Include="../../src/RetroDeepInventory.Desktop/RetroDeepInventory.Desktop.csproj" />
   </ItemGroup>
 </Project>

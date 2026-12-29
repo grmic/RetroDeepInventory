@@ -2,7 +2,17 @@
 
 Logiciel d'inventaire pour une collection d'ordinateurs rétro : machines, périphériques, logiciels, photos, documents et prix. Une IA locale aide à remplir les fiches et à comprendre une panne.
 
-Le projet débute. Cette version enregistre les machines, périphériques et logiciels, avec leurs prêts, pannes et ventes. Chaque type de fiche s'affiche aussi en liste, avec des colonnes au choix. Elle exporte une fiche ou un tableau en Excel, LibreOffice, CSV, HTML et texte, et importe un CSV ou une base.
+Cette version enregistre les machines, périphériques et logiciels, avec leurs prêts, pannes, entretiens et ventes. Chaque type de fiche s'affiche aussi en liste, avec des colonnes au choix. Elle exporte une fiche en PDF avec ses photos, une fiche ou un tableau en Excel, LibreOffice, CSV, HTML et texte, et importe un CSV ou une base.
+
+## Suivre l'entretien
+
+La fiche d'une machine ou d'un périphérique garde les entretiens faits et à faire, comme retirer une pile ou remplacer des condensateurs. Quand la date prévue arrive, « Entretien à faire » apparaît au-dessus de la liste et n'affiche que les objets concernés. Un entretien sans date est à faire tout de suite.
+
+## Sauvegarder
+
+La page « Configuration », partie « Sauvegarde », règle les sauvegardes automatiques : activation, fréquence, nombre de versions, copie des photos et dossier. Au départ, la base est copiée une fois par jour si elle a changé, et 10 versions sont gardées. Les photos ne sont copiées que si tu le demandes.
+
+Pour revenir à une version, importe son fichier `.zip` dans « Export et import », « Base de données ». Une copie de sécurité est aussi faite avant chaque import et chaque mise à jour de la base.
 
 ## Remplir une fiche automatiquement
 
@@ -45,9 +55,13 @@ Chaque [release](https://github.com/grmic/RetroDeepInventory/releases) contient 
 
 | Système | Fichier | Lancement |
 | --- | --- | --- |
-| macOS 14 ou plus, Apple Silicon | `osx-arm64.zip` | Ouvrir `RetroDeepInventory.app` |
-| Windows, 64 bits | `win-x64.zip` | Extraire, puis ouvrir `RetroDeepInventory.exe` |
-| Linux, 64 bits | `linux-x64.tar.gz` | Extraire, puis lancer `RetroDeepInventory/RetroDeepInventory` |
+| macOS 14 ou plus, Apple Silicon | `osx-arm64.dmg` | Glisser l'application dans « Applications » |
+| Windows, 64 bits | `win-x64-installeur.exe` | Suivre l'installeur, sans droits d'administrateur |
+| Windows, sans installation | `win-x64.zip` | Extraire, puis ouvrir `RetroDeepInventory.exe` |
+| Debian ou Ubuntu, 64 bits | `linux-x64.deb` | `sudo apt install ./le-fichier.deb` |
+| Autre Linux, 64 bits | `linux-x64.tar.gz` | Extraire, puis lancer `RetroDeepInventory/RetroDeepInventory` |
+
+Une nouvelle version s'installe par-dessus l'ancienne. Désinstaller le logiciel ne supprime pas la collection.
 
 Les fichiers ne sont pas signés par un compte développeur, donc le système affiche un avertissement au premier lancement :
 
@@ -94,6 +108,7 @@ Wikipédia reçoit seulement le nom et le fabricant de l'objet. Pour remplir une
 | `Files` | Photos, documents et fichiers de modèles | `Application` |
 | `Online` | Mise à jour, Wikipédia, LM Studio, Ollama et téléchargement des modèles | `Application` |
 | `EmbeddedAi` | IA intégrée, avec LLamaSharp et llama.cpp | `Application` |
+| `Pdf` | Fiche en PDF, dessinée avec Skia | `Application` |
 | `UI` | Écrans Avalonia, partagés avec la future version Web | `Application` |
 | `Desktop` | Assemble les modules, lance l'application | tous |
 
@@ -109,6 +124,8 @@ dotnet test
 - **Base :** après un changement du modèle, `dotnet tool restore` puis `dotnet ef migrations add NomDuChangement --project src/RetroDeepInventory.Data.Sqlite`.
 - **Paquets :** les versions sont dans `Directory.Packages.props` et figées par les fichiers `packages.lock.json`. Une vulnérabilité connue fait échouer la compilation.
 - **IA intégrée :** `RETRODEEPINVENTORY_MODELE=/chemin/modele.gguf dotnet test tests/RetroDeepInventory.EmbeddedAi.Tests` ajoute un essai avec un vrai modèle.
+- **Bibliothèques :** une nouvelle bibliothèque doit être ajoutée avec sa licence à `THIRD-PARTY-NOTICES.txt`. Un test le vérifie.
+- **Icône :** `python3 build/icon/draw.py` la redessine.
 - **Télémétrie :** les outils de compilation d'Avalonia envoient des statistiques d'usage. `AVALONIA_TELEMETRY_OPTOUT=1` les désactive. L'application n'envoie aucune statistique.
 
 ## Publier une release
@@ -117,4 +134,4 @@ Sur GitHub, créer une release avec une étiquette comme `v0.1.0`. GitHub teste 
 
 ## Licence
 
-[MIT](LICENSE), © 2026 Micg. Le logiciel est fourni tel quel, sans garantie, et l'auteur exclut sa responsabilité dans les termes de cette licence.
+[MIT](LICENSE), © 2026 Micg. Le logiciel est fourni tel quel, sans garantie, et l'auteur exclut sa responsabilité dans les termes de cette licence. Les bibliothèques utilisées gardent leur licence : voir [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

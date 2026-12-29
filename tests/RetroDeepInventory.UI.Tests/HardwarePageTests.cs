@@ -23,6 +23,7 @@ using RetroDeepInventory.Application.Updates;
 using RetroDeepInventory.Data.Sqlite;
 using RetroDeepInventory.Domain.Hardware;
 using RetroDeepInventory.Files;
+using RetroDeepInventory.Pdf;
 using RetroDeepInventory.UI.Configuration;
 using RetroDeepInventory.UI.Exchange;
 using RetroDeepInventory.UI.Hardware;
@@ -54,6 +55,7 @@ public sealed class HardwarePageTests : IDisposable
         .AddSingleton<IModelSource>(new NoModelSource())
         .AddSingleton<IAiLookup>(_ai)
         .AddSingleton<IAiChat>(_chat)
+        .AddPdfModule()
         .AddUiModule()
         .AddSingleton<IPlatformServices>(_platform)
         .BuildServiceProvider();
@@ -216,6 +218,43 @@ public sealed class HardwarePageTests : IDisposable
             .GetVisualDescendants().OfType<ScrollViewer>().First().Offset = new Vector(0, 860);
         window.UpdateLayout();
         Screenshot.Save(window, "panne.png");
+    }
+
+    [AvaloniaFact]
+    public async Task Due_upkeep_is_announced_until_it_is_done()
+    {
+        var (window, page) = await OpenAsync();
+        await AddAsync(page, editor => editor.Name = "ZX81");
+        Assert.False(page.HasUpkeepFilter);
+        await AddAsync(page, editor =>
+        {
+            editor.Name = "Amiga 2000";
+            editor.AddUpkeepCommand.Execute(null);
+            editor.Upkeeps[0].Task = "Remplacer les condensateurs";
+            editor.Upkeeps[0].PlannedOn = DateTime.Today.AddMonths(2);
+            editor.AddUpkeepCommand.Execute(null);
+            editor.Upkeeps[0].Task = "Retirer la pile";
+        });
+        Assert.Equal(Texts.Format("Upkeep_Due", 1), page.DueUpkeepLabel);
+        page.ShowsDueUpkeep = true;
+        await WaitUntilAsync(() => page.Items.Count == 1);
+        Assert.Contains(Texts.Format("Upkeep_Next", "Retirer la pile"), page.Items[0].Details, StringComparison.Ordinal);
+
+        window.UpdateLayout();
+        window.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "AddUpkeepButton").BringIntoView(new Rect(0, 0, 10, 400));
+        window.UpdateLayout();
+        Screenshot.Save(window, "entretien.png");
+
+        page.Editor!.Upkeeps[0].IsDone = true;
+        Assert.Equal(DateTime.Today, page.Editor.Upkeeps[0].DoneOn);
+        await page.SaveCommand.ExecuteAsync(null);
+        Assert.Empty(page.Items);
+
+        // Le filtre reste visible tant qu'il est actif, pour pouvoir le retirer.
+        Assert.True(page.HasUpkeepFilter);
+        page.ShowsDueUpkeep = false;
+        await WaitUntilAsync(() => page.Items.Count == 2);
+        Assert.False(page.HasUpkeepFilter);
     }
 
     [AvaloniaFact]
@@ -626,6 +665,10 @@ public sealed class HardwarePageTests : IDisposable
         Assert.True(page.CanExportRecord);
 
         await page.ExportRecordCommand.ExecuteAsync(null);
+        Assert.StartsWith("%PDF-", Encoding.Latin1.GetString(_platform.CreatedFile!.ToArray()), StringComparison.Ordinal);
+
+        page.RecordFormat = HardwarePageViewModel.RecordFormats.Single(format => format.Value == TableFormat.Html);
+        await page.ExportRecordCommand.ExecuteAsync(null);
         Assert.Equal(Texts.Get("Export_Done"), page.Message);
         Assert.Contains("Club rétro", WebUtility.HtmlDecode(Encoding.UTF8.GetString(_platform.CreatedFile!.ToArray())), StringComparison.Ordinal);
 
@@ -718,6 +761,43 @@ public sealed class HardwarePageTests : IDisposable
         main.SelectedSettings = 3;
         window.UpdateLayout();
         Screenshot.Save(window, "emplacements.png");
+    }
+
+    [AvaloniaFact]
+    public async Task Backups_are_set_in_the_configuration_page_and_a_failure_is_announced()
+    {
+        var (window, page) = await OpenAsync();
+        await AddAsync(page, editor => editor.Name = "Amiga 500");
+        var main = _services.GetRequiredService<MainViewModel>();
+        var settings = _services.GetRequiredService<AppSettings>();
+        Assert.True(main.Backup.IsEnabled);
+
+        main.Backup.Frequency = BackupViewModel.Frequencies.Single(choice => choice.Value == BackupFrequency.Weekly);
+        main.Backup.Count = 3;
+        main.Backup.Count = null;
+        Assert.Equal((BackupFrequency.Weekly, 3), (settings.BackupFrequency, settings.BackupCount));
+
+        // Un fichier à la place du dossier fait échouer la sauvegarde.
+        var folder = Path.Combine(_folder, "copies");
+        _platform.PathToPick = folder;
+        await main.Backup.ChangeFolderCommand.ExecuteAsync(null);
+        Assert.Equal(folder, main.Backup.Folder);
+        Directory.Delete(folder);
+        await File.WriteAllTextAsync(folder, string.Empty);
+        await main.Backup.RunCommand.ExecuteAsync(null);
+        Assert.True(main.Backup.HasFailed);
+
+        File.Delete(folder);
+        await main.Backup.RunCommand.ExecuteAsync(null);
+        Assert.False(main.Backup.HasFailed);
+        Assert.Equal(Texts.Get("Backup_Done"), main.Backup.Message);
+        Assert.Single(Directory.GetFiles(folder));
+
+        main.Backup.Count = 5;
+        main.ShowBackupSettingsCommand.Execute(null);
+        window.UpdateLayout();
+        Screenshot.Save(window, "sauvegarde.png");
+        Assert.True(window.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "BackupNowButton").IsEffectivelyVisible);
     }
 
     [AvaloniaFact]

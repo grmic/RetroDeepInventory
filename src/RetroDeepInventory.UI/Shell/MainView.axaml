@@ -16,6 +16,10 @@
       <Button Grid.Column="1" Content="{l:Tr Close_Discard}" Command="{Binding ConfirmCloseCommand}" />
       <Button Grid.Column="2" Content="{l:Tr Close_Stay}" Command="{Binding StayOpenCommand}" Classes="accent" />
     </Grid>
+    <Grid Name="BackupWarning" DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,12,0,0" IsVisible="{Binding Backup.HasFailed}">
+      <TextBlock Text="{l:Tr Backup_FailedNotice}" TextWrapping="Wrap" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Content="{l:Tr Backup_OpenSettings}" Command="{Binding ShowBackupSettingsCommand}" />
+    </Grid>
     <Panel>
       <TabControl Name="Pages" SelectedIndex="{Binding SelectedTab}" IsVisible="{Binding IsReady}">
         <TabItem Header="{l:Tr Machines_Title}">
@@ -68,6 +72,9 @@
             </TabItem>
             <TabItem Header="{l:Tr Storage_Title}">
               <storage:CollectionView DataContext="{Binding Collection}" Margin="0,12,0,0" />
+            </TabItem>
+            <TabItem Header="{l:Tr Backup_Tab}">
+              <settings:BackupView DataContext="{Binding Backup}" Margin="0,12,0,0" />
             </TabItem>
           </TabControl>
         </TabItem>

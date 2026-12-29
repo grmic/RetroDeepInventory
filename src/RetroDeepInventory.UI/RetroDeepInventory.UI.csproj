@@ -13,6 +13,7 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
   </ItemGroup>
   <ItemGroup>
+    <AvaloniaResource Include="../../build/icon/RetroDeepInventory.ico" Link="Assets/RetroDeepInventory.ico" />
     <EmbeddedResource Include="../../LICENSE" LogicalName="LICENSE" />
   </ItemGroup>
 </Project>

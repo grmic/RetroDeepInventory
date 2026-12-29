@@ -16,6 +16,9 @@ public enum PersonalDataTreatment
 /// <param name="PersonLabel">Nom neutre d'une personne, par exemple « Personne {0} ».</param>
 public sealed record ExportOptions(IReadOnlyDictionary<PersonalData, PersonalDataTreatment> Treatments, string PersonLabel)
 {
+    /// <summary>Joint les photos et documents. Sinon, la base les cite sans les contenir.</summary>
+    public bool IncludesFiles { get; init; } = true;
+
     /// <summary>Un prix ou une photo ne peut pas être remplacé par un équivalent neutre.</summary>
     public static bool CanAnonymize(PersonalData group) => group == PersonalData.People;
 

@@ -1,10 +1,14 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using RetroDeepInventory.Application;
 using RetroDeepInventory.Data.Sqlite;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.EmbeddedAi;
 using RetroDeepInventory.Files;
 using RetroDeepInventory.Online;
+using RetroDeepInventory.Pdf;
 using RetroDeepInventory.UI;
 
 namespace RetroDeepInventory.Architecture.Tests;
@@ -43,7 +47,8 @@ public class DependencyTests
     {
         Assert.Empty(Modules(typeof(OnlineModule).Assembly).Except([Prefix + "Application", Prefix + "Domain"]));
         Assert.Empty(Modules(typeof(EmbeddedAiModule).Assembly).Except([Prefix + "Application", Prefix + "Domain"]));
-        Assembly[] offline = [typeof(EmbeddedAiModule).Assembly, typeof(Family).Assembly, typeof(ApplicationModule).Assembly, typeof(SqliteDataModule).Assembly, typeof(FilesModule).Assembly, typeof(UiModule).Assembly];
+        Assert.Empty(Modules(typeof(PdfModule).Assembly).Except([Prefix + "Application", Prefix + "Domain"]));
+        Assembly[] offline = [typeof(EmbeddedAiModule).Assembly, typeof(PdfModule).Assembly, typeof(Family).Assembly, typeof(ApplicationModule).Assembly, typeof(SqliteDataModule).Assembly, typeof(FilesModule).Assembly, typeof(UiModule).Assembly];
         Assert.DoesNotContain(offline.SelectMany(References), name => name.StartsWith("System.Net", StringComparison.Ordinal));
     }
 
@@ -57,6 +62,23 @@ public class DependencyTests
             || name.Contains("EntityFramework", StringComparison.Ordinal)
             || name == "Avalonia.Desktop");
     }
+
+    [Fact]
+    public void Every_shipped_library_has_its_license_in_the_notices()
+    {
+        var root = Path.GetFullPath(Path.Combine(SourceFolder(), "..", ".."));
+        var notices = File.ReadAllText(Path.Combine(root, "THIRD-PARTY-NOTICES.txt"));
+        using var locked = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "src", "RetroDeepInventory.Desktop", "packages.lock.json")));
+        var libraries = locked.RootElement.GetProperty("dependencies").EnumerateObject()
+            .SelectMany(target => target.Value.EnumerateObject())
+            .Where(library => library.Value.GetProperty("type").GetString() != "Project")
+            .Select(library => library.Name).Distinct().ToList();
+
+        Assert.NotEmpty(libraries);
+        Assert.All(libraries, name => Assert.Matches($@"[ ,]{Regex.Escape(name)}(,|\r?\n)", notices));
+    }
+
+    private static string SourceFolder([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
 
     private static IEnumerable<string> Modules(Assembly assembly) =>
         References(assembly).Where(name => name.StartsWith(Prefix, StringComparison.Ordinal));

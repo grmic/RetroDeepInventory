@@ -252,6 +252,9 @@ internal sealed class HardwareService(
         item.MediumCount > 1 && item.Medium is not null ? $"{item.MediumCount} x {item.Medium}" : item.Medium,
         item.Model.Kind == HardwareKind.Software
             ? string.Join(", ", item.Model.Compatibilities.OrderBy(row => row.Order).Select(row => row.MachineName ?? row.Family?.Name).Distinct())
+            : null,
+        item.Sale is null
+            ? item.Upkeeps.Where(row => row.IsDue(DateOnly.FromDateTime(DateTime.Today))).OrderBy(row => row.PlannedOn).ThenBy(row => row.Order).FirstOrDefault()?.Task
             : null);
 
     private static IEnumerable<string?> SearchableTexts(HardwareItem item) =>
@@ -262,6 +265,7 @@ internal sealed class HardwareService(
         item.Condition?.Name, item.Location?.Name, item.KeyboardLayout, item.SerialNumber, item.Seller, item.Sale?.Buyer, item.Sale?.Note, item.Modifications, item.Notes,
         .. item.Model.Compatibilities.SelectMany(row => new[] { row.Family?.Name, row.MachineName }),
         .. item.Faults.SelectMany(row => new[] { row.Problem, row.Attempts, row.Solution }),
+        .. item.Upkeeps.SelectMany(row => new[] { row.Task, row.Note }),
         .. item.Loans.SelectMany(row => new[] { row.Borrower, row.Purpose, row.Place, row.Note }),
         .. item.Accessories.SelectMany(row => new[] { row.Name, row.Function, row.Characteristics, row.UsedWith }),
         .. item.Attachments.SelectMany(attachment => new[] { attachment.FileName, attachment.Caption }),

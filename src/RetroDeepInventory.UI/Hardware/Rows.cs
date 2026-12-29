@@ -57,6 +57,26 @@ public sealed partial class FaultRow : ObservableObject
     private bool _isResolved;
 }
 
+public sealed partial class UpkeepRow : ObservableObject
+{
+    [ObservableProperty]
+    private string? _task;
+
+    [ObservableProperty]
+    private DateTime? _plannedOn;
+
+    [ObservableProperty]
+    private bool _isDone;
+
+    [ObservableProperty]
+    private DateTime? _doneOn;
+
+    [ObservableProperty]
+    private string? _note;
+
+    partial void OnIsDoneChanged(bool value) => DoneOn ??= value ? DateTime.Today : null;
+}
+
 public sealed partial class LoanRow : ObservableObject
 {
     [ObservableProperty]

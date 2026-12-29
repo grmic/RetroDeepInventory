@@ -82,6 +82,8 @@ public sealed class HardwareItem
 
     public List<Fault> Faults { get; init; } = [];
 
+    public List<Upkeep> Upkeeps { get; init; } = [];
+
     public List<Loan> Loans { get; init; } = [];
 
     /// <summary>Vide tant que l'exemplaire fait partie de la collection.</summary>

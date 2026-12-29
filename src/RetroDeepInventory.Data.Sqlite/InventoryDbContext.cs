@@ -33,6 +33,7 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
             .Include(item => item.Location)
             .Include(item => item.Accessories)
             .Include(item => item.Faults)
+            .Include(item => item.Upkeeps)
             .Include(item => item.Loans)
             .Include(item => item.Sale)
             .Include(item => item.Estimates)
@@ -73,6 +74,7 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
         modelBuilder.Entity<Sale>().ToTable("Sales").HasKey(row => row.ItemId);
         modelBuilder.Entity<Sale>().Property(row => row.ItemId).ValueGeneratedNever();
         modelBuilder.Entity<Fault>().ToTable("Faults").Property(row => row.Id).ValueGeneratedNever();
+        modelBuilder.Entity<Upkeep>().ToTable("Upkeeps").Property(row => row.Id).ValueGeneratedNever();
         modelBuilder.Entity<Estimate>().ToTable("Estimates").Property(row => row.Id).ValueGeneratedNever();
         modelBuilder.Entity<Attachment>().ToTable("Attachments").Property(row => row.Id).ValueGeneratedNever();
         modelBuilder.Entity<Conversation>(conversation =>
@@ -105,6 +107,7 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
         item.HasOne(row => row.Location).WithMany().HasForeignKey(row => row.LocationId).OnDelete(DeleteBehavior.Restrict);
         item.HasMany(row => row.Loans).WithOne().HasForeignKey(row => row.ItemId).OnDelete(DeleteBehavior.Cascade);
         item.HasOne(row => row.Sale).WithOne().HasForeignKey<Sale>(row => row.ItemId).OnDelete(DeleteBehavior.Cascade);
+        item.HasMany(row => row.Upkeeps).WithOne().HasForeignKey(row => row.ItemId).OnDelete(DeleteBehavior.Cascade);
         item.HasMany(row => row.Faults).WithOne().HasForeignKey(row => row.ItemId).OnDelete(DeleteBehavior.Cascade);
         item.HasMany(row => row.Accessories).WithOne().HasForeignKey(row => row.ItemId).OnDelete(DeleteBehavior.Cascade);
         item.HasMany(row => row.Estimates).WithOne().HasForeignKey(row => row.ItemId).OnDelete(DeleteBehavior.Cascade);

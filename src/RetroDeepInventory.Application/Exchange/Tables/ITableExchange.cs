@@ -11,6 +11,9 @@ public enum TableFormat
     Csv,
     Html,
     Text,
+
+    /// <summary>Pour une fiche seulement.</summary>
+    Pdf,
 }
 
 /// <summary>Textes écrits dans le fichier. Ils viennent de l'interface, donc de sa langue.</summary>
@@ -70,7 +73,7 @@ public interface ITableExchange
     Task<IReadOnlyList<TableRow>> ListAsync(
         HardwareKind kind, HardwareFilter filter, bool includesSold, TableTexts texts, CancellationToken cancellationToken = default);
 
-    /// <summary>Écrit une seule fiche. HTML et texte contiennent aussi ses listes ; HTML contient ses photos.</summary>
+    /// <summary>Écrit une seule fiche. HTML, PDF et texte contiennent aussi ses listes ; HTML et PDF contiennent ses photos.</summary>
     Task WriteRecordAsync(Stream destination, RecordRequest request, CancellationToken cancellationToken = default);
 
     Task WriteAsync(Stream destination, TableRequest request, CancellationToken cancellationToken = default);

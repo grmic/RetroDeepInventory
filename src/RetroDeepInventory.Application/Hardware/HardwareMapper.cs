@@ -54,6 +54,8 @@ internal static class HardwareMapper
         Notes = item.Notes,
         Faults = [.. item.Faults.OrderBy(fault => fault.Order)
             .Select(fault => new FaultDraft(fault.Date, fault.Problem, fault.Attempts, fault.Solution, fault.IsResolved))],
+        Upkeeps = [.. item.Upkeeps.OrderBy(upkeep => upkeep.Order)
+            .Select(upkeep => new UpkeepDraft(upkeep.Task, upkeep.PlannedOn, upkeep.DoneOn, upkeep.Note))],
         Loans = [.. item.Loans.OrderBy(loan => loan.Order).Select(loan => new LoanDraft
         {
             Borrower = loan.Borrower,
@@ -167,6 +169,15 @@ internal static class HardwareMapper
             Attempts = Clean(fault.Attempts),
             Solution = Clean(fault.Solution),
             IsResolved = fault.IsResolved,
+        }));
+        item.Upkeeps.AddRange(draft.Upkeeps.Select((upkeep, index) => new Upkeep
+        {
+            ItemId = item.Id,
+            Order = index,
+            Task = upkeep.Task!.Trim(),
+            PlannedOn = upkeep.PlannedOn,
+            DoneOn = upkeep.DoneOn,
+            Note = Clean(upkeep.Note),
         }));
         item.Loans.AddRange(draft.Loans.Select((loan, index) => new Loan
         {

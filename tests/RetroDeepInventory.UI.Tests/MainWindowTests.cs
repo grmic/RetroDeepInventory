@@ -144,6 +144,7 @@ public class MainWindowTests
             new NoSearch(),
             new ModelLibrary(new FakeModelFiles(), new NoModelSource(), new AppSettings(new FakePreferences())),
             new AppSettings(new FakePreferences()),
+            new NoBackup(),
             _releases,
             _platform,
             NullLogger<MainViewModel>.Instance);

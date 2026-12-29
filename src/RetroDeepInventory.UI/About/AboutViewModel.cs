@@ -46,6 +46,10 @@ public sealed partial class AboutViewModel(IReleaseSource releases, IPlatformSer
         }
     }
 
+    /// <summary>Licences des bibliothèques, dans un fichier livré à côté de l'application.</summary>
+    [RelayCommand]
+    private Task OpenNoticesAsync() => platform.OpenFileAsync(Path.Combine(AppContext.BaseDirectory, "THIRD-PARTY-NOTICES.txt"));
+
     [RelayCommand]
     private Task OpenDownloadPageAsync() => platform.OpenPageAsync(releases.DownloadPage);
 

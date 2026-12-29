@@ -10,7 +10,7 @@
              x:DataType="vm:HardwarePageViewModel">
   <Grid RowDefinitions="Auto,*" RowSpacing="12">
     <StackPanel Spacing="8" IsEnabled="{Binding CanBrowse}">
-      <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="12">
+      <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="12">
         <TextBox Name="SearchBox" Width="230" Text="{Binding SearchText}" PlaceholderText="{l:Tr Hardware_Search}">
           <TextBox.KeyBindings>
             <KeyBinding Gesture="Enter" Command="{Binding SmartSearch.SearchCommand}" CommandParameter="{Binding SearchText}" />
@@ -21,7 +21,8 @@
         <Button Name="CreateButton" Grid.Column="2" Content="{l:Tr Common_Add}" Command="{Binding CreateCommand}" Classes="accent" />
         <TextBlock Name="CountText" Grid.Column="3" Text="{Binding Count}" Opacity="0.7" VerticalAlignment="Center" />
         <CheckBox Name="ShowsSoldCheck" Grid.Column="4" IsChecked="{Binding ShowsSold}" Content="{l:Tr Hardware_ShowSold}" />
-        <Button Name="ColumnsButton" Grid.Column="6" Content="{l:Tr List_Columns}" IsVisible="{Binding ShowsTable}">
+        <CheckBox Name="UpkeepCheck" Grid.Column="5" IsChecked="{Binding ShowsDueUpkeep}" Content="{Binding DueUpkeepLabel}" IsVisible="{Binding HasUpkeepFilter}" />
+        <Button Name="ColumnsButton" Grid.Column="7" Content="{l:Tr List_Columns}" IsVisible="{Binding ShowsTable}">
           <Button.Flyout>
             <Flyout Placement="BottomEdgeAlignedRight">
               <StackPanel Spacing="8">
@@ -39,7 +40,7 @@
             </Flyout>
           </Button.Flyout>
         </Button>
-        <StackPanel Grid.Column="7" Orientation="Horizontal" Spacing="12">
+        <StackPanel Grid.Column="8" Orientation="Horizontal" Spacing="12">
           <RadioButton Name="CardsButton" IsChecked="{Binding !ShowsTable}" Content="{l:Tr List_Cards}" />
           <RadioButton Name="TableButton" IsChecked="{Binding ShowsTable}" Content="{l:Tr List_Table}" />
         </StackPanel>

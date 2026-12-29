@@ -13,7 +13,8 @@ internal sealed class TableExchange(
     IHardwareService hardware,
     IReferenceListStore<Condition> conditions,
     IDatabaseImport database,
-    IAttachmentStore files) : ITableExchange
+    IAttachmentStore files,
+    IRecordPdf pdf) : ITableExchange
 {
     private const int MaxFileSize = 20 * 1024 * 1024;
     private const int MaxRows = 10_000;
@@ -53,7 +54,7 @@ internal sealed class TableExchange(
         var context = await CreateContextAsync(request.Texts, cancellationToken);
         var item = await store.FindAsync(request.Id, cancellationToken) ?? throw new InvalidOperationException("Cette fiche n'existe plus.");
         var draft = HardwareMapper.ToDraft(item);
-        if (request.Format is TableFormat.Html or TableFormat.Text)
+        if (request.Format is TableFormat.Html or TableFormat.Pdf or TableFormat.Text)
         {
             var photos = request.WithoutPersonalData || request.Format == TableFormat.Text
                 ? []
@@ -62,7 +63,7 @@ internal sealed class TableExchange(
                     .Where(photo => photo.Path is not null)
                     .Select(photo => new RecordPhoto(photo.Path!, photo.Caption))
                     .ToList();
-            var content = await Task.Run(() => RecordExport.Write(draft, request, context, photos), cancellationToken);
+            var content = await Task.Run(() => RecordExport.Write(draft, request, context, photos, pdf), cancellationToken);
             await destination.WriteAsync(content, cancellationToken);
             return;
         }

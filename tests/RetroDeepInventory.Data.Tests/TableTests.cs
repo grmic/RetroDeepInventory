@@ -283,6 +283,39 @@ public sealed class TableTests : IAsyncLifetime
         }
     }
 
+    [Fact]
+    public async Task A_record_becomes_a_pdf_with_as_many_pages_as_needed()
+    {
+        // La photo illisible est laissée de côté.
+        var photo = new AttachmentSource("a.jpg", () => Task.FromResult<Stream>(new MemoryStream([0xFF, 0xD8, 0xFF, 1, 2, 3])));
+        var draft = new HardwareDraft
+        {
+            Kind = HardwareKind.Machine,
+            Name = "Sharp X68000 (シャープ)",
+            Notes = new string('m', 900),
+            Attachments = [new(Guid.CreateVersion7(), AttachmentKind.Photo, "a.jpg", true, null, photo)],
+        };
+        var small = (await Hardware.SaveAsync(draft, true, None)).Id!.Value;
+        var large = (await Hardware.SaveAsync(
+            draft with
+            {
+                Name = "Grande fiche",
+                Attachments = [],
+                Upkeeps = [.. Enumerable.Range(1, 60).Select(number => new UpkeepDraft($"Contrôle {number}", null, null, "Remarque"))],
+            }, true, None)).Id!.Value;
+
+        Assert.Equal(1, PageCount(await ExportRecordAsync(small, TableFormat.Pdf, false)));
+        Assert.InRange(PageCount(await ExportRecordAsync(large, TableFormat.Pdf, false)), 3, 8);
+        Assert.Equal(1, PageCount(await ExportRecordAsync(large, TableFormat.Pdf, true)));
+
+        static int PageCount(string pdf)
+        {
+            Assert.StartsWith("%PDF-", pdf, StringComparison.Ordinal);
+            Assert.InRange(pdf.Length, 1000, 3_000_000);
+            return pdf.Split("/Type /Page\n").Length - 1;
+        }
+    }
+
     private async Task<string> ExportRecordAsync(Guid id, TableFormat format, bool withoutPersonalData)
     {
         using var output = new MemoryStream();

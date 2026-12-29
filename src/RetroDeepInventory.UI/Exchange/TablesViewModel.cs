@@ -65,6 +65,7 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
         TableFormat.OpenDocument => "ods",
         TableFormat.Csv => "csv",
         TableFormat.Html => "html",
+        TableFormat.Pdf => "pdf",
         _ => "txt",
     };
 

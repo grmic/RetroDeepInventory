@@ -14,6 +14,10 @@ public enum RecordText
     FaultAttempts,
     FaultSolution,
     FaultResolved,
+    Upkeeps,
+    UpkeepTask,
+    PlannedOn,
+    DoneOn,
     Accessories,
     AccessoryName,
     Quantity,
@@ -49,10 +53,7 @@ public enum RecordText
 public sealed record RecordRequest(
     Guid Id, TableFormat Format, bool WithoutPersonalData, TableTexts Texts, IReadOnlyDictionary<RecordText, string> RecordTexts);
 
-/// <summary>Photo de la fiche, avec son chemin local.</summary>
-internal sealed record RecordPhoto(string Path, string? Caption);
-
-/// <summary>Écrit une fiche complète, avec ses listes et ses photos, en page HTML ou en texte.</summary>
+/// <summary>Écrit une fiche complète, avec ses listes et ses photos, en page HTML, en PDF ou en texte.</summary>
 internal static class RecordExport
 {
     /// <summary>Au-delà, un navigateur ouvre mal la page : les photos suivantes sont seulement nommées.</summary>
@@ -61,13 +62,13 @@ internal static class RecordExport
     /// <summary>Colonnes remplacées par une liste complète.</summary>
     private static readonly TableColumn[] Detailed =
     [
-        TableColumn.Accessories, TableColumn.LentTo, TableColumn.EstimateDate, TableColumn.EstimateLow, TableColumn.EstimateHigh,
+        TableColumn.Accessories, TableColumn.Upkeep, TableColumn.LentTo, TableColumn.EstimateDate, TableColumn.EstimateLow, TableColumn.EstimateHigh,
         TableColumn.EstimateCurrency,
     ];
 
     private sealed record Section(string Title, IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<object?>> Rows);
 
-    public static byte[] Write(HardwareDraft draft, RecordRequest request, CellContext context, IReadOnlyList<RecordPhoto> photos)
+    public static byte[] Write(HardwareDraft draft, RecordRequest request, CellContext context, IReadOnlyList<RecordPhoto> photos, IRecordPdf pdf)
     {
         var fields = TableColumns.For(draft.Kind)
             .Where(column => !Detailed.Contains(column) && (!request.WithoutPersonalData || TableColumns.GroupOf(column) is null))
@@ -82,10 +83,23 @@ internal static class RecordExport
         fields.RemoveAll(field => field.Value is null);
         var sections = Sections(draft, request, context).Where(section => section.Rows.Count > 0).ToList();
         var title = draft.Name ?? string.Empty;
+        if (request.Format == TableFormat.Pdf)
+        {
+            return pdf.Write(new RecordDocument(
+                title,
+                [.. fields.Select(field => new RecordField(field.Label, TableWriter.Plain(field.Value)!))],
+                [.. sections.Select(section => new RecordList(section.Title, [.. section.Rows.Select(row => ToFields(section.Headers, row))]))],
+                request.RecordTexts[RecordText.Photos],
+                photos));
+        }
+
         return TableWriter.Encode(request.Format == TableFormat.Html
             ? WriteHtml(title, request, fields, sections, photos)
             : WriteText(title, fields, sections));
     }
+
+    private static IReadOnlyList<RecordField> ToFields(IReadOnlyList<string> headers, IReadOnlyList<object?> row) =>
+        [.. headers.Zip(row).Where(cell => cell.Second is not null).Select(cell => new RecordField(cell.First, TableWriter.Plain(cell.Second)!))];
 
     private static IEnumerable<Section> Sections(HardwareDraft draft, RecordRequest request, CellContext context)
     {
@@ -116,6 +130,10 @@ internal static class RecordExport
             [RecordText.FaultDate, RecordText.FaultProblem, RecordText.FaultAttempts, RecordText.FaultSolution, RecordText.FaultResolved],
             draft.Faults.Select(row => new object?[] { row.Date, row.Problem, row.Attempts, row.Solution, Answer(row.IsResolved) }));
         yield return Create(
+            RecordText.Upkeeps,
+            [RecordText.UpkeepTask, RecordText.PlannedOn, RecordText.DoneOn, RecordText.Note],
+            draft.Upkeeps.Select(row => new object?[] { row.Task, row.PlannedOn, row.DoneOn, row.Note }));
+        yield return Create(
             RecordText.Loans,
             [
                 RecordText.Borrower, RecordText.Purpose, RecordText.Place, RecordText.Contact, RecordText.LentOn, RecordText.DueOn,
@@ -132,8 +150,8 @@ internal static class RecordExport
             draft.Estimates.Select(row => new object?[] { row.Date, row.Low, row.High, row.Currency, row.Country, row.Source, row.Note }));
         foreach (var (title, kind) in new[] { (RecordText.Photos, AttachmentKind.Photo), (RecordText.Documents, AttachmentKind.Document) })
         {
-            // Dans la page HTML, les photos sont montrées, pas nommées.
-            if (kind == AttachmentKind.Document || request.Format != TableFormat.Html)
+            // Dans la page HTML et le PDF, les photos sont montrées, pas nommées.
+            if (kind == AttachmentKind.Document || request.Format == TableFormat.Text)
             {
                 yield return new Section(
                     texts[title],

@@ -53,6 +53,7 @@ internal sealed class SqliteHardwareStore(IDbContextFactory<InventoryDbContext> 
         await context.Set<Loan>().Where(row => row.ItemId == item.Id).ExecuteDeleteAsync(cancellationToken);
         await context.Set<Sale>().Where(row => row.ItemId == item.Id).ExecuteDeleteAsync(cancellationToken);
         await context.Set<Fault>().Where(row => row.ItemId == item.Id).ExecuteDeleteAsync(cancellationToken);
+        await context.Set<Upkeep>().Where(row => row.ItemId == item.Id).ExecuteDeleteAsync(cancellationToken);
         await context.Set<Accessory>().Where(row => row.ItemId == item.Id).ExecuteDeleteAsync(cancellationToken);
         await context.Set<Estimate>().Where(row => row.ItemId == item.Id).ExecuteDeleteAsync(cancellationToken);
         await context.Set<Attachment>().Where(row => row.ItemId == item.Id).ExecuteDeleteAsync(cancellationToken);
@@ -70,6 +71,7 @@ internal sealed class SqliteHardwareStore(IDbContextFactory<InventoryDbContext> 
         context.AddRange(model.Specs);
         context.AddRange(model.Compatibilities);
         context.AddRange(item.Faults);
+        context.AddRange(item.Upkeeps);
         context.AddRange(item.Loans);
         if (item.Sale is not null)
         {
@@ -133,6 +135,7 @@ internal sealed class SqliteHardwareStore(IDbContextFactory<InventoryDbContext> 
             ModelNames: await DistinctAsync(models.Select(model => model.Name)),
             Borrowers: await DistinctAsync(context.Set<Loan>().Select(loan => loan.Borrower)),
             LoanPurposes: await DistinctAsync(context.Set<Loan>().Select(loan => loan.Purpose)),
+            UpkeepTasks: await DistinctAsync(context.Set<Upkeep>().Select(upkeep => upkeep.Task)),
             SpecNames: await DistinctAsync(context.Set<ModelSpec>().Select(spec => spec.Name)),
             LastCountry: await context.Set<Estimate>().OrderByDescending(estimate => estimate.Date)
                 .ThenByDescending(estimate => estimate.Id)

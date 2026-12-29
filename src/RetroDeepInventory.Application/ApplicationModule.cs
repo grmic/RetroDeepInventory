@@ -28,6 +28,8 @@ public static class ApplicationModule
         .AddSingleton<INaturalSearch, NaturalSearch>()
         .AddSingleton<ICollectionImport, CollectionImport>()
         .AddSingleton<ICollectionManager, CollectionManager>()
+        .AddSingleton<IAutomaticBackup, AutomaticBackup>()
+        .AddSingleton(TimeProvider.System)
         .AddSingleton<ITableExchange, TableExchange>()
         .AddSingleton<ICollectionExport, CollectionExport>()
         .AddSingleton<IHardwareService, HardwareService>();

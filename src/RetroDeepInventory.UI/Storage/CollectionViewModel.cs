@@ -58,13 +58,6 @@ public sealed partial class CollectionViewModel(ICollectionManager manager, IPla
         return missing == 0 ? Texts.Get("Storage_FilesMoved") : Texts.Format("Storage_FilesMovedWithMissing", missing);
     });
 
-    [RelayCommand]
-    private Task MoveBackupsAsync() => GuardAsync(platform.PickFolderAsync, folder =>
-    {
-        manager.MoveBackups(folder);
-        return Task.FromResult(Texts.Get("Storage_BackupsMoved"));
-    });
-
     private Task ChangeDatabaseAsync(Func<Task<string?>> choose, Func<string, Task<string>> change)
     {
         if (HasUnsavedChanges())

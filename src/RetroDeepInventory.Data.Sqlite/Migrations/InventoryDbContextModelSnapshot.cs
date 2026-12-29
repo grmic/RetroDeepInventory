@@ -605,6 +605,37 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.ToTable("Sales", (string)null);
                 });
 
+            modelBuilder.Entity("RetroDeepInventory.Domain.Hardware.Upkeep", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("DoneOn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly?>("PlannedOn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Task")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId");
+
+                    b.ToTable("Upkeeps", (string)null);
+                });
+
             modelBuilder.Entity("RetroDeepInventory.Domain.Location", b =>
                 {
                     b.Property<Guid>("Id")
@@ -825,6 +856,15 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("RetroDeepInventory.Domain.Hardware.Upkeep", b =>
+                {
+                    b.HasOne("RetroDeepInventory.Domain.Hardware.HardwareItem", null)
+                        .WithMany("Upkeeps")
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("RetroDeepInventory.Domain.Hardware.Conversation", b =>
                 {
                     b.Navigation("Messages");
@@ -843,6 +883,8 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Navigation("Loans");
 
                     b.Navigation("Sale");
+
+                    b.Navigation("Upkeeps");
                 });
 
             modelBuilder.Entity("RetroDeepInventory.Domain.Hardware.HardwareModel", b =>

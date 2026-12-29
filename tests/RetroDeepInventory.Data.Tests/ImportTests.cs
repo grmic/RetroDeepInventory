@@ -136,6 +136,7 @@ public sealed class ImportTests : IAsyncLifetime
         var archive = await RewriteAsync("""
             DROP TABLE ConversationMessages;
             DROP TABLE Conversations;
+            DROP TABLE Upkeeps;
             ALTER TABLE HardwareModels DROP COLUMN SoftwareType;
             ALTER TABLE HardwareItems DROP COLUMN Medium;
             ALTER TABLE HardwareItems DROP COLUMN MediumCount;
@@ -145,7 +146,7 @@ public sealed class ImportTests : IAsyncLifetime
             ALTER TABLE HardwareItems DROP COLUMN SoftwareVersion;
             ALTER TABLE HardwareItems DROP COLUMN SoftwareLanguage;
             DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%Software' OR MigrationId LIKE '%MediumFormats' OR MigrationId LIKE '%PeripheralTypes'
-                OR MigrationId LIKE '%MsxCartridges' OR MigrationId LIKE '%Conversations';
+                OR MigrationId LIKE '%MsxCartridges' OR MigrationId LIKE '%Conversations' OR MigrationId LIKE '%Upkeeps';
             ALTER TABLE HardwareModels ADD COLUMN PeripheralType TEXT;
             UPDATE HardwareModels SET PeripheralType = ' écran ' WHERE Kind = 2;
             DELETE FROM PeripheralTypes

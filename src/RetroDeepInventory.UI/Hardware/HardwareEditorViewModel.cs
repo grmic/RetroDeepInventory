@@ -194,6 +194,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         KeyboardLayouts =
             [.. UsualKeyboardLayouts.Union(suggestions.KeyboardLayouts, StringComparer.CurrentCultureIgnoreCase)];
         Connectors = [.. UsualConnectors.Union(suggestions.Connectors, StringComparer.CurrentCultureIgnoreCase)];
+        UpkeepTasks = [.. Texts.Get("Upkeep_UsualTasks").Split('|').Union(suggestions.UpkeepTasks, StringComparer.CurrentCultureIgnoreCase)];
         SoftwareTypes = [.. UsualSoftwareTypes.Union(suggestions.SoftwareTypes, StringComparer.CurrentCultureIgnoreCase)];
         Media = [.. MediaCatalog.Media.Union(suggestions.Media, StringComparer.CurrentCultureIgnoreCase)];
         ModelNames = NamesOf(models);
@@ -244,6 +245,18 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
                 Attempts = fault.Attempts,
                 Solution = fault.Solution,
                 IsResolved = fault.IsResolved,
+            });
+        }
+
+        foreach (var upkeep in draft.Upkeeps)
+        {
+            Upkeeps.Add(new UpkeepRow
+            {
+                Task = upkeep.Task,
+                PlannedOn = upkeep.PlannedOn?.ToDateTime(TimeOnly.MinValue),
+                DoneOn = upkeep.DoneOn?.ToDateTime(TimeOnly.MinValue),
+                IsDone = upkeep.DoneOn is not null,
+                Note = upkeep.Note,
             });
         }
 
@@ -303,6 +316,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         Track(Specs);
         Track(Compatibilities);
         Track(Faults);
+        Track(Upkeeps);
         Track(Loans);
         Track(Accessories);
         Track(Estimates);
@@ -414,6 +428,10 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     public bool ShowsFaults =>
         Faults.Count > 0 || Working?.Value is WorkingState.PartlyWorking or WorkingState.NotWorking;
 
+    public ObservableCollection<UpkeepRow> Upkeeps { get; } = [];
+
+    public IReadOnlyList<string> UpkeepTasks { get; }
+
     public ObservableCollection<LoanRow> Loans { get; } = [];
 
     public ObservableCollection<AccessoryRow> Accessories { get; } = [];
@@ -475,6 +493,8 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         Notes = Clean(Notes),
         Faults = [.. Faults.Select(row => new FaultDraft(
             DateOnly.FromDateTime(row.Date ?? DateTime.Today), Clean(row.Problem), Clean(row.Attempts), Clean(row.Solution), row.IsResolved))],
+        Upkeeps = [.. Upkeeps.Select(row => new UpkeepDraft(
+            Clean(row.Task), ToDate(row.PlannedOn), row.IsDone ? ToDate(row.DoneOn ?? DateTime.Today) : null, Clean(row.Note)))],
         Loans = [.. Loans.Select(row => new LoanDraft
         {
             Borrower = Clean(row.Borrower),
@@ -600,6 +620,12 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     [RelayCommand]
     private void RemoveFault(FaultRow row) => Faults.Remove(row);
+
+    [RelayCommand]
+    private void AddUpkeep() => Upkeeps.Insert(0, new UpkeepRow());
+
+    [RelayCommand]
+    private void RemoveUpkeep(UpkeepRow row) => Upkeeps.Remove(row);
 
     [RelayCommand]
     private void AddLoan() => Loans.Insert(0, new LoanRow { ConditionBefore = Condition, ConditionAfter = Conditions[0] });

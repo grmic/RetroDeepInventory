@@ -10,6 +10,8 @@
   <string>io.github.grmic.retrodeepinventory</string>
   <key>CFBundleExecutable</key>
   <string>RetroDeepInventory</string>
+  <key>CFBundleIconFile</key>
+  <string>RetroDeepInventory</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleDevelopmentRegion</key>

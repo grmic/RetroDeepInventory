@@ -44,5 +44,6 @@ public sealed record HardwareSuggestions(
     IReadOnlyList<string> ModelNames,
     IReadOnlyList<string> Borrowers,
     IReadOnlyList<string> LoanPurposes,
+    IReadOnlyList<string> UpkeepTasks,
     IReadOnlyList<string> SpecNames,
     string? LastCountry);

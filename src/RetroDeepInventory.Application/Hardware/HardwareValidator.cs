@@ -15,6 +15,7 @@ public enum DraftProblem
     InvalidAccessory,
     InvalidMediumCount,
     InvalidFault,
+    UpkeepTaskRequired,
     BorrowerRequired,
     InvalidLoanDates,
     InvalidSale,
@@ -68,6 +69,7 @@ public static class HardwareValidator
                 .Concat(draft.Compatibilities.Select(compatibility => compatibility.Machine))
                 .Concat(draft.Accessories.SelectMany(accessory => new[] { accessory.Name, accessory.Function, accessory.UsedWith }))
                 .Concat(draft.Loans.SelectMany(loan => new[] { loan.Borrower, loan.Contact, loan.Purpose, loan.Place }))
+                .Concat(draft.Upkeeps.Select(upkeep => upkeep.Task))
                 .Concat(draft.Estimates.Select(estimate => estimate.Source))
                 .Concat(draft.Attachments.Select(attachment => attachment.Caption))
                 .All(text => text is null || text.Length <= MaxShortText),
@@ -78,6 +80,7 @@ public static class HardwareValidator
                 .Concat(draft.Compatibilities.Select(compatibility => compatibility.Note))
                 .Concat(draft.Faults.SelectMany(fault => new[] { fault.Problem, fault.Attempts, fault.Solution }))
                 .Concat(draft.Accessories.SelectMany(accessory => new[] { accessory.Note, accessory.Characteristics }))
+                .Concat(draft.Upkeeps.Select(upkeep => upkeep.Note))
                 .Concat(draft.Loans.Select(loan => loan.Note))
                 .Concat(draft.Estimates.Select(estimate => estimate.Note))
                 .All(text => text is null || text.Length <= MaxLongText),
@@ -100,6 +103,7 @@ public static class HardwareValidator
                 !string.IsNullOrWhiteSpace(compatibility.Family) || !string.IsNullOrWhiteSpace(compatibility.Machine)),
             DraftProblem.InvalidCompatibility);
         Require(draft.Faults.All(fault => !string.IsNullOrWhiteSpace(fault.Problem)), DraftProblem.InvalidFault);
+        Require(draft.Upkeeps.All(upkeep => !string.IsNullOrWhiteSpace(upkeep.Task)), DraftProblem.UpkeepTaskRequired);
         Require(draft.Loans.All(loan => !string.IsNullOrWhiteSpace(loan.Borrower)), DraftProblem.BorrowerRequired);
         Require(
             draft.Loans.All(loan => !(loan.DueOn < loan.LentOn) && !(loan.ReturnedOn < loan.LentOn)),
@@ -120,7 +124,7 @@ public static class HardwareValidator
             new[]
             {
                 draft.Specs.Count, draft.Compatibilities.Count, draft.Faults.Count, draft.Accessories.Count,
-                draft.Loans.Count, draft.Estimates.Count, draft.Attachments.Count,
+                draft.Upkeeps.Count, draft.Loans.Count, draft.Estimates.Count, draft.Attachments.Count,
             }
                 .All(count => count <= MaxRows),
             DraftProblem.TooManyRows);

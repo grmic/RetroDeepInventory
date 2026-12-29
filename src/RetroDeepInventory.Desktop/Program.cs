@@ -7,6 +7,7 @@ using RetroDeepInventory.Data.Sqlite;
 using RetroDeepInventory.EmbeddedAi;
 using RetroDeepInventory.Files;
 using RetroDeepInventory.Online;
+using RetroDeepInventory.Pdf;
 using RetroDeepInventory.UI;
 
 namespace RetroDeepInventory.Desktop;
@@ -27,6 +28,7 @@ internal static class Program
             .AddFilesModule(DataFolder.Resolve())
             .AddOnlineModule()
             .AddEmbeddedAiModule()
+            .AddPdfModule()
             .AddUiModule()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
