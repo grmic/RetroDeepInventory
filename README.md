@@ -15,7 +15,7 @@ Logiciel d'inventaire pour une collection d'ordinateurs rétro : machines, péri
 
 - Des fiches complètes, avec état, accessoires, pannes, entretiens, prêts et ventes.
 - Des exportations en PDF, Excel, LibreOffice, CSV, HTML et texte, et l'import d'un CSV ou d'une base.
-- Une IA facultative, intégrée ou avec LM Studio et Ollama, pour remplir une fiche, chercher avec une phrase et comprendre une panne.
+- Une IA facultative, intégrée ou avec LM Studio et Ollama, pour remplir une fiche, chercher avec une phrase, répondre à une question et comprendre une panne. Elle peut lire Wikipédia et, avec une clé gratuite, chercher ailleurs sur Internet.
 - Un accès depuis un navigateur, un téléphone ou une tablette, avec des comptes et des rôles.
 - Des sauvegardes automatiques et un journal des opérations.
 - Une interface en français et en anglais.
