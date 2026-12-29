@@ -78,12 +78,13 @@ public sealed partial class ModelsViewModel : ObservableObject
         set => _settings.UsesGraphicsCard = value;
     }
 
+    public string Placement => SettingLabels.PlacementLabel(_library.LastPlacement);
+
     private bool IsFree => !IsBusy;
 
     public void Refresh(string? chosen = null)
     {
-        // Le moteur peut avoir mis la carte de côté depuis la dernière visite.
-        OnPropertyChanged(nameof(UsesGraphicsCard));
+        RefreshCard();
         var found = _library.List();
         foreach (var row in Rows)
         {
@@ -91,6 +92,13 @@ public sealed partial class ModelsViewModel : ObservableObject
         }
 
         Show(found, chosen);
+    }
+
+    /// <summary>Le moteur a pu charger un modèle, ou mettre la carte de côté, depuis la dernière visite.</summary>
+    public void RefreshCard()
+    {
+        OnPropertyChanged(nameof(UsesGraphicsCard));
+        OnPropertyChanged(nameof(Placement));
     }
 
     [RelayCommand(CanExecute = nameof(IsFree))]

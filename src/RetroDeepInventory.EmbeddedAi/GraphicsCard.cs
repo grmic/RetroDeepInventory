@@ -17,6 +17,7 @@ internal static partial class GraphicsCard
 
     // Valeur de ggml pour une carte qui a sa propre mémoire. Une puce intégrée au processeur ne va pas plus vite que lui.
     private const int Dedicated = 1;
+    private const int Integrated = 2;
 
     /// <returns>Mémoire libre des cartes graphiques, en octets. Zéro sans carte ou sans pilote Vulkan.</returns>
     public static long FreeMemory()
@@ -33,6 +34,22 @@ internal static partial class GraphicsCard
         }
 
         return total;
+    }
+
+    /// <returns>Nom des cartes que llama.cpp utilise : une puce intégrée ne sert que sans autre carte.</returns>
+    public static string Name()
+    {
+        var found = new List<(int Kind, string? Name)>();
+        for (nuint index = 0; index < NativeApi.ggml_backend_dev_count(); index++)
+        {
+            var device = NativeApi.ggml_backend_dev_get(index);
+            if (ReadKind(device) is var kind and (Dedicated or Integrated))
+            {
+                found.Add((kind, Marshal.PtrToStringUTF8(ReadDescription(device))));
+            }
+        }
+
+        return string.Join(" + ", found.Where(device => device.Kind == found.Min(other => other.Kind)).Select(device => device.Name));
     }
 
     /// <summary>
@@ -77,6 +94,10 @@ internal static partial class GraphicsCard
     [LibraryImport("ggml-base", EntryPoint = "ggml_backend_dev_memory")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
     private static partial void ReadMemory(nint device, out nuint free, out nuint total);
+
+    [LibraryImport("ggml-base", EntryPoint = "ggml_backend_dev_description")]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    private static partial nint ReadDescription(nint device);
 
     [LibraryImport("ggml-base", EntryPoint = "ggml_backend_dev_type")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]

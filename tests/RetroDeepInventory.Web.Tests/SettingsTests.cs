@@ -1,4 +1,5 @@
 using System.Net;
+using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Application.Localization;
@@ -84,6 +85,8 @@ public sealed class SettingsTests : IAsyncLifetime
     public async Task An_ai_model_is_chosen_with_its_server()
     {
         using var browser = await _site.SignInAsync("Zem");
+        _site.Get<ModelLibrary>().LastPlacement = new ModelPlacement("essai.gguf", "RTX 3060", 18, 43);
+        Assert.Contains("18 couches sur 43 avec RTX 3060", await browser.ReadAsync("/configuration/ia"), StringComparison.Ordinal);
         _site.Ai.Models = ["petit", "grand"];
         Assert.Contains("grand", await SendAsync(browser, "/configuration/ia", "serveur", ("serveur", AppSettings.OllamaAddress.AbsoluteUri)), StringComparison.Ordinal);
         Assert.Null(Settings.AiModel);

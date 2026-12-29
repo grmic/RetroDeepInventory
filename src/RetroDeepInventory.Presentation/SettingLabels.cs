@@ -1,4 +1,5 @@
 using System.Globalization;
+using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Application.Storage;
 
@@ -34,6 +35,15 @@ public static class SettingLabels
                 .Replace("MM", Texts.Get("Settings_DateMonth"), StringComparison.Ordinal)
                 .Replace("yyyy", Texts.Get("Settings_DateYear"), StringComparison.Ordinal),
             new DateOnly(2026, 12, 31).ToString(format, CultureInfo.InvariantCulture));
+
+    /// <summary>Dit qui a calculé la dernière réponse de l'IA intégrée.</summary>
+    public static string PlacementLabel(ModelPlacement? placement) => placement switch
+    {
+        null => Texts.Get("Models_NoPlacement"),
+        { Card: null } => Texts.Format("Models_OnProcessor", placement.Model),
+        _ when placement.Layers >= placement.AllLayers => Texts.Format("Models_OnCard", placement.Model, placement.Card),
+        _ => Texts.Format("Models_OnBoth", placement.Model, placement.Card, placement.Layers, placement.AllLayers),
+    };
 
     public static string FrequencyLabel(BackupFrequency frequency) => Texts.Get(frequency switch
     {

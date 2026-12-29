@@ -32,6 +32,10 @@
   <AntiforgeryToken />
   <h2>@Texts.Get("Ai_Heading")</h2>
   <p>@($"{SettingLabels.ServerLabel(Settings.AiAddress)} · {Settings.AiModel ?? Texts.Get("Web_NoModel")}")</p>
+  @if (Settings.AiAddress == AppSettings.EmbeddedAddress)
+  {
+    <p class="note">@SettingLabels.PlacementLabel(Desk.LastPlacement)</p>
+  }
   @if (_models.Count > 0)
   {
     <div class="fields">

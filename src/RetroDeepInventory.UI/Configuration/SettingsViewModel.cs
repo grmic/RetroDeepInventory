@@ -97,6 +97,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public void Refresh()
     {
         AllowsInternet = _settings.AllowsInternet;
+        Embedded.RefreshCard();
         if (_settings.Language != Language.Value)
         {
             Language = Languages.First(language => language.Value == _settings.Language);

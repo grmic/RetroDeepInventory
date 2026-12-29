@@ -2440,4 +2440,16 @@ Give it to this person. It will not be shown again, and they will have to replac
   <data name="Web_DateFormatNote" xml:space="preserve">
     <value>This choice is yours, in this browser. Date fields in forms follow the settings of your device.</value>
   </data>
+  <data name="Models_NoPlacement" xml:space="preserve">
+    <value>The card in use is shown here after a first question to the AI.</value>
+  </data>
+  <data name="Models_OnProcessor" xml:space="preserve">
+    <value>Last load: {0}, computed by the processor alone.</value>
+  </data>
+  <data name="Models_OnCard" xml:space="preserve">
+    <value>Last load: {0}, entirely on {1}.</value>
+  </data>
+  <data name="Models_OnBoth" xml:space="preserve">
+    <value>Last load: {0}, {2} of {3} layers on {1}. The processor computes the rest. Freeing the card’s memory, for example by closing other AI software, makes answers faster.</value>
+  </data>
 </root>

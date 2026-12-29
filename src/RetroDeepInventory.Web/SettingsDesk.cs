@@ -27,6 +27,9 @@ internal sealed partial class SettingsDesk(
     IReferenceListService<Location> locations,
     ILogger<SettingsDesk> logger)
 {
+    /// <summary>Carte utilisée par l'IA intégrée au dernier chargement.</summary>
+    public ModelPlacement? LastPlacement => library.LastPlacement;
+
     public CollectionPaths Paths => collection.Paths;
 
     public CertificateInfo? Certificate => certificates.Find();

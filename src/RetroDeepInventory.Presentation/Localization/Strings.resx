@@ -2440,4 +2440,16 @@ Transmets-le à cette personne. Il ne sera plus affiché, et elle devra le rempl
   <data name="Web_DateFormatNote" xml:space="preserve">
     <value>Ce choix vaut pour toi, sur ce navigateur. Les champs de date des formulaires suivent les réglages de ton appareil.</value>
   </data>
+  <data name="Models_NoPlacement" xml:space="preserve">
+    <value>La carte utilisée s’affiche ici après une première question à l’IA.</value>
+  </data>
+  <data name="Models_OnProcessor" xml:space="preserve">
+    <value>Dernier chargement : {0}, calculé par le processeur seul.</value>
+  </data>
+  <data name="Models_OnCard" xml:space="preserve">
+    <value>Dernier chargement : {0}, entièrement sur {1}.</value>
+  </data>
+  <data name="Models_OnBoth" xml:space="preserve">
+    <value>Dernier chargement : {0}, {2} couches sur {3} avec {1}. Le processeur calcule le reste. Libérer la mémoire de la carte, par exemple en fermant un autre logiciel d’IA, accélère les réponses.</value>
+  </data>
 </root>

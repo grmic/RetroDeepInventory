@@ -1288,6 +1288,24 @@ public sealed class HardwarePageTests : IDisposable
         Assert.Equal((true, false), (models.Rows[0].IsInstalled, models.Rows[1].IsInstalled));
         Assert.Equal(new AiServer(AppSettings.EmbeddedAddress, models.Rows[0].Model.FileName), settings.Ai);
 
+        // La carte utilisée paraît au retour sur la page.
+        Assert.Equal(Texts.Get("Models_NoPlacement"), models.Placement);
+        var library = _services.GetRequiredService<ModelLibrary>();
+        foreach (var (card, layers, expected) in new[]
+        {
+            (null, 0, "essai.gguf, calculé par le processeur seul."), ("RTX 3060", 43, "essai.gguf, entièrement sur RTX 3060."),
+            ("RTX 3060", 18, "essai.gguf, 18 couches sur 43 avec RTX 3060."),
+        })
+        {
+            main.SelectedTab = 1;
+            library.LastPlacement = new ModelPlacement("essai.gguf", card, layers, 43);
+            (main.SelectedTab, main.SelectedSettings) = (5, 1);
+            window.UpdateLayout();
+            Assert.Contains(expected, window.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Name == "PlacementText").Text, StringComparison.Ordinal);
+        }
+
+        Screenshot.Save(window, "ia-carte.png");
+
         // Un dossier vide n'a plus de modèle à utiliser.
         _models.Names.Clear();
         _platform.PathToPick = Path.GetTempPath();

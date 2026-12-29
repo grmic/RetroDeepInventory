@@ -202,6 +202,10 @@ internal sealed partial class EmbeddedEngine : IAiEngine, IDisposable
                 // La mémoire de la conversation est réservée ici : une carte trop pleine se voit avant la réponse.
                 weights.CreateContext(settings).Dispose();
                 LogLoaded(_logger, path, layers);
+
+                // La sortie du modèle compte comme une couche de plus.
+                var all = weights.NativeHandle.LayerCount + 1;
+                _library.LastPlacement = new ModelPlacement(model, layers > 0 ? GraphicsCard.Name() : null, Math.Min(layers, all), all);
                 _loaded = (path, usesGraphics, settings, weights);
                 return (settings, weights);
             }

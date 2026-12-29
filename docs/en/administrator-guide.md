@@ -239,7 +239,7 @@ jq -c 'select(.Action == "SignInRefused") | [.At, .Target, .Device]' journaux/au
 
 A model with 7 billion parameters or more fills in records better. The built-in AI recommends 8 GB of memory for its small model and 16 GB for the large one. It also recognises GGUF files placed in its model folder and its subfolders, so you can choose the LM Studio model folder. It frees the memory after five minutes without a question.
 
-**Graphics card.** The software puts as many layers of the model as fit into the card's memory, and the processor computes the rest. If a faulty driver closes the software, "Use the graphics card" unticks itself at the next question. Update the driver, then tick the box again. At the "Also information" level, the software log records how many layers were put on the card.
+**Graphics card.** The software puts as many layers of the model as fit into the card's memory, and the processor computes the rest. If a faulty driver closes the software, "Use the graphics card" unticks itself at the next question. Update the driver, then tick the box again. Below this box, the page shows the card used at the last load and how many layers it received. Other AI software that is open also takes up the card's memory. At the "Also information" level, the software log records how many layers were put on the card.
 
 Requests to another machine over `http://` are not encrypted: stay on a network you trust.
 

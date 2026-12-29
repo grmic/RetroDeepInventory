@@ -14,6 +14,7 @@
     <TextBlock Classes="note" Text="{l:Tr Models_FolderNote}" />
     <CheckBox Name="GraphicsBox" IsChecked="{Binding UsesGraphicsCard}" Content="{l:Tr Models_UsesGraphicsCard}" />
     <TextBlock Classes="note" Text="{l:Tr Models_GraphicsCardNote}" />
+    <TextBlock Name="PlacementText" Text="{Binding Placement}" TextWrapping="Wrap" Margin="0,0,0,16" />
     <TextBlock Name="ModelAdvice" Text="{Binding Advice}" TextWrapping="Wrap" Margin="0,0,0,8" />
     <ItemsControl Name="CatalogList" ItemsSource="{Binding Rows}">
       <ItemsControl.ItemTemplate>

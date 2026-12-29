@@ -12,6 +12,13 @@ namespace RetroDeepInventory.Application.Ai;
 /// <param name="MinMemory">Mémoire à partir de laquelle ce modèle est conseillé, en gibioctets.</param>
 public sealed record CatalogModel(string Name, string FileName, Uri Address, Uri Page, long Size, string Sha256, int MinMemory);
 
+/// <summary>Où un modèle de l'IA intégrée a été chargé.</summary>
+/// <param name="Model">Nom du modèle.</param>
+/// <param name="Card">Carte graphique utilisée, ou <see langword="null"/> si le processeur fait tout.</param>
+/// <param name="Layers">Couches confiées à la carte.</param>
+/// <param name="AllLayers">Couches du modèle.</param>
+public sealed record ModelPlacement(string Model, string? Card, int Layers, int AllLayers);
+
 public enum ModelProblem
 {
     InternetClosed,
@@ -68,6 +75,9 @@ public sealed class ModelLibrary(IModelFiles files, IModelSource source, AppSett
 
     /// <summary>Mémoire de cet ordinateur, en gibioctets.</summary>
     public static int Memory { get; } = (int)Math.Round(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / (double)(1L << 30));
+
+    /// <summary>Dernier chargement depuis le lancement, ou <see langword="null"/> avant la première question.</summary>
+    public ModelPlacement? LastPlacement { get; set; }
 
     public string Folder => settings.ModelFolder ?? files.DefaultFolder;
 

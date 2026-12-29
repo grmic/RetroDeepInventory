@@ -239,7 +239,7 @@ jq -c 'select(.Action == "SignInRefused") | [.At, .Target, .Device]' journaux/au
 
 Un modèle de 7 milliards de paramètres ou plus remplit mieux les fiches. L'IA intégrée recommande 8 Go de mémoire pour son petit modèle et 16 Go pour le grand. Elle reconnaît aussi les fichiers GGUF placés dans son dossier de modèles et ses sous-dossiers : tu peux donc choisir le dossier des modèles de LM Studio. Elle libère la mémoire après cinq minutes sans question.
 
-**Carte graphique.** Le logiciel place dans la mémoire de la carte autant de couches du modèle qu'elle peut en contenir, et le processeur calcule le reste. Si un pilote défaillant ferme le logiciel, « Utiliser la carte graphique » se décoche à la question suivante. Mets le pilote à jour, puis coche de nouveau la case. Au niveau « Informations en plus », le journal du logiciel note le nombre de couches placées sur la carte.
+**Carte graphique.** Le logiciel place dans la mémoire de la carte autant de couches du modèle qu'elle peut en contenir, et le processeur calcule le reste. Si un pilote défaillant ferme le logiciel, « Utiliser la carte graphique » se décoche à la question suivante. Mets le pilote à jour, puis coche de nouveau la case. Sous cette case, la page indique la carte utilisée au dernier chargement et le nombre de couches qu'elle a reçues. Un autre logiciel d'IA ouvert occupe aussi la mémoire de la carte. Au niveau « Informations en plus », le journal du logiciel note le nombre de couches placées sur la carte.
 
 Vers une autre machine en `http://`, les demandes ne sont pas chiffrées : reste sur un réseau de confiance.
 

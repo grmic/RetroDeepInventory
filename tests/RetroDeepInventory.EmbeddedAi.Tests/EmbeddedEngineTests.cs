@@ -182,6 +182,11 @@ public sealed class EmbeddedEngineTests : IDisposable
             server, [new(ChatTurnRole.User, "Range cet objet : Canon V-20, un ordinateur MSX.")], [new("nom"), new("famille", ["Atari", "MSX"]), new("thème", ["été 🎮"])], None);
         Assert.Equal("MSX", found["famille"]);
         Assert.Equal("été 🎮", found["thème"]);
+        var placement = Library.LastPlacement!;
+        Assert.Equal((server.Model, placement.Card is null), (placement.Model, placement.Layers == 0));
+        Assert.NotEqual(string.Empty, placement.Card);
+        Assert.InRange(placement.Layers, 0, placement.AllLayers);
+        TestContext.Current.TestOutputHelper?.WriteLine(placement.ToString());
 
         using var stop = new CancellationTokenSource();
         var parts = 0;
