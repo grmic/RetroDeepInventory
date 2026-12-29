@@ -36,6 +36,11 @@
           "xunit.v3.mtp-v1": "[3.2.2]"
         }
       },
+      "Magick.NET.Core": {
+        "type": "Transitive",
+        "resolved": "15.1.2",
+        "contentHash": "M22/jgdjaHrV4Msda2fv3VHs1WPT1zfSzYtBSd2QBBJR37ovaK+pOEb0WDD3ouKfnaKR7ZyxsTbgbAJ07ARzBA=="
+      },
       "Microsoft.ApplicationInsights": {
         "type": "Transitive",
         "resolved": "2.23.0",
@@ -170,7 +175,7 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
-          "RetroDeepInventory.Domain": "[0.3.0-essai, )"
+          "RetroDeepInventory.Domain": "[0.6.0-essai, )"
         }
       },
       "retrodeepinventory.domain": {
@@ -179,8 +184,18 @@
       "retrodeepinventory.files": {
         "type": "Project",
         "dependencies": {
+          "Magick.NET-Q8-AnyCPU": "[15.1.2, )",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
-          "RetroDeepInventory.Application": "[0.3.0-essai, )"
+          "RetroDeepInventory.Application": "[0.6.0-essai, )"
+        }
+      },
+      "Magick.NET-Q8-AnyCPU": {
+        "type": "CentralTransitive",
+        "requested": "[15.1.2, )",
+        "resolved": "15.1.2",
+        "contentHash": "zDvk6x+qDzugrMEakGxrurCWiEWx/VGCU0WrLV3NmBR3/QbWdSZc5bt8ic0gVxnzKqEG7zk/s3eyCHHa/FUzZg==",
+        "dependencies": {
+          "Magick.NET.Core": "15.1.2"
         }
       },
       "Microsoft.Extensions.DependencyInjection.Abstractions": {
@@ -195,6 +210,15 @@
         "type": "Transitive",
         "resolved": "5.0.0",
         "contentHash": "dDoKi0PnDz31yAyETfRntsLArTlVAVzUzCIvvEDsDsucrl33Dl8pIJG06ePTJTI3tGpeyHS9Cq7Foc/s4EeKcg=="
+      },
+      "Magick.NET-Q8-AnyCPU": {
+        "type": "CentralTransitive",
+        "requested": "[15.1.2, )",
+        "resolved": "15.1.2",
+        "contentHash": "zDvk6x+qDzugrMEakGxrurCWiEWx/VGCU0WrLV3NmBR3/QbWdSZc5bt8ic0gVxnzKqEG7zk/s3eyCHHa/FUzZg==",
+        "dependencies": {
+          "Magick.NET.Core": "15.1.2"
+        }
       }
     },
     "net10.0/osx-arm64": {
@@ -202,6 +226,15 @@
         "type": "Transitive",
         "resolved": "5.0.0",
         "contentHash": "dDoKi0PnDz31yAyETfRntsLArTlVAVzUzCIvvEDsDsucrl33Dl8pIJG06ePTJTI3tGpeyHS9Cq7Foc/s4EeKcg=="
+      },
+      "Magick.NET-Q8-AnyCPU": {
+        "type": "CentralTransitive",
+        "requested": "[15.1.2, )",
+        "resolved": "15.1.2",
+        "contentHash": "zDvk6x+qDzugrMEakGxrurCWiEWx/VGCU0WrLV3NmBR3/QbWdSZc5bt8ic0gVxnzKqEG7zk/s3eyCHHa/FUzZg==",
+        "dependencies": {
+          "Magick.NET.Core": "15.1.2"
+        }
       }
     },
     "net10.0/win-x64": {
@@ -209,6 +242,15 @@
         "type": "Transitive",
         "resolved": "5.0.0",
         "contentHash": "dDoKi0PnDz31yAyETfRntsLArTlVAVzUzCIvvEDsDsucrl33Dl8pIJG06ePTJTI3tGpeyHS9Cq7Foc/s4EeKcg=="
+      },
+      "Magick.NET-Q8-AnyCPU": {
+        "type": "CentralTransitive",
+        "requested": "[15.1.2, )",
+        "resolved": "15.1.2",
+        "contentHash": "zDvk6x+qDzugrMEakGxrurCWiEWx/VGCU0WrLV3NmBR3/QbWdSZc5bt8ic0gVxnzKqEG7zk/s3eyCHHa/FUzZg==",
+        "dependencies": {
+          "Magick.NET.Core": "15.1.2"
+        }
       }
     }
   }

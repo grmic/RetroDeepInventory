@@ -9,6 +9,12 @@ internal sealed class LocalAttachmentStore(ICollectionLocation location) : IAtta
 {
     public async Task<StoredFile> StoreAsync(AttachmentSource source, AttachmentKind kind, CancellationToken cancellationToken)
     {
+        if (AttachmentRules.IsHeic(source.FileName))
+        {
+            var photo = await OpenAsync(source, cancellationToken);
+            source = new AttachmentSource(Path.ChangeExtension(source.FileName, ".jpg"), () => Task.FromResult(photo));
+        }
+
         // L'extension vient de la liste autorisée, jamais du nom donné.
         var requested = Path.GetExtension(source.FileName);
         var extension = AttachmentRules.ExtensionsFor(kind)
@@ -21,7 +27,7 @@ internal sealed class LocalAttachmentStore(ICollectionLocation location) : IAtta
         try
         {
             var size = await CopyAsync(source, extension, AttachmentRules.MaxSizeFor(kind), path, cancellationToken);
-            return new StoredFile(storedName, size);
+            return new StoredFile(storedName, size, source.FileName);
         }
         catch
         {
@@ -29,6 +35,9 @@ internal sealed class LocalAttachmentStore(ICollectionLocation location) : IAtta
             throw;
         }
     }
+
+    public Task<Stream> OpenAsync(AttachmentSource source, CancellationToken cancellationToken) =>
+        AttachmentRules.IsHeic(source.FileName) ? HeicPhoto.ToJpegAsync(source, cancellationToken) : source.OpenAsync();
 
     public async Task<bool> TryRestoreAsync(
         string storedName, AttachmentKind kind, Func<Stream> open, CancellationToken cancellationToken)

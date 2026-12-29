@@ -23,6 +23,8 @@ Deux boutons cherchent les valeurs d'une fiche (année, processeur, mémoire, et
 
 Un logiciel a une plate-forme (MSX, Amiga, Commodore 64), un type (jeu, utilitaire), un genre (shoot'em up, traitement de textes) et un support (cassette, disquette, cartouche, ROM). Ces listes et celle des fabricants et éditeurs se modifient dans « Configuration », « Choix proposés ». Le même nom peut exister sur plusieurs plates-formes, et chacune peut avoir plusieurs exemplaires.
 
+Les photos d'iPhone au format HEIC sont acceptées. Chaque photo est convertie en JPEG à l'ajout, sans le lieu de prise de vue. L'original n'est pas gardé dans la collection.
+
 ## Consulter la collection depuis un navigateur
 
 Le mode serveur donne accès à la collection depuis un téléphone, une tablette ou un autre ordinateur, toujours en HTTPS. Chaque compte a un rôle, et tous les rôles peuvent lire la collection. Au départ, il y en a trois :

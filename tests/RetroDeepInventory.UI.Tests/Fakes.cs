@@ -114,6 +114,8 @@ internal sealed class EmptyHardware : IHardwareService
         Guid machineId, HardwareKind kind, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
+    public Task<Stream> OpenNewFileAsync(AttachmentSource file, CancellationToken cancellationToken) => file.OpenAsync();
+
     public Task<string?> FindAttachmentPathAsync(Guid itemId, Guid attachmentId, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 }

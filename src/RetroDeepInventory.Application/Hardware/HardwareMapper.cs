@@ -261,7 +261,7 @@ internal static class HardwareMapper
                 ItemId = item.Id,
                 Order = order++,
                 Kind = kept?.Kind ?? attachment.Kind,
-                FileName = kept?.FileName ?? attachment.FileName,
+                FileName = kept?.FileName ?? file!.FileName,
                 StoredName = file?.StoredName ?? kept!.StoredName,
                 Size = file?.Size ?? kept!.Size,
                 IsMain = attachment == main,

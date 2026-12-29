@@ -98,6 +98,9 @@ public interface IHardwareService
     Task<IReadOnlyList<HardwareSummary>> FindCompatibleAsync(
         Guid machineId, HardwareKind kind, CancellationToken cancellationToken = default);
 
+    /// <summary>Ouvre un fichier choisi mais pas encore enregistré, pour le montrer.</summary>
+    Task<Stream> OpenNewFileAsync(AttachmentSource file, CancellationToken cancellationToken = default);
+
     /// <returns>Chemin local, ou <see langword="null"/> si le fichier a disparu.</returns>
     Task<string?> FindAttachmentPathAsync(Guid itemId, Guid attachmentId, CancellationToken cancellationToken = default);
 }

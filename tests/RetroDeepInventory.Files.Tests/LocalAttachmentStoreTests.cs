@@ -38,6 +38,9 @@ public sealed class LocalAttachmentStoreTests : IDisposable
     [InlineData("photo.jpg", "<html>", AttachmentKind.Photo, AttachmentProblem.ContentMismatch)]
     [InlineData("notes.txt", "a\0b", AttachmentKind.Document, AttachmentProblem.ContentMismatch)]
     [InlineData("vide.txt", "", AttachmentKind.Document, AttachmentProblem.Empty)]
+    [InlineData("vide.heic", "", AttachmentKind.Photo, AttachmentProblem.Empty)]
+    [InlineData("page.heic", "<svg xmlns='http://www.w3.org/2000/svg'/>", AttachmentKind.Photo, AttachmentProblem.ContentMismatch)]
+    [InlineData("faux.HEIC", "    ftypheicrien d'autre", AttachmentKind.Photo, AttachmentProblem.ContentMismatch)]
     public async Task Refuses_unsafe_files(string name, string content, AttachmentKind kind, AttachmentProblem expected)
     {
         var refused = await Assert.ThrowsAsync<AttachmentRejectedException>(() =>
@@ -45,6 +48,36 @@ public sealed class LocalAttachmentStoreTests : IDisposable
 
         Assert.Equal(expected, refused.Problem);
         Assert.True(!Directory.Exists(Path.Combine(_root, "fichiers")) || Directory.GetFiles(Path.Combine(_root, "fichiers")).Length == 0);
+    }
+
+    [Fact]
+    public async Task An_iphone_photo_becomes_an_upright_jpeg_without_its_place()
+    {
+        using var sample = new MemoryStream();
+        await typeof(LocalAttachmentStoreTests).Assembly.GetManifestResourceStream("iphone.heic")!.CopyToAsync(sample, CancellationToken.None);
+        Assert.Contains("SECRET", System.Text.Encoding.Latin1.GetString(sample.ToArray()), StringComparison.Ordinal);
+
+        foreach (var kind in new[] { AttachmentKind.Photo, AttachmentKind.Document })
+        {
+            var stored = await _store.StoreAsync(Source("IMG_0042.HEIC", sample.ToArray()), kind, CancellationToken.None);
+            Assert.Matches("^[0-9a-f]{32}\\.jpg$", stored.StoredName);
+            Assert.Equal("IMG_0042.jpg", stored.FileName);
+            var content = await File.ReadAllBytesAsync(_store.FindPath(stored.StoredName)!, CancellationToken.None);
+            Assert.Equal(stored.Size, content.Length);
+            Assert.DoesNotContain("SECRET", System.Text.Encoding.Latin1.GetString(content), StringComparison.Ordinal);
+
+            // La photo est couchée dans le fichier : rouge à gauche, donc en haut une fois redressée.
+            using var photo = new ImageMagick.MagickImage(content);
+            Assert.Equal((200u, 320u), (photo.Width, photo.Height));
+            var pixels = photo.GetPixels();
+            Assert.True(pixels.GetPixel(100, 20).ToColor() is { R: > 150, B: < 90 });
+            Assert.True(pixels.GetPixel(100, 300).ToColor() is { R: < 90, B: > 150 });
+        }
+
+        // Une base importée ne peut pas contenir un HEIC gardé tel quel.
+        var restored = await _store.TryRestoreAsync(
+            $"{Guid.NewGuid():N}.heic", AttachmentKind.Photo, () => new MemoryStream(sample.ToArray()), CancellationToken.None);
+        Assert.False(restored);
     }
 
     [Fact]

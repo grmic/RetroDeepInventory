@@ -10,6 +10,15 @@ public static class AttachmentRules
     public static IReadOnlyList<string> DocumentExtensions { get; } =
         [".pdf", ".txt", ".md", ".csv", ".rtf", ".odt", ".ods", ".docx", ".xlsx", ".jpg", ".jpeg", ".png", ".webp"];
 
+    /// <summary>Photos d'iPhone. Elles deviennent des JPEG à l'ajout, et ne sont jamais gardées telles quelles.</summary>
+    public static IReadOnlyList<string> HeicExtensions { get; } = [".heic", ".heif"];
+
+    public static bool IsHeic(string fileName) => HeicExtensions.Contains(Path.GetExtension(fileName), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Types que l'utilisateur peut choisir, y compris ceux qui seront convertis.</summary>
+    public static IReadOnlyList<string> ChoicesFor(AttachmentKind kind) => [.. ExtensionsFor(kind), .. HeicExtensions];
+
+    /// <summary>Types gardés dans la collection.</summary>
     public static IReadOnlyList<string> ExtensionsFor(AttachmentKind kind) =>
         kind == AttachmentKind.Photo ? PhotoExtensions : DocumentExtensions;
 

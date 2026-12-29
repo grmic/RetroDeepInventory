@@ -490,7 +490,7 @@ public sealed partial class HardwarePageViewModel(
             {
                 var path = row.IsSaved && editor.Id is { } id ? await service.FindAttachmentPathAsync(id, row.Id) : null;
                 await using var content = row.NewFile is { } file
-                    ? await file.OpenAsync()
+                    ? await service.OpenNewFileAsync(file)
                     : path is null ? null : File.OpenRead(path);
                 if (content is not null)
                 {

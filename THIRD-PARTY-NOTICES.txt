@@ -8,6 +8,7 @@ RetroDeepInventory contient les bibliothèques suivantes. Chacune garde sa propr
 - llama.cpp et ggml
 - SkiaSharp, HarfBuzzSharp et leurs bibliothèques natives (Skia, HarfBuzz, FreeType, libpng, etc.)
 - SQLitePCLRaw. SQLite lui-même est dans le domaine public.
+- Magick.NET, ImageMagick et leurs bibliothèques natives (libheif, libde265, etc.)
 - MicroCom
 - Tmds.DBus
 - .NET, Entity Framework Core et .NET Community Toolkit
@@ -5125,3 +5126,13 @@ distributed under the License is distributed on an "AS IS" BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
+
+================================================================================
+Magick.NET et ImageMagick
+================================================================================
+
+Paquets : Magick.NET-Q8-AnyCPU, Magick.NET.Core
+
+Magick.NET est sous licence Apache 2.0. Il contient ImageMagick et une trentaine d'autres bibliothèques natives, dont
+libheif et libde265 sous licence LGPL. Toutes leurs licences sont dans le fichier THIRD-PARTY-NOTICES-IMAGEMAGICK.txt,
+livré à côté de celui-ci.

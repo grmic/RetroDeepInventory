@@ -33,12 +33,12 @@ else
       }
       <form method="post" action="/fiche/@Id/photos" enctype="multipart/form-data">
         <AntiforgeryToken />
-        <label><span>@Texts.Get("Hardware_AddPhotos")</span><input type="file" name="photos" multiple required accept="@string.Join(',', AttachmentRules.PhotoExtensions)" /></label>
+        <label><span>@Texts.Get("Hardware_AddPhotos")</span><input type="file" name="photos" multiple required accept="@string.Join(',', AttachmentRules.ChoicesFor(AttachmentKind.Photo))" /></label>
         <button>@Texts.Get("Web_Send")</button>
       </form>
       <form method="post" action="/fiche/@Id/documents" enctype="multipart/form-data">
         <AntiforgeryToken />
-        <label><span>@Texts.Get("Hardware_AddDocuments")</span><input type="file" name="documents" multiple required accept="@string.Join(',', AttachmentRules.DocumentExtensions)" /></label>
+        <label><span>@Texts.Get("Hardware_AddDocuments")</span><input type="file" name="documents" multiple required accept="@string.Join(',', AttachmentRules.ChoicesFor(AttachmentKind.Document))" /></label>
         <button>@Texts.Get("Web_Send")</button>
       </form>
     </div>

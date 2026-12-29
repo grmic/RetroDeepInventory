@@ -251,6 +251,8 @@ internal sealed class HardwareService(
             .OrderBy(summary => summary.Name, StringComparer.CurrentCultureIgnoreCase)];
     }
 
+    public Task<Stream> OpenNewFileAsync(AttachmentSource file, CancellationToken cancellationToken) => files.OpenAsync(file, cancellationToken);
+
     public async Task<string?> FindAttachmentPathAsync(Guid itemId, Guid attachmentId, CancellationToken cancellationToken)
     {
         var item = await store.FindAsync(itemId, cancellationToken);
