@@ -50,7 +50,7 @@ public sealed class SiteTests : IAsyncLifetime
         await _site.StartAsync();
         var id = await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "C64" });
         using var browser = _site.Open();
-        foreach (var path in new[] { "/", "/machines", "/logiciels?mots=a", $"/fiche/{id}", $"/fiche/{id}/photo/{Guid.NewGuid()}", "/mot-de-passe" })
+        foreach (var path in new[] { "/", "/machines", "/logiciels?mots=a", $"/fiche/{id}", $"/fiche/{id}/photo/{Guid.NewGuid()}", "/mot-de-passe", "/exporter/machines?fichier=Csv", $"/fiche/{id}/exporter?fichier=Pdf" })
         {
             var answer = await browser.GetAsync(path);
             Assert.Equal(HttpStatusCode.Redirect, answer.StatusCode);
@@ -214,10 +214,56 @@ public sealed class SiteTests : IAsyncLifetime
         Assert.Contains("Aucune fiche ne correspond.", await visitor.ReadAsync("/machines?mots=vendeur"), StringComparison.Ordinal);
         Assert.Equal("image/jpeg", (await visitor.GetAsync($"/fiche/{id}/photo/{photo.Id}?mini=true")).Content.Headers.ContentType!.MediaType);
 
+        // Un fichier ne contient pas plus que les pages.
+        var files = await visitor.ReadAsync("/exporter/machines?fichier=Csv") + await visitor.ReadAsync("/exporter/machines?fichier=Html&colonnes=liste&tri=-Seller")
+            + await visitor.ReadAsync($"/fiche/{id}/exporter?fichier=Html") + await visitor.ReadAsync($"/fiche/{id}/exporter?fichier=Text");
+        Assert.Contains("MOS 6510", files, StringComparison.Ordinal);
+        Assert.DoesNotContain("SECRET", files, StringComparison.Ordinal);
+        Assert.DoesNotContain("4242", files, StringComparison.Ordinal);
+        Assert.DoesNotContain("data:image", files, StringComparison.Ordinal);
+        Assert.DoesNotContain("Commodore 64", await visitor.ReadAsync("/exporter/machines?fichier=Csv&lieu=SECRET%20cave"), StringComparison.Ordinal);
+
         using var owner = await _site.SignInAsync("Zem");
+        Assert.Contains("SECRET vendeur", await owner.ReadAsync($"/fiche/{id}/exporter?fichier=Text"), StringComparison.Ordinal);
+        Assert.Contains("SECRET propriétaire", await owner.ReadAsync("/exporter/machines?fichier=Csv"), StringComparison.Ordinal);
+        var reduced = await owner.ReadAsync("/exporter/machines?fichier=Csv&lieu=SECRET%20cave&sans-personnel=true")
+            + await owner.ReadAsync($"/fiche/{id}/exporter?fichier=Html&sans-personnel=true");
+        Assert.Contains("Commodore 64", reduced, StringComparison.Ordinal);
+        Assert.DoesNotContain("SECRET", reduced, StringComparison.Ordinal);
         Assert.Contains("SECRET vendeur", await owner.ReadAsync($"/fiche/{id}"), StringComparison.Ordinal);
         Assert.Contains("Commodore 64", await owner.ReadAsync("/machines?mots=vendeur"), StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"/fiche/{id}/photo/{invoice.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_shown_records_are_downloaded_in_every_format()
+    {
+        await _site.StartAsync();
+        var id = await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "Essai 1/2", Year = 1984, Processor = "Z80" });
+        await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "Essai final", Year = 1987 });
+        await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "Autre", Year = 1990 });
+        using var browser = await _site.SignInAsync("Zem");
+        await browser.PostAsync("/machines", "/affichage", ("vue", "liste"));
+        Assert.Contains("name=\"depuis\" value=\"1984\"", await browser.ReadAsync("/machines?mots=essai&depuis=1984&tri=-Year"), StringComparison.Ordinal);
+
+        var csv = await browser.ReadAsync("/exporter/machines?fichier=Csv&mots=essai&depuis=1984&tri=-Year&colonnes=liste");
+        Assert.True(csv.IndexOf("Essai final", StringComparison.Ordinal) < csv.IndexOf("Essai 1/2", StringComparison.Ordinal));
+        Assert.DoesNotContain("Autre", csv, StringComparison.Ordinal);
+        Assert.DoesNotContain("Z80", csv, StringComparison.Ordinal);
+        Assert.Contains("Z80", await browser.ReadAsync("/exporter/machines?fichier=Csv&mots=essai"), StringComparison.Ordinal);
+
+        foreach (var (format, start) in new[] { ("Excel", "PK"), ("OpenDocument", "PK"), ("Pdf", "%PDF"), ("Html", "<!") })
+        {
+            var answer = await browser.GetAsync($"/fiche/{id}/exporter?fichier={format}");
+            Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
+            Assert.Equal("attachment", answer.Content.Headers.ContentDisposition!.DispositionType);
+            Assert.StartsWith("Essai 1_2.", answer.Content.Headers.ContentDisposition.FileNameStar, StringComparison.Ordinal);
+            Assert.StartsWith(start, System.Text.Encoding.Latin1.GetString(await answer.Content.ReadAsByteArrayAsync(None)), StringComparison.Ordinal);
+        }
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.GetAsync("/exporter/machines?fichier=Pdf")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.GetAsync("/exporter/machines?fichier=99")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"/fiche/{Guid.NewGuid()}/exporter?fichier=Pdf")).StatusCode);
     }
 
     [Fact]

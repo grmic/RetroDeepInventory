@@ -176,6 +176,7 @@ internal static class Site
             await hardware.DeleteAsync(id, cancellationToken);
             return Results.LocalRedirect("/");
         }).RequireAuthorization(OnlyAdministration);
+        ExportPages.Map(site);
         AiPages.Map(site);
         site.MapRazorComponents<App>();
     }

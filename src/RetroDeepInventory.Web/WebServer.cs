@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using RetroDeepInventory.Application.Accounts;
+using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Web;
@@ -15,7 +16,7 @@ using RetroDeepInventory.Web.Ai;
 namespace RetroDeepInventory.Web;
 
 internal sealed class WebServer(
-    IAccountService accounts, ICollectionReader reader, IHardwareService hardware, IReferenceListService<Condition> conditions, CertificateStore certificates, AiDesk desk, ILoggerFactory logging) : IWebServer, IAsyncDisposable, IDisposable
+    IAccountService accounts, ICollectionReader reader, ITableExchange tables, IHardwareService hardware, IReferenceListService<Condition> conditions, CertificateStore certificates, AiDesk desk, ILoggerFactory logging) : IWebServer, IAsyncDisposable, IDisposable
 {
     /// <summary>Seules les pages de modification acceptent davantage.</summary>
     private const long MaxRequestSize = 64 * 1024;
@@ -63,6 +64,7 @@ internal sealed class WebServer(
             builder.Services.AddSingleton(logging);
             builder.Services.AddSingleton(accounts);
             builder.Services.AddSingleton(reader);
+            builder.Services.AddSingleton(tables);
             builder.Services.AddSingleton(hardware);
             builder.Services.AddSingleton(conditions);
             builder.Services.AddSingleton(desk);

@@ -35,6 +35,27 @@ else
       </form>
     </div>
   }
+  <details>
+    <summary>@Texts.Get("Web_ExportRecord")</summary>
+    <form class="card" method="get" action="@ExportPages.RecordPath(Id)">
+      <div class="fields">
+        <label><span>@Texts.Get("Table_Format")</span>
+          <select name="@ExportPages.Format">
+            @foreach (var format in TableFiles.RecordFormats)
+            {
+              <option value="@format">@TableFiles.LabelOf(format)</option>
+            }
+          </select>
+        </label>
+        @if (Session.Current(Context)!.SeesPersonalData)
+        {
+          <label class="check"><input type="checkbox" name="@ExportPages.WithoutPersonalData" value="true" />@Texts.Get("Table_WithoutPersonalData")</label>
+        }
+      </div>
+      <p class="note">@Texts.Get(Session.Current(Context)!.SeesPersonalData ? "Web_RecordNote" : "Web_RecordNoteReader")</p>
+      <button class="main">@Texts.Get("Web_Download")</button>
+    </form>
+  </details>
   @if (_record.Photos.Count > 0)
   {
     <div class="photos">

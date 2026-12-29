@@ -65,6 +65,40 @@
       </form>
     </details>
   }
+  @if (_count > 0)
+  {
+    <details>
+      <summary>@Texts.Get("Web_Export")</summary>
+      <form class="card" method="get" action="@ExportPages.ListPath(PagePath)">
+        @foreach (var (key, value) in ExportCriteria)
+        {
+          <input type="hidden" name="@key" value="@value" />
+        }
+        <div class="fields">
+          <label><span>@Texts.Get("Table_Format")</span>
+            <select name="@ExportPages.Format">
+              @foreach (var format in TableFiles.Formats)
+              {
+                <option value="@format">@TableFiles.LabelOf(format)</option>
+              }
+            </select>
+          </label>
+          <label><span>@Texts.Get("Web_Columns")</span>
+            <select name="@ExportPages.Columns">
+              <option value="@ExportPages.AllColumns">@Texts.Get("Web_AllColumns")</option>
+              <option value="@ExportPages.ShownColumns" selected="@_showsTable">@Texts.Get("Web_ShownColumns")</option>
+            </select>
+          </label>
+          @if (Session.Current(Context)!.SeesPersonalData)
+          {
+            <label class="check"><input type="checkbox" name="@ExportPages.WithoutPersonalData" value="true" />@Texts.Get("Table_WithoutPersonalData")</label>
+          }
+        </div>
+        <p class="note">@Texts.Format("Web_ExportNote", _count)</p>
+        <p class="actions"><button class="main">@Texts.Get("Web_Download")</button></p>
+      </form>
+    </details>
+  }
 </div>
 @if (_count == 0)
 {
@@ -163,7 +197,7 @@ else
   [SupplyParameterFromQuery(Name = "nombre")]
   private int? Shown { get; set; }
 
-  [SupplyParameterFromQuery(Name = "tri")]
+  [SupplyParameterFromQuery(Name = ListView.Sort)]
   private string? Sort { get; set; }
 
   private string Address => Context.Request.Path + Context.Request.QueryString;
@@ -175,9 +209,15 @@ else
 
   private string AddressOf(TableColumn sort, bool isDescending, int count) => QueryHelpers.AddQueryString(
     FilterAddress.Write(PagePath, _filter, Sentence, Sold == true),
-    new Dictionary<string, string?> { ["nombre"] = count.ToString(CultureInfo.InvariantCulture), ["tri"] = isDescending ? $"-{sort}" : $"{sort}" });
+    new Dictionary<string, string?> { ["nombre"] = count.ToString(CultureInfo.InvariantCulture), [ListView.Sort] = isDescending ? $"-{sort}" : $"{sort}" });
 
   private string PagePath => Paths.First(entry => entry.Kind == _kind).Path;
+
+  // Le fichier contient les fiches affichées, dans le même ordre.
+  private IEnumerable<KeyValuePair<string, string>> ExportCriteria =>
+    QueryHelpers.ParseQuery(new Uri(new Uri("https://localhost"), AddressOf(_sort, _isDescending, _shown)).Query)
+      .Where(entry => entry.Key is not "nombre" and not FilterAddress.Sentence)
+      .Select(entry => KeyValuePair.Create(entry.Key, entry.Value.ToString()));
 
   private bool HasCriteria => _filter with { Words = null } != HardwareFilter.Empty;
 
@@ -203,10 +243,9 @@ else
 
     _possible = [.. ListView.ColumnsFor(_kind, seesPersonalData).Skip(1)];
     _columns = ListView.Chosen(Context, _kind, seesPersonalData);
-    _isDescending = Sort is ['-', ..];
-    _sort = Enum.TryParse<TableColumn>(Sort?.TrimStart('-'), out var sort) && _columns.Contains(sort) ? sort : TableColumn.Name;
+    (_sort, _isDescending) = ListView.SortOf(Sort, _columns);
     var rows = await Reader.ListAsync(_kind, _filter, includesSold, seesPersonalData, TableLabels.For(_kind), Context.RequestAborted);
-    _rows = [.. _isDescending ? rows.OrderByDescending(row => row.Cells[_sort], TableCells.Order) : rows.OrderBy(row => row.Cells[_sort], TableCells.Order)];
+    _rows = ListView.Arrange(rows, Sort, _columns);
     _count = _rows.Count;
   }
 

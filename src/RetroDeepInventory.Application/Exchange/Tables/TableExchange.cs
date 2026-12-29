@@ -38,6 +38,13 @@ internal sealed class TableExchange(
         await WriteAsync(destination, request.Texts, request.Columns, [.. rows], request.Format, cancellationToken);
     }
 
+    public Task WriteRowsAsync(
+        Stream destination, IReadOnlyList<TableRow> rows, IReadOnlyList<TableColumn> columns, TableFormat format, TableTexts texts,
+        CancellationToken cancellationToken) =>
+        WriteAsync(
+            destination, texts, columns, [.. rows.Select(row => (IReadOnlyList<object?>)[.. columns.Select(column => row.Cells[column])])],
+            format, cancellationToken);
+
     public async Task<IReadOnlyList<TableRow>> ListAsync(
         HardwareKind kind, HardwareFilter filter, bool includesSold, TableTexts texts, CancellationToken cancellationToken)
     {

@@ -76,6 +76,11 @@ public interface ITableExchange
     /// <summary>Écrit une seule fiche. HTML, PDF et texte contiennent aussi ses listes ; HTML et PDF contiennent ses photos.</summary>
     Task WriteRecordAsync(Stream destination, RecordRequest request, CancellationToken cancellationToken = default);
 
+    /// <summary>Écrit les lignes déjà choisies, dans leur ordre.</summary>
+    Task WriteRowsAsync(
+        Stream destination, IReadOnlyList<TableRow> rows, IReadOnlyList<TableColumn> columns, TableFormat format, TableTexts texts,
+        CancellationToken cancellationToken = default);
+
     Task WriteAsync(Stream destination, TableRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>Écrit un CSV vide, avec les colonnes que l'import comprend.</summary>

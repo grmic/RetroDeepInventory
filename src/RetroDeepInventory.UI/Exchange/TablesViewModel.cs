@@ -54,23 +54,7 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
         [.. Enum.GetValues<HardwareKind>().Select(kind => new Choice<HardwareKind>(kind, TableLabels.TitleOf(kind)))];
 
     public static IReadOnlyList<Choice<TableFormat>> Formats { get; } =
-    [
-        new(TableFormat.Excel, Texts.Get("Table_Excel")),
-        new(TableFormat.OpenDocument, Texts.Get("Table_OpenDocument")),
-        new(TableFormat.Csv, Texts.Get("Table_Csv")),
-        new(TableFormat.Html, Texts.Get("Table_Html")),
-        new(TableFormat.Text, Texts.Get("Table_Text")),
-    ];
-
-    public static string ExtensionOf(TableFormat format) => format switch
-    {
-        TableFormat.Excel => "xlsx",
-        TableFormat.OpenDocument => "ods",
-        TableFormat.Csv => "csv",
-        TableFormat.Html => "html",
-        TableFormat.Pdf => "pdf",
-        _ => "txt",
-    };
+        [.. TableFiles.Formats.Select(format => new Choice<TableFormat>(format, TableFiles.LabelOf(format)))];
 
     /// <summary>Recharge les écrans après un import.</summary>
     public Func<Task> Reload { get; init; } = () => Task.CompletedTask;
@@ -115,7 +99,7 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
 
         try
         {
-            await using var destination = await platform.CreateFileAsync($"{Kind.Label}-{DateTime.Today:yyyy-MM-dd}.{ExtensionOf(Format.Value)}");
+            await using var destination = await platform.CreateFileAsync(TableFiles.NameOf($"{Kind.Label}-{DateTime.Today:yyyy-MM-dd}", Format.Value));
             if (destination is not null)
             {
                 await tables.WriteAsync(

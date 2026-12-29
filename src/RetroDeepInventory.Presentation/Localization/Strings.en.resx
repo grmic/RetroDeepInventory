@@ -1957,4 +1957,31 @@ Give it to this person. It will not be shown again, and they will have to replac
   <data name="Hardware_Owner" xml:space="preserve">
     <value>Owner</value>
   </data>
+  <data name="Web_Export" xml:space="preserve">
+    <value>Export</value>
+  </data>
+  <data name="Web_ExportRecord" xml:space="preserve">
+    <value>Export the record</value>
+  </data>
+  <data name="Web_Download" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="Web_AllColumns" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Web_ShownColumns" xml:space="preserve">
+    <value>Those of the List view</value>
+  </data>
+  <data name="Web_ExportNote" xml:space="preserve">
+    <value>Records shown with the current search: {0}. All of them are in the file, in the same order.</value>
+  </data>
+  <data name="Web_RecordNote" xml:space="preserve">
+    <value>PDF and HTML contain the whole record with its photos, text the record without images, the other formats a single row. Without personal data, the photos are removed too.</value>
+  </data>
+  <data name="Web_RecordNoteReader" xml:space="preserve">
+    <value>PDF, HTML and text contain the whole record, the other formats a single row. Personal data and photos are not included.</value>
+  </data>
+  <data name="Web_Columns" xml:space="preserve">
+    <value>Columns</value>
+  </data>
 </root>

@@ -43,12 +43,7 @@ public sealed partial class HardwarePageViewModel(
 
     /// <summary>Le PDF, la page HTML et le texte contiennent la fiche entière : ils viennent en premier.</summary>
     public static IReadOnlyList<Choice<TableFormat>> RecordFormats { get; } =
-        [new(TableFormat.Pdf, Texts.Get("Record_Pdf")), .. TablesViewModel.Formats.OrderBy(format => format.Value switch
-        {
-            TableFormat.Html => 0,
-            TableFormat.Text => 1,
-            _ => 2,
-        })];
+        [.. TableFiles.RecordFormats.Select(format => new Choice<TableFormat>(format, TableFiles.LabelOf(format)))];
 
     private int _searchNumber;
     private bool _isRefreshing;
@@ -194,10 +189,9 @@ public sealed partial class HardwarePageViewModel(
         }
 
         Message = null;
-        var name = string.Join('_', (editor.Name ?? string.Empty).Split(Path.GetInvalidFileNameChars())).Trim(' ', '.');
         try
         {
-            await using var destination = await platform.CreateFileAsync($"{name}.{TablesViewModel.ExtensionOf(RecordFormat.Value)}");
+            await using var destination = await platform.CreateFileAsync(TableFiles.NameOf(editor.Name, RecordFormat.Value));
             if (destination is not null)
             {
                 await tables.WriteRecordAsync(destination, new RecordRequest(

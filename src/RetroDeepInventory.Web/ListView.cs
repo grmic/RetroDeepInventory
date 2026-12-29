@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Domain.Hardware;
+using RetroDeepInventory.Presentation;
 
 namespace RetroDeepInventory.Web;
 
@@ -10,6 +11,7 @@ internal static class ListView
     public const string Path = "/affichage";
     public const string Table = "liste";
     public const string Cards = "fiches";
+    public const string Sort = "tri";
     private const string ViewCookie = "__Host-vue";
     private const char Separator = '.';
 
@@ -36,6 +38,16 @@ internal static class ListView
             .Select(name => Enum.TryParse<TableColumn>(name, out var column) ? column : TableColumn.Name)
             .ToHashSet();
         return [.. known.Where(column => column == TableColumn.Name || (kept ?? [.. TableColumns.Usual(kind)]).Contains(column))];
+    }
+
+    /// <summary>Colonne de tri demandée et son sens. Une colonne inconnue ou cachée donne le nom.</summary>
+    public static (TableColumn Column, bool IsDescending) SortOf(string? text, IReadOnlyList<TableColumn> columns) =>
+        (Enum.TryParse<TableColumn>(text?.TrimStart('-'), out var column) && columns.Contains(column) ? column : TableColumn.Name, text is ['-', ..]);
+
+    public static IReadOnlyList<TableRow> Arrange(IReadOnlyList<TableRow> rows, string? sort, IReadOnlyList<TableColumn> columns)
+    {
+        var (column, isDescending) = SortOf(sort, columns);
+        return [.. isDescending ? rows.OrderByDescending(row => row.Cells[column], TableCells.Order) : rows.OrderBy(row => row.Cells[column], TableCells.Order)];
     }
 
     public static void Keep(HttpContext context, IFormCollection form)
