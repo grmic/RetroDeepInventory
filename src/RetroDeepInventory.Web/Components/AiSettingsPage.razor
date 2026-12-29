@@ -52,6 +52,28 @@
     </div>
   }
 </form>
+<section class="card">
+  <h2>@Texts.Get("Prompts_Title")</h2>
+  <p class="note">@Texts.Get("Prompts_Hint")</p>
+  @foreach (var prompt in Enum.GetValues<AiPrompt>())
+  {
+    <details>
+      <summary>@($"{SettingLabels.PromptLabel(prompt)} · {SettingLabels.PromptStatus(Settings.HasOwnPrompt(prompt))}")</summary>
+      <form method="post" @formname="@($"consigne-{prompt}")" @onsubmit="() => ChangePrompt(prompt)">
+        <AntiforgeryToken />
+        <label class="wide"><span>@SettingLabels.PromptLabel(prompt)</span>
+          <textarea name="texte" rows="12" maxlength="@AiPrompts.MaxLength">@Settings.PromptOf(prompt)</textarea>
+        </label>
+        <p class="note">@SettingLabels.PromptNote(prompt)</p>
+        <button class="main">@Texts.Get("Common_Save")</button>
+        @if (Settings.HasOwnPrompt(prompt))
+        {
+          <button name="origine" value="oui">@Texts.Get("Prompts_Restore")</button>
+        }
+      </form>
+    </details>
+  }
+</section>
 
 @code {
   public const string Path = "/configuration/ia";
@@ -89,6 +111,12 @@
       Settings.AiModel = model;
       _message = Texts.Get("Web_SettingsSaved");
     }
+  }
+
+  private void ChangePrompt(AiPrompt prompt)
+  {
+    Settings.ChangePrompt(prompt, Context.Request.Form["origine"] == "oui" ? null : Context.Request.Form["texte"].ToString());
+    _message = Texts.Get("Web_SettingsSaved");
   }
 
   private async Task<bool> ListAsync(string text)

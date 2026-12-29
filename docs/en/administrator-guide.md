@@ -241,6 +241,8 @@ A model with 7 billion parameters or more fills in records better. The built-in 
 
 **Graphics card.** The software puts as many layers of the model as fit into the card's memory, and the processor computes the rest. If a faulty driver closes the software, "Use the graphics card" unticks itself at the next question. Update the driver, then tick the box again. Below this box, the page shows the card used at the last load and how many layers it received. Other AI software that is open also takes up the card's memory. At the "Also information" level, the software log records how many layers were put on the card.
 
+**Prompts.** "Settings", "AI" also holds the five texts the software gives the AI: answer a question, check the topic of a question, search in an article, fill in a record and search with a sentence. Change a text, then save: it is used from the next request on, in the software and in the browser. "Restore the original text" undoes your changes. Keep the words in braces, such as `{themes}`: the software replaces them. It always adds the record, the article and the rule that stops their content from giving the AI orders. A changed text no longer follows the improvements of later versions. The audit log records the change, without the text.
+
 Requests to another machine over `http://` are not encrypted: stay on a network you trust.
 
 ## Security and outgoing connections

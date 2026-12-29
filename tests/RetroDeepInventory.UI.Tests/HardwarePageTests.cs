@@ -1264,6 +1264,41 @@ public sealed class HardwarePageTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task User_changes_a_prompt_and_restores_the_original()
+    {
+        var (window, _) = await OpenAsync();
+        var main = (MainViewModel)window.DataContext!;
+        var settings = _services.GetRequiredService<AppSettings>();
+        (main.SelectedTab, main.SelectedSettings) = (5, 1);
+        var prompts = main.Settings.Prompts;
+        prompts.Prompt = PromptsViewModel.Prompts.Single(choice => choice.Value == AiPrompt.Fill);
+        Assert.False(prompts.SaveCommand.CanExecute(null));
+        Assert.False(prompts.RestoreCommand.CanExecute(null));
+
+        prompts.Text = "Remplis en {langue}.";
+        prompts.SaveCommand.Execute(null);
+        Assert.Equal(("Remplis en {langue}.", Texts.Get("Prompts_Changed")), (settings.PromptOf(AiPrompt.Fill), prompts.Status));
+        window.UpdateLayout();
+        window.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "RestorePrompt")
+            .FindAncestorOfType<ScrollViewer>()!.ScrollToEnd();
+        window.UpdateLayout();
+        Screenshot.Save(window, "prompts.png");
+
+        // Le navigateur a changé le texte pendant ce temps, mais une saisie en cours reste.
+        settings.ChangePrompt(AiPrompt.Fill, "Autre");
+        main.Settings.Refresh();
+        Assert.Equal("Autre", prompts.Text);
+        prompts.Text = "En cours";
+        settings.ChangePrompt(AiPrompt.Fill, "Encore autre");
+        main.Settings.Refresh();
+        Assert.Equal("En cours", prompts.Text);
+
+        prompts.RestoreCommand.Execute(null);
+        Assert.Equal((AiPrompts.DefaultOf(AiPrompt.Fill), Texts.Get("Prompts_Original")), (prompts.Text, prompts.Status));
+        Assert.False(settings.HasOwnPrompt(AiPrompt.Fill));
+    }
+
+    [AvaloniaFact]
     public async Task User_downloads_a_model_for_the_embedded_ai()
     {
         var (window, _) = await OpenAsync();

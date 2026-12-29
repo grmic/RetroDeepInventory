@@ -1,11 +1,13 @@
 using System.Text;
+using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Application.Lookup;
+using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Application.Chat;
 
-internal sealed class ChatService(IConversationStore store, IAiChat ai, IWebLookup web, IAuditLog audit) : IChatService
+internal sealed class ChatService(IConversationStore store, IAiChat ai, IWebLookup web, AppSettings settings, IAuditLog audit) : IChatService
 {
     private const int TitleLength = 60;
     private const string ThinkingStart = "<think>";
@@ -69,7 +71,7 @@ internal sealed class ChatService(IConversationStore store, IAiChat ai, IWebLook
 
         report(new ChatProgress(ChatStep.CheckingTopic, string.Empty));
         var topic = await ai.ChooseAsync(
-            request.Server, ChatPrompts.Topic(request.Record, history, question), ChatPrompts.Topics, cancellationToken);
+            request.Server, ChatPrompts.Topic(settings.PromptOf(AiPrompt.Topic), request.Record, history, question), ChatPrompts.Topics, cancellationToken);
         if (ChatPrompts.IsOffTopic(topic))
         {
             return await KeepAsync(request.Refusal, null, null);
@@ -80,6 +82,7 @@ internal sealed class ChatService(IConversationStore store, IAiChat ai, IWebLook
         {
             report(new ChatProgress(ChatStep.ReadingArticle, string.Empty));
             (page, article) = await FindArticleAsync(request, cancellationToken);
+            article = article is null ? null : await SelectAsync(request, history, article, question, cancellationToken);
         }
 
         report(new ChatProgress(ChatStep.Answering, string.Empty));
@@ -88,7 +91,7 @@ internal sealed class ChatService(IConversationStore store, IAiChat ai, IWebLook
         try
         {
             await foreach (var part in ai.AnswerAsync(
-                request.Server, ChatPrompts.Answer(request.Record, history, article, question), cancellationToken))
+                request.Server, ChatPrompts.Answer(settings.PromptOf(AiPrompt.Answer), request.Record, history, article, question), cancellationToken))
             {
                 received.Append(part);
                 visible = WithoutThinking(received.ToString());
@@ -137,6 +140,23 @@ internal sealed class ChatService(IConversationStore store, IAiChat ai, IWebLook
         {
             return (null, null);
         }
+    }
+
+    private async Task<string> SelectAsync(
+        ChatRequest request, IReadOnlyList<ConversationMessage> history, string article, string question, CancellationToken cancellationToken)
+    {
+        var length = ChatPrompts.ArticleLengthFor(request.Server);
+        if (article.Length <= length)
+        {
+            return article;
+        }
+
+        var found = await ai.ExtractAsync(
+            request.Server,
+            ChatPrompts.Keywords(settings.PromptOf(AiPrompt.Keywords), request.Record, history, question),
+            ChatPrompts.KeywordFields,
+            cancellationToken);
+        return Passages.Select(article, [ChatPrompts.KeywordsIn(found), question], length);
     }
 
     /// <summary>Certains modèles écrivent leur réflexion avant leur réponse.</summary>

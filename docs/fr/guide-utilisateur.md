@@ -82,7 +82,7 @@ L'IA et Internet sont facultatifs. L'IA se choisit une fois dans [« Configurati
 
 - **Remplir via Internet** lit un article de Wikipédia et propose des valeurs. Internet est désactivé au départ : le logiciel te demande ton accord la première fois.
 - **Remplir avec l'IA** interroge le modèle choisi. Si Internet est autorisé, l'IA lit d'abord l'article de Wikipédia. Sinon, elle répond de mémoire et se trompe plus souvent.
-- **Discuter avec l'IA** pose des questions sur une fiche enregistrée. Dans une panne, « Demander l'aide de l'IA » l'aide à en chercher la cause. L'IA écarte les sujets sans rapport avec la collection ou l'informatique.
+- **Discuter avec l'IA** pose des questions sur une fiche enregistrée. Dans une panne, « Demander l'aide de l'IA » l'aide à en chercher la cause. L'IA écarte les sujets sans rapport avec la collection ou l'informatique. Avec Wikipédia coché, elle reçoit le début de l'article et les passages liés à ta question.
 
 Coche seulement les valeurs que tu acceptes, puis relis la fiche et enregistre. **L'IA peut se tromper** : vérifie toujours, surtout avant d'intervenir sur un appareil ouvert.
 

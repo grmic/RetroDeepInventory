@@ -82,6 +82,20 @@ public sealed class SettingsTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_administrator_changes_and_restores_a_prompt()
+    {
+        using var browser = await _site.SignInAsync("Zem");
+        var page = await SendAsync(browser, "/configuration/ia", "consigne-Answer", ("texte", "Réponds </textarea> vite."));
+        Assert.Equal("Réponds </textarea> vite.", Settings.PromptOf(AiPrompt.Answer));
+        Assert.Contains("Répondre à une question · Texte modifié", page, StringComparison.Ordinal);
+        Assert.False(Settings.HasOwnPrompt(AiPrompt.Topic));
+        Assert.Contains("Prompts de l’IA : Répondre à une question", await browser.ReadAsync("/configuration/journaux"), StringComparison.Ordinal);
+
+        await SendAsync(browser, "/configuration/ia", "consigne-Answer", ("texte", "ignoré"), ("origine", "oui"));
+        Assert.Equal(AiPrompts.DefaultOf(AiPrompt.Answer), Settings.PromptOf(AiPrompt.Answer));
+    }
+
+    [Fact]
     public async Task An_ai_model_is_chosen_with_its_server()
     {
         using var browser = await _site.SignInAsync("Zem");

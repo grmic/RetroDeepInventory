@@ -1,4 +1,5 @@
 using System.Globalization;
+using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Application.Lookup;
@@ -29,6 +30,11 @@ public sealed class AppSettings(IPreferences preferences, IAuditLog? audit = nul
     private const string LogsAccessKey = "journal.acces";
     private const string LogDetailKey = "journal.niveau";
     private const string JournalMonthsKey = "journal.mois";
+
+    /// <summary>Début du nom du réglage d'une consigne, et ce que le journal en dit.</summary>
+    public const string PromptPrefix = "ia.consigne.";
+    public const string PromptChanged = "modifie";
+    public const string PromptRestored = "origine";
 
     public const int DefaultServerPort = 8443;
 
@@ -87,6 +93,30 @@ public sealed class AppSettings(IPreferences preferences, IAuditLog? audit = nul
         get => preferences.Find(GraphicsKey) != "non";
         set => Save(GraphicsKey, value ? "oui" : "non", UsesGraphicsCard ? "oui" : "non");
     }
+
+    /// <summary>Consignes données à l'IA : celles de l'administrateur, ou le texte d'origine.</summary>
+    public string PromptOf(AiPrompt prompt) =>
+        preferences.Find(KeyOf(prompt)) is { } text && !string.IsNullOrWhiteSpace(text) ? text : AiPrompts.DefaultOf(prompt);
+
+    public bool HasOwnPrompt(AiPrompt prompt) => PromptOf(prompt) != AiPrompts.DefaultOf(prompt);
+
+    /// <summary>Un texte vide ou identique à l'origine rend l'origine, qui suit alors les prochaines versions du logiciel.</summary>
+    public void ChangePrompt(AiPrompt prompt, string? text)
+    {
+        text = text?.ReplaceLineEndings("\n").Trim() ?? string.Empty;
+        text = text.Length > AiPrompts.MaxLength ? text[..AiPrompts.MaxLength] : text;
+        var isDefault = text.Length == 0 || text == AiPrompts.DefaultOf(prompt);
+        if ((isDefault ? AiPrompts.DefaultOf(prompt) : text) == PromptOf(prompt))
+        {
+            return;
+        }
+
+        // Le journal dit qu'une consigne a changé, pas son texte.
+        preferences.Save(KeyOf(prompt), isDefault ? string.Empty : text);
+        audit?.Write(AuditAction.SettingChanged, KeyOf(prompt), isDefault ? PromptRestored : PromptChanged);
+    }
+
+    private static string KeyOf(AiPrompt prompt) => $"{PromptPrefix}{prompt}";
 
     public bool BacksUp
     {

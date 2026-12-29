@@ -48,7 +48,7 @@ internal static partial class InfoboxReader
     private static partial Regex EnglishSize();
 
     // Une IA locale lit souvent 4 000 jetons au plus, question et réponse comprises.
-    private const int MaxTextLength = 8000;
+    private const int MaxTextLength = 100_000;
 
     /// <summary>Encadré puis texte de l'article, sans références ni mise en forme.</summary>
     public static string ReadText(string html)

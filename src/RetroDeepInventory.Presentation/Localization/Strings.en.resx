@@ -2452,4 +2452,43 @@ Give it to this person. It will not be shown again, and they will have to replac
   <data name="Models_OnBoth" xml:space="preserve">
     <value>Last load: {0}, {2} of {3} layers on {1}. The processor computes the rest. Freeing the card’s memory, for example by closing other AI software, makes answers faster.</value>
   </data>
+  <data name="Prompts_Title" xml:space="preserve">
+    <value>AI prompts</value>
+  </data>
+  <data name="Prompts_Hint" xml:space="preserve">
+    <value>The instructions the software gives the AI before each request. You can write them in any language. The software always adds the record, the article and the rule that stops their content from giving the AI orders.</value>
+  </data>
+  <data name="Prompts_Usage" xml:space="preserve">
+    <value>Use</value>
+  </data>
+  <data name="Prompts_Answer" xml:space="preserve">
+    <value>Answer a question</value>
+  </data>
+  <data name="Prompts_Topic" xml:space="preserve">
+    <value>Check the topic of a question</value>
+  </data>
+  <data name="Prompts_Keywords" xml:space="preserve">
+    <value>Search in an article</value>
+  </data>
+  <data name="Prompts_Fill" xml:space="preserve">
+    <value>Fill in a record</value>
+  </data>
+  <data name="Prompts_Search" xml:space="preserve">
+    <value>Search with a sentence</value>
+  </data>
+  <data name="Prompts_Restore" xml:space="preserve">
+    <value>Restore the original text</value>
+  </data>
+  <data name="Prompts_Changed" xml:space="preserve">
+    <value>Changed text</value>
+  </data>
+  <data name="Prompts_Original" xml:space="preserve">
+    <value>Original text</value>
+  </data>
+  <data name="Prompts_Marks" xml:space="preserve">
+    <value>Keep the words in braces: the software replaces them. In this text: {0}.</value>
+  </data>
+  <data name="Prompts_NoMark" xml:space="preserve">
+    <value>This text is sent as it is.</value>
+  </data>
 </root>

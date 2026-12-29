@@ -1,9 +1,11 @@
 using System.Globalization;
 using RetroDeepInventory.Application.Accounts;
+using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Application.Localization;
+using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
 
@@ -145,14 +147,20 @@ public static class JournalLabels
         "journal.acces" => Texts.Get("Journal_LogsAccess"),
         "journal.niveau" => Texts.Get("Journal_Detail"),
         "journal.mois" => Texts.Get("Journal_Keep"),
+        _ when PromptOf(key) is { } prompt => $"{Texts.Get("Prompts_Title")} : {SettingLabels.PromptLabel(prompt)}",
         _ => key,
     };
+
+    private static AiPrompt? PromptOf(string? key) =>
+        key?.StartsWith(AppSettings.PromptPrefix, StringComparison.Ordinal) == true && Enum.TryParse<AiPrompt>(key[AppSettings.PromptPrefix.Length..], out var prompt) ? prompt : null;
 
     private static string? ValueLabel(string? key, string? value) => (key, value) switch
     {
         (_, "oui") => Texts.Get("Table_Yes"),
         (_, "non") => Texts.Get("Table_No"),
         ("dates.format", _) => SettingLabels.DateFormatLabel(DateFormats.Known(value)),
+        (_, AppSettings.PromptChanged) when PromptOf(key) is not null => SettingLabels.PromptStatus(isOwn: true),
+        (_, AppSettings.PromptRestored) when PromptOf(key) is not null => SettingLabels.PromptStatus(isOwn: false),
         ("langue", _) => SettingLabels.LanguageLabel(string.IsNullOrEmpty(value) ? null : value),
         ("ia.adresse", _) when Uri.TryCreate(value, UriKind.Absolute, out var address) => SettingLabels.ServerLabel(address),
         ("sauvegarde.frequence", _) when Enum.TryParse<Application.Storage.BackupFrequency>(value, out var frequency) => SettingLabels.FrequencyLabel(frequency),

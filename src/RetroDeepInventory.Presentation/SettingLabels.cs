@@ -45,6 +45,22 @@ public static class SettingLabels
         _ => Texts.Format("Models_OnBoth", placement.Model, placement.Card, placement.Layers, placement.AllLayers),
     };
 
+    public static string PromptLabel(AiPrompt prompt) => Texts.Get(prompt switch
+    {
+        AiPrompt.Topic => "Prompts_Topic",
+        AiPrompt.Keywords => "Prompts_Keywords",
+        AiPrompt.Fill => "Prompts_Fill",
+        AiPrompt.Search => "Prompts_Search",
+        _ => "Prompts_Answer",
+    });
+
+    public static string PromptStatus(bool isOwn) => Texts.Get(isOwn ? "Prompts_Changed" : "Prompts_Original");
+
+    /// <summary>Dit quels mots entre accolades garder dans ce texte.</summary>
+    public static string PromptNote(AiPrompt prompt) => AiPrompts.MarksOf(prompt) is { Count: > 0 } marks
+        ? Texts.Format("Prompts_Marks", string.Join(", ", marks))
+        : Texts.Get("Prompts_NoMark");
+
     public static string FrequencyLabel(BackupFrequency frequency) => Texts.Get(frequency switch
     {
         BackupFrequency.Startup => "Backup_Startup",

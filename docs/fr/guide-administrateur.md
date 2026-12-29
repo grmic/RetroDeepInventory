@@ -241,6 +241,8 @@ Un modèle de 7 milliards de paramètres ou plus remplit mieux les fiches. L'IA 
 
 **Carte graphique.** Le logiciel place dans la mémoire de la carte autant de couches du modèle qu'elle peut en contenir, et le processeur calcule le reste. Si un pilote défaillant ferme le logiciel, « Utiliser la carte graphique » se décoche à la question suivante. Mets le pilote à jour, puis coche de nouveau la case. Sous cette case, la page indique la carte utilisée au dernier chargement et le nombre de couches qu'elle a reçues. Un autre logiciel d'IA ouvert occupe aussi la mémoire de la carte. Au niveau « Informations en plus », le journal du logiciel note le nombre de couches placées sur la carte.
 
+**Prompts.** « Configuration », « IA » contient aussi les cinq textes que le logiciel donne à l'IA : répondre à une question, vérifier le sujet d'une question, chercher dans un article, remplir une fiche et chercher avec une phrase. Change un texte puis enregistre : il sert dès la demande suivante, dans le logiciel et dans le navigateur. « Revenir au texte d'origine » annule tes changements. Garde les mots entre accolades, comme `{themes}` : le logiciel les remplace. Il ajoute toujours lui-même la fiche, l'article et la règle qui empêche leur contenu de donner des ordres à l'IA. Un texte modifié ne suit plus les améliorations des versions suivantes. Le journal d'audit note le changement, sans le texte.
+
 Vers une autre machine en `http://`, les demandes ne sont pas chiffrées : reste sur un réseau de confiance.
 
 ## Sécurité et connexions sortantes

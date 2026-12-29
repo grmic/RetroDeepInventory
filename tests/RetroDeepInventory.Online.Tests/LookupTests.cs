@@ -6,6 +6,7 @@ using RetroDeepInventory.Application;
 using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Lookup;
+using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Online.Tests;
@@ -280,7 +281,15 @@ public class LookupTests
     private static string Chat(string content) => JsonSerializer.Serialize(new { choices = new[] { new { message = new { content } } } });
 
     private static ServiceProvider Create(HttpMessageHandler handler) =>
-        new ServiceCollection().AddApplicationModule().AddOnlineModule(handler).BuildServiceProvider();
+        new ServiceCollection().AddApplicationModule().AddOnlineModule(handler)
+            .AddSingleton(new AppSettings(new NoPreferences())).BuildServiceProvider();
+
+    private sealed class NoPreferences : IPreferences
+    {
+        public string? Find(string key) => null;
+
+        public void Save(string key, string value) => throw new NotSupportedException();
+    }
 
     private sealed class Handler(Func<HttpRequestMessage, string> answer) : HttpMessageHandler
     {

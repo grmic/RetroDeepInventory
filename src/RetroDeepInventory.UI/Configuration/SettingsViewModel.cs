@@ -69,6 +69,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             Models.Add(_model);
         }
 
+        Prompts = new PromptsViewModel(settings);
         Embedded = new ModelsViewModel(library, settings, platform, logger) { Show = (found, chosen) => ShowModels(found, chosen ?? Model) };
         if (IsEmbedded)
         {
@@ -89,6 +90,8 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public ModelsViewModel Embedded { get; }
 
+    public PromptsViewModel Prompts { get; }
+
     public bool IsEmbedded => Server.Value == AppSettings.EmbeddedAddress;
 
     public bool HasOtherAddress => Server.Value is null;
@@ -98,6 +101,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         AllowsInternet = _settings.AllowsInternet;
         Embedded.RefreshCard();
+        Prompts.Refresh();
         if (_settings.Language != Language.Value)
         {
             Language = Languages.First(language => language.Value == _settings.Language);

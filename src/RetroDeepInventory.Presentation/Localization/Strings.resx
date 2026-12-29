@@ -2452,4 +2452,43 @@ Transmets-le à cette personne. Il ne sera plus affiché, et elle devra le rempl
   <data name="Models_OnBoth" xml:space="preserve">
     <value>Dernier chargement : {0}, {2} couches sur {3} avec {1}. Le processeur calcule le reste. Libérer la mémoire de la carte, par exemple en fermant un autre logiciel d’IA, accélère les réponses.</value>
   </data>
+  <data name="Prompts_Title" xml:space="preserve">
+    <value>Prompts de l’IA</value>
+  </data>
+  <data name="Prompts_Hint" xml:space="preserve">
+    <value>Les consignes que le logiciel donne à l’IA avant chaque demande. Tu peux les écrire dans la langue de ton choix. Le logiciel ajoute toujours lui-même la fiche, l’article et la règle qui empêche leur contenu de donner des ordres à l’IA.</value>
+  </data>
+  <data name="Prompts_Usage" xml:space="preserve">
+    <value>Usage</value>
+  </data>
+  <data name="Prompts_Answer" xml:space="preserve">
+    <value>Répondre à une question</value>
+  </data>
+  <data name="Prompts_Topic" xml:space="preserve">
+    <value>Vérifier le sujet d’une question</value>
+  </data>
+  <data name="Prompts_Keywords" xml:space="preserve">
+    <value>Chercher dans un article</value>
+  </data>
+  <data name="Prompts_Fill" xml:space="preserve">
+    <value>Remplir une fiche</value>
+  </data>
+  <data name="Prompts_Search" xml:space="preserve">
+    <value>Chercher avec une phrase</value>
+  </data>
+  <data name="Prompts_Restore" xml:space="preserve">
+    <value>Revenir au texte d’origine</value>
+  </data>
+  <data name="Prompts_Changed" xml:space="preserve">
+    <value>Texte modifié</value>
+  </data>
+  <data name="Prompts_Original" xml:space="preserve">
+    <value>Texte d’origine</value>
+  </data>
+  <data name="Prompts_Marks" xml:space="preserve">
+    <value>Garde les mots entre accolades : le logiciel les remplace. Dans ce texte : {0}.</value>
+  </data>
+  <data name="Prompts_NoMark" xml:space="preserve">
+    <value>Ce texte est envoyé tel quel.</value>
+  </data>
 </root>

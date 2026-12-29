@@ -82,7 +82,7 @@ The AI and the Internet are optional. The AI is chosen once in ["Settings", "AI"
 
 - **Fill in from the Internet** reads a Wikipedia article and suggests values. Internet access is off at first: the software asks for your permission the first time.
 - **Fill in with AI** asks the chosen model. If Internet access is allowed, the AI reads the Wikipedia article first. Otherwise it answers from memory and is wrong more often.
-- **Chat with the AI** answers questions about a saved record. In a fault, "Ask the AI for help" helps to find the cause. The AI turns down topics unrelated to the collection or to computing.
+- **Chat with the AI** answers questions about a saved record. In a fault, "Ask the AI for help" helps to find the cause. The AI turns down topics unrelated to the collection or to computing. With Wikipedia ticked, it receives the start of the article and the passages related to your question.
 
 Tick only the values you accept, then check the record and save it. **The AI can be wrong**: always check, especially before working on an open device.
 
