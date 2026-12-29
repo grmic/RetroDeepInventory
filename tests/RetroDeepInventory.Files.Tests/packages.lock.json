@@ -181,7 +181,7 @@
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
           "Net.Codecrete.QrCodeGenerator": "[3.2.1, )",
-          "RetroDeepInventory.Domain": "[0.6.0-essai, )"
+          "RetroDeepInventory.Domain": "[0.6.1-essai, )"
         }
       },
       "retrodeepinventory.domain": {
@@ -193,7 +193,7 @@
           "Magick.NET-Q8-AnyCPU": "[15.1.2, )",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
           "Microsoft.Extensions.Logging.Abstractions": "[11.0.1, )",
-          "RetroDeepInventory.Application": "[0.6.0-essai, )"
+          "RetroDeepInventory.Application": "[0.6.1-essai, )"
         }
       },
       "Magick.NET-Q8-AnyCPU": {

@@ -65,7 +65,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             Models.Add(_model);
         }
 
-        Embedded = new ModelsViewModel(library, platform, logger) { Show = (found, chosen) => ShowModels(found, chosen ?? Model) };
+        Embedded = new ModelsViewModel(library, settings, platform, logger) { Show = (found, chosen) => ShowModels(found, chosen ?? Model) };
         if (IsEmbedded)
         {
             Embedded.Refresh();

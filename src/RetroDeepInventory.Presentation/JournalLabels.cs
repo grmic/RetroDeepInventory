@@ -131,6 +131,7 @@ public static class JournalLabels
         "internet" => Texts.Get("Settings_AllowInternet"),
         "ia.adresse" => Texts.Get("Ai_Server"),
         "ia.modele" => Texts.Get("Ai_Model"),
+        "ia.carte" => Texts.Get("Models_UsesGraphicsCard"),
         "ia.dossier" => Texts.Get("Audit_ModelFolder"),
         "sauvegarde.active" => Texts.Get("Backup_Title"),
         "sauvegarde.frequence" => Texts.Get("Backup_Frequency"),

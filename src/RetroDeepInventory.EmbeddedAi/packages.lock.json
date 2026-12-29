@@ -87,7 +87,7 @@
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
           "Net.Codecrete.QrCodeGenerator": "[3.2.1, )",
-          "RetroDeepInventory.Domain": "[0.6.0-essai, )"
+          "RetroDeepInventory.Domain": "[0.6.1-essai, )"
         }
       },
       "retrodeepinventory.domain": {

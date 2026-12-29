@@ -22,6 +22,24 @@
         "resolved": "1.1.2",
         "contentHash": "NdUbD6GrrzRYJLaaIg038kDsClILJmJK1vhJMK1kxsa0efeWWSNYmgnYnL62yv17yfh555VhpA5mMidubJlrBg=="
       },
+      "LLamaSharp.Backend.Vulkan.Linux": {
+        "type": "Direct",
+        "requested": "[1.1.2, )",
+        "resolved": "1.1.2",
+        "contentHash": "aNfDEKcvw+fD8dFMvXlSY40RYtSFS35fNb1C5YQfKWMGQM9w3por6ygpVTTJTFLpn4ewRr0kf6JRfKwGTBqGLQ==",
+        "dependencies": {
+          "LLamaSharp.Backend.Cpu": "1.1.2"
+        }
+      },
+      "LLamaSharp.Backend.Vulkan.Windows": {
+        "type": "Direct",
+        "requested": "[1.1.2, )",
+        "resolved": "1.1.2",
+        "contentHash": "t2zUhWfIur3Zw24s7Yh1qziU67HzDqEzF5SN+D69d9NAC+KcHqWJ1aHSc09usZAbK6BtqdnzVsNgORk6sWZrbg==",
+        "dependencies": {
+          "LLamaSharp.Backend.Cpu": "1.1.2"
+        }
+      },
       "Magick.NET-Q8-AnyCPU": {
         "type": "Direct",
         "requested": "[15.1.2, )",
@@ -439,14 +457,14 @@
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
           "Net.Codecrete.QrCodeGenerator": "[3.2.1, )",
-          "RetroDeepInventory.Domain": "[0.6.0-essai, )"
+          "RetroDeepInventory.Domain": "[0.6.1-essai, )"
         }
       },
       "retrodeepinventory.data.sqlite": {
         "type": "Project",
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Sqlite": "[10.0.16, )",
-          "RetroDeepInventory.Application": "[0.6.0-essai, )"
+          "RetroDeepInventory.Application": "[0.6.1-essai, )"
         }
       },
       "retrodeepinventory.domain": {
@@ -458,7 +476,7 @@
           "LLamaSharp": "[1.1.2, )",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
           "Microsoft.Extensions.Logging.Abstractions": "[11.0.1, )",
-          "RetroDeepInventory.Application": "[0.6.0-essai, )"
+          "RetroDeepInventory.Application": "[0.6.1-essai, )"
         }
       },
       "retrodeepinventory.files": {
@@ -467,7 +485,7 @@
           "Magick.NET-Q8-AnyCPU": "[15.1.2, )",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
           "Microsoft.Extensions.Logging.Abstractions": "[11.0.1, )",
-          "RetroDeepInventory.Application": "[0.6.0-essai, )"
+          "RetroDeepInventory.Application": "[0.6.1-essai, )"
         }
       },
       "retrodeepinventory.online": {
@@ -475,14 +493,14 @@
         "dependencies": {
           "AngleSharp": "[1.11.4, )",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
-          "RetroDeepInventory.Application": "[0.6.0-essai, )"
+          "RetroDeepInventory.Application": "[0.6.1-essai, )"
         }
       },
       "retrodeepinventory.pdf": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
-          "RetroDeepInventory.Application": "[0.6.0-essai, )",
+          "RetroDeepInventory.Application": "[0.6.1-essai, )",
           "SkiaSharp": "[3.119.4, )",
           "SkiaSharp.NativeAssets.Linux": "[3.119.4, )"
         }
@@ -490,7 +508,7 @@
       "retrodeepinventory.presentation": {
         "type": "Project",
         "dependencies": {
-          "RetroDeepInventory.Application": "[0.6.0-essai, )"
+          "RetroDeepInventory.Application": "[0.6.1-essai, )"
         }
       },
       "retrodeepinventory.ui": {
@@ -503,14 +521,14 @@
           "CommunityToolkit.Mvvm": "[8.4.2, )",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
           "Microsoft.Extensions.Logging.Abstractions": "[11.0.1, )",
-          "RetroDeepInventory.Presentation": "[0.6.0-essai, )"
+          "RetroDeepInventory.Presentation": "[0.6.1-essai, )"
         }
       },
       "retrodeepinventory.web": {
         "type": "Project",
         "dependencies": {
-          "RetroDeepInventory.Application": "[0.6.0-essai, )",
-          "RetroDeepInventory.Presentation": "[0.6.0-essai, )"
+          "RetroDeepInventory.Application": "[0.6.1-essai, )",
+          "RetroDeepInventory.Presentation": "[0.6.1-essai, )"
         }
       },
       "AngleSharp": {

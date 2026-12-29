@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Lookup;
+using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Presentation;
 using RetroDeepInventory.UI.Lookup;
 using RetroDeepInventory.UI.Platform;
@@ -31,6 +32,7 @@ public sealed partial class ModelsViewModel : ObservableObject
 #pragma warning restore CA1001
 {
     private readonly ModelLibrary _library;
+    private readonly AppSettings _settings;
     private readonly IPlatformServices _platform;
     private readonly ILogger _logger;
     private CancellationTokenSource? _work;
@@ -48,10 +50,11 @@ public sealed partial class ModelsViewModel : ObservableObject
     [ObservableProperty]
     private string? _message;
 
-    public ModelsViewModel(ModelLibrary library, IPlatformServices platform, ILogger logger)
+    public ModelsViewModel(ModelLibrary library, AppSettings settings, IPlatformServices platform, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(library);
         _library = library;
+        _settings = settings;
         _platform = platform;
         _logger = logger;
         _folder = library.Folder;
@@ -69,10 +72,18 @@ public sealed partial class ModelsViewModel : ObservableObject
 
     public string Advice { get; }
 
+    public bool UsesGraphicsCard
+    {
+        get => _settings.UsesGraphicsCard;
+        set => _settings.UsesGraphicsCard = value;
+    }
+
     private bool IsFree => !IsBusy;
 
     public void Refresh(string? chosen = null)
     {
+        // Le moteur peut avoir mis la carte de côté depuis la dernière visite.
+        OnPropertyChanged(nameof(UsesGraphicsCard));
         var found = _library.List();
         foreach (var row in Rows)
         {

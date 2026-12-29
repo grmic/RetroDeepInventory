@@ -15,29 +15,35 @@ using RetroDeepInventory.Application.Storage;
 namespace RetroDeepInventory.EmbeddedAi;
 
 /// <summary>
-/// Fait tourner un fichier GGUF avec llama.cpp : carte graphique sur un Mac Silicon, processeur ailleurs.
+/// Fait tourner un fichier GGUF avec llama.cpp, sur la carte graphique si possible, sinon sur le processeur.
 /// Le modèle occupe plusieurs gigaoctets : il quitte la mémoire après quelques minutes sans question.
 /// </summary>
 internal sealed partial class EmbeddedEngine : IAiEngine, IDisposable
 {
     private const uint ContextSize = 16_384;
     private const int MaxAnswerTokens = 2000;
-    private const int AllLayers = 999;
+
+    // Quand un modèle entier ne tient pas sur la carte, malgré le calcul.
+    private const int FirstTry = 16;
     private const float AnswerTemperature = 0.3f;
     private const string NoThinking = "<think>\n\n</think>\n\n";
     private static readonly TimeSpan IdleTime = TimeSpan.FromMinutes(5);
     private static int _isLogging;
 
     private readonly ModelLibrary _library;
+    private readonly AppSettings _settings;
+    private readonly GraphicsWatch _watch;
     private readonly ILogger<EmbeddedEngine> _logger;
     private readonly SemaphoreSlim _gate = new(1);
     private readonly Timer _idle;
-    private (string Path, ModelParams Settings, LLamaWeights Weights)? _loaded;
+    private (string Path, bool UsesGraphics, ModelParams Settings, LLamaWeights Weights)? _loaded;
     private bool _isDisposed;
 
-    public EmbeddedEngine(ModelLibrary library, ILogger<EmbeddedEngine> logger)
+    public EmbeddedEngine(ModelLibrary library, IModelFiles files, AppSettings settings, ILogger<EmbeddedEngine> logger)
     {
         _library = library;
+        _settings = settings;
+        _watch = new GraphicsWatch(files.DefaultFolder);
         _logger = logger;
         _idle = new Timer(_ => UnloadIfFree());
     }
@@ -117,6 +123,7 @@ internal sealed partial class EmbeddedEngine : IAiEngine, IDisposable
             {
                 ObjectDisposedException.ThrowIf(_isDisposed, this);
                 _idle.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+                using var mark = StartGraphics();
                 var (settings, weights) = await LoadAsync(server.Model, cancellationToken);
                 var prompt = ChatText.For(weights, turns);
                 if (weights.Tokenize(prompt, add_bos: true, special: true, Encoding.UTF8).Length + maxTokens > ContextSize)
@@ -156,7 +163,8 @@ internal sealed partial class EmbeddedEngine : IAiEngine, IDisposable
     private async Task<(ModelParams Settings, LLamaWeights Weights)> LoadAsync(string model, CancellationToken cancellationToken)
     {
         var path = _library.Find(model) ?? throw new LookupException(LookupProblem.UnusableModel);
-        if (_loaded is { } loaded && loaded.Path == path)
+        var usesGraphics = _settings.UsesGraphicsCard;
+        if (_loaded is { } loaded && (loaded.Path, loaded.UsesGraphics) == (path, usesGraphics))
         {
             return (loaded.Settings, loaded.Weights);
         }
@@ -164,7 +172,7 @@ internal sealed partial class EmbeddedEngine : IAiEngine, IDisposable
         Unload();
         if (Interlocked.Exchange(ref _isLogging, 1) == 0)
         {
-            NativeLibraryConfig.All.WithLogCallback((level, message) =>
+            NativeLibraryConfig.All.WithVulkan(usesGraphics).WithLogCallback((level, message) =>
             {
                 if (level == LLamaLogLevel.Error)
                 {
@@ -173,17 +181,60 @@ internal sealed partial class EmbeddedEngine : IAiEngine, IDisposable
             });
         }
 
-        var settings = new ModelParams(path)
+        var layers = !usesGraphics ? 0 : OperatingSystem.IsMacOS() ? GraphicsCard.AllLayers : GraphicsCard.CountLayers(path, ContextSize);
+        while (true)
         {
-            ContextSize = ContextSize,
-            GpuLayerCount = AllLayers,
+            var settings = new ModelParams(path)
+            {
+                ContextSize = ContextSize,
+                GpuLayerCount = layers,
+                NoKqvOffload = layers == 0,
+                OpOffload = layers > 0,
 
-            // Lire la question profite de tous les cœurs, écrire la réponse non.
-            BatchThreads = Environment.ProcessorCount,
-        };
-        var weights = await LLamaWeights.LoadFromFileAsync(settings, cancellationToken);
-        _loaded = (path, settings, weights);
-        return (settings, weights);
+                // Lire la question profite de tous les cœurs, écrire la réponse non.
+                BatchThreads = Environment.ProcessorCount,
+            };
+            LLamaWeights? weights = null;
+            try
+            {
+                weights = await LLamaWeights.LoadFromFileAsync(settings, cancellationToken);
+
+                // La mémoire de la conversation est réservée ici : une carte trop pleine se voit avant la réponse.
+                weights.CreateContext(settings).Dispose();
+                LogLoaded(_logger, path, layers);
+                _loaded = (path, usesGraphics, settings, weights);
+                return (settings, weights);
+            }
+            catch (Exception exception) when (layers > 0 && exception is not OperationCanceledException)
+            {
+                weights?.Dispose();
+                LogTooFull(_logger, layers, exception);
+                layers = layers == GraphicsCard.AllLayers ? FirstTry : layers / 2;
+            }
+            catch
+            {
+                weights?.Dispose();
+                throw;
+            }
+        }
+    }
+
+    /// <summary>Une carte qui a fermé le logiciel n'est plus utilisée, jusqu'à ce que l'utilisateur la choisisse de nouveau.</summary>
+    private IDisposable? StartGraphics()
+    {
+        if (OperatingSystem.IsMacOS() || !_settings.UsesGraphicsCard)
+        {
+            return null;
+        }
+
+        if (_watch.TakeFailure())
+        {
+            _settings.UsesGraphicsCard = false;
+            LogGraphicsFailed(_logger);
+            return null;
+        }
+
+        return _watch.Start();
     }
 
     private void UnloadIfFree()
@@ -200,6 +251,15 @@ internal sealed partial class EmbeddedEngine : IAiEngine, IDisposable
         _loaded?.Weights.Dispose();
         _loaded = null;
     }
+
+    [LoggerMessage(LogLevel.Information, "Modèle {Path} chargé, couches sur la carte graphique : {Layers}")]
+    private static partial void LogLoaded(ILogger logger, string path, int layers);
+
+    [LoggerMessage(LogLevel.Information, "{Layers} couches ne tiennent pas sur la carte graphique")]
+    private static partial void LogTooFull(ILogger logger, int layers, Exception exception);
+
+    [LoggerMessage(LogLevel.Warning, "Le dernier calcul sur la carte graphique a fermé le logiciel : l'IA utilise maintenant le processeur")]
+    private static partial void LogGraphicsFailed(ILogger logger);
 
     [LoggerMessage(LogLevel.Warning, "llama.cpp : {Message}")]
     private static partial void LogNative(ILogger logger, string message);

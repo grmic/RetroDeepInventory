@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Pour lire la mémoire de la carte graphique. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../RetroDeepInventory.Application/RetroDeepInventory.Application.csproj" />
     <PackageReference Include="LLamaSharp" />

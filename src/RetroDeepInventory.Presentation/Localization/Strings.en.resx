@@ -2386,4 +2386,10 @@ Give it to this person. It will not be shown again, and they will have to replac
   <data name="Web_NoModel" xml:space="preserve">
     <value>No model chosen</value>
   </data>
+  <data name="Models_UsesGraphicsCard" xml:space="preserve">
+    <value>Use the graphics card</value>
+  </data>
+  <data name="Models_GraphicsCardNote" xml:space="preserve">
+    <value>Much faster. If the model is too large for the card, the processor computes the rest. If the card closes the application, this box unticks itself at the next question.</value>
+  </data>
 </root>

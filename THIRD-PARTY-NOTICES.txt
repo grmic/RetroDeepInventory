@@ -211,7 +211,7 @@ SOFTWARE.
 LLamaSharp
 ================================================================================
 
-Paquets : LLamaSharp, LLamaSharp.Backend.Cpu
+Paquets : LLamaSharp, LLamaSharp.Backend.Cpu, LLamaSharp.Backend.Vulkan.Linux, LLamaSharp.Backend.Vulkan.Windows
 
 MIT License
 

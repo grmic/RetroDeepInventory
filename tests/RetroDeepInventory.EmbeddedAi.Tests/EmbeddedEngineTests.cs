@@ -143,6 +143,32 @@ public sealed class EmbeddedEngineTests : IDisposable
     [InlineData(64, "Qwen3.5 9B")]
     public void The_advice_follows_the_memory(int memory, string? expected) => Assert.Equal(expected, ModelLibrary.Recommend(memory)?.Name);
 
+    /// <summary>Un modèle de 5 Go et 42 couches, avec 64 Mo de conversation par couche.</summary>
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 0)]
+    [InlineData(6, 27)]
+    [InlineData(24, GraphicsCard.AllLayers)]
+    public void Only_the_layers_that_fit_go_to_the_graphics_card(long gigabytes, int expected) =>
+        Assert.Equal(expected, GraphicsCard.CountLayers(gigabytes << 30, 5L << 30, 42, 64 << 20));
+
+    [Fact]
+    public void A_crash_on_the_graphics_card_is_noticed_once()
+    {
+        var watch = new GraphicsWatch(_folder);
+        using (watch.Start())
+        {
+            // Un calcul en cours, ici ou dans un autre programme, n'est pas un échec.
+            Assert.False(watch.TakeFailure());
+            Assert.Null(watch.Start());
+        }
+
+        Assert.False(watch.TakeFailure());
+        File.WriteAllText(Path.Combine(_folder, "carte-graphique.essai"), string.Empty);
+        Assert.True(watch.TakeFailure());
+        Assert.False(watch.TakeFailure());
+    }
+
     /// <summary>Avec un vrai modèle, trop gros pour GitHub : son chemin est donné par RETRODEEPINVENTORY_MODELE.</summary>
     [Fact]
     public async Task A_real_model_answers_and_stops()

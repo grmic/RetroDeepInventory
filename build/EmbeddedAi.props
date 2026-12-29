@@ -6,12 +6,17 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="LLamaSharp.Backend.Cpu" ExcludeAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="LLamaSharp.Backend.Vulkan.Linux" ExcludeAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="LLamaSharp.Backend.Vulkan.Windows" ExcludeAssets="all" GeneratePathProperty="true" />
   </ItemGroup>
   <Target Name="AddNativeAi" BeforeTargets="AssignTargetPaths">
     <Error Condition="!Exists('$(PkgLLamaSharp_Backend_Cpu)/LLamaSharpRuntimes/$(NativeAiRuntime)')"
            Text="LLamaSharp.Backend.Cpu ne contient pas $(NativeAiRuntime)." />
     <ItemGroup>
       <NativeAi Include="$(PkgLLamaSharp_Backend_Cpu)/LLamaSharpRuntimes/$(NativeAiRuntime)/**" />
+      <!-- Carte graphique. Sans pilote Vulkan, les bibliothèques du processeur servent seules. -->
+      <NativeAi Include="$(PkgLLamaSharp_Backend_Vulkan_Linux)/LLamaSharpRuntimes/$(NativeAiRuntime)/**" />
+      <NativeAi Include="$(PkgLLamaSharp_Backend_Vulkan_Windows)/LLamaSharpRuntimes/$(NativeAiRuntime)/**" />
       <None Include="@(NativeAi)" Link="runtimes/$(NativeAiRuntime)/%(RecursiveDir)%(Filename)%(Extension)"
             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>

@@ -15,6 +15,7 @@ public sealed class AppSettings(IPreferences preferences, IAuditLog? audit = nul
     private const string AddressKey = "ia.adresse";
     private const string ModelKey = "ia.modele";
     private const string ModelFolderKey = "ia.dossier";
+    private const string GraphicsKey = "ia.carte";
 
     private const string BacksUpKey = "sauvegarde.active";
     private const string BackupFrequencyKey = "sauvegarde.frequence";
@@ -70,6 +71,13 @@ public sealed class AppSettings(IPreferences preferences, IAuditLog? audit = nul
     {
         get => preferences.Find(ModelFolderKey) is { } folder && Path.IsPathFullyQualified(folder) ? folder : null;
         set => Save(ModelFolderKey, value ?? string.Empty, ModelFolder ?? string.Empty);
+    }
+
+    /// <summary>L'IA intégrée calcule sur la carte graphique, s'il y en a une.</summary>
+    public bool UsesGraphicsCard
+    {
+        get => preferences.Find(GraphicsKey) != "non";
+        set => Save(GraphicsKey, value ? "oui" : "non", UsesGraphicsCard ? "oui" : "non");
     }
 
     public bool BacksUp
