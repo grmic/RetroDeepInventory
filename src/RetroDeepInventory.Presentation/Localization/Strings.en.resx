@@ -1018,7 +1018,7 @@
     <value>The whole record, without images.</value>
   </data>
   <data name="Record_TableNote" xml:space="preserve">
-    <value>The columns of the record on one row, without the history or images.</value>
+    <value>The columns of the record on one row, without the history. Excel and LibreOffice also have the main photo.</value>
   </data>
   <data name="Record_Purpose" xml:space="preserve">
     <value>Purpose</value>
@@ -1969,7 +1969,7 @@ Give it to this person. It will not be shown again, and they will have to replac
     <value>Records shown with the current search: {0}. All of them are in the file, in the same order.</value>
   </data>
   <data name="Web_RecordNote" xml:space="preserve">
-    <value>PDF and HTML contain the whole record with its photos, text the record without images, the other formats a single row. Without personal data, the photos are removed too.</value>
+    <value>PDF and HTML contain the whole record with its photos, text the record without images, the other formats a single row, with the main photo in Excel and LibreOffice. Without personal data, the photos are removed too.</value>
   </data>
   <data name="Web_RecordNoteReader" xml:space="preserve">
     <value>PDF, HTML and text contain the whole record, the other formats a single row. Personal data and photos are not included.</value>
@@ -2036,5 +2036,11 @@ Give it to this person. It will not be shown again, and they will have to replac
   </data>
   <data name="Role_Fixed" xml:space="preserve">
     <value>The Administration role always has all rights. It cannot be changed.</value>
+  </data>
+  <data name="Table_Photo" xml:space="preserve">
+    <value>Photo</value>
+  </data>
+  <data name="Table_WithPhotos" xml:space="preserve">
+    <value>With the main photo (Excel, LibreOffice and HTML)</value>
   </data>
 </root>

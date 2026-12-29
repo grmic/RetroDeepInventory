@@ -89,6 +89,7 @@
               <option value="@ExportPages.ShownColumns" selected="@_showsTable">@Texts.Get("Web_ShownColumns")</option>
             </select>
           </label>
+          <label class="check"><input type="checkbox" name="@ExportPages.Photos" value="true" checked />@Texts.Get("Table_WithPhotos")</label>
           @if (Me.SeesPersonalData)
           {
             <label class="check"><input type="checkbox" name="@ExportPages.WithoutPersonalData" value="true" />@Texts.Get("Table_WithoutPersonalData")</label>

@@ -32,12 +32,19 @@ public sealed record TableTexts
 
     public required string No { get; init; }
 
+    /// <summary>Titre de la colonne de la photo principale.</summary>
+    public required string Photo { get; init; }
+
     /// <summary>Mention ajoutée au nom d'un accessoire qui manque.</summary>
     public required string Absent { get; init; }
 }
 
 public sealed record TableRequest(
-    HardwareKind Kind, TableFormat Format, IReadOnlyList<TableColumn> Columns, bool IncludesSold, TableTexts Texts);
+    HardwareKind Kind, TableFormat Format, IReadOnlyList<TableColumn> Columns, bool IncludesSold, TableTexts Texts)
+{
+    /// <summary>Ajoute la photo principale. Un CSV ou un texte n'en contient jamais.</summary>
+    public bool WithPhotos { get; init; }
+}
 
 /// <summary>Erreur dans une ligne du fichier : une valeur illisible, ou une règle de saisie non respectée.</summary>
 public sealed record TableIssue(int Line, TableColumn? Column, string? Value, DraftProblem? Problem);
@@ -65,7 +72,10 @@ public sealed class TableRejectedException(TableFileProblem problem) : Exception
 }
 
 /// <summary>Fiche affichée dans une liste, avec la valeur de chaque colonne : texte, nombre, date ou rien.</summary>
-public sealed record TableRow(Guid Id, IReadOnlyDictionary<TableColumn, object?> Cells);
+/// <param name="Id">Fiche.</param>
+/// <param name="Cells">Valeurs.</param>
+/// <param name="MainPhoto">Fichier de la photo principale, ou rien.</param>
+public sealed record TableRow(Guid Id, IReadOnlyDictionary<TableColumn, object?> Cells, string? MainPhoto = null);
 
 public interface ITableExchange
 {
@@ -73,12 +83,12 @@ public interface ITableExchange
     Task<IReadOnlyList<TableRow>> ListAsync(
         HardwareKind kind, HardwareFilter filter, bool includesSold, TableTexts texts, CancellationToken cancellationToken = default);
 
-    /// <summary>Écrit une seule fiche. HTML, PDF et texte contiennent aussi ses listes ; HTML et PDF contiennent ses photos.</summary>
+    /// <summary>Écrit une seule fiche. HTML, PDF et texte contiennent aussi ses listes ; HTML et PDF contiennent ses photos, Excel et LibreOffice la photo principale.</summary>
     Task WriteRecordAsync(Stream destination, RecordRequest request, CancellationToken cancellationToken = default);
 
-    /// <summary>Écrit les lignes déjà choisies, dans leur ordre.</summary>
+    /// <summary>Écrit les lignes déjà choisies, dans leur ordre, avec leur photo principale si elle est demandée.</summary>
     Task WriteRowsAsync(
-        Stream destination, IReadOnlyList<TableRow> rows, IReadOnlyList<TableColumn> columns, TableFormat format, TableTexts texts,
+        Stream destination, IReadOnlyList<TableRow> rows, IReadOnlyList<TableColumn> columns, TableFormat format, TableTexts texts, bool withPhotos,
         CancellationToken cancellationToken = default);
 
     Task WriteAsync(Stream destination, TableRequest request, CancellationToken cancellationToken = default);

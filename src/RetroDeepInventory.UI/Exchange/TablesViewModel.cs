@@ -42,6 +42,9 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
     private bool _includesSold;
 
     [ObservableProperty]
+    private bool _withPhotos = true;
+
+    [ObservableProperty]
     private string? _exportMessage;
 
     [ObservableProperty]
@@ -103,7 +106,7 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
             if (destination is not null)
             {
                 await tables.WriteAsync(
-                    destination, new TableRequest(Kind.Value, Format.Value, columns, IncludesSold, TableLabels.For(Kind.Value)));
+                    destination, new TableRequest(Kind.Value, Format.Value, columns, IncludesSold, TableLabels.For(Kind.Value)) { WithPhotos = WithPhotos });
                 ExportMessage = Texts.Get("Export_Done");
             }
         }

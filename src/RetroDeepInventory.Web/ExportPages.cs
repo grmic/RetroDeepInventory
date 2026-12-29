@@ -18,6 +18,7 @@ internal static class ExportPages
     public const string AllColumns = "toutes";
     public const string ShownColumns = "liste";
     public const string WithoutPersonalData = "sans-personnel";
+    public const string Photos = "photos";
     private const string Path = "/exporter";
 
     public static string ListPath(string page) => Path + page;
@@ -54,7 +55,10 @@ internal static class ExportPages
         var texts = TableLabels.For(kind);
         var rows = await reader.ListAsync(kind, filter, includesSold, seesPersonalData, texts, context.RequestAborted);
         using var content = new MemoryStream();
-        await tables.WriteRowsAsync(content, ListView.Arrange(rows, query[ListView.Sort], possible), columns, format, texts, context.RequestAborted);
+
+        // La photo est redessinée, sans lieu de prise de vue. Un compte qui lit seulement la voit déjà sur le site.
+        await tables.WriteRowsAsync(
+            content, ListView.Arrange(rows, query[ListView.Sort], possible), columns, format, texts, query[Photos] == "true", context.RequestAborted);
         return File(content, $"{texts.Title}-{DateTime.Today:yyyy-MM-dd}", format);
     }
 

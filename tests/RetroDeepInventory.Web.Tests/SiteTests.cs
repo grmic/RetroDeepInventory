@@ -370,6 +370,23 @@ public sealed class SiteTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_downloaded_list_contains_the_main_photo_on_request()
+    {
+        await _site.StartAsync();
+        await AddAsync(new HardwareDraft
+        {
+            Kind = HardwareKind.Machine,
+            Name = "Amiga 500",
+            Attachments = [new(Guid.CreateVersion7(), AttachmentKind.Photo, "a.png", true, null, Source("a.png", Picture()))],
+        });
+        using var visitor = await _site.SignInAsync("Visiteur");
+        Assert.Contains("name=\"photos\"", await visitor.ReadAsync("/"), StringComparison.Ordinal);
+        Assert.Contains("data:image/jpeg", await visitor.ReadAsync("/exporter/machines?fichier=Html&photos=true"), StringComparison.Ordinal);
+        Assert.DoesNotContain("data:image/jpeg", await visitor.ReadAsync("/exporter/machines?fichier=Html"), StringComparison.Ordinal);
+        Assert.DoesNotContain("Photo", await visitor.ReadAsync("/exporter/machines?fichier=Csv&photos=true"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task An_administrator_manages_the_roles()
     {
         await _site.StartAsync();

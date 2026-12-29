@@ -7,11 +7,11 @@ internal sealed class SkiaPhoto : IPhotoResizer
 {
     private const int Quality = 82;
 
-    public byte[]? ToJpeg(string path, int maxSide)
+    public ResizedPhoto? ToJpeg(string path, int maxSide)
     {
         using var image = Load(path, maxSide);
         using var content = image?.Encode(SKEncodedImageFormat.Jpeg, Quality);
-        return content?.ToArray();
+        return content is null ? null : new ResizedPhoto(content.ToArray(), image!.Width, image.Height);
     }
 
     /// <summary>Lit une photo dans le bon sens, réduite si elle est grande.</summary>

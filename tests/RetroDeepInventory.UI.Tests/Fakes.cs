@@ -144,7 +144,7 @@ internal sealed class FakePreferences : IPreferences
 internal sealed class NoTables : ITableExchange
 {
     public Task WriteRowsAsync(
-        Stream destination, IReadOnlyList<TableRow> rows, IReadOnlyList<TableColumn> columns, TableFormat format, TableTexts texts,
+        Stream destination, IReadOnlyList<TableRow> rows, IReadOnlyList<TableColumn> columns, TableFormat format, TableTexts texts, bool withPhotos,
         CancellationToken cancellationToken) => Task.CompletedTask;
 
     public Task<IReadOnlyList<TableRow>> ListAsync(

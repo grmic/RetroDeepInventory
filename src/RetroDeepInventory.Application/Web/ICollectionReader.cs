@@ -38,5 +38,8 @@ public interface ICollectionReader
 public interface IPhotoResizer
 {
     /// <returns><see langword="null"/> si la photo est illisible.</returns>
-    byte[]? ToJpeg(string path, int maxSide);
+    ResizedPhoto? ToJpeg(string path, int maxSide);
 }
+
+/// <summary>Photo redessinée en JPEG, avec sa taille en points.</summary>
+public sealed record ResizedPhoto(byte[] Content, int Width, int Height);

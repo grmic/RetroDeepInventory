@@ -68,7 +68,7 @@ internal sealed class CollectionReader(
         var item = await store.FindAsync(itemId, cancellationToken);
         var photo = item?.Attachments.Find(file => file.Id == photoId && file.Kind == AttachmentKind.Photo);
         return photo is not null && files.FindPath(photo.StoredName) is { } path
-            ? await Task.Run(() => resizer.ToJpeg(path, maxSide), cancellationToken)
+            ? await Task.Run(() => resizer.ToJpeg(path, maxSide)?.Content, cancellationToken)
             : null;
     }
 }

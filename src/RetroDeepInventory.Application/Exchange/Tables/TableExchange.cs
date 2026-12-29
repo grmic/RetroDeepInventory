@@ -3,6 +3,7 @@ using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Search;
+using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
 
@@ -14,11 +15,18 @@ internal sealed class TableExchange(
     IReferenceListStore<Condition> conditions,
     IDatabaseImport database,
     IAttachmentStore files,
-    IRecordPdf pdf) : ITableExchange
+    IRecordPdf pdf,
+    IPhotoResizer resizer) : ITableExchange
 {
     private const int MaxFileSize = 20 * 1024 * 1024;
     private const int MaxRows = 10_000;
     private const int MaxIssues = 100;
+
+    /// <summary>Plus grand que l'affichage, pour rester net à l'impression.</summary>
+    private const int PhotoSide = 480;
+
+    /// <summary>Une photo de téléphone ouverte occupe près de 50 Mo : pas trop à la fois.</summary>
+    private const int PhotosAtOnce = 4;
 
     // Titres de la colonne « Machine » dans les fichiers écrits par les premières versions.
     private static readonly string[] OldMachineTitles = ["Famille", "Family"];
@@ -31,19 +39,22 @@ internal sealed class TableExchange(
         var items = await store.ListAsync(request.Kind, cancellationToken);
         var rows = items
             .Where(item => request.IncludesSold || item.Sale is null)
-            .Select(HardwareMapper.ToDraft)
-            .OrderBy(draft => draft.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(draft => draft.Id)
-            .Select(draft => (IReadOnlyList<object?>)[.. request.Columns.Select(column => TableColumns.Read(column, draft, context))]);
-        await WriteAsync(destination, request.Texts, request.Columns, [.. rows], request.Format, cancellationToken);
+            .Select(item => (Draft: HardwareMapper.ToDraft(item), Photo: MainPhotoOf(item)))
+            .OrderBy(row => row.Draft.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(row => row.Draft.Id)
+            .ToList();
+        await WriteAsync(
+            destination, request.Texts, request.Columns,
+            [.. rows.Select(row => (IReadOnlyList<object?>)[.. request.Columns.Select(column => TableColumns.Read(column, row.Draft, context))])],
+            request.WithPhotos ? [.. rows.Select(row => row.Photo)] : [], request.Format, cancellationToken);
     }
 
     public Task WriteRowsAsync(
-        Stream destination, IReadOnlyList<TableRow> rows, IReadOnlyList<TableColumn> columns, TableFormat format, TableTexts texts,
+        Stream destination, IReadOnlyList<TableRow> rows, IReadOnlyList<TableColumn> columns, TableFormat format, TableTexts texts, bool withPhotos,
         CancellationToken cancellationToken) =>
         WriteAsync(
             destination, texts, columns, [.. rows.Select(row => (IReadOnlyList<object?>)[.. columns.Select(column => row.Cells[column])])],
-            format, cancellationToken);
+            withPhotos ? [.. rows.Select(row => row.MainPhoto)] : [], format, cancellationToken);
 
     public async Task<IReadOnlyList<TableRow>> ListAsync(
         HardwareKind kind, HardwareFilter filter, bool includesSold, TableTexts texts, CancellationToken cancellationToken)
@@ -56,13 +67,17 @@ internal sealed class TableExchange(
     internal static IReadOnlyList<TableRow> RowsOf(
         HardwareKind kind, IEnumerable<HardwareItem> items, IReadOnlyList<HardwareSummary> chosen, bool includesSold, CellContext context)
     {
-        var drafts = items.ToDictionary(item => item.Id, HardwareMapper.ToDraft);
+        var drafts = items.ToDictionary(item => item.Id, item => (Draft: HardwareMapper.ToDraft(item), Photo: MainPhotoOf(item)));
         var columns = TableColumns.For(kind);
         return [.. chosen
             .Where(found => (includesSold || !found.IsSold) && drafts.ContainsKey(found.Id))
             .Select(found => new TableRow(
-                found.Id, columns.ToDictionary(column => column, column => TableColumns.Read(column, drafts[found.Id], context))))];
+                found.Id, columns.ToDictionary(column => column, column => TableColumns.Read(column, drafts[found.Id].Draft, context)),
+                drafts[found.Id].Photo))];
     }
+
+    private static string? MainPhotoOf(HardwareItem item) => item.Attachments
+        .Where(file => file.Kind == AttachmentKind.Photo).OrderByDescending(file => file.IsMain).ThenBy(file => file.Order).FirstOrDefault()?.StoredName;
 
     public async Task WriteRecordAsync(Stream destination, RecordRequest request, CancellationToken cancellationToken)
     {
@@ -75,7 +90,7 @@ internal sealed class TableExchange(
         {
             var photos = request.WithoutPersonalData || request.Format == TableFormat.Text
                 ? []
-                : item.Attachments.Where(file => file.Kind == AttachmentKind.Photo).OrderBy(file => file.Order)
+                : item.Attachments.Where(file => file.Kind == AttachmentKind.Photo).OrderByDescending(file => file.IsMain).ThenBy(file => file.Order)
                     .Select(file => (Path: files.FindPath(file.StoredName), file.Caption))
                     .Where(photo => photo.Path is not null)
                     .Select(photo => new RecordPhoto(photo.Path!, photo.Caption))
@@ -88,13 +103,14 @@ internal sealed class TableExchange(
         var columns = TableColumns.For(draft.Kind)
             .Where(column => !request.WithoutPersonalData || TableColumns.GroupOf(column) is null).ToList();
         await WriteAsync(
-            destination, request.Texts, columns, [[.. columns.Select(column => TableColumns.Read(column, draft, context))]], request.Format, cancellationToken);
+            destination, request.Texts, columns, [[.. columns.Select(column => TableColumns.Read(column, draft, context))]],
+            request.WithoutPersonalData ? [] : [MainPhotoOf(item)], request.Format, cancellationToken);
     }
 
     public Task WriteTemplateAsync(
         Stream destination, HardwareKind kind, TableTexts texts, CancellationToken cancellationToken) =>
         WriteAsync(
-            destination, texts, [.. TableColumns.For(kind).Where(TableColumns.CanImport)], [], TableFormat.Csv, cancellationToken);
+            destination, texts, [.. TableColumns.For(kind).Where(TableColumns.CanImport)], [], [], TableFormat.Csv, cancellationToken);
 
     public async Task<TableContent> ReadAsync(
         Stream source, HardwareKind kind, TableTexts texts, CancellationToken cancellationToken)
@@ -226,16 +242,47 @@ internal sealed class TableExchange(
         Compatibilities = draft.Compatibilities.Count > 0 ? draft.Compatibilities : known.Compatibilities,
     };
 
-    private static async Task WriteAsync(
+    /// <param name="destination">Fichier.</param>
+    /// <param name="texts">Textes du fichier.</param>
+    /// <param name="columns">Colonnes.</param>
+    /// <param name="rows">Lignes.</param>
+    /// <param name="photos">Photo de chaque ligne, ou une liste vide.</param>
+    /// <param name="format">Format.</param>
+    /// <param name="cancellationToken">Annulation.</param>
+    private async Task WriteAsync(
         Stream destination,
         TableTexts texts,
         IReadOnlyList<TableColumn> columns,
         IReadOnlyList<IReadOnlyList<object?>> rows,
+        IReadOnlyList<string?> photos,
         TableFormat format,
         CancellationToken cancellationToken)
     {
         var table = new Table(texts.Title, texts.Language, [.. columns.Select(column => texts.Columns[column])], rows);
-        await destination.WriteAsync(TableWriter.Write(table, format), cancellationToken);
+        if (format is TableFormat.Excel or TableFormat.OpenDocument or TableFormat.Html && photos.Any(photo => photo is not null))
+        {
+            var pictures = await ResizeAsync(photos, cancellationToken);
+            table = table with
+            {
+                Headers = [texts.Photo, .. table.Headers],
+                Rows = [.. rows.Select((row, index) => (IReadOnlyList<object?>)[pictures[index], .. row])],
+            };
+        }
+
+        await destination.WriteAsync(await Task.Run(() => TableWriter.Write(table, format), cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Redessine chaque photo : le lieu de prise de vue caché dans le fichier d'origine n'est pas exporté.</summary>
+    private async Task<ResizedPhoto?[]> ResizeAsync(IReadOnlyList<string?> photos, CancellationToken cancellationToken)
+    {
+        var resized = new ResizedPhoto?[photos.Count];
+        var options = new ParallelOptions { MaxDegreeOfParallelism = PhotosAtOnce, CancellationToken = cancellationToken };
+        await Parallel.ForAsync(0, photos.Count, options, (index, _) =>
+        {
+            resized[index] = photos[index] is { } name && files.FindPath(name) is { } path ? resizer.ToJpeg(path, PhotoSide) : null;
+            return ValueTask.CompletedTask;
+        });
+        return resized;
     }
 
     private async Task<CellContext> CreateContextAsync(TableTexts texts, CancellationToken cancellationToken) =>

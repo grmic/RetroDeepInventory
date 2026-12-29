@@ -15,6 +15,7 @@ public static class TableLabels
         Working = Enum.GetValues<WorkingState>().ToDictionary(state => state, HardwareLabels.WorkingLabel),
         Yes = Texts.Get("Table_Yes"),
         No = Texts.Get("Table_No"),
+        Photo = Texts.Get("Table_Photo"),
         Absent = Texts.Get("Table_Absent"),
     };
 

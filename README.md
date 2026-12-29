@@ -50,7 +50,7 @@ RetroDeepInventory serveur
 
 Depuis le code source, remplace `RetroDeepInventory` par `dotnet run --project src/RetroDeepInventory.Desktop --`.
 
-- **Exporter :** la liste affichée, avec sa recherche et son tri, se télécharge en Excel, LibreOffice, CSV, HTML ou texte, et une fiche aussi en PDF. Un compte qui ne voit pas les données personnelles obtient un fichier sans elles et sans photos. L'export de la base entière se fait dans le logiciel.
+- **Exporter :** la liste affichée, avec sa recherche et son tri, se télécharge en Excel, LibreOffice, CSV, HTML ou texte, et une fiche aussi en PDF. Les listes Excel, LibreOffice et HTML peuvent contenir la photo principale de chaque objet. Un compte qui ne voit pas les données personnelles obtient un fichier sans elles, et des fiches sans photos. L'export de la base entière se fait dans le logiciel.
 - **Comptes :** le serveur refuse de démarrer sans compte Administration, et aucun mot de passe n'existe au départ. Sans le droit de les voir, un compte n'a pas accès aux données personnelles : prix, propriétaires, vendeurs, emplacements, numéros de série, notes, pannes, prêts et documents. Le logiciel lui-même reste sans mot de passe.
 - **Réseau :** le serveur écoute sur `0.0.0.0`, port 8443, donc sur toutes les cartes réseau. `--port` change le port et `--local` refuse les autres appareils.
 - **Certificat :** le serveur crée le sien. Le navigateur affiche donc un avertissement à la première visite. Pour l'éviter, installe ton propre certificat avec sa clé privée (`.pfx`, `.p12` ou `.pem`).

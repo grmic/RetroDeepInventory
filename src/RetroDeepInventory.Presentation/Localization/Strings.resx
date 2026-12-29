@@ -1018,7 +1018,7 @@
     <value>La fiche entière, sans les images.</value>
   </data>
   <data name="Record_TableNote" xml:space="preserve">
-    <value>Les colonnes de la fiche sur une ligne, sans l’historique ni les images.</value>
+    <value>Les colonnes de la fiche sur une ligne, sans l’historique. Excel et LibreOffice ont aussi la photo principale.</value>
   </data>
   <data name="Record_Purpose" xml:space="preserve">
     <value>Pourquoi</value>
@@ -1969,7 +1969,7 @@ Transmets-le à cette personne. Il ne sera plus affiché, et elle devra le rempl
     <value>Fiches affichées avec la recherche en cours : {0}. Elles sont toutes dans le fichier, dans le même ordre.</value>
   </data>
   <data name="Web_RecordNote" xml:space="preserve">
-    <value>PDF et HTML contiennent la fiche entière avec ses photos, texte la fiche sans images, les autres formats une seule ligne. Sans les données personnelles, les photos sont retirées aussi.</value>
+    <value>PDF et HTML contiennent la fiche entière avec ses photos, texte la fiche sans images, les autres formats une seule ligne, avec la photo principale dans Excel et LibreOffice. Sans les données personnelles, les photos sont retirées aussi.</value>
   </data>
   <data name="Web_RecordNoteReader" xml:space="preserve">
     <value>PDF, HTML et texte contiennent la fiche entière, les autres formats une seule ligne. Les données personnelles et les photos n’y sont pas.</value>
@@ -2036,5 +2036,11 @@ Transmets-le à cette personne. Il ne sera plus affiché, et elle devra le rempl
   </data>
   <data name="Role_Fixed" xml:space="preserve">
     <value>Le rôle Administration a toujours tous les droits. Il ne se modifie pas.</value>
+  </data>
+  <data name="Table_Photo" xml:space="preserve">
+    <value>Photo</value>
+  </data>
+  <data name="Table_WithPhotos" xml:space="preserve">
+    <value>Avec la photo principale (Excel, LibreOffice et HTML)</value>
   </data>
 </root>
