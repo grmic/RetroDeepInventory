@@ -19,16 +19,24 @@ public interface ITerminal
     string? ReadSecret(string label);
 }
 
-/// <summary>Commandes « serveur » et « utilisateur », aussi comprises en anglais.</summary>
+/// <summary>Commandes « server » et « user ». Leurs mots sont toujours en anglais, quelle que soit la langue des messages.</summary>
 public sealed class ServerCommands(ICollectionManager collection, IAccountService accounts, IWebServer server, AppSettings settings, IAutomaticBackup backup)
 {
     private const int Success = 0;
     private const int Failure = 1;
     private const int WrongUsage = 2;
+    /// <summary>Un rôle fourni a un nom fixe. Les autres se désignent par le leur.</summary>
+    private static readonly Dictionary<string, AccountRole> BuiltInRoles = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["administration"] = AccountRole.Administration,
+        ["reader"] = AccountRole.Consultation,
+        ["reader-ai"] = AccountRole.ConsultationIa,
+    };
+
     private static readonly TimeSpan BackupCheckInterval = TimeSpan.FromMinutes(5);
 
-    public static bool Handles(string[] arguments) =>
-        arguments is ["serveur" or "server" or "utilisateur" or "user" or "aide" or "help" or "--help" or "-h", ..];
+    /// <summary>Un mot inconnu affiche l'aide, au lieu d'ouvrir la fenêtre sans rien dire.</summary>
+    public static bool Handles(string[] arguments) => arguments is ["--help" or "-h", ..] or [not ['-', ..], ..];
 
     /// <returns>Code de sortie du programme.</returns>
     public async Task<int> RunAsync(string[] arguments, ITerminal terminal, CancellationToken cancellationToken)
@@ -38,13 +46,13 @@ public sealed class ServerCommands(ICollectionManager collection, IAccountServic
         {
             return arguments switch
             {
-                ["serveur" or "server", .. var options] => await ServeAsync(options, terminal, cancellationToken),
-                ["utilisateur" or "user", "liste" or "list"] => await ListAsync(terminal, cancellationToken),
-                ["utilisateur" or "user", "roles"] => await ListRolesAsync(terminal, cancellationToken),
-                ["utilisateur" or "user", "ajouter" or "add", var name, "--role", var role] => await AddAsync(name, role, terminal, cancellationToken),
-                ["utilisateur" or "user", "mot-de-passe" or "password", var name] => await ChangePasswordAsync(name, terminal, cancellationToken),
-                ["utilisateur" or "user", "supprimer" or "delete", var name] => await DeleteAsync(name, terminal, cancellationToken),
-                ["aide" or "help" or "--help" or "-h"] => ShowHelp(terminal, Success),
+                ["server", .. var options] => await ServeAsync(options, terminal, cancellationToken),
+                ["user", "list"] => await ListAsync(terminal, cancellationToken),
+                ["user", "roles"] => await ListRolesAsync(terminal, cancellationToken),
+                ["user", "add", var name, "--role", var role] => await AddAsync(name, role, terminal, cancellationToken),
+                ["user", "password", var name] => await ChangePasswordAsync(name, terminal, cancellationToken),
+                ["user", "delete", var name] => await DeleteAsync(name, terminal, cancellationToken),
+                ["help" or "--help" or "-h"] => ShowHelp(terminal, Success),
                 _ => ShowHelp(terminal, WrongUsage),
             };
         }
@@ -176,10 +184,8 @@ public sealed class ServerCommands(ICollectionManager collection, IAccountServic
 
     private async Task<int> AddAsync(string name, string roleName, ITerminal terminal, CancellationToken cancellationToken)
     {
-        // « consultation-ia » s'écrit sans tiret dans le code.
-        var key = roleName.Replace("-", string.Empty, StringComparison.Ordinal);
         var known = await accounts.ListRolesAsync(cancellationToken);
-        var role = known.FirstOrDefault(entry => string.Equals(entry.Key, key, StringComparison.OrdinalIgnoreCase))
+        var role = known.FirstOrDefault(entry => BuiltInRoles.TryGetValue(roleName, out var builtIn) && entry.Id == builtIn.Id)
             ?? known.FirstOrDefault(entry => ReferenceEntry.Normalize(entry.Label) == ReferenceEntry.Normalize(roleName));
         if (role is null)
         {

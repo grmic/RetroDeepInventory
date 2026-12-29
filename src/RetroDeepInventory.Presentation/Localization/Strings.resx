@@ -1682,17 +1682,18 @@
   </data>
   <data name="Web_CommandHelp" xml:space="preserve">
     <value>RetroDeepInventory                       Ouvre le logiciel
-RetroDeepInventory serveur               Démarre le serveur web
-  --port NUMÉRO                          Port HTTPS, 8443 par défaut
+RetroDeepInventory server                Démarre le serveur web
+  --port NUMBER                          Port HTTPS, 8443 par défaut
   --local                                Refuse les autres appareils du réseau
-RetroDeepInventory utilisateur ajouter NOM --role administration
-RetroDeepInventory utilisateur ajouter NOM --role consultation
-RetroDeepInventory utilisateur ajouter NOM --role consultation-ia
-RetroDeepInventory utilisateur ajouter NOM --role "NOM DU RÔLE"
-RetroDeepInventory utilisateur roles     Affiche les rôles et leurs droits
-RetroDeepInventory utilisateur mot-de-passe NOM
-RetroDeepInventory utilisateur supprimer NOM
-RetroDeepInventory utilisateur liste</value>
+RetroDeepInventory user add NAME --role administration
+RetroDeepInventory user add NAME --role reader
+RetroDeepInventory user add NAME --role reader-ai
+RetroDeepInventory user add NAME --role "ROLE NAME"
+RetroDeepInventory user roles            Affiche les rôles et leurs droits
+RetroDeepInventory user password NAME    Change un mot de passe
+RetroDeepInventory user delete NAME      Supprime un compte
+RetroDeepInventory user list             Affiche les comptes
+RetroDeepInventory help</value>
   </data>
   <data name="Server_Tab" xml:space="preserve">
     <value>Serveur</value>
@@ -1789,7 +1790,7 @@ Transmets-le à cette personne. Il ne sera plus affiché, et elle devra le rempl
     <value>L’opération a échoué. Le détail est dans le journal.</value>
   </data>
   <data name="Web_AddAdministratorHint" xml:space="preserve">
-    <value>RetroDeepInventory utilisateur ajouter NOM --role administration</value>
+    <value>RetroDeepInventory user add NAME --role administration</value>
   </data>
   <data name="Web_CertificateUnreadable" xml:space="preserve">
     <value>Ce certificat est illisible, ou son mot de passe est faux.</value>

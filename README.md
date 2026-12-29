@@ -59,8 +59,8 @@ Les conversations d'un compte qui peut modifier les fiches sont dans la base, co
 La page « Configuration », partie « Serveur », crée les comptes, démarre et arrête le serveur, et installe un certificat. Sans interface, deux commandes suffisent :
 
 ```bash
-RetroDeepInventory utilisateur ajouter NOM --role administration      # ou un autre rôle, par exemple consultation
-RetroDeepInventory serveur
+RetroDeepInventory user add NOM --role administration      # ou reader, reader-ai, ou le nom d'un autre rôle
+RetroDeepInventory server
 ```
 
 Depuis le code source, remplace `RetroDeepInventory` par `dotnet run --project src/RetroDeepInventory.Desktop --`.

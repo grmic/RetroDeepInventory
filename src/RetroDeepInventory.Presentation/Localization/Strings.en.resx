@@ -1686,13 +1686,14 @@ RetroDeepInventory server                Starts the web server
   --port NUMBER                          HTTPS port, 8443 by default
   --local                                Refuses other devices on the network
 RetroDeepInventory user add NAME --role administration
-RetroDeepInventory user add NAME --role consultation
-RetroDeepInventory user add NAME --role consultation-ia
+RetroDeepInventory user add NAME --role reader
+RetroDeepInventory user add NAME --role reader-ai
 RetroDeepInventory user add NAME --role "ROLE NAME"
-RetroDeepInventory user roles            Lists the roles and their rights
-RetroDeepInventory user password NAME
-RetroDeepInventory user delete NAME
-RetroDeepInventory user list</value>
+RetroDeepInventory user roles            Shows the roles and their rights
+RetroDeepInventory user password NAME    Changes a password
+RetroDeepInventory user delete NAME      Deletes an account
+RetroDeepInventory user list             Shows the accounts
+RetroDeepInventory help</value>
   </data>
   <data name="Server_Tab" xml:space="preserve">
     <value>Server</value>

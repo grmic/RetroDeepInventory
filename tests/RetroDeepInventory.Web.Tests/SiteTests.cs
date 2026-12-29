@@ -584,10 +584,11 @@ public sealed class SiteTests : IAsyncLifetime
     {
         var commands = _site.Get<ServerCommands>();
         var terminal = new ScriptedTerminal(TestSite.Password, TestSite.Password);
-        Assert.Equal(1, await commands.RunAsync(["serveur", "--port", "8444", "--local"], terminal, None));
-        Assert.Equal(0, await commands.RunAsync(["utilisateur", "ajouter", "Zem", "--role", "administration"], terminal, None));
-        Assert.Equal(1, await commands.RunAsync(["utilisateur", "supprimer", "Zem"], terminal, None));
-        Assert.Equal(2, await commands.RunAsync(["serveur", "--port", "0"], terminal, None));
+        Assert.Equal(1, await commands.RunAsync(["server", "--port", "8444", "--local"], terminal, None));
+        Assert.Equal(0, await commands.RunAsync(["user", "add", "Zem", "--role", "administration"], terminal, None));
+        Assert.Equal(2, await commands.RunAsync(["serveur"], terminal, None));
+        Assert.Equal(1, await commands.RunAsync(["user", "delete", "Zem"], terminal, None));
+        Assert.Equal(2, await commands.RunAsync(["server", "--port", "0"], terminal, None));
         Assert.Equal(2, await commands.RunAsync(["user", "add", "Autre", "--role", "7"], terminal, None));
         Assert.DoesNotContain(terminal.Lines, line => line.Contains(TestSite.Password, StringComparison.Ordinal));
 
@@ -596,7 +597,7 @@ public sealed class SiteTests : IAsyncLifetime
         free.Start();
         var port = ((IPEndPoint)free.LocalEndpoint).Port;
         free.Stop();
-        var running = commands.RunAsync(["serveur", "--local", "--port", $"{port}"], terminal, stop.Token);
+        var running = commands.RunAsync(["server", "--local", "--port", $"{port}"], terminal, stop.Token);
         while (!_site.Server.IsRunning && !running.IsCompleted)
         {
             await Task.Delay(20, None);

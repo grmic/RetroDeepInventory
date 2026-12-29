@@ -28,9 +28,9 @@ trap 'kill "$app" $server 2>/dev/null || true' EXIT
 
 # Le mode serveur doit écrire dans le terminal, créer un compte et répondre en HTTPS.
 check_server() {
-  printf 'cassette-bleue-42\ncassette-bleue-42\n' | "${terminal[@]}" utilisateur ajouter Essai --role administration
-  "${terminal[@]}" utilisateur liste | grep Essai
-  "${terminal[@]}" serveur --port 8455 --local &
+  printf 'cassette-bleue-42\ncassette-bleue-42\n' | "${terminal[@]}" user add Essai --role administration
+  "${terminal[@]}" user list | grep Essai
+  "${terminal[@]}" server --port 8455 --local &
   server=$!
   for _ in $(seq 30); do
     sleep 1
