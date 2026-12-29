@@ -39,6 +39,7 @@ Depuis le code source, remplace `RetroDeepInventory` par `dotnet run --project s
 - **Comptes :** le serveur refuse de démarrer sans compte Administration, et aucun mot de passe n'existe au départ. Un compte Consultation ne voit pas les données personnelles : prix, vendeurs, emplacements, numéros de série, notes, pannes, prêts et documents. Le logiciel lui-même reste sans mot de passe.
 - **Réseau :** le serveur écoute sur `0.0.0.0`, port 8443, donc sur toutes les cartes réseau. `--port` change le port et `--local` refuse les autres appareils.
 - **Certificat :** le serveur crée le sien. Le navigateur affiche donc un avertissement à la première visite. Pour l'éviter, installe ton propre certificat avec sa clé privée (`.pfx`, `.p12` ou `.pem`).
+- **Sauvegarde :** les sauvegardes automatiques copient aussi les comptes, dans un fichier `.comptes` à part, sans aucun mot de passe lisible. La page « Serveur » les importe, et exporte les comptes dans un fichier chiffré.
 - **Fichiers :** les comptes et le certificat sont dans le sous-dossier `serveur` du dossier de l'application, jamais dans la collection ni dans ses exports.
 
 ## Choisir une IA

@@ -8,6 +8,10 @@
       {
         <a href="@path" aria-current="@(IsCurrent(path) ? "page" : null)">@TableLabels.TitleOf(kind)</a>
       }
+      @if (Current.IsAdministrator)
+      {
+        <a href="/comptes" aria-current="@(IsCurrent("/comptes") ? "page" : null)">@Texts.Get("Server_Accounts")</a>
+      }
     </nav>
   }
   <div class="account">
@@ -18,10 +22,6 @@
     </form>
     @if (Current is not null)
     {
-      @if (Current.IsAdministrator)
-      {
-        <a href="/comptes">@Texts.Get("Server_Accounts")</a>
-      }
       <a href="@Site.PasswordPath">@Current.Name</a>
       <form method="post" action="/deconnexion"><AntiforgeryToken /><button>@Texts.Get("Web_SignOut")</button></form>
     }
