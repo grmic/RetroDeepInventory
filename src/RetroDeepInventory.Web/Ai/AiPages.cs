@@ -80,7 +80,7 @@ internal static class AiPages
             : form["question"].ToString().ReplaceLineEndings("\n").Trim();
         question = question[..Math.Min(question.Length, ChatRequest.MaxQuestionLength)];
         return Results.LocalRedirect(desk.HasModel && question.Length > 0
-            ? AddressOf(desk.Ask(account, record, conversation, question, form["wikipedia"] == "oui", ChatPath(id)))
+            ? AddressOf(desk.Ask(account, record, conversation, question, form["wikipedia"] == "oui", form["internet"] == "oui", ChatPath(id)))
             : conversation is null ? ChatPath(id) : $"{ChatPath(id)}/{conversation}");
     }
 

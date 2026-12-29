@@ -32,6 +32,7 @@ public static class OnlineModule
             return new GitHubReleaseSource(client);
         })
         .AddSingleton<IWebLookup>(_ => new WikipediaLookup(CreateClient(handler, TimeSpan.FromSeconds(20))))
+        .AddSingleton<IWebSearch>(_ => new TavilySearch(CreateClient(handler, TimeSpan.FromSeconds(40))))
         .AddSingleton<IAiEngine>(_ => new ServerEngine(CreateClient(handler, AiTimeout)))
         .AddSingleton<IModelSource>(_ => new HuggingFaceSource(CreateClient(handler, AiTimeout)));
 

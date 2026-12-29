@@ -28,6 +28,8 @@ internal sealed partial class AiDesk(
 
     public bool CanSearch(Account account) => HasModel && account.Can(AccountRights.SearchWithAi);
 
+    public bool CanSearchWeb => settings.CanSearchWeb;
+
     public bool AllowsInternet => settings.AllowsInternet;
 
     /// <summary>Un compte qui ne modifie pas la base garde ses conversations hors d'elle.</summary>
@@ -85,24 +87,22 @@ internal sealed partial class AiDesk(
     /// <param name="conversationId">Conversation à poursuivre, ou <see langword="null"/>.</param>
     /// <param name="question">Texte de la personne.</param>
     /// <param name="readsWikipedia">La personne accepte la lecture d'un article.</param>
+    /// <param name="searchesWeb">La personne accepte une recherche sur Internet.</param>
     /// <param name="page">Page des conversations de cette fiche.</param>
-    public AiRequest Ask(Account account, HardwareDraft record, Guid? conversationId, string question, bool readsWikipedia, string page)
+    public AiRequest Ask(Account account, HardwareDraft record, Guid? conversationId, string question, bool readsWikipedia, bool searchesWeb, string page)
     {
         var request = new AiRequest(account.Id, conversationId is null ? page : $"{page}/{conversationId}") { Question = question, Step = "Chat_Checking" };
         return Start(request, isAi: true, async cancellationToken =>
         {
-            var asked = new ChatRequest(record, conversationId, question, settings.Ai!, settings.AllowsInternet && readsWikipedia, Texts.Get("Chat_Refusal"));
+            var asked = new ChatRequest(record, conversationId, question, settings.Ai!, settings.AllowsInternet && readsWikipedia, Texts.Get("Chat_Refusal"), searchesWeb);
             var answer = await ChatsOf(account).AskAsync(asked, progress =>
             {
-                request.Step = progress.Step switch
-                {
-                    ChatStep.CheckingTopic => "Chat_Checking",
-                    ChatStep.ReadingArticle => "Chat_ReadingArticle",
-                    _ => "Chat_Answering",
-                };
+                request.Step = LookupLabels.KeyOf(progress.Step);
                 request.Answer = progress.Text;
             }, cancellationToken);
-            request.Next = $"{page}/{answer.ConversationId}#fin";
+            request.IsAnswered = true;
+            request.Message = answer.SearchProblem is { } problem ? LookupLabels.DescribeSearch(problem) : null;
+            request.Next = $"{page}/{answer.ConversationId}{(request.Message is null ? string.Empty : $"?{AiRequest.Key}={request.Id}")}#fin";
         });
     }
 

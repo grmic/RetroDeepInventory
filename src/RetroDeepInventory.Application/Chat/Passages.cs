@@ -8,6 +8,8 @@ internal static class Passages
     /// <summary>Début toujours gardé : il présente l'objet.</summary>
     private const int IntroductionLength = 700;
 
+    private const int MaxParagraphLength = 900;
+
     // « niveau » trouve « niveaux », et « level » trouve « levels ».
     private const int MinWordLength = 3;
 
@@ -21,7 +23,7 @@ internal static class Passages
             return article;
         }
 
-        var paragraphs = article.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var paragraphs = article.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).SelectMany(Cut).ToArray();
         var folded = paragraphs.Select(paragraph => WordsOf(paragraph).ToList()).ToList();
         var scores = new double[paragraphs.Length];
         foreach (var word in words.SelectMany(WordsOf).Where(word => word.Length >= MinWordLength).Distinct())
@@ -66,6 +68,21 @@ internal static class Passages
                 left -= size;
             }
         }
+    }
+
+    /// <summary>Certaines pages tiennent sur une seule ligne : elle est coupée à la fin d'une phrase, ou d'un mot.</summary>
+    private static IEnumerable<string> Cut(string paragraph)
+    {
+        while (paragraph.Length > MaxParagraphLength)
+        {
+            var end = paragraph.LastIndexOf(". ", MaxParagraphLength, StringComparison.Ordinal);
+            end = end > 0 ? end + 1 : paragraph.LastIndexOf(' ', MaxParagraphLength);
+            end = end > 0 ? end : MaxParagraphLength;
+            yield return paragraph[..end];
+            paragraph = paragraph[end..].TrimStart();
+        }
+
+        yield return paragraph;
     }
 
     private static IEnumerable<string> WordsOf(string text) =>

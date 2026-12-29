@@ -178,7 +178,9 @@ internal sealed class SqliteImport(IDbContextFactory<InventoryDbContext> context
             || row.Messages.Exists(message => !Enum.IsDefined(message.Role)
                 || message.Text.Length is 0 or > ConversationMessage.MaxTextLength
                 || message.Model?.Length > HardwareValidator.MaxLongText
-                || (message.Source is not null && !IsWebAddress(message.Source)))))
+
+                // La source d'une réponse s'ouvre dans le navigateur : rien d'autre qu'une page web n'est accepté.
+                || (message.Source is not null && message.Source.Split('\n').Any(line => ConversationMessage.ParseSource(line) is null)))))
         {
             throw new ImportRejectedException(ImportProblem.UnsafeContent, "Conversation invalide.");
         }
@@ -188,10 +190,6 @@ internal sealed class SqliteImport(IDbContextFactory<InventoryDbContext> context
             .AsSplitQuery().ToListAsync(cancellationToken);
         return await clean.CompleteItems().ToListAsync(cancellationToken);
     }
-
-    /// <summary>La source d'une réponse s'ouvre dans le navigateur : rien d'autre qu'une page web n'est accepté.</summary>
-    private static bool IsWebAddress(string text) =>
-        Uri.TryCreate(text, UriKind.Absolute, out var address) && address.Scheme == Uri.UriSchemeHttps;
 
     private static InventoryDbContext CreateContext(string path) =>
         new(new DbContextOptionsBuilder<InventoryDbContext>().UseSqlite(Open(path, SqliteOpenMode.ReadWriteCreate).ConnectionString).Options);

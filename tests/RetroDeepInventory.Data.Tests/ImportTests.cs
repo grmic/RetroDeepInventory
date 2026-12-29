@@ -117,6 +117,7 @@ public sealed class ImportTests : IAsyncLifetime
     [InlineData("UPDATE ConversationMessages SET Role = 9")]
     [InlineData("UPDATE ConversationMessages SET Text = ''")]
     [InlineData("UPDATE ConversationMessages SET Source = 'file:///etc/passwd'")]
+    [InlineData("UPDATE ConversationMessages SET Source = 'https://exemple.test/' || char(10) || 'file:///etc/passwd'")]
     [InlineData("UPDATE Conversations SET Title = printf('%.300c', 'x')")]
     [InlineData("DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%Initial'")]
     public async Task A_tampered_database_is_refused(string sql)

@@ -82,7 +82,7 @@ L'IA et Internet sont facultatifs. L'IA se choisit une fois dans [« Configurati
 
 - **Remplir via Internet** lit un article de Wikipédia et propose des valeurs. Internet est désactivé au départ : le logiciel te demande ton accord la première fois.
 - **Remplir avec l'IA** interroge le modèle choisi. Si Internet est autorisé, l'IA lit d'abord l'article de Wikipédia. Sinon, elle répond de mémoire et se trompe plus souvent.
-- **Discuter avec l'IA** pose des questions sur une fiche enregistrée. Dans une panne, « Demander l'aide de l'IA » l'aide à en chercher la cause. L'IA écarte les sujets sans rapport avec la collection ou l'informatique. Avec Wikipédia coché, elle reçoit le début de l'article et les passages liés à ta question.
+- **Discuter avec l'IA** pose des questions sur une fiche enregistrée. Dans une panne, « Demander l'aide de l'IA » l'aide à en chercher la cause. L'IA écarte les sujets sans rapport avec la collection ou l'informatique. Avec Wikipédia coché, elle reçoit le début de l'article et les passages liés à ta question. Si une clé de recherche est enregistrée, coche aussi « Chercher ailleurs sur Internet si Wikipédia ne suffit pas » : l'IA décide si une recherche est utile, puis les pages lues s'affichent sous sa réponse.
 
 Coche seulement les valeurs que tu acceptes, puis relis la fiche et enregistre. **L'IA peut se tromper** : vérifie toujours, surtout avant d'intervenir sur un appareil ouvert.
 
@@ -91,6 +91,7 @@ Coche seulement les valeurs que tu acceptes, puis relis la fiche et enregistre. 
 | Remplir via Internet | À Wikipédia : le nom et le fabricant |
 | Remplir avec l'IA | À l'IA : le nom, le fabricant et les choix proposés |
 | Chercher avec l'IA | À l'IA : ta phrase |
+| Chercher ailleurs sur Internet | À Tavily : le nom, le fabricant et la plate-forme de l'objet, avec des mots de ta question. N'écris donc rien de privé dans une question |
 | Discuter avec l'IA | À l'IA : ta question, la fiche technique, les modifications, les accessoires et les pannes. Jamais les prix, les personnes, les lieux, le numéro de série ni les notes |
 
 Avec l'IA intégrée, LM Studio ou Ollama sur ton ordinateur, ces demandes ne sortent pas de ta machine.

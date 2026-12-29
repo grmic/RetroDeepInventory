@@ -10,6 +10,8 @@ public enum ChatStep
 {
     CheckingTopic,
     ReadingArticle,
+    CheckingArticle,
+    SearchingWeb,
     Answering,
 }
 
@@ -23,14 +25,18 @@ public sealed record ChatProgress(ChatStep Step, string Text);
 /// <param name="Server">Serveur et modèle choisis.</param>
 /// <param name="ReadsWikipedia">L'utilisateur accepte une recherche sur Internet.</param>
 /// <param name="Refusal">Réponse à une question sans rapport avec le logiciel ou l'informatique.</param>
+/// <param name="SearchesWeb">L'IA peut chercher sur tout Internet si l'article ne suffit pas.</param>
 public sealed record ChatRequest(
-    HardwareDraft Record, Guid? ConversationId, string Question, AiServer Server, bool ReadsWikipedia, string Refusal)
+    HardwareDraft Record, Guid? ConversationId, string Question, AiServer Server, bool ReadsWikipedia, string Refusal, bool SearchesWeb = false)
 {
     /// <summary>Une question plus longue ne laisserait pas de place à la réponse.</summary>
     public const int MaxQuestionLength = 3000;
 }
 
-public sealed record ChatAnswer(Guid ConversationId, ConversationMessage Message);
+/// <param name="ConversationId">Conversation qui garde la réponse.</param>
+/// <param name="Message">Réponse enregistrée.</param>
+/// <param name="SearchProblem">La recherche sur Internet a échoué, et l'IA a répondu sans elle.</param>
+public sealed record ChatAnswer(Guid ConversationId, ConversationMessage Message, LookupProblem? SearchProblem = null);
 
 /// <summary>Dialogue avec l'IA sur une fiche enregistrée.</summary>
 public interface IChatService

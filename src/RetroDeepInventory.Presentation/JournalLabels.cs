@@ -147,6 +147,7 @@ public static class JournalLabels
         "journal.acces" => Texts.Get("Journal_LogsAccess"),
         "journal.niveau" => Texts.Get("Journal_Detail"),
         "journal.mois" => Texts.Get("Journal_Keep"),
+        AppSettings.WebSearchKeyName => Texts.Get("WebSearch_Key"),
         _ when PromptOf(key) is { } prompt => $"{Texts.Get("Prompts_Title")} : {SettingLabels.PromptLabel(prompt)}",
         _ => key,
     };
@@ -159,6 +160,7 @@ public static class JournalLabels
         (_, "oui") => Texts.Get("Table_Yes"),
         (_, "non") => Texts.Get("Table_No"),
         ("dates.format", _) => SettingLabels.DateFormatLabel(DateFormats.Known(value)),
+        (AppSettings.WebSearchKeyName, _) => LookupLabels.SearchStatus(value == AppSettings.KeyChanged),
         (_, AppSettings.PromptChanged) when PromptOf(key) is not null => SettingLabels.PromptStatus(isOwn: true),
         (_, AppSettings.PromptRestored) when PromptOf(key) is not null => SettingLabels.PromptStatus(isOwn: false),
         ("langue", _) => SettingLabels.LanguageLabel(string.IsNullOrEmpty(value) ? null : value),

@@ -42,6 +42,13 @@ public sealed class ConversationMessage
     /// <summary>Modèle qui a répondu. Vide pour l'utilisateur, et pour un refus écrit par l'application.</summary>
     public string? Model { get; init; }
 
-    /// <summary>Adresse de l'article lu avant de répondre.</summary>
+    /// <summary>Adresses des pages lues avant de répondre, une par ligne.</summary>
     public string? Source { get; init; }
+
+    /// <summary>Une base importée peut contenir n'importe quel texte : seules les adresses HTTPS sont rendues.</summary>
+    public IReadOnlyList<Uri> ReadSources() =>
+        [.. (Source ?? string.Empty).Split('\n').Select(ParseSource).OfType<Uri>().Distinct()];
+
+    public static Uri? ParseSource(string text) =>
+        Uri.TryCreate(text, UriKind.Absolute, out var address) && address.Scheme == Uri.UriSchemeHttps ? address : null;
 }

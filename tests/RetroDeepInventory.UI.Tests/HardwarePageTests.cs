@@ -43,6 +43,7 @@ public sealed class HardwarePageTests : IDisposable
     private readonly string _folder = Directory.CreateTempSubdirectory("retrodeep-ui-").FullName;
     private readonly FakePlatform _platform = new();
     private readonly FakeWeb _web = new();
+    private readonly FakeSearch _search = new();
     private readonly FakeAi _ai = new();
     private readonly FakeChat _chat = new();
     private readonly FakeCertificates _certificates = new();
@@ -56,6 +57,7 @@ public sealed class HardwarePageTests : IDisposable
         .AddFilesModule(_folder)
         .AddSingleton<IReleaseSource>(new FakeReleases())
         .AddSingleton<IWebLookup>(_web)
+        .AddSingleton<IWebSearch>(_search)
         .AddSingleton<IModelFiles>(_models)
         .AddSingleton<IModelSource>(new NoModelSource())
         .AddSingleton<IAiLookup>(_ai)
@@ -1261,6 +1263,56 @@ public sealed class HardwarePageTests : IDisposable
         window.UpdateLayout();
         Screenshot.Save(window, "machine-bas.png");
         Assert.False(page.HasUnsavedChanges);
+    }
+
+    [AvaloniaFact]
+    public async Task User_gives_a_search_key_and_sees_the_pages_read()
+    {
+        var (window, page) = await OpenAsync();
+        var main = (MainViewModel)window.DataContext!;
+        var settings = _services.GetRequiredService<AppSettings>();
+        var search = main.Settings.WebSearch;
+        (main.SelectedTab, main.SelectedSettings, search.Input) = (5, 1, "tvly-essai");
+        await search.SaveCommand.ExecuteAsync(null);
+        Assert.Equal((Texts.Get("WebSearch_InternetClosed"), null), (search.Message, settings.WebSearchKey));
+        Assert.Empty(_search.Received);
+
+        settings.AllowsInternet = true;
+        _search.Problem = LookupProblem.RefusedKey;
+        await search.SaveCommand.ExecuteAsync(null);
+        Assert.Equal((Texts.Get("WebSearch_RefusedKey"), null, "tvly-essai"), (search.Message, settings.WebSearchKey, search.Input));
+
+        _search.Problem = null;
+        await search.SaveCommand.ExecuteAsync(null);
+        Assert.Equal(("tvly-essai", null, true), (settings.WebSearchKey, search.Input, search.HasKey));
+        Assert.Contains("12", search.Message, StringComparison.Ordinal);
+        window.UpdateLayout();
+        window.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "SearchKeyBox").FindAncestorOfType<ScrollViewer>()!.Offset = new Vector(0, 420);
+        window.UpdateLayout();
+        Screenshot.Save(window, "recherche-internet.png");
+
+        main.SelectedTab = 1;
+        await AddAsync(page, editor => editor.Name = "Atari 520 ST");
+        settings.AiModel = "qwen";
+        _search.Pages.Add(new FoundPage("Atari ST", new Uri("https://www.atari-forum.com/st"), "Le 520 ST a 512 Ko."));
+        _search.Pages.Add(new FoundPage("ST", new Uri("https://www.old-computers.com/st"), "512 Ko de mémoire."));
+        _chat.Fields.SetResult(new Dictionary<string, string> { ["chercher"] = "oui", ["mots"] = "Atari 520 ST memory" });
+        await page.Chat.OpenCommand.ExecuteAsync(null);
+        page.Chat.Input = "Combien de mémoire ?";
+        await page.Chat.SendCommand.ExecuteAsync(null);
+        Assert.Equal(["www.atari-forum.com", "www.old-computers.com"], page.Chat.Messages[^1].Sources.Select(source => source.Host));
+        Assert.Null(page.Chat.Message);
+        window.UpdateLayout();
+        Screenshot.Save(window, "chat-internet.png");
+
+        _search.Problem = LookupProblem.NoCredit;
+        page.Chat.Input = "Et le son ?";
+        await page.Chat.SendCommand.ExecuteAsync(null);
+        Assert.Equal((4, Texts.Get("WebSearch_NoCredit")), (page.Chat.Messages.Count, page.Chat.Message));
+
+        search.RemoveCommand.Execute(null);
+        page.Chat.Refresh();
+        Assert.Equal((null, false), (settings.WebSearchKey, page.Chat.CanSearchWeb));
     }
 
     [AvaloniaFact]

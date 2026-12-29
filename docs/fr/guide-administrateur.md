@@ -241,7 +241,15 @@ Un modèle de 7 milliards de paramètres ou plus remplit mieux les fiches. L'IA 
 
 **Carte graphique.** Le logiciel place dans la mémoire de la carte autant de couches du modèle qu'elle peut en contenir, et le processeur calcule le reste. Si un pilote défaillant ferme le logiciel, « Utiliser la carte graphique » se décoche à la question suivante. Mets le pilote à jour, puis coche de nouveau la case. Sous cette case, la page indique la carte utilisée au dernier chargement et le nombre de couches qu'elle a reçues. Un autre logiciel d'IA ouvert occupe aussi la mémoire de la carte. Au niveau « Informations en plus », le journal du logiciel note le nombre de couches placées sur la carte.
 
-**Prompts.** « Configuration », « IA » contient aussi les cinq textes que le logiciel donne à l'IA : répondre à une question, vérifier le sujet d'une question, chercher dans un article, remplir une fiche et chercher avec une phrase. Change un texte puis enregistre : il sert dès la demande suivante, dans le logiciel et dans le navigateur. « Revenir au texte d'origine » annule tes changements. Garde les mots entre accolades, comme `{themes}` : le logiciel les remplace. Il ajoute toujours lui-même la fiche, l'article et la règle qui empêche leur contenu de donner des ordres à l'IA. Un texte modifié ne suit plus les améliorations des versions suivantes. Le journal d'audit note le changement, sans le texte.
+**Recherche sur Internet.** Sans clé, l'IA lit seulement Wikipédia. Pour qu'elle cherche ailleurs quand Wikipédia ne suffit pas :
+
+1. Autorise Internet dans « Configuration », « Général ».
+2. Crée un compte gratuit sur [Tavily](https://app.tavily.com) et copie ta clé.
+3. Colle-la dans « Configuration », « IA », « Clé Tavily », puis clique sur « Vérifier et enregistrer ».
+
+Une recherche utilise un crédit. Le compte gratuit en donne 1 000 par mois (décembre 2026), partagés entre toutes les personnes qui discutent avec l'IA, dans le logiciel et dans le navigateur. La clé est gardée sans chiffrement dans `reglages.json`, sur cet ordinateur. Elle n'est plus jamais affichée, et n'entre ni dans les journaux, ni dans les exportations, ni dans les sauvegardes. Tavily lit les pages lui-même : le logiciel ne se connecte pas aux sites trouvés.
+
+**Prompts.** « Configuration », « IA » contient aussi les six textes que le logiciel donne à l'IA : répondre à une question, vérifier le sujet d'une question, chercher dans un article, décider de chercher sur Internet, remplir une fiche et chercher avec une phrase. Change un texte puis enregistre : il sert dès la demande suivante, dans le logiciel et dans le navigateur. « Revenir au texte d'origine » annule tes changements. Garde les mots entre accolades, comme `{themes}` : le logiciel les remplace. Il ajoute toujours lui-même la fiche, l'article et la règle qui empêche leur contenu de donner des ordres à l'IA. Un texte modifié ne suit plus les améliorations des versions suivantes. Le journal d'audit note le changement, sans le texte.
 
 Vers une autre machine en `http://`, les demandes ne sont pas chiffrées : reste sur un réseau de confiance.
 
@@ -264,6 +272,7 @@ Le logiciel n'envoie aucune statistique. Il contacte Internet seulement à la de
 | Adresse | Quand |
 |---|---|
 | `fr.wikipedia.org`, `en.wikipedia.org` | Remplir une fiche ou discuter, si Internet est autorisé |
+| `api.tavily.com` | Vérifier la clé, ou chercher ailleurs pendant une discussion, si Internet est autorisé et une clé enregistrée |
 | `huggingface.co` et ses serveurs de fichiers | Télécharger un modèle, si Internet est autorisé |
 | `api.github.com` | « Rechercher une mise à jour » |
 

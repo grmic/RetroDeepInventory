@@ -7,9 +7,10 @@ using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Application.Chat;
 
-internal sealed class ChatService(IConversationStore store, IAiChat ai, IWebLookup web, AppSettings settings, IAuditLog audit) : IChatService
+internal sealed class ChatService(IConversationStore store, IAiChat ai, IWebLookup web, IWebSearch search, AppSettings settings, IAuditLog audit) : IChatService
 {
     private const int TitleLength = 60;
+    private const int MaxPages = 3;
     private const string ThinkingStart = "<think>";
     private const string ThinkingEnd = "</think>";
 
@@ -53,20 +54,20 @@ internal sealed class ChatService(IConversationStore store, IAiChat ai, IWebLook
             Title = TitleFrom(question, TitleLength),
         };
 
-        async Task<ChatAnswer> KeepAsync(string text, string? model, WebPage? page)
+        async Task<ChatAnswer> KeepAsync(string text, string? model, IReadOnlyList<Uri> sources, LookupProblem? problem)
         {
             var answer = new ConversationMessage
             {
                 Role = ChatRole.Assistant,
                 Text = text,
                 Model = model,
-                Source = page?.Address.AbsoluteUri,
+                Source = sources.Count == 0 ? null : string.Join('\n', sources.Select(source => source.AbsoluteUri)),
             };
 
             // Une réponse déjà lue par l'utilisateur est gardée, même s'il vient d'arrêter la suite.
             await store.AppendAsync(conversation, [asked, answer], CancellationToken.None);
             audit.Write(AuditAction.QuestionAsked, request.Record.Name);
-            return new ChatAnswer(conversation.Id, answer);
+            return new ChatAnswer(conversation.Id, answer, problem);
         }
 
         report(new ChatProgress(ChatStep.CheckingTopic, string.Empty));
@@ -74,7 +75,7 @@ internal sealed class ChatService(IConversationStore store, IAiChat ai, IWebLook
             request.Server, ChatPrompts.Topic(settings.PromptOf(AiPrompt.Topic), request.Record, history, question), ChatPrompts.Topics, cancellationToken);
         if (ChatPrompts.IsOffTopic(topic))
         {
-            return await KeepAsync(request.Refusal, null, null);
+            return await KeepAsync(request.Refusal, null, [], null);
         }
 
         var (page, article) = (default(WebPage), default(string));
@@ -85,13 +86,36 @@ internal sealed class ChatService(IConversationStore store, IAiChat ai, IWebLook
             article = article is null ? null : await SelectAsync(request, history, article, question, cancellationToken);
         }
 
+        var sources = page is null || article is null ? new List<Uri>() : [page.Address];
+        var (pages, problem) = (default(string), default(LookupProblem?));
+        if (request.SearchesWeb && settings.CanSearchWeb)
+        {
+            try
+            {
+                var length = ChatPrompts.ArticleLengthFor(request.Server);
+                var (found, words) = await SearchAsync(request, history, article, question, report, cancellationToken);
+                if (found.Count > 0)
+                {
+                    // Les pages répondent à la question mieux que l'article, qui garde un tiers de la place.
+                    article = article is null ? null : Passages.Select(article, [words, question], length / 3);
+                    pages = ChatPrompts.Join(found, words, question, article is null ? length : length * 2 / 3);
+                    sources.AddRange(found.Select(entry => entry.Address));
+                }
+            }
+            catch (LookupException exception)
+            {
+                // L'IA répond sans ces pages, et l'écran dit pourquoi.
+                problem = exception.Problem;
+            }
+        }
+
         report(new ChatProgress(ChatStep.Answering, string.Empty));
         var received = new StringBuilder();
         var visible = string.Empty;
         try
         {
             await foreach (var part in ai.AnswerAsync(
-                request.Server, ChatPrompts.Answer(settings.PromptOf(AiPrompt.Answer), request.Record, history, article, question), cancellationToken))
+                request.Server, ChatPrompts.Answer(settings.PromptOf(AiPrompt.Answer), request.Record, history, article, pages, question), cancellationToken))
             {
                 received.Append(part);
                 visible = WithoutThinking(received.ToString());
@@ -105,11 +129,11 @@ internal sealed class ChatService(IConversationStore store, IAiChat ai, IWebLook
         catch (Exception exception) when (visible.Length > 0
             && (exception is LookupException || cancellationToken.IsCancellationRequested))
         {
-            return await KeepAsync($"{visible} […]", request.Server.Model, page);
+            return await KeepAsync($"{visible} […]", request.Server.Model, sources, problem);
         }
 
         return visible.Length > 0
-            ? await KeepAsync(visible, request.Server.Model, page)
+            ? await KeepAsync(visible, request.Server.Model, sources, problem)
             : throw new LookupException(LookupProblem.UnexpectedAnswer);
     }
 
@@ -140,6 +164,31 @@ internal sealed class ChatService(IConversationStore store, IAiChat ai, IWebLook
         {
             return (null, null);
         }
+    }
+
+    /// <summary>Demande au modèle s'il sait déjà répondre. Sinon, seuls le nom de l'objet et des mots de la question partent.</summary>
+    private async Task<(IReadOnlyList<FoundPage> Pages, string Words)> SearchAsync(
+        ChatRequest request,
+        IReadOnlyList<ConversationMessage> history,
+        string? article,
+        string question,
+        Action<ChatProgress> report,
+        CancellationToken cancellationToken)
+    {
+        report(new ChatProgress(ChatStep.CheckingArticle, string.Empty));
+        var found = await ai.ExtractAsync(
+            request.Server,
+            ChatPrompts.Web(settings.PromptOf(AiPrompt.Web), request.Record, history, article, question),
+            ChatPrompts.WebFields,
+            cancellationToken);
+        if (ChatPrompts.SearchFrom(found, request.Record, question) is not { } words)
+        {
+            return ([], string.Empty);
+        }
+
+        report(new ChatProgress(ChatStep.SearchingWeb, string.Empty));
+        var pages = await search.SearchAsync(settings.WebSearchKey!, words, cancellationToken);
+        return ([.. pages.Where(page => !page.Address.Host.EndsWith(".wikipedia.org", StringComparison.Ordinal) || article is null).Take(MaxPages)], words);
     }
 
     private async Task<string> SelectAsync(

@@ -52,6 +52,23 @@
     </div>
   }
 </form>
+<form class="card" method="post" @formname="recherche" @onsubmit="ChangeSearchKeyAsync">
+  <AntiforgeryToken />
+  <h2>@Texts.Get("WebSearch_Title")</h2>
+  <p class="note">@Texts.Get("WebSearch_Hint")</p>
+  <p>@LookupLabels.SearchStatus(Settings.WebSearchKey is not null)</p>
+  <div class="fields">
+    <label><span>@Texts.Get("WebSearch_Key")</span>
+      <input type="password" name="cle" autocomplete="off" maxlength="@WebSearchKey.MaxLength" />
+    </label>
+  </div>
+  <button class="main">@Texts.Get("WebSearch_Save")</button>
+  @if (Settings.WebSearchKey is not null)
+  {
+    <button name="supprimer" value="oui">@Texts.Get("WebSearch_Remove")</button>
+  }
+  <p><a href="@LookupLabels.SearchSite.AbsoluteUri" target="_blank" rel="noopener noreferrer">@Texts.Get("WebSearch_Open")</a></p>
+</form>
 <section class="card">
   <h2>@Texts.Get("Prompts_Title")</h2>
   <p class="note">@Texts.Get("Prompts_Hint")</p>
@@ -111,6 +128,18 @@
       Settings.AiModel = model;
       _message = Texts.Get("Web_SettingsSaved");
     }
+  }
+
+  private async Task ChangeSearchKeyAsync()
+  {
+    if (Context.Request.Form["supprimer"] == "oui")
+    {
+      Desk.RemoveSearchKey();
+      _message = Texts.Get("Web_SettingsSaved");
+      return;
+    }
+
+    _message = await Desk.ChangeSearchKeyAsync(Context.Request.Form["cle"].ToString(), Context.RequestAborted);
   }
 
   private void ChangePrompt(AiPrompt prompt)

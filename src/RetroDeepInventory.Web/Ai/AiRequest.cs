@@ -41,6 +41,9 @@ internal sealed class AiRequest(Guid accountId, string returnAddress)
 
     public FactFinding? Finding { get; set; }
 
+    /// <summary>La question a sa réponse : elle ne revient pas dans la zone de saisie.</summary>
+    public bool IsAnswered { get; set; }
+
     /// <summary>Message à montrer sur la page suivante.</summary>
     public string? Message { get; set; }
 

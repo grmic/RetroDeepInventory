@@ -84,6 +84,40 @@ public class LookupTests
         Assert.DoesNotContain("alert", text, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Tavily_receives_the_words_and_unsafe_pages_are_left_out()
+    {
+        using var handler = new Handler(request => request.RequestUri!.AbsolutePath == "/usage"
+            ? """{"key":{"usage":3,"limit":null},"account":{"plan_usage":7,"plan_limit":1000}}"""
+            : """
+              {"results":[{"title":"Un","url":"https://a.test/1","content":"Extrait","raw_content":"Page entière"},
+              {"title":"Deux","url":"http://b.test","content":"x"},{"title":"Trois","url":"javascript:alert(1)","content":"x"},
+              {"title":"Quatre","url":"https://c.test","content":"","raw_content":null}]}
+              """);
+        using var services = Create(handler);
+        var search = services.GetRequiredService<IWebSearch>();
+
+        Assert.Equal([new FoundPage("Un", new Uri("https://a.test/1"), "Extrait\nPage entière")], await search.SearchAsync("tvly-cle", "Canon V-20", None));
+        Assert.Equal(new SearchCredits(7, 1000), await search.CheckAsync("tvly-cle", None));
+        Assert.Equal(["https://api.tavily.com/search", "https://api.tavily.com/usage"], handler.Requests.Select(request => request.Address.AbsoluteUri));
+        Assert.Equal("Canon V-20", JsonNode.Parse(handler.Requests[0].Body!)!["query"]!.GetValue<string>());
+        Assert.DoesNotContain("tvly-cle", handler.Requests[0].Body, StringComparison.Ordinal);
+        Assert.All(handler.Keys, key => Assert.Equal("Bearer tvly-cle", key));
+    }
+
+    [Theory]
+    [InlineData(401, LookupProblem.RefusedKey)]
+    [InlineData(432, LookupProblem.NoCredit)]
+    [InlineData(429, LookupProblem.TooManyRequests)]
+    [InlineData(200, LookupProblem.UnexpectedAnswer)]
+    public async Task Tavily_failures_are_explained(int status, LookupProblem expected)
+    {
+        using var handler = new Handler(_ => "[]") { Status = (HttpStatusCode)status };
+        using var services = Create(handler);
+        Assert.Equal(expected, (await Assert.ThrowsAsync<LookupException>(() =>
+            services.GetRequiredService<IWebSearch>().SearchAsync("tvly-cle", "Canon", None))).Problem);
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.TooManyRequests, "", LookupProblem.TooManyRequests)]
     [InlineData(HttpStatusCode.InternalServerError, "", LookupProblem.UnexpectedAnswer)]
@@ -299,8 +333,11 @@ public class LookupTests
 
         public List<(Uri Address, string? Body)> Requests { get; } = [];
 
+        public List<string?> Keys { get; } = [];
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            Keys.Add(request.Headers.Authorization?.ToString());
             Requests.Add((request.RequestUri!, request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken)));
             var response = new HttpResponseMessage(Status) { Content = new StringContent(answer(request)) };
             response.Headers.Location = Next;

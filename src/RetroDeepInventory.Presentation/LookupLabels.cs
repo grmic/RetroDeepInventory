@@ -1,3 +1,4 @@
+using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Domain.Hardware;
 
@@ -23,6 +24,35 @@ public static class LookupLabels
         FactField.Ports => "Hardware_Ports",
         _ => throw new ArgumentOutOfRangeException(nameof(field)),
     });
+
+    /// <summary>Page où créer une clé gratuite.</summary>
+    public static Uri SearchSite { get; } = new("https://app.tavily.com");
+
+    public static string SearchStatus(bool hasKey) => Texts.Get(hasKey ? "WebSearch_HasKey" : "WebSearch_NoKey");
+
+    public static string Describe(SearchCredits credits) => credits is { Used: { } used, Limit: { } limit }
+        ? Texts.Format("WebSearch_Credits", used, limit)
+        : Texts.Get("WebSearch_Accepted");
+
+    /// <summary>Panne de la recherche sur Internet, ou de la vérification de sa clé.</summary>
+    public static string DescribeSearch(LookupProblem? problem) => Texts.Get(problem switch
+    {
+        LookupProblem.RefusedKey => "WebSearch_RefusedKey",
+        LookupProblem.NoCredit => "WebSearch_NoCredit",
+        LookupProblem.InternetClosed => "WebSearch_InternetClosed",
+        LookupProblem.TooManyRequests => "WebSearch_TooManyRequests",
+        _ => "WebSearch_Failed",
+    });
+
+    /// <summary>Texte de l'étape en cours d'une question à l'IA.</summary>
+    public static string KeyOf(ChatStep step) => step switch
+    {
+        ChatStep.CheckingTopic => "Chat_Checking",
+        ChatStep.ReadingArticle => "Chat_ReadingArticle",
+        ChatStep.CheckingArticle => "Chat_CheckingArticle",
+        ChatStep.SearchingWeb => "Chat_SearchingWeb",
+        _ => "Chat_Answering",
+    };
 
     public static string Describe(LookupProblem? problem, bool isAi) => Texts.Get(problem switch
     {

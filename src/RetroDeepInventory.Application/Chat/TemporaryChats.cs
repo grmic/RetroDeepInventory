@@ -7,11 +7,11 @@ using RetroDeepInventory.Domain.Hardware;
 namespace RetroDeepInventory.Application.Chat;
 
 /// <summary>Conversations des comptes web qui lisent seulement. Chacun ne voit que les siennes, et la base ne change pas.</summary>
-public sealed class TemporaryChats(IAiChat ai, IWebLookup web, AppSettings settings, IAuditLog audit)
+public sealed class TemporaryChats(IAiChat ai, IWebLookup web, IWebSearch search, AppSettings settings, IAuditLog audit)
 {
     private readonly ConcurrentDictionary<Guid, IChatService> _chats = [];
 
-    public IChatService For(Guid accountId) => _chats.GetOrAdd(accountId, _ => new ChatService(new MemoryConversationStore(), ai, web, settings, audit));
+    public IChatService For(Guid accountId) => _chats.GetOrAdd(accountId, _ => new ChatService(new MemoryConversationStore(), ai, web, search, settings, audit));
 
     public void Clear() => _chats.Clear();
 }

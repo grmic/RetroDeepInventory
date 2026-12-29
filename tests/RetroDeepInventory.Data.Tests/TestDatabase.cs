@@ -34,6 +34,8 @@ public sealed class TestDatabase : IDisposable
 
     internal ScriptedWeb Web { get; } = new();
 
+    internal FakeSearch Search { get; } = new();
+
     public string Folder => Path.Combine(_root, "données");
 
     public IStorageInitializer Storage => _services.GetRequiredService<IStorageInitializer>();
@@ -56,6 +58,7 @@ public sealed class TestDatabase : IDisposable
         .AddSingleton<TimeProvider>(Clock)
         .AddSingleton<IAiChat>(Ai)
         .AddSingleton<IWebLookup>(Web)
+        .AddSingleton<IWebSearch>(Search)
         .BuildServiceProvider();
 
     public void Dispose()

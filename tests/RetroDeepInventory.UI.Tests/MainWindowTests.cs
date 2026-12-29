@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RetroDeepInventory.Application.Accounts;
 using RetroDeepInventory.Application.Ai;
 using RetroDeepInventory.Application.Journals;
+using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Domain;
@@ -186,6 +187,7 @@ public class MainWindowTests
             new NoChat(),
             new NoSearch(),
             new ModelLibrary(new FakeModelFiles(), new NoModelSource(), new AppSettings(new FakePreferences())),
+            new WebSearchKey(new FakeSearch(), _settings),
             _settings,
             _audit,
             new FakeJournals(),

@@ -56,6 +56,7 @@ public sealed partial class MainViewModel(
     IChatService chat,
     INaturalSearch search,
     ModelLibrary library,
+    WebSearchKey searchKey,
     AppSettings settings,
     IAuditLog audit,
     IJournalFiles journals,
@@ -183,7 +184,7 @@ public sealed partial class MainViewModel(
         },
     };
 
-    public SettingsViewModel Settings { get; } = new(settings, ai, library, platform, logger);
+    public SettingsViewModel Settings { get; } = new(settings, ai, library, searchKey, platform, logger);
 
     public BackupViewModel Backup { get; } = new(settings, backup, collection, platform, logger);
 

@@ -241,7 +241,15 @@ A model with 7 billion parameters or more fills in records better. The built-in 
 
 **Graphics card.** The software puts as many layers of the model as fit into the card's memory, and the processor computes the rest. If a faulty driver closes the software, "Use the graphics card" unticks itself at the next question. Update the driver, then tick the box again. Below this box, the page shows the card used at the last load and how many layers it received. Other AI software that is open also takes up the card's memory. At the "Also information" level, the software log records how many layers were put on the card.
 
-**Prompts.** "Settings", "AI" also holds the five texts the software gives the AI: answer a question, check the topic of a question, search in an article, fill in a record and search with a sentence. Change a text, then save: it is used from the next request on, in the software and in the browser. "Restore the original text" undoes your changes. Keep the words in braces, such as `{themes}`: the software replaces them. It always adds the record, the article and the rule that stops their content from giving the AI orders. A changed text no longer follows the improvements of later versions. The audit log records the change, without the text.
+**Internet search.** Without a key, the AI only reads Wikipedia. To let it search elsewhere when Wikipedia is not enough:
+
+1. Allow the Internet in "Settings", "General".
+2. Create a free account on [Tavily](https://app.tavily.com) and copy your key.
+3. Paste it into "Settings", "AI", "Tavily key", then click "Check and save".
+
+One search uses one credit. The free account gives 1,000 a month (December 2026), shared by everyone who chats with the AI, in the software and in the browser. The key is kept unencrypted in `reglages.json`, on this computer. It is never shown again, and does not enter the logs, the exports or the backups. Tavily reads the pages itself: the software does not connect to the sites it finds.
+
+**Prompts.** "Settings", "AI" also holds the six texts the software gives the AI: answer a question, check the topic of a question, search in an article, decide to search the Internet, fill in a record and search with a sentence. Change a text, then save: it is used from the next request on, in the software and in the browser. "Restore the original text" undoes your changes. Keep the words in braces, such as `{themes}`: the software replaces them. It always adds the record, the article and the rule that stops their content from giving the AI orders. A changed text no longer follows the improvements of later versions. The audit log records the change, without the text.
 
 Requests to another machine over `http://` are not encrypted: stay on a network you trust.
 
@@ -264,6 +272,7 @@ The software sends no statistics. It contacts the Internet only on request:
 | Address | When |
 |---|---|
 | `fr.wikipedia.org`, `en.wikipedia.org` | Filling in a record or chatting, if Internet access is allowed |
+| `api.tavily.com` | Checking the key, or searching elsewhere during a chat, if Internet access is allowed and a key is saved |
 | `huggingface.co` and its file servers | Downloading a model, if Internet access is allowed |
 | `api.github.com` | "Check for updates" |
 

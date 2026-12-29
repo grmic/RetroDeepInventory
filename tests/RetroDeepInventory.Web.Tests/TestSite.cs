@@ -24,12 +24,14 @@ public sealed class TestSite : IAsyncLifetime
 
     public TestSite() => _services = new ServiceCollection()
         .AddLogging().AddApplicationModule().AddSqliteDataModule().AddFilesModule(_folder).AddPdfModule().AddWebModule()
-        .AddSingleton<IAiEngine>(Ai).AddSingleton<IWebLookup>(Internet).AddSingleton<IModelSource, NoModelSource>().BuildServiceProvider();
+        .AddSingleton<IAiEngine>(Ai).AddSingleton<IWebLookup>(Internet).AddSingleton<IWebSearch>(Search).AddSingleton<IModelSource, NoModelSource>().BuildServiceProvider();
 
 
     internal FakeAi Ai { get; } = new();
 
     internal FakeInternet Internet { get; } = new();
+
+    internal FakeSearch Search { get; } = new();
 
     public IWebServer Server => Get<IWebServer>();
 

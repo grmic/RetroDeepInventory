@@ -122,6 +122,34 @@ public sealed class AiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_owner_saves_a_search_key_and_the_answer_names_its_pages()
+    {
+        var id = await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "FS-A1" });
+        using var browser = await _site.SignInAsync("Zem");
+        _site.Get<AppSettings>().AllowsInternet = true;
+        const string settings = "/configuration/ia";
+        async Task<string> SendAsync(params (string, string)[] fields) => WebUtility.HtmlDecode(
+            await (await browser.PostAsync(settings, settings, [.. fields, ("_handler", "recherche")])).Content.ReadAsStringAsync(None));
+        var saved = await SendAsync(("cle", "tvly-secret"));
+        Assert.Contains("Crédits utilisés : 12 sur", saved, StringComparison.Ordinal);
+        Assert.DoesNotContain("tvly-secret", saved + await browser.ReadAsync(settings) + await browser.ReadAsync("/configuration/journaux"), StringComparison.Ordinal);
+
+        _site.Search.Pages.Add(new FoundPage("MSX", new Uri("https://www.msx.org/wiki"), "Sorti en 1986."));
+        (_site.Ai.Fields["chercher"], _site.Ai.Fields["mots"]) = ("oui", "FS-A1 release");
+        var chat = $"/fiche/{id}/discussion";
+        var (_, answer) = await browser.FollowAsync(await browser.PostAsync(chat, chat, ("question", "Quelle année ?"), ("internet", "oui")));
+        Assert.Contains("href=\"https://www.msx.org/wiki\"", answer, StringComparison.Ordinal);
+        _site.Search.Problem = LookupProblem.NoCredit;
+        var (_, alone) = await browser.FollowAsync(await browser.PostAsync(chat, chat, ("question", "Quel prix ?"), ("internet", "oui")));
+        Assert.Contains("n’a plus de crédit", alone, StringComparison.Ordinal);
+        Assert.DoesNotContain("Quel prix ?</textarea>", alone, StringComparison.Ordinal);
+
+        await SendAsync(("cle", ""), ("supprimer", "oui"));
+        Assert.Null(_site.Get<AppSettings>().WebSearchKey);
+        Assert.DoesNotContain("name=\"internet\"", await browser.ReadAsync(chat), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_reader_who_may_use_the_ai_talks_without_changing_the_collection()
     {
         var id = await AddAsync(new HardwareDraft

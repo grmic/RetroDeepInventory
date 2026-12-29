@@ -7,7 +7,7 @@ namespace RetroDeepInventory.Online;
 internal static class LimitedHttp
 {
     public static async Task<string> ReadAsync(
-        this HttpClient client, HttpRequestMessage request, CancellationToken cancellationToken)
+        this HttpClient client, HttpRequestMessage request, CancellationToken cancellationToken, Func<HttpStatusCode, LookupProblem?>? explain = null)
     {
         try
         {
@@ -15,6 +15,11 @@ internal static class LimitedHttp
             if (response.StatusCode == HttpStatusCode.TooManyRequests)
             {
                 throw new LookupException(LookupProblem.TooManyRequests);
+            }
+
+            if (explain?.Invoke(response.StatusCode) is { } problem)
+            {
+                throw new LookupException(problem);
             }
 
             return response.IsSuccessStatusCode

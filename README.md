@@ -38,7 +38,7 @@ Chaque donnée enregistrée est classée dans le code avec `[PersonalData]` : pe
 
 L'export peut être chiffré par mot de passe (AES-256-GCM, clé dérivée par PBKDF2-SHA512). Une base importée n'est jamais ouverte directement : elle est vérifiée, puis ses données sont recopiées dans une base neuve. La collection remplacée est gardée en sauvegarde.
 
-Wikipédia reçoit seulement le nom et le fabricant de l'objet. Pour remplir une fiche, l'IA choisie reçoit en plus les choix proposés.
+Wikipédia reçoit seulement le nom et le fabricant de l'objet. Pour remplir une fiche, l'IA choisie reçoit en plus les choix proposés. Avec une clé Tavily, facultative, l'IA cherche aussi ailleurs sur Internet pour répondre à une question : Tavily reçoit le nom de l'objet et des mots de la question.
 
 ## Organisation du code
 
@@ -48,7 +48,7 @@ Wikipédia reçoit seulement le nom et le fabricant de l'objet. Pour remplir une
 | `Application` | Cas d'usage, interfaces des modules | `Domain` |
 | `Data.Sqlite` | Base de données | `Application` |
 | `Files` | Photos, documents et fichiers de modèles | `Application` |
-| `Online` | Mise à jour, Wikipédia, LM Studio, Ollama et téléchargement des modèles | `Application` |
+| `Online` | Mise à jour, Wikipédia, Tavily, LM Studio, Ollama et téléchargement des modèles | `Application` |
 | `EmbeddedAi` | IA intégrée, avec LLamaSharp et llama.cpp | `Application` |
 | `Pdf` | Fiche en PDF, dessinée avec Skia | `Application` |
 | `Presentation` | Textes traduits et libellés, communs au logiciel et au navigateur | `Application` |

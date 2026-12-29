@@ -62,3 +62,25 @@ internal sealed class NoModelSource : IModelSource
 {
     public Task<Stream> OpenAsync(CatalogModel model, long offset, CancellationToken cancellationToken) => throw new NotSupportedException();
 }
+
+internal sealed class FakeSearch : IWebSearch
+{
+    public List<FoundPage> Pages { get; } = [];
+
+    public LookupProblem? Problem { get; set; }
+
+    /// <summary>Clé et mots reçus.</summary>
+    public List<(string Key, string? Words)> Received { get; } = [];
+
+    public Task<IReadOnlyList<FoundPage>> SearchAsync(string key, string words, CancellationToken cancellationToken)
+    {
+        Received.Add((key, words));
+        return Problem is { } problem ? throw new LookupException(problem) : Task.FromResult<IReadOnlyList<FoundPage>>([.. Pages]);
+    }
+
+    public Task<SearchCredits> CheckAsync(string key, CancellationToken cancellationToken)
+    {
+        Received.Add((key, null));
+        return Problem is { } problem ? throw new LookupException(problem) : Task.FromResult(new SearchCredits(12, 1000));
+    }
+}

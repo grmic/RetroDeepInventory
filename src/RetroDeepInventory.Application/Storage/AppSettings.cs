@@ -31,8 +31,12 @@ public sealed class AppSettings(IPreferences preferences, IAuditLog? audit = nul
     private const string LogDetailKey = "journal.niveau";
     private const string JournalMonthsKey = "journal.mois";
 
+    public const string WebSearchKeyName = "ia.recherche.cle";
+
     /// <summary>Début du nom du réglage d'une consigne, et ce que le journal en dit.</summary>
     public const string PromptPrefix = "ia.consigne.";
+    public const string KeyChanged = "cle-enregistree";
+    public const string KeyRemoved = "cle-supprimee";
     public const string PromptChanged = "modifie";
     public const string PromptRestored = "origine";
 
@@ -67,6 +71,23 @@ public sealed class AppSettings(IPreferences preferences, IAuditLog? audit = nul
         get => preferences.Find(InternetKey) == "oui";
         set => Save(InternetKey, value ? "oui" : "non", AllowsInternet ? "oui" : "non");
     }
+
+    /// <summary>Clé du service de recherche, ou <see langword="null"/>. Le journal ne la contient jamais.</summary>
+    public string? WebSearchKey
+    {
+        get => preferences.Find(WebSearchKeyName) is { Length: > 0 } key ? key : null;
+        set
+        {
+            if (value != WebSearchKey)
+            {
+                preferences.Save(WebSearchKeyName, value ?? string.Empty);
+                audit?.Write(AuditAction.SettingChanged, WebSearchKeyName, value is null ? KeyRemoved : KeyChanged);
+            }
+        }
+    }
+
+    /// <summary>L'IA peut chercher ailleurs que dans Wikipédia.</summary>
+    public bool CanSearchWeb => AllowsInternet && WebSearchKey is not null;
 
     public Uri AiAddress
     {

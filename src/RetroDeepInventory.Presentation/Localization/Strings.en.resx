@@ -1236,9 +1236,6 @@
   <data name="Chat_ReadWikipedia" xml:space="preserve">
     <value>Read the Wikipedia article before answering</value>
   </data>
-  <data name="Chat_Source" xml:space="preserve">
-    <value>Open the article read</value>
-  </data>
   <data name="Chat_Welcome" xml:space="preserve">
     <value>The AI knows the specifications, modifications, accessories and faults of this record. It does not receive prices, people, places, the serial number or notes. It can be wrong: check before you act, especially on an opened device.</value>
   </data>
@@ -2490,5 +2487,68 @@ Give it to this person. It will not be shown again, and they will have to replac
   </data>
   <data name="Prompts_NoMark" xml:space="preserve">
     <value>This text is sent as it is.</value>
+  </data>
+  <data name="WebSearch_Title" xml:space="preserve">
+    <value>Internet search</value>
+  </data>
+  <data name="WebSearch_Hint" xml:space="preserve">
+    <value>When Wikipedia and its own knowledge are not enough, the AI can search elsewhere with Tavily. Create a free key on their site, then paste it here. Tavily receives the name of the item and words from your question, nothing else from the record. The key stays in the settings of this computer.</value>
+  </data>
+  <data name="WebSearch_Key" xml:space="preserve">
+    <value>Tavily key</value>
+  </data>
+  <data name="WebSearch_Save" xml:space="preserve">
+    <value>Check and save</value>
+  </data>
+  <data name="WebSearch_Remove" xml:space="preserve">
+    <value>Delete the key</value>
+  </data>
+  <data name="WebSearch_Open" xml:space="preserve">
+    <value>Create a free key</value>
+  </data>
+  <data name="WebSearch_HasKey" xml:space="preserve">
+    <value>Key saved</value>
+  </data>
+  <data name="WebSearch_NoKey" xml:space="preserve">
+    <value>No key: the AI only reads Wikipedia</value>
+  </data>
+  <data name="WebSearch_Checking" xml:space="preserve">
+    <value>Checking the key…</value>
+  </data>
+  <data name="WebSearch_Accepted" xml:space="preserve">
+    <value>Key accepted and saved.</value>
+  </data>
+  <data name="WebSearch_Credits" xml:space="preserve">
+    <value>Key accepted and saved. Credits used: {0} of {1}.</value>
+  </data>
+  <data name="WebSearch_RefusedKey" xml:space="preserve">
+    <value>Tavily refuses this key. Copy it again from their site.</value>
+  </data>
+  <data name="WebSearch_NoCredit" xml:space="preserve">
+    <value>Your Tavily account has no credit left. The AI answers without searching the Internet.</value>
+  </data>
+  <data name="WebSearch_InternetClosed" xml:space="preserve">
+    <value>First allow Internet searches in "General".</value>
+  </data>
+  <data name="WebSearch_TooManyRequests" xml:space="preserve">
+    <value>Tavily received too many requests. Try again in a minute.</value>
+  </data>
+  <data name="WebSearch_Failed" xml:space="preserve">
+    <value>The search with Tavily failed. Check your Internet connection.</value>
+  </data>
+  <data name="Chat_SearchWeb" xml:space="preserve">
+    <value>Search elsewhere on the Internet if Wikipedia is not enough</value>
+  </data>
+  <data name="Chat_CheckingArticle" xml:space="preserve">
+    <value>The AI checks whether it can already answer…</value>
+  </data>
+  <data name="Chat_SearchingWeb" xml:space="preserve">
+    <value>Searching the Internet…</value>
+  </data>
+  <data name="Chat_Sources" xml:space="preserve">
+    <value>Pages read</value>
+  </data>
+  <data name="Prompts_Web" xml:space="preserve">
+    <value>Decide to search the Internet</value>
   </data>
 </root>

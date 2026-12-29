@@ -49,6 +49,7 @@ public static class SettingLabels
     {
         AiPrompt.Topic => "Prompts_Topic",
         AiPrompt.Keywords => "Prompts_Keywords",
+        AiPrompt.Web => "Prompts_Web",
         AiPrompt.Fill => "Prompts_Fill",
         AiPrompt.Search => "Prompts_Search",
         _ => "Prompts_Answer",

@@ -12,6 +12,9 @@ public enum AiPrompt
     /// <summary>Trouver les mots à chercher dans un article.</summary>
     Keywords,
 
+    /// <summary>Décider de chercher sur Internet, et avec quels mots.</summary>
+    Web,
+
     /// <summary>Remplir une fiche.</summary>
     Fill,
 
@@ -46,6 +49,7 @@ public static class AiPrompts
         AiPrompt.Answer => AnswerText,
         AiPrompt.Topic => TopicText,
         AiPrompt.Keywords => KeywordsText,
+        AiPrompt.Web => WebText,
         AiPrompt.Fill => FillText,
         AiPrompt.Search => SearchText,
         _ => throw new ArgumentOutOfRangeException(nameof(prompt)),
@@ -93,6 +97,14 @@ public static class AiPrompts
         Une question porte sur un objet informatique. Donne les mots à chercher dans un long article en anglais pour y trouver la réponse.
         Écris 5 à 10 mots simples en anglais, séparés par des virgules : les mots de la question traduits, leurs synonymes, et la plate-forme si elle compte. N'écris pas le nom de l'objet. N'y réponds pas.
         Exemple : « combien de couleurs affiche-t-il sur Atari ? » donne : colors, colours, palette, display, graphics, Atari
+        """;
+
+    private const string WebText = """
+        Une question porte sur un objet informatique. Décide s'il faut chercher sur Internet avant d'y répondre. N'y réponds pas.
+        Écris d'abord le fait demandé, puis le passage de l'article qui le donne pour la bonne version de l'objet. Laisse le passage vide s'il n'y en a pas.
+        Réponds « oui » pour chercher si la question demande un fait précis que les passages ne donnent pas : nombre, date, nom, liste, référence, compatibilité, valeur ou lieu de vente. Réponds « oui » aussi si la personne demande de chercher.
+        Réponds « non » si un passage donne ce fait, ou si la question demande une explication générale, un conseil courant ou du code.
+        Écris enfin 4 à 8 mots en anglais pour un moteur de recherche : le nom de l'objet, sa plate-forme et ce qui est demandé.
         """;
 
     private const string FillText = """

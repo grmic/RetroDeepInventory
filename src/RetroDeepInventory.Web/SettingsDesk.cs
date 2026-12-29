@@ -5,6 +5,7 @@ using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Domain;
+using RetroDeepInventory.Presentation;
 
 namespace RetroDeepInventory.Web;
 
@@ -12,6 +13,7 @@ namespace RetroDeepInventory.Web;
 internal sealed partial class SettingsDesk(
     IAiLookup ai,
     ModelLibrary library,
+    WebSearchKey searchKey,
     IAutomaticBackup backup,
     ICollectionManager collection,
     ICertificateManager certificates,
@@ -62,6 +64,22 @@ internal sealed partial class SettingsDesk(
             return ([], exception.Problem);
         }
     }
+
+    /// <returns>Résultat à montrer. Une clé refusée ne remplace pas l'ancienne.</returns>
+    public async Task<string> ChangeSearchKeyAsync(string key, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return LookupLabels.Describe(await searchKey.ChangeAsync(key, cancellationToken));
+        }
+        catch (LookupException exception)
+        {
+            LogAiFailure(logger, exception);
+            return LookupLabels.DescribeSearch(exception.Problem);
+        }
+    }
+
+    public void RemoveSearchKey() => searchKey.Remove();
 
     /// <returns>Date de la dernière sauvegarde, ou <see langword="null"/> si aucune n'est lisible.</returns>
     public DateTime? FindLastBackup()

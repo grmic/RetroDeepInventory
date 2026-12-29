@@ -18,22 +18,21 @@ public sealed partial class ChatRow(bool isUser, string author) : ObservableObje
     [ObservableProperty]
     private string _text = string.Empty;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSource))]
-    private Uri? _source;
-
     public bool IsUser => isUser;
 
     public string Author => author;
 
-    public bool HasSource => Source is not null;
+    /// <summary>Pages lues avant de répondre.</summary>
+    public IReadOnlyList<Uri> Sources { get; init; } = [];
+
+    public bool HasSources => Sources.Count > 0;
 
     public static ChatRow From(ConversationMessage message) => new(
         message.Role == ChatRole.User,
         message.Role == ChatRole.User ? Texts.Get("Chat_You") : message.Model ?? Texts.Get("Chat_App"))
     {
         Text = message.Text,
-        Source = message.Source is { } source ? new Uri(source) : null,
+        Sources = message.ReadSources(),
     };
 }
 
@@ -82,6 +81,13 @@ public sealed partial class ChatViewModel(
     [ObservableProperty]
     private bool _readsWikipedia = true;
 
+    /// <summary>Une clé de recherche est enregistrée.</summary>
+    [ObservableProperty]
+    private bool _canSearchWeb;
+
+    [ObservableProperty]
+    private bool _searchesWeb = true;
+
     /// <summary>Ouvre les réglages de l'IA.</summary>
     public Action OpenAiSettings { get; init; } = () => { };
 
@@ -117,7 +123,7 @@ public sealed partial class ChatViewModel(
     {
         IsOpen = true;
         Message = null;
-        AllowsInternet = settings.AllowsInternet;
+        (AllowsInternet, CanSearchWeb) = (settings.AllowsInternet, settings.CanSearchWeb);
         NeedsModel = settings.Ai is null;
         if (_editor?.Id is not { } id)
         {
@@ -205,13 +211,13 @@ public sealed partial class ChatViewModel(
         try
         {
             var request = new ChatRequest(
-                editor.ToDraft(), Selected?.Id, question, server, settings.AllowsInternet && ReadsWikipedia, Texts.Get("Chat_Refusal"));
+                editor.ToDraft(), Selected?.Id, question, server, settings.AllowsInternet && ReadsWikipedia, Texts.Get("Chat_Refusal"), SearchesWeb);
             var result = await service.AskAsync(request, progress => Report(work, answer, progress), work.Token);
             if (_work == work)
             {
                 Messages.Remove(answer);
                 Messages.Add(ChatRow.From(result.Message));
-                Message = null;
+                Message = result.SearchProblem is { } problem ? LookupLabels.DescribeSearch(problem) : null;
                 await ListAsync(id, result.ConversationId);
             }
         }
@@ -245,12 +251,7 @@ public sealed partial class ChatViewModel(
             return;
         }
 
-        Message = Texts.Get(progress.Step switch
-        {
-            ChatStep.CheckingTopic => "Chat_Checking",
-            ChatStep.ReadingArticle => "Chat_ReadingArticle",
-            _ => "Chat_Answering",
-        });
+        Message = Texts.Get(LookupLabels.KeyOf(progress.Step));
         if (progress.Text.Length > 0)
         {
             if (answer.Text.Length == 0)
@@ -329,7 +330,7 @@ public sealed partial class ChatViewModel(
     });
 
     [RelayCommand]
-    private Task OpenSourceAsync(ChatRow row) => row.Source is { } source ? platform.OpenPageAsync(source) : Task.CompletedTask;
+    private Task OpenSourceAsync(Uri source) => platform.OpenPageAsync(source);
 
     [RelayCommand]
     private void ShowAiSettings() => OpenAiSettings();
@@ -338,7 +339,7 @@ public sealed partial class ChatViewModel(
     public void Refresh()
     {
         NeedsModel = IsOpen && settings.Ai is null;
-        AllowsInternet = settings.AllowsInternet;
+        (AllowsInternet, CanSearchWeb) = (settings.AllowsInternet, settings.CanSearchWeb);
     }
 
     private void ShowEmpty()

@@ -51,7 +51,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private string? _message;
 
-    public SettingsViewModel(AppSettings settings, IAiLookup ai, ModelLibrary library, IPlatformServices platform, ILogger logger)
+    public SettingsViewModel(AppSettings settings, IAiLookup ai, ModelLibrary library, WebSearchKey searchKey, IPlatformServices platform, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(settings);
         _settings = settings;
@@ -69,6 +69,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             Models.Add(_model);
         }
 
+        WebSearch = new WebSearchViewModel(searchKey, settings, platform, logger);
         Prompts = new PromptsViewModel(settings);
         Embedded = new ModelsViewModel(library, settings, platform, logger) { Show = (found, chosen) => ShowModels(found, chosen ?? Model) };
         if (IsEmbedded)
@@ -92,6 +93,8 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public PromptsViewModel Prompts { get; }
 
+    public WebSearchViewModel WebSearch { get; }
+
     public bool IsEmbedded => Server.Value == AppSettings.EmbeddedAddress;
 
     public bool HasOtherAddress => Server.Value is null;
@@ -102,6 +105,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         AllowsInternet = _settings.AllowsInternet;
         Embedded.RefreshCard();
         Prompts.Refresh();
+        WebSearch.Refresh();
         if (_settings.Language != Language.Value)
         {
             Language = Languages.First(language => language.Value == _settings.Language);

@@ -40,6 +40,15 @@ public enum LookupProblem
 
     /// <summary>Le fichier du modèle est absent, abîmé ou trop grand pour la mémoire.</summary>
     UnusableModel,
+
+    /// <summary>Le service de recherche refuse la clé.</summary>
+    RefusedKey,
+
+    /// <summary>Le compte du service de recherche n'a plus de crédit.</summary>
+    NoCredit,
+
+    /// <summary>L'utilisateur n'a pas autorisé Internet.</summary>
+    InternetClosed,
 }
 
 public sealed class LookupException(LookupProblem problem, Exception? inner = null) : Exception(problem.ToString(), inner)

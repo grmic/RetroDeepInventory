@@ -23,6 +23,21 @@
       </HeaderedContentControl>
       <TextBlock Name="AiMessage" Text="{Binding Message}" TextWrapping="Wrap"
                  IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <StackPanel DataContext="{Binding WebSearch}" x:DataType="vm:WebSearchViewModel" Margin="0,24,0,0">
+        <TextBlock Classes="section" Text="{l:Tr WebSearch_Title}" />
+        <TextBlock Classes="note" Text="{l:Tr WebSearch_Hint}" />
+        <TextBlock Name="SearchKeyStatus" Text="{Binding Status}" Margin="0,0,0,8" />
+        <HeaderedContentControl Classes="field" Header="{l:Tr WebSearch_Key}" Width="420" HorizontalAlignment="Left">
+          <TextBox Name="SearchKeyBox" Text="{Binding Input}" PasswordChar="•" MaxLength="{x:Static vm:WebSearchViewModel.MaxLength}" />
+        </HeaderedContentControl>
+        <WrapPanel ItemSpacing="8" LineSpacing="8">
+          <Button Content="{l:Tr WebSearch_Save}" Command="{Binding SaveCommand}" />
+          <Button Content="{l:Tr WebSearch_Remove}" Command="{Binding RemoveCommand}" IsVisible="{Binding HasKey}" />
+          <Button Content="{l:Tr WebSearch_Open}" Command="{Binding OpenSiteCommand}" />
+        </WrapPanel>
+        <TextBlock Name="SearchKeyMessage" Text="{Binding Message}" TextWrapping="Wrap" Margin="0,8,0,0"
+                   IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </StackPanel>
       <StackPanel DataContext="{Binding Prompts}" x:DataType="vm:PromptsViewModel" Margin="0,24,0,0">
         <TextBlock Classes="section" Text="{l:Tr Prompts_Title}" />
         <TextBlock Classes="note" Text="{l:Tr Prompts_Hint}" />

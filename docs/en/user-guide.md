@@ -82,7 +82,7 @@ The AI and the Internet are optional. The AI is chosen once in ["Settings", "AI"
 
 - **Fill in from the Internet** reads a Wikipedia article and suggests values. Internet access is off at first: the software asks for your permission the first time.
 - **Fill in with AI** asks the chosen model. If Internet access is allowed, the AI reads the Wikipedia article first. Otherwise it answers from memory and is wrong more often.
-- **Chat with the AI** answers questions about a saved record. In a fault, "Ask the AI for help" helps to find the cause. The AI turns down topics unrelated to the collection or to computing. With Wikipedia ticked, it receives the start of the article and the passages related to your question.
+- **Chat with the AI** answers questions about a saved record. In a fault, "Ask the AI for help" helps to find the cause. The AI turns down topics unrelated to the collection or to computing. With Wikipedia ticked, it receives the start of the article and the passages related to your question. If a search key is saved, also tick "Search elsewhere on the Internet if Wikipedia is not enough": the AI decides whether a search is useful, and the pages it read appear below its answer.
 
 Tick only the values you accept, then check the record and save it. **The AI can be wrong**: always check, especially before working on an open device.
 
@@ -91,6 +91,7 @@ Tick only the values you accept, then check the record and save it. **The AI can
 | Fill in from the Internet | To Wikipedia: the name and the manufacturer |
 | Fill in with AI | To the AI: the name, the manufacturer and the suggested values |
 | Search with AI | To the AI: your sentence |
+| Search elsewhere on the Internet | To Tavily: the name, manufacturer and platform of the item, with words from your question. So do not write anything private in a question |
 | Chat with the AI | To the AI: your question, the technical sheet, modifications, accessories and faults. Never prices, people, places, the serial number or notes |
 
 With the built-in AI, or LM Studio or Ollama on your computer, these requests do not leave your machine.
