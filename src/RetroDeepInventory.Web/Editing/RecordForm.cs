@@ -86,6 +86,7 @@ internal static class RecordForm
         {
             new(Texts.Get("Hardware_Model"), Only(
                 (true, Of("nom", "Hardware_Name", NamesOf(models))),
+                (isSoftware, Of("plate-forme", "Software_PlatformField", known.Platforms)),
                 (true, Of("fabricant", isSoftware ? "Software_Publisher" : "Hardware_Manufacturer", known.Manufacturers)),
                 (!isSoftware, Of("famille", "Hardware_Family", known.Families)),
                 (isMachine, Of("categorie", "Hardware_Category", known.Categories)),
@@ -122,7 +123,7 @@ internal static class RecordForm
                 (true, Typed("boite", "Hardware_Box", FieldType.Check)),
                 (true, State("etat-boite", "Hardware_BoxCondition")),
                 (!isSoftware, Of("clavier", "Hardware_Keyboard", Join(UsualKeyboardLayouts, known.KeyboardLayouts))),
-                (isSoftware, Of("support", "Software_Medium", Join(MediaCatalog.Media, known.Media))),
+                (isSoftware, Of("support", "Software_Medium", known.Media)),
                 (isSoftware, Typed("nombre-supports", "Software_MediumCount", FieldType.Whole)),
                 (isSoftware, Of("format", "Software_MediumFormat", known.MediumFormats)),
                 (isSoftware, Typed("scc", "Web_SccChip", FieldType.Check)),
@@ -199,6 +200,7 @@ internal static class RecordForm
         values.Set("connecteur", draft.Connector);
         values.Set("type-logiciel", draft.SoftwareType);
         values.Set("genre", draft.SoftwareGenre);
+        values.Set("plate-forme", draft.Platform);
         values.Set("annee", draft.Year);
         values.Set("processeur", draft.Processor);
         values.Set("memoire", draft.Memory);
@@ -292,6 +294,7 @@ internal static class RecordForm
             Connector = values.Text("connecteur"),
             SoftwareType = values.Text("type-logiciel"),
             SoftwareGenre = values.Text("genre"),
+            Platform = values.Text("plate-forme"),
             Year = values.Whole("annee"),
             Processor = values.Text("processeur"),
             Memory = values.Text("memoire"),
@@ -373,13 +376,8 @@ internal static class RecordForm
             return draft;
         }
 
-        var name = ReferenceEntry.Normalize(draft.Name);
-        var matches = models.Where(model => ReferenceEntry.Normalize(model.Name) == name).ToList();
-        var known = draft.Manufacturer is null
-            ? matches.Count == 1 ? matches[0] : null
-            : matches.Find(model => HardwareModel.KeyOf(model.Manufacturer, model.Name) == HardwareModel.KeyOf(draft.Manufacturer, draft.Name));
-        if (known is null
-            || (original.Name is { } before && HardwareModel.KeyOf(original.Manufacturer, before) == HardwareModel.KeyOf(known.Manufacturer, known.Name)))
+        var known = KnownModel.Find(models, draft);
+        if (known is null || (original.Name is not null && original.ModelKey == known.Template.ModelKey))
         {
             return draft;
         }
@@ -398,6 +396,7 @@ internal static class RecordForm
             PeripheralType = Pick(entry => entry.PeripheralType),
             SoftwareType = Pick(entry => entry.SoftwareType),
             SoftwareGenre = Pick(entry => entry.SoftwareGenre),
+            Platform = known.Template.Platform,
             Connector = Pick(entry => entry.Connector),
             Processor = Pick(entry => entry.Processor),
             Memory = Pick(entry => entry.Memory),

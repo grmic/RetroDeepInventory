@@ -20,7 +20,10 @@ public sealed class HardwareModel
     /// <summary>Fabricant, ou éditeur d'un logiciel.</summary>
     public string? Manufacturer { get; set; }
 
-    /// <summary>Clé unique par type d'objet, voir <see cref="KeyOf"/>.</summary>
+    /// <summary>
+    /// Clé unique par type d'objet, voir <see cref="KeyOf"/>. Un logiciel peut la partager entre plusieurs plates-formes :
+    /// Pac-Man sur MSX et Pac-Man sur Commodore 64 sont deux modèles.
+    /// </summary>
     public required string NormalizedKey { get; set; }
 
     public int? Year { get; set; }
@@ -38,6 +41,11 @@ public sealed class HardwareModel
     public Guid? PeripheralTypeId { get; set; }
 
     public PeripheralType? PeripheralType { get; set; }
+
+    /// <summary>Plate-forme d'un logiciel. Vide pour un appareil.</summary>
+    public Guid? PlatformId { get; set; }
+
+    public Platform? Platform { get; set; }
 
     /// <summary>Jeu, langage, utilitaire. Vide pour un appareil.</summary>
     public Guid? SoftwareTypeId { get; set; }
@@ -68,6 +76,21 @@ public sealed class HardwareModel
 
     /// <summary>Familles et machines compatibles. Vide pour une machine.</summary>
     public List<Compatibility> Compatibilities { get; init; } = [];
+
+    /// <returns>
+    /// Vrai si cet objet fonctionne avec la machine : par ses compatibilités ou, pour un logiciel qui ne nomme aucune machine,
+    /// par sa plate-forme, comparée à la famille et au nom de la machine.
+    /// </returns>
+    public bool WorksWith(HardwareModel machine)
+    {
+        ArgumentNullException.ThrowIfNull(machine);
+        return Compatibilities.Exists(row => row.Covers(machine))
+            || (machine.Kind == HardwareKind.Machine && Platform is { } platform
+                && !Compatibilities.Exists(row => row.MachineName is not null)
+                && (platform.NormalizedName == machine.Family?.NormalizedName
+                    || $" {ReferenceEntry.Normalize($"{machine.Manufacturer} {machine.Name}")} "
+                        .Contains($" {platform.NormalizedName} ", StringComparison.Ordinal)));
+    }
 
     public static string KeyOf(string? manufacturer, string name) =>
         $"{ReferenceEntry.Normalize(manufacturer ?? string.Empty)}\n{ReferenceEntry.Normalize(name)}";

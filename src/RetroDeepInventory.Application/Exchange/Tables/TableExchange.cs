@@ -108,13 +108,14 @@ internal sealed class TableExchange(
 
         var context = await CreateContextAsync(texts, cancellationToken);
         var models = (await hardware.GetKnownModelsAsync(kind, cancellationToken))
-            .ToDictionary(model => HardwareModel.KeyOf(model.Manufacturer, model.Name), model => model.Template);
+            .DistinctBy(model => model.Template.ModelKey)
+            .ToDictionary(model => model.Template.ModelKey, model => model.Template);
         var rows = new List<HardwareDraft>();
         var issues = new List<TableIssue>();
         foreach (var (line, cells) in lines.Skip(1).TakeWhile(_ => issues.Count < MaxIssues))
         {
             var draft = ReadRow(kind, line, columns, cells, context, issues);
-            var key = HardwareModel.KeyOf(draft.Manufacturer, draft.Name ?? string.Empty);
+            var key = draft.ModelKey;
             draft = models[key] = KeepKnownSheet(draft, models.GetValueOrDefault(key));
             issues.AddRange(HardwareValidator.Validate(draft).Select(problem => new TableIssue(line, null, null, problem)));
             if (draft.Sale is { } sale && sale.SoldOn == default)

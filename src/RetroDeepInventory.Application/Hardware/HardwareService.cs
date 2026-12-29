@@ -15,6 +15,8 @@ internal sealed class HardwareService(
     IReferenceListStore<PeripheralType> peripheralTypes,
     IReferenceListStore<SoftwareType> softwareTypes,
     IReferenceListStore<SoftwareGenre> softwareGenres,
+    IReferenceListStore<Platform> platforms,
+    IReferenceListStore<SoftwareMedium> media,
     IReferenceListStore<Location> locations,
     IAttachmentStore files) : IHardwareService, IDisposable
 {
@@ -84,6 +86,8 @@ internal sealed class HardwareService(
         var typeName = draft.Kind == HardwareKind.Peripheral ? draft.PeripheralType : null;
         var softwareTypeName = draft.Kind == HardwareKind.Software ? draft.SoftwareType : null;
         var genreName = draft.Kind == HardwareKind.Software ? draft.SoftwareGenre : null;
+        var platformName = draft.Kind == HardwareKind.Software ? draft.Platform : null;
+        var mediumName = draft.Kind == HardwareKind.Software ? draft.Medium : null;
         var knownFamilies = (await families.ListAsync(cancellationToken)).ToDictionary(entry => entry.NormalizedName);
         var newFamilies = FamilyNames(draft)
             .Where(name => !knownFamilies.ContainsKey(ReferenceEntry.Normalize(name)))
@@ -93,6 +97,8 @@ internal sealed class HardwareService(
         var peripheralType = await FindAsync(peripheralTypes, typeName, cancellationToken);
         var softwareType = await FindAsync(softwareTypes, softwareTypeName, cancellationToken);
         var softwareGenre = await FindAsync(softwareGenres, genreName, cancellationToken);
+        var platform = await FindAsync(platforms, platformName, cancellationToken);
+        var medium = await FindAsync(media, mediumName, cancellationToken);
         if (!createMissingEntries)
         {
             var toConfirm = newFamilies.Select(name => new NewEntry(NewEntryList.Family, name)).ToList();
@@ -114,6 +120,16 @@ internal sealed class HardwareService(
             if (softwareGenre is null && !string.IsNullOrWhiteSpace(genreName))
             {
                 toConfirm.Add(new NewEntry(NewEntryList.SoftwareGenre, genreName.Trim()));
+            }
+
+            if (platform is null && !string.IsNullOrWhiteSpace(platformName))
+            {
+                toConfirm.Add(new NewEntry(NewEntryList.Platform, platformName.Trim()));
+            }
+
+            if (medium is null && !string.IsNullOrWhiteSpace(mediumName))
+            {
+                toConfirm.Add(new NewEntry(NewEntryList.Medium, mediumName.Trim()));
             }
 
             if (toConfirm.Count > 0)
@@ -143,10 +159,12 @@ internal sealed class HardwareService(
             peripheralType ??= await CreateAsync(peripheralTypes, typeName, name => new PeripheralType(name), cancellationToken);
             softwareType ??= await CreateAsync(softwareTypes, softwareTypeName, name => new SoftwareType(name), cancellationToken);
             softwareGenre ??= await CreateAsync(softwareGenres, genreName, name => new SoftwareGenre(name), cancellationToken);
+            platform ??= await CreateAsync(platforms, platformName, name => new Platform(name), cancellationToken);
+            medium ??= await CreateAsync(media, mediumName, name => new SoftwareMedium(name), cancellationToken);
             var location = await FindAsync(locations, draft.Location, cancellationToken)
                 ?? await CreateAsync(locations, draft.Location, name => new Location(name), cancellationToken);
 
-            var model = await ResolveModelAsync(draft, existing, cancellationToken);
+            var model = await ResolveModelAsync(draft, platform?.Id, existing, cancellationToken);
             HardwareMapper.Apply(
                 draft,
                 model,
@@ -154,8 +172,9 @@ internal sealed class HardwareService(
                 category?.Id,
                 peripheralType?.Id,
                 softwareType?.Id,
-                softwareGenre?.Id);
-            var item = HardwareMapper.ToItem(draft, model.Id, location?.Id, existing, newFiles);
+                softwareGenre?.Id,
+                platform?.Id);
+            var item = HardwareMapper.ToItem(draft, model.Id, location?.Id, medium?.Id, existing, newFiles);
             await store.SaveAsync(model, item, cancellationToken);
 
             foreach (var removed in (existing?.Attachments ?? []).ExceptBy(item.Attachments.Select(kept => kept.Id), old => old.Id))
@@ -218,7 +237,7 @@ internal sealed class HardwareService(
 
         var candidates = await store.ListAsync(kind, cancellationToken);
         return [.. candidates
-            .Where(item => item.Sale is null && item.Model!.Compatibilities.Exists(row => row.Covers(machine)))
+            .Where(item => item.Sale is null && item.Model!.WorksWith(machine))
             .Select(Summarize)
             .OrderBy(summary => summary.Name, StringComparer.CurrentCultureIgnoreCase)];
     }
@@ -235,11 +254,11 @@ internal sealed class HardwareService(
     /// sinon en crée un autre pour ne pas renommer les autres exemplaires.
     /// </summary>
     private async Task<HardwareModel> ResolveModelAsync(
-        HardwareDraft draft, HardwareItem? existing, CancellationToken cancellationToken)
+        HardwareDraft draft, Guid? platformId, HardwareItem? existing, CancellationToken cancellationToken)
     {
         var key = HardwareModel.KeyOf(draft.Manufacturer, draft.Name!);
         var models = await store.ListModelsAsync(draft.Kind, cancellationToken);
-        if (models.FirstOrDefault(model => model.NormalizedKey == key) is { } known)
+        if (models.FirstOrDefault(model => model.NormalizedKey == key && model.PlatformId == platformId) is { } known)
         {
             return known;
         }
@@ -303,9 +322,10 @@ internal sealed class HardwareService(
         item.Working,
         item.Loans.Where(loan => loan.ReturnedOn is null).MaxBy(loan => loan.LentOn)?.Borrower,
         item.Sale is not null,
-        item.MediumCount > 1 && item.Medium is not null ? $"{item.MediumCount} x {item.Medium}" : item.Medium,
+        item.MediumCount > 1 && item.Medium is not null ? $"{item.MediumCount} x {item.Medium.Name}" : item.Medium?.Name,
         item.Model.Kind == HardwareKind.Software
-            ? string.Join(", ", item.Model.Compatibilities.OrderBy(row => row.Order).Select(row => row.MachineName ?? row.Family?.Name).Distinct())
+            ? string.Join(", ", item.Model.Compatibilities.OrderBy(row => row.Order).Select(row => row.MachineName ?? row.Family?.Name)
+                .Prepend(item.Model.Platform?.Name).OfType<string>().Distinct(StringComparer.CurrentCultureIgnoreCase))
             : null,
         item.Sale is null
             ? item.Upkeeps.Where(row => row.IsDue(DateOnly.FromDateTime(DateTime.Today))).OrderBy(row => row.PlannedOn).ThenBy(row => row.Order).FirstOrDefault()?.Task
@@ -317,7 +337,7 @@ internal sealed class HardwareService(
     [
         item.Model!.Name, item.Model.Manufacturer, item.Model.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture),
         item.Model.Family?.Name, item.Model.Category?.Name, item.Model.PeripheralType?.Name, item.Model.SoftwareType?.Name, item.Model.SoftwareGenre?.Name,
-        item.Medium, item.MediumFormat, item.HasSccChip ? "SCC" : null, item.IsMegaRom ? "MegaROM" : null, item.SoftwareVersion, item.SoftwareLanguage, item.Model.Connector, item.Model.Processor,
+        item.Model.Platform?.Name, item.Medium?.Name, item.MediumFormat, item.HasSccChip ? "SCC" : null, item.IsMegaRom ? "MegaROM" : null, item.SoftwareVersion, item.SoftwareLanguage, item.Model.Connector, item.Model.Processor,
         item.Condition?.Name, item.Location?.Name, item.KeyboardLayout, item.SerialNumber, item.Seller, item.Sale?.Buyer, item.Sale?.Note, item.Modifications, item.Notes,
         .. item.Model.Compatibilities.SelectMany(row => new[] { row.Family?.Name, row.MachineName }),
         .. item.Faults.SelectMany(row => new[] { row.Problem, row.Attempts, row.Solution }),

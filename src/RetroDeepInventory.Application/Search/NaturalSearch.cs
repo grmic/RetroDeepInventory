@@ -84,6 +84,10 @@ internal sealed partial class NaturalSearch(IHardwareStore store, IReferenceList
             _ => known.SoftwareTypes,
         };
 
+        var families = kind == HardwareKind.Software
+            ? [.. known.Platforms.Union(known.Families, StringComparer.CurrentCultureIgnoreCase)]
+            : known.Families;
+
         var said = new Sentence(sentence);
         var years = ReadYears(said);
 
@@ -92,7 +96,7 @@ internal sealed partial class NaturalSearch(IHardwareStore store, IReferenceList
         var filter = years with
         {
             Genre = genre,
-            Family = said.Take(known.Families),
+            Family = said.Take(families),
             Category = said.Take(types),
             Manufacturer = said.Take(known.Manufacturers),
             Medium = kind == HardwareKind.Software ? said.Take(known.Media) : null,
@@ -104,7 +108,7 @@ internal sealed partial class NaturalSearch(IHardwareStore store, IReferenceList
         filter = filter with
         {
             Category = filter.Category ?? said.TakePart(types),
-            Family = filter.Family ?? said.TakePart(known.Families),
+            Family = filter.Family ?? said.TakePart(families),
             Manufacturer = filter.Manufacturer ?? said.TakePart(known.Manufacturers),
             Location = filter.Location ?? said.TakePart(known.Locations),
         };

@@ -3,7 +3,7 @@ using RetroDeepInventory.Application.Localization;
 namespace RetroDeepInventory.Presentation;
 
 /// <summary>
-/// Supports et formats proposés à la saisie. La capacité est celle qui reste après formatage par la machine :
+/// Formats de support proposés à la saisie. La capacité est celle qui reste après formatage par la machine :
 /// une même disquette n'a pas la même capacité sur Amiga et sur Atari ST. L'utilisateur peut saisir autre chose.
 /// </summary>
 public static class MediaCatalog
@@ -15,9 +15,6 @@ public static class MediaCatalog
         ("Media_FiveInch", "Media_FiveInchFormats"),
         ("Media_EightInch", "Media_EightInchFormats"),
     ];
-
-    public static IReadOnlyList<string> Media =>
-        [.. Texts.List("Media_BeforeDisks"), .. Disks.Select(disk => Texts.Get(disk.Name)), .. Texts.List("Media_AfterDisks")];
 
     /// <summary>
     /// Formats de ce support, reconnu dans toutes les langues : une fiche garde le nom choisi à sa saisie.

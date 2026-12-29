@@ -137,6 +137,8 @@ public class MainWindowTests
             new FakeList<PeripheralType>([.. StarterLists.PeripheralTypes]),
             new FakeList<SoftwareType>([.. StarterLists.SoftwareTypes]),
             new FakeList<SoftwareGenre>([.. StarterLists.SoftwareGenres]),
+            new FakeList<Domain.Platform>([.. StarterLists.Platforms]),
+            new FakeList<SoftwareMedium>([.. StarterLists.Media]),
             new FakeList<Condition>(),
             new FakeList<Domain.Location>(),
             new NoTables(),

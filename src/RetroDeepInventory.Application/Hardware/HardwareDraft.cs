@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using RetroDeepInventory.Application.Attachments;
+using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Application.Hardware;
@@ -30,6 +31,16 @@ public sealed record HardwareDraft
     public string? SoftwareType { get; init; }
 
     public string? SoftwareGenre { get; init; }
+
+    /// <summary>Plate-forme d'un logiciel, par exemple MSX ou Amiga.</summary>
+    public string? Platform { get; init; }
+
+    /// <summary>
+    /// Désigne le modèle : le fabricant et le nom, plus la plate-forme d'un logiciel. Deux fiches de même clé sont deux exemplaires.
+    /// </summary>
+    [JsonIgnore]
+    public string ModelKey => HardwareModel.KeyOf(Manufacturer, Name ?? string.Empty)
+        + (Kind == HardwareKind.Software ? $"\n{ReferenceEntry.Normalize(Platform ?? string.Empty)}" : string.Empty);
 
     public string? Connector { get; init; }
 

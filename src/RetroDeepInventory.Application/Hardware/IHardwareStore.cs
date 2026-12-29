@@ -31,6 +31,7 @@ public sealed record HardwareSuggestions(
     IReadOnlyList<string> PeripheralTypes,
     IReadOnlyList<string> SoftwareTypes,
     IReadOnlyList<string> SoftwareGenres,
+    IReadOnlyList<string> Platforms,
     IReadOnlyList<string> Media,
     IReadOnlyList<string> MediumFormats,
     IReadOnlyList<string> SoftwareLanguages,

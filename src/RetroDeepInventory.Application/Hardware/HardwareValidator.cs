@@ -21,6 +21,7 @@ public enum DraftProblem
     InvalidSale,
     InvalidSpec,
     InvalidCompatibility,
+    NotAnMsxCartridge,
     TooManyRows,
 }
 
@@ -53,14 +54,14 @@ public static class HardwareValidator
 
         Require(!string.IsNullOrWhiteSpace(draft.Name), DraftProblem.NameRequired);
         Require(
-            new[] { draft.Family, draft.Category, draft.PeripheralType, draft.SoftwareType, draft.SoftwareGenre, draft.Location }
+            new[] { draft.Family, draft.Category, draft.PeripheralType, draft.SoftwareType, draft.SoftwareGenre, draft.Platform, draft.Medium, draft.Location }
                 .Concat(draft.Compatibilities.Select(compatibility => compatibility.Family))
                 .All(name => string.IsNullOrWhiteSpace(name) || ReferenceEntry.IsValidName(name)),
             DraftProblem.InvalidListName);
         Require(
             new[]
             {
-                draft.Name, draft.Manufacturer, draft.Medium, draft.MediumFormat,
+                draft.Name, draft.Manufacturer, draft.MediumFormat,
                 draft.SoftwareVersion, draft.SoftwareLanguage, draft.Connector, draft.Processor, draft.Memory, draft.Display,
                 draft.Sound, draft.BuiltInLanguage, draft.KeyboardLayout, draft.SerialNumber, draft.Seller,
                 draft.Sale?.Buyer, draft.Sale?.Contact,
@@ -102,6 +103,7 @@ public static class HardwareValidator
             draft.Compatibilities.All(compatibility =>
                 !string.IsNullOrWhiteSpace(compatibility.Family) || !string.IsNullOrWhiteSpace(compatibility.Machine)),
             DraftProblem.InvalidCompatibility);
+        Require((!draft.HasSccChip && !draft.IsMegaRom) || MsxCartridge.Is(draft), DraftProblem.NotAnMsxCartridge);
         Require(draft.Faults.All(fault => !string.IsNullOrWhiteSpace(fault.Problem)), DraftProblem.InvalidFault);
         Require(draft.Upkeeps.All(upkeep => !string.IsNullOrWhiteSpace(upkeep.Task)), DraftProblem.UpkeepTaskRequired);
         Require(draft.Loans.All(loan => !string.IsNullOrWhiteSpace(loan.Borrower)), DraftProblem.BorrowerRequired);

@@ -156,7 +156,7 @@ public sealed partial class HardwareTableViewModel : ObservableObject
             ],
             _ =>
             [
-                TableColumn.Name, TableColumn.Manufacturer, TableColumn.SoftwareType, TableColumn.SoftwareGenre, TableColumn.Compatibilities,
+                TableColumn.Name, TableColumn.Platform, TableColumn.Manufacturer, TableColumn.SoftwareType, TableColumn.SoftwareGenre,
                 TableColumn.Medium, TableColumn.MediumCount, TableColumn.Condition, TableColumn.Location,
             ],
         };

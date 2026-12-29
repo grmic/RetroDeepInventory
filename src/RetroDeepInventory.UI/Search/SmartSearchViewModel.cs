@@ -133,7 +133,7 @@ public sealed partial class SmartSearchViewModel(
             HardwareKind.Peripheral => TableColumn.PeripheralType,
             _ => TableColumn.SoftwareType,
         };
-        AddValue(TableColumn.Family, value.Family, value with { Family = null });
+        AddValue(kind == HardwareKind.Software ? TableColumn.Platform : TableColumn.Family, value.Family, value with { Family = null });
         AddValue(type, value.Category, value with { Category = null });
         AddValue(TableColumn.SoftwareGenre, value.Genre, value with { Genre = null });
         AddValue(TableColumn.Manufacturer, value.Manufacturer, value with { Manufacturer = null });

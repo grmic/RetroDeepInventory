@@ -17,6 +17,10 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
 
     public DbSet<SoftwareGenre> SoftwareGenres => Set<SoftwareGenre>();
 
+    public DbSet<Platform> Platforms => Set<Platform>();
+
+    public DbSet<SoftwareMedium> SoftwareMedia => Set<SoftwareMedium>();
+
     public DbSet<Condition> Conditions => Set<Condition>();
 
     public DbSet<Location> Locations => Set<Location>();
@@ -34,6 +38,8 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
             .Include(item => item.Model!.PeripheralType)
             .Include(item => item.Model!.SoftwareType)
             .Include(item => item.Model!.SoftwareGenre)
+            .Include(item => item.Model!.Platform)
+            .Include(item => item.Medium)
             .Include(item => item.Model!.Compatibilities).ThenInclude(row => row.Family)
             .Include(item => item.Model!.Specs)
             .Include(item => item.Location)
@@ -52,6 +58,8 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
         ConfigureReferenceList<PeripheralType>(modelBuilder, "PeripheralTypes");
         ConfigureReferenceList<SoftwareType>(modelBuilder, "SoftwareTypes");
         ConfigureReferenceList<SoftwareGenre>(modelBuilder, "SoftwareGenres");
+        ConfigureReferenceList<Platform>(modelBuilder, "Platforms");
+        ConfigureReferenceList<SoftwareMedium>(modelBuilder, "SoftwareMedia");
         ConfigureReferenceList<Condition>(modelBuilder, "Conditions");
         ConfigureReferenceList<Location>(modelBuilder, "Locations");
         modelBuilder.Entity<Setting>().HasKey(setting => setting.Key);
@@ -98,12 +106,15 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
     private static void ConfigureModel(EntityTypeBuilder<HardwareModel> model)
     {
         model.Property(row => row.Id).ValueGeneratedNever();
-        model.HasIndex(row => new { row.Kind, row.NormalizedKey }).IsUnique();
+        model.HasIndex(row => new { row.Kind, row.NormalizedKey }).IsUnique().HasFilter($"\"Kind\" <> {(int)HardwareKind.Software}");
+        model.HasIndex(row => new { row.Kind, row.NormalizedKey, row.PlatformId }).IsUnique()
+            .HasFilter($"\"Kind\" = {(int)HardwareKind.Software}");
         model.HasOne(row => row.Family).WithMany().HasForeignKey(row => row.FamilyId).OnDelete(DeleteBehavior.Restrict);
         model.HasOne(row => row.Category).WithMany().HasForeignKey(row => row.CategoryId).OnDelete(DeleteBehavior.Restrict);
         model.HasOne(row => row.PeripheralType).WithMany().HasForeignKey(row => row.PeripheralTypeId).OnDelete(DeleteBehavior.Restrict);
         model.HasOne(row => row.SoftwareType).WithMany().HasForeignKey(row => row.SoftwareTypeId).OnDelete(DeleteBehavior.Restrict);
         model.HasOne(row => row.SoftwareGenre).WithMany().HasForeignKey(row => row.SoftwareGenreId).OnDelete(DeleteBehavior.Restrict);
+        model.HasOne(row => row.Platform).WithMany().HasForeignKey(row => row.PlatformId).OnDelete(DeleteBehavior.Restrict);
         model.HasMany(row => row.Compatibilities).WithOne().HasForeignKey(row => row.ModelId).OnDelete(DeleteBehavior.Cascade);
         model.HasMany(row => row.Specs).WithOne().HasForeignKey(row => row.ModelId).OnDelete(DeleteBehavior.Cascade);
     }
@@ -114,6 +125,7 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
         item.HasOne(row => row.Model).WithMany().HasForeignKey(row => row.ModelId).OnDelete(DeleteBehavior.Restrict);
         item.HasOne(row => row.Condition).WithMany().HasForeignKey(row => row.ConditionId).OnDelete(DeleteBehavior.Restrict);
         item.HasOne(row => row.BoxCondition).WithMany().HasForeignKey(row => row.BoxConditionId).OnDelete(DeleteBehavior.Restrict);
+        item.HasOne(row => row.Medium).WithMany().HasForeignKey(row => row.MediumId).OnDelete(DeleteBehavior.Restrict);
         item.HasOne(row => row.Location).WithMany().HasForeignKey(row => row.LocationId).OnDelete(DeleteBehavior.Restrict);
         item.HasMany(row => row.Loans).WithOne().HasForeignKey(row => row.ItemId).OnDelete(DeleteBehavior.Cascade);
         item.HasOne(row => row.Sale).WithOne().HasForeignKey<Sale>(row => row.ItemId).OnDelete(DeleteBehavior.Cascade);

@@ -67,6 +67,33 @@ public sealed class HardwareTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task One_name_can_have_several_platforms_and_several_copies()
+    {
+        var msx = new HardwareDraft { Kind = HardwareKind.Software, Name = "Pac-Man", Manufacturer = "Namco", Platform = "MSX", Medium = "Cartouche", IsMegaRom = true, Year = 1984 };
+        var ids = new List<Guid>();
+        foreach (var draft in new[] { msx, msx, msx with { Platform = "Commodore 64", Medium = "Cassette", IsMegaRom = false, Year = 1983 } })
+        {
+            ids.Add((await Service.SaveAsync(draft, false, None)).Id!.Value);
+        }
+
+        Assert.Equal(3, ids.Distinct().Count());
+        Assert.Equal(2, (await Service.GetKnownModelsAsync(HardwareKind.Software, None)).Count);
+        var commodore = (await Service.GetAsync(ids[2], None))!;
+        Assert.NotNull((await Service.SaveAsync(commodore with { Year = 1982 }, false, None)).Id);
+        Assert.Equal((1984, true), ((await Service.GetAsync(ids[0], None))!.Year, (await Service.GetAsync(ids[1], None))!.IsMegaRom));
+
+        // Corriger la plate-forme d'un exemplaire ne change pas l'autre.
+        var second = (await Service.GetAsync(ids[1], None))!;
+        Assert.NotNull((await Service.SaveAsync(second with { Platform = "MSX2" }, false, None)).Id);
+        Assert.Equal("MSX", (await Service.GetAsync(ids[0], None))!.Platform);
+
+        var machine = (await Service.SaveAsync(C64, false, None)).Id!.Value;
+        Assert.Equal(ids[2], Assert.Single(await Service.FindCompatibleAsync(machine, HardwareKind.Software, None)).Id);
+        var unknown = await Service.SaveAsync(msx with { Platform = "Vectrex", Medium = "ROM soudée", IsMegaRom = false }, false, None);
+        Assert.Equal([NewEntryList.Platform, NewEntryList.Medium], unknown.ToConfirm.Select(entry => entry.List));
+    }
+
+    [Fact]
     public async Task Complete_record_survives_saving_and_editing()
     {
         var states = await _database.Get<IReferenceListService<Condition>>().ListAsync(None);

@@ -1518,12 +1518,6 @@
   <data name="Media_EightInch" xml:space="preserve">
     <value>8-inch floppy disk</value>
   </data>
-  <data name="Media_BeforeDisks" xml:space="preserve">
-    <value>Cassette|Cartridge</value>
-  </data>
-  <data name="Media_AfterDisks" xml:space="preserve">
-    <value>CD-ROM|Punched card|Printed listing|File</value>
-  </data>
   <data name="Media_ThreeInchFormats" xml:space="preserve">
     <value>Amstrad CPC data, 178 KB per side|Amstrad CPC system, 169 KB per side|Amstrad PCW and Spectrum +3, 173 KB per side|Amstrad PCW double density, 706 KB</value>
   </data>
@@ -1877,5 +1871,32 @@ Give it to this person. It will not be shown again, and they will have to replac
   </data>
   <data name="Web_BackupFailed" xml:space="preserve">
     <value>The backup failed: {0}</value>
+  </data>
+  <data name="Software_Platform" xml:space="preserve">
+    <value>Platform</value>
+  </data>
+  <data name="Software_PlatformField" xml:space="preserve">
+    <value>Platform (MSX, Amiga, Commodore 64…)</value>
+  </data>
+  <data name="Platforms_Title" xml:space="preserve">
+    <value>Platforms</value>
+  </data>
+  <data name="Platforms_Hint" xml:space="preserve">
+    <value>MSX, Amiga, Commodore 64…</value>
+  </data>
+  <data name="SoftwareMedia_Title" xml:space="preserve">
+    <value>Media</value>
+  </data>
+  <data name="SoftwareMedia_Hint" xml:space="preserve">
+    <value>Cassette, floppy disk, cartridge, software ROM…</value>
+  </data>
+  <data name="Hardware_NewPlatform" xml:space="preserve">
+    <value>The platform “{0}” does not exist yet.</value>
+  </data>
+  <data name="Hardware_NewMedium" xml:space="preserve">
+    <value>The medium “{0}” does not exist yet.</value>
+  </data>
+  <data name="Problem_NotAnMsxCartridge" xml:space="preserve">
+    <value>The SCC and MegaROM boxes need the “Cartridge” medium and the MSX or MSX2 platform.</value>
   </data>
 </root>

@@ -10,7 +10,7 @@ public sealed record HardwareFilter
     /// <summary>Mots à trouver tous, sans tenir compte des majuscules ni des accents.</summary>
     public string? Words { get; init; }
 
-    /// <summary>Famille de l'appareil, ou famille compatible d'un périphérique ou d'un logiciel.</summary>
+    /// <summary>Famille de l'appareil, plate-forme d'un logiciel, ou famille compatible de l'un ou de l'autre.</summary>
     public string? Family { get; init; }
 
     /// <summary>Catégorie de machine, type de périphérique ou type de logiciel.</summary>
@@ -46,7 +46,7 @@ public sealed record HardwareFilter
     {
         ArgumentNullException.ThrowIfNull(item);
         var model = item.Model!;
-        return (Family is null || Same(Family, model.Family?.Name) || model.Compatibilities.Exists(row => Same(Family, row.Family?.Name)))
+        return (Family is null || Same(Family, model.Family?.Name) || Same(Family, model.Platform?.Name) || model.Compatibilities.Exists(row => Same(Family, row.Family?.Name)))
             && (Category is null || Same(Category, model.Category?.Name ?? model.PeripheralType?.Name ?? model.SoftwareType?.Name))
             && (Genre is null || Same(Genre, model.SoftwareGenre?.Name))
             && (Manufacturer is null || Same(Manufacturer, model.Manufacturer))
@@ -55,7 +55,7 @@ public sealed record HardwareFilter
             && (Working is null || item.Working == Working)
             && (Condition is null || Same(Condition, item.Condition?.Name))
             && (HasOriginalBox is null || item.HasOriginalBox == HasOriginalBox)
-            && (Medium is null || Same(Medium, item.Medium))
+            && (Medium is null || Same(Medium, item.Medium?.Name))
             && (Location is null || Same(Location, item.Location?.Name))
             && (IsLent is null || item.Loans.Exists(loan => loan.ReturnedOn is null) == IsLent)
             && (UpkeepDueOn is not { } day || (item.Sale is null && item.Upkeeps.Exists(row => row.IsDue(day))))

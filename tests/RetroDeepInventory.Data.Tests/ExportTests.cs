@@ -169,7 +169,7 @@ public sealed class ExportTests : IAsyncLifetime
             "HardwareModel.Sound", "HardwareModel.Ports", "HardwareModel.BuiltInLanguage",
             "ModelSpec.Name", "ModelSpec.Value",
             "Compatibility.MachineName", "Compatibility.NormalizedMachineName",
-            "HardwareItem.KeyboardLayout", "HardwareItem.Medium", "HardwareItem.MediumFormat", "HardwareItem.SoftwareVersion", "HardwareItem.SoftwareLanguage",
+            "HardwareItem.KeyboardLayout", "HardwareItem.MediumFormat", "HardwareItem.SoftwareVersion", "HardwareItem.SoftwareLanguage",
             "Accessory.Name", "Accessory.Function", "Accessory.Characteristics", "Accessory.UsedWith",
             "Loan.LentOn", "Loan.DueOn", "Loan.ReturnedOn", "Sale.SoldOn",
         ];

@@ -53,6 +53,16 @@ internal sealed class SqliteStorageInitializer(
                 .Where(entry => !knownTypes.Contains(entry.NormalizedName)));
             context.SoftwareGenres.AddRange(AppLanguage.In(language, () => StarterLists.SoftwareGenres).Select(name => new SoftwareGenre(name)));
         }, cancellationToken);
+
+        var knownPlatforms = await context.Platforms.Select(entry => entry.NormalizedName).ToListAsync(cancellationToken);
+        var knownMedia = await context.SoftwareMedia.Select(entry => entry.NormalizedName).ToListAsync(cancellationToken);
+        await AddOnceAsync(context, Setting.StarterPlatformsAndMediaAdded, () =>
+        {
+            context.Platforms.AddRange(AppLanguage.In(language, () => StarterLists.Platforms).Select(name => new Platform(name))
+                .Where(entry => !knownPlatforms.Contains(entry.NormalizedName)));
+            context.SoftwareMedia.AddRange(AppLanguage.In(language, () => StarterLists.Media).Select(name => new SoftwareMedium(name))
+                .Where(entry => !knownMedia.Contains(entry.NormalizedName)));
+        }, cancellationToken);
     }
 
     /// <summary>Garde une copie de la base avant de changer sa structure.</summary>

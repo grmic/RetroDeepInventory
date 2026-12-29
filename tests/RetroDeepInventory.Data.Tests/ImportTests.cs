@@ -107,7 +107,7 @@ public sealed class ImportTests : IAsyncLifetime
     [InlineData("UPDATE HardwareItems SET PurchaseDate = 'hier'")]
     [InlineData("UPDATE HardwareModels SET Kind = 9")]
     [InlineData("UPDATE HardwareItems SET MediumCount = -1")]
-    [InlineData("UPDATE HardwareItems SET Medium = printf('%.300c', 'x')")]
+    [InlineData("UPDATE SoftwareMedia SET Name = printf('%.300c', 'x')")]
     [InlineData("UPDATE HardwareModels SET Name = ''")]
     [InlineData("UPDATE HardwareModels SET Year = 3")]
     [InlineData("UPDATE HardwareModels SET NormalizedKey = 'autre' WHERE Kind = 1")]
@@ -137,7 +137,6 @@ public sealed class ImportTests : IAsyncLifetime
             DROP TABLE ConversationMessages;
             DROP TABLE Conversations;
             DROP TABLE Upkeeps;
-            ALTER TABLE HardwareItems DROP COLUMN Medium;
             ALTER TABLE HardwareItems DROP COLUMN MediumCount;
             ALTER TABLE HardwareItems DROP COLUMN MediumFormat;
             ALTER TABLE HardwareItems DROP COLUMN HasSccChip;
@@ -145,7 +144,8 @@ public sealed class ImportTests : IAsyncLifetime
             ALTER TABLE HardwareItems DROP COLUMN SoftwareVersion;
             ALTER TABLE HardwareItems DROP COLUMN SoftwareLanguage;
             DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%Software' OR MigrationId LIKE '%MediumFormats' OR MigrationId LIKE '%PeripheralTypes'
-                OR MigrationId LIKE '%MsxCartridges' OR MigrationId LIKE '%Conversations' OR MigrationId LIKE '%Upkeeps' OR MigrationId LIKE '%SoftwareGenres';
+                OR MigrationId LIKE '%MsxCartridges' OR MigrationId LIKE '%Conversations' OR MigrationId LIKE '%Upkeeps' OR MigrationId LIKE '%SoftwareGenres'
+                OR MigrationId LIKE '%PlatformsAndMedia';
             ALTER TABLE HardwareModels ADD COLUMN PeripheralType TEXT;
             UPDATE HardwareModels SET PeripheralType = ' écran ' WHERE Kind = 2;
             DELETE FROM PeripheralTypes
@@ -158,6 +158,34 @@ public sealed class ImportTests : IAsyncLifetime
         Assert.Equal("écran", Assert.Single(await _target.Get<IReferenceListService<PeripheralType>>().ListAsync(None)).Name);
         var peripheral = Assert.Single(await _target.Get<IHardwareService>().SearchAsync(HardwareKind.Peripheral, null, None));
         Assert.Equal("écran", (await _target.Get<IHardwareService>().GetAsync(peripheral.Id, None))!.PeripheralType);
+    }
+
+    [Fact]
+    public async Task Older_software_receives_its_medium_and_its_only_platform()
+    {
+        HardwareDraft Program(string name, string medium, params CompatibilityDraft[] rows) =>
+            new() { Kind = HardwareKind.Software, Name = name, Medium = medium, Compatibilities = rows };
+        await AddAsync(_source, Program("Nemesis 2", "Cartouche", new CompatibilityDraft("MSX", null, null)) with { HasSccChip = true });
+        await AddAsync(_source, Program("Pac-Man", "Cassette", new CompatibilityDraft("Commodore", "Commodore 64", null)));
+        await AddAsync(_source, Program("Elite", "Cassette", new("Acorn", null, null), new("Commodore", null, null)));
+        var archive = await RewriteAsync("""
+            PRAGMA foreign_keys = OFF;
+            ALTER TABLE HardwareItems RENAME COLUMN MediumId TO Medium;
+            UPDATE HardwareItems SET Medium = (SELECT ' ' || Name FROM SoftwareMedia WHERE Id = Medium);
+            DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%PlatformsAndMedia'
+            """);
+        using var verified = await Import.VerifyAsync(new MemoryStream(archive), null, None);
+        await Import.ReplaceCollectionAsync(verified, None);
+
+        var service = _target.Get<IHardwareService>();
+        async Task<HardwareDraft> OpenAsync(string name) =>
+            (await service.GetAsync(Assert.Single(await service.SearchAsync(HardwareKind.Software, name, None)).Id, None))!;
+        var (nemesis, pacman, elite) = (await OpenAsync("Nemesis"), await OpenAsync("Pac-Man"), await OpenAsync("Elite"));
+        Assert.Equal(("MSX", "Cartouche", true), (nemesis.Platform, nemesis.Medium, nemesis.HasSccChip));
+        Assert.Equal(("Commodore 64", "Cassette"), (pacman.Platform, pacman.Medium));
+        Assert.Equal((null, "Cassette", 2), (elite.Platform, elite.Medium, elite.Compatibilities.Count));
+        Assert.NotNull((await service.SaveAsync(elite with { Platform = "BBC Micro" }, true, None)).Id);
+        Assert.Equal("BBC Micro", (await OpenAsync("Elite")).Platform);
     }
 
     [Fact]

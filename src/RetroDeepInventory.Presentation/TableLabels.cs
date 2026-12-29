@@ -83,6 +83,7 @@ public static class TableLabels
         TableColumn.Category => "Hardware_Category",
         TableColumn.PeripheralType or TableColumn.SoftwareType => "Table_Type",
         TableColumn.SoftwareGenre => "Software_Genre",
+        TableColumn.Platform => "Software_Platform",
         TableColumn.Connector => "Hardware_Connector",
         TableColumn.Processor => "Hardware_Processor",
         TableColumn.Memory => "Hardware_Memory",

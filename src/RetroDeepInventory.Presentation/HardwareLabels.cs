@@ -27,6 +27,8 @@ public static class HardwareLabels
                 NewEntryList.Category => "Hardware_NewCategory",
                 NewEntryList.SoftwareType => "Hardware_NewSoftwareType",
                 NewEntryList.SoftwareGenre => "Hardware_NewSoftwareGenre",
+                NewEntryList.Platform => "Hardware_NewPlatform",
+                NewEntryList.Medium => "Hardware_NewMedium",
                 _ => "Hardware_NewPeripheralType",
             },
             entry.Name);
@@ -60,6 +62,7 @@ public static class HardwareLabels
         DraftProblem.InvalidLoanDates => Texts.Get("Problem_InvalidLoanDates"),
         DraftProblem.InvalidSale => Texts.Get("Problem_InvalidSale"),
         DraftProblem.InvalidSpec => Texts.Get("Problem_InvalidSpec"),
+        DraftProblem.NotAnMsxCartridge => Texts.Get("Problem_NotAnMsxCartridge"),
         DraftProblem.InvalidCompatibility => Texts.Get("Problem_InvalidCompatibility"),
         DraftProblem.TooManyRows => Texts.Format("Problem_TooManyRows", HardwareValidator.MaxRows),
         _ => throw new ArgumentOutOfRangeException(nameof(problem)),

@@ -120,6 +120,29 @@ public sealed class EditTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_msx_cartridge_keeps_its_boxes()
+    {
+        using var browser = await _site.SignInAsync("Zem");
+        const string page = "/nouvelle-fiche/logiciels";
+        var refused = await browser.SubmitAsync(page, null, ("nom", "Salamander"), ("support", "Cartouche"), ("scc", "oui"), ("megarom", "oui"));
+        var html = await refused.Content.ReadAsStringAsync(None);
+        Assert.Contains("role=\"alert\"", html, StringComparison.Ordinal);
+        Assert.Empty(await Hardware.SearchAsync(HardwareKind.Software, null, None));
+
+        await browser.SubmitAsync(page, html, ("plate-forme", "MSX"));
+        var id = Assert.Single(await Hardware.SearchAsync(HardwareKind.Software, null, None)).Id;
+        await AssertSavedAsync(await browser.SubmitAsync($"/fiche/{id}/modifier", null, ("notes", "Relue")), id);
+        var draft = (await Hardware.GetAsync(id, None))!;
+        Assert.Equal(("MSX", true, true, "Relue"), (draft.Platform, draft.HasSccChip, draft.IsMegaRom, draft.Notes));
+
+        await browser.SubmitAsync(page, null, ("nom", "Salamander"), ("plate-forme", "Amiga"));
+        await browser.SubmitAsync(page, null, ("nom", "Salamander"), ("plate-forme", "MSX"));
+        Assert.Equal(["Amiga", "MSX", "MSX"],
+            (await Hardware.SearchAsync(HardwareKind.Software, null, None)).Select(item => item.WorksWith).Order(StringComparer.Ordinal));
+        Assert.Contains("MSX", await browser.ReadAsync("/logiciels"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Refused_values_stay_on_the_page()
     {
         using var browser = await _site.SignInAsync("Zem");
@@ -210,7 +233,7 @@ public sealed class EditTests : IAsyncLifetime
         {
             HardwareKind.Machine => draft with { Family = "Atari", Category = "Ordinateur", Processor = "68000", Memory = "1 Mo", Display = "640×400", Sound = "YM2149", Ports = "MIDI\nRS-232", BuiltInLanguage = "BASIC", KeyboardLayout = "QWERTZ", Modifications = "TOS 2.06" },
             HardwareKind.Peripheral => draft with { Family = "Atari", PeripheralType = "Lecteur", Connector = "DB-25", Display = "Voyant", Sound = "Aucun", Ports = "DMA", KeyboardLayout = "AZERTY", Modifications = "Gotek", Compatibilities = [new("Atari", "520 ST", "Câble")] },
-            _ => draft with { SoftwareType = "Jeu", SoftwareGenre = "Tir", Medium = "Cartouche", MediumCount = 2, MediumFormat = "128 Ko", HasSccChip = true, IsMegaRom = true, SoftwareVersion = "1.0", SoftwareLanguage = "Japonais", Compatibilities = [new("MSX", null, null)] },
+            _ => draft with { SoftwareType = "Jeu", SoftwareGenre = "Tir", Platform = "MSX2", Medium = "Cartouche", MediumCount = 2, MediumFormat = "128 Ko", HasSccChip = true, IsMegaRom = true, SoftwareVersion = "1.0", SoftwareLanguage = "Japonais", Compatibilities = [new("MSX", null, null)] },
         };
     }
 }

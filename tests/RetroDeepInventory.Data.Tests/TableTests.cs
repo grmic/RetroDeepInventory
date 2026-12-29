@@ -173,13 +173,32 @@ public sealed class TableTests : IAsyncLifetime
     public async Task Only_an_msx_cartridge_has_a_sound_chip_and_a_megarom(string machine, string medium, bool expected)
     {
         var csv = $"Name;Compatibilities;Medium;HasSccChip;IsMegaRom\nNemesis 2;{machine};{medium};{Labels.Yes};{Labels.Yes}\n";
-        await Tables.ImportAsync(
-            await Tables.ReadAsync(new MemoryStream(Encoding.UTF8.GetBytes(csv)), HardwareKind.Software, Labels, None), None);
+        var content = await Tables.ReadAsync(new MemoryStream(Encoding.UTF8.GetBytes(csv)), HardwareKind.Software, Labels, None);
+        if (!expected)
+        {
+            // Une case cochée n'est jamais perdue sans le dire.
+            Assert.Equal(DraftProblem.NotAnMsxCartridge, Assert.Single(content.Issues).Problem);
+            return;
+        }
+
+        await Tables.ImportAsync(content, None);
 
         var found = await Hardware.SearchAsync(HardwareKind.Software, "scc megarom", None);
-        Assert.Equal(expected ? 1 : 0, found.Count);
+        Assert.Single(found);
         var saved = await Hardware.GetAsync(Assert.Single(await Hardware.SearchAsync(HardwareKind.Software, null, None)).Id, None);
-        Assert.Equal((expected, expected), (saved!.HasSccChip, saved.IsMegaRom));
+        Assert.Equal((true, true), (saved!.HasSccChip, saved.IsMegaRom));
+    }
+
+    [Fact]
+    public async Task Each_platform_and_each_copy_has_its_own_row()
+    {
+        var csv = "Name;Platform;Medium;Year\nPac-Man;MSX;Cartouche;1984\nPac-Man;Commodore 64;Cassette;1983\nPac-Man;MSX;Cartouche;\n";
+        await Tables.ImportAsync(
+            await Tables.ReadAsync(new MemoryStream(Encoding.UTF8.GetBytes(csv)), HardwareKind.Software, Labels, None), None);
+        Assert.Equal(3, (await Hardware.SearchAsync(HardwareKind.Software, "pac-man", None)).Count);
+        var copies = await Hardware.SearchAsync(HardwareKind.Software, "msx", None);
+        Assert.Equal(["MSX", "MSX"], copies.Select(item => item.WorksWith));
+        Assert.All(copies, item => Assert.Equal(1984, Hardware.GetAsync(item.Id, None).Result!.Year));
     }
 
     [Fact]

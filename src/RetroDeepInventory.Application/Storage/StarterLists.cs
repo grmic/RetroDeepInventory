@@ -40,6 +40,26 @@ public static class StarterLists
 
     public static IReadOnlyList<string> SoftwareGenres => AppLanguage.IsEnglish ? GenreNames.English : GenreNames.French;
 
+    public static IReadOnlyList<string> Platforms =>
+    [
+        "Acorn Electron", "Amiga", "Amstrad CPC", "Amstrad PCW", "Apple II", "Atari 2600", AppLanguage.IsEnglish ? "Atari 8-bit" : "Atari 8 bits",
+        "Atari ST", "BBC Micro", "ColecoVision", "Commodore 64", "Commodore VIC-20", "CP/M", "Game Boy", "Intellivision", "Macintosh",
+        "Master System", "Mega Drive", "MS-DOS", "MSX", "MSX2", "NES", "Oric", "Super Nintendo", "Thomson MO", "Thomson TO", "TI-99/4A",
+        "TRS-80", "Windows", "ZX Spectrum", "ZX81",
+    ];
+
+    public static IReadOnlyList<string> Media => AppLanguage.IsEnglish
+        ?
+        [
+            "3-inch floppy disk", "3.5-inch floppy disk", "5.25-inch floppy disk", "8-inch floppy disk", "Cartridge", "Cassette", "CD-ROM",
+            "File", "Memory card", "Printed listing", "Punched card", "Software ROM",
+        ]
+        :
+        [
+            "Carte mémoire", "Carte perforée", "Cartouche", "Cassette", "CD-ROM", "Disquette 3 pouces", "Disquette 3,5 pouces",
+            "Disquette 5,25 pouces", "Disquette 8 pouces", "Fichier", "Listing imprimé", "ROM logiciel",
+        ];
+
     /// <summary>États, du meilleur au moins bon.</summary>
     public static IReadOnlyList<string> Conditions => AppLanguage.IsEnglish
         ? ["New", "Like new", "Very good", "Good", "Worn", "Damaged", "For parts"]

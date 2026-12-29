@@ -130,6 +130,7 @@ internal static class ChatPrompts
         Add("Famille", record.Family);
         Add("Catégorie", record.Category ?? record.PeripheralType ?? record.SoftwareType);
         Add("Genre", record.SoftwareGenre);
+        Add("Plate-forme", record.Platform);
         Add("Fonctionnement", record.Working switch
         {
             WorkingState.Working => "fonctionne",

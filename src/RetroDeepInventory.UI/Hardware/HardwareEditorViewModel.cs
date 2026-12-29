@@ -50,6 +50,9 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     private string? _softwareGenre;
 
     [ObservableProperty]
+    private string? _platform;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MediumFormats))]
     private string? _medium;
 
@@ -189,7 +192,6 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
             [.. UsualKeyboardLayouts.Union(suggestions.KeyboardLayouts, StringComparer.CurrentCultureIgnoreCase)];
         Connectors = [.. Texts.List("Hardware_UsualConnectors").Union(suggestions.Connectors, StringComparer.CurrentCultureIgnoreCase)];
         UpkeepTasks = [.. Texts.List("Upkeep_UsualTasks").Union(suggestions.UpkeepTasks, StringComparer.CurrentCultureIgnoreCase)];
-        Media = [.. MediaCatalog.Media.Union(suggestions.Media, StringComparer.CurrentCultureIgnoreCase)];
         ModelNames = NamesOf(models);
         Conditions =
         [
@@ -199,7 +201,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         _searchCountry = CountryChoice(suggestions.LastCountry);
 
         FillModel(draft);
-        _filledModel = draft.Id is null ? null : HardwareModel.KeyOf(draft.Manufacturer, draft.Name ?? string.Empty);
+        _filledModel = draft.Id is null ? null : draft.ModelKey;
         KeyboardLayout = draft.KeyboardLayout;
         Medium = draft.Medium;
         MediumCount = draft.MediumCount;
@@ -387,8 +389,6 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     public IReadOnlyList<string> Connectors { get; }
 
-    public IReadOnlyList<string> Media { get; }
-
     /// <summary>Formats du support choisi, par exemple ceux des disquettes 3 pouces.</summary>
     public IReadOnlyList<string> MediumFormats => MediaCatalog.FormatsOf(Medium, Suggestions.MediumFormats);
 
@@ -439,7 +439,15 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
             ? Name ?? string.Empty
             : $"{Manufacturer} {Name}";
 
-    public HardwareDraft ToDraft() => new()
+    public HardwareDraft ToDraft()
+    {
+        var draft = ReadFields();
+
+        // Les cases SCC et MegaROM, cachées pour un autre support, ne comptent plus.
+        return MsxCartridge.Is(draft) ? draft : draft with { HasSccChip = false, IsMegaRom = false };
+    }
+
+    private HardwareDraft ReadFields() => new()
     {
         Id = _original.Id,
         Version = _original.Version,
@@ -452,6 +460,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         PeripheralType = Clean(PeripheralType),
         SoftwareType = Clean(SoftwareType),
         SoftwareGenre = Clean(SoftwareGenre),
+        Platform = Clean(Platform),
         Connector = Clean(Connector),
         Processor = Clean(Processor),
         Memory = Clean(Memory),
@@ -532,21 +541,20 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     partial void OnManufacturerChanged(string? value) => FillFromKnownModel();
 
+    partial void OnPlatformChanged(string? value) => FillFromKnownModel();
+
     partial void OnSearchCountryChanged(Choice<string> value) => OnPropertyChanged(nameof(SearchSites));
 
     private void FillFromKnownModel()
     {
-        if (_isLoading || string.IsNullOrWhiteSpace(Name))
+        if (_isLoading)
         {
             return;
         }
 
-        var name = ReferenceEntry.Normalize(Name);
-        var matches = _models.Where(model => ReferenceEntry.Normalize(model.Name) == name).ToList();
-        var known = string.IsNullOrWhiteSpace(Manufacturer)
-            ? matches.Count == 1 ? matches[0] : null
-            : matches.Find(model => HardwareModel.KeyOf(model.Manufacturer, model.Name) == HardwareModel.KeyOf(Manufacturer, Name));
-        var key = known is null ? null : HardwareModel.KeyOf(known.Manufacturer, known.Name);
+        var known = KnownModel.Find(
+            _models, new HardwareDraft { Kind = _original.Kind, Name = Name, Manufacturer = Manufacturer, Platform = Platform });
+        var key = known?.Template.ModelKey;
         if (known is null || key == _filledModel)
         {
             return;
@@ -569,6 +577,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         PeripheralType = draft.PeripheralType;
         SoftwareType = draft.SoftwareType;
         SoftwareGenre = draft.SoftwareGenre;
+        Platform = draft.Platform;
         Connector = draft.Connector;
         Processor = draft.Processor;
         Memory = draft.Memory;

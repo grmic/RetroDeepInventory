@@ -423,10 +423,10 @@ public sealed class HardwarePageTests : IDisposable
         await AddAsync(main.Software, editor =>
         {
             editor.Name = "Nemesis 2";
+            editor.Manufacturer = "Konami";
             editor.Medium = "Cartouche";
             Assert.False(editor.IsMsxCartridge);
-            editor.AddCompatibilityCommand.Execute(null);
-            editor.Compatibilities[0].Family = "MSX";
+            editor.Platform = "MSX";
             Assert.True(editor.IsMsxCartridge);
             editor.HasSccChip = true;
             editor.IsMegaRom = true;
@@ -442,6 +442,21 @@ public sealed class HardwarePageTests : IDisposable
         Assert.False(editor.IsMsxCartridge);
         editor.Medium = "Cartouche";
         Assert.False(main.Software.HasUnsavedChanges);
+
+        // Même nom, autre plate-forme : une autre fiche, sans les données de la première.
+        await AddAsync(main.Software, editor =>
+        {
+            editor.Name = "Nemesis 2";
+            editor.Platform = "Commodore 64";
+            Assert.Null(editor.Year);
+            editor.Medium = "Cassette";
+        });
+        Assert.Equal(2, main.Software.Items.Count);
+        await main.Software.CreateCommand.ExecuteAsync(null);
+        main.Software.Editor!.Name = "Nemesis 2";
+        Assert.Null(main.Software.Editor.Manufacturer);
+        main.Software.Editor.Platform = "MSX";
+        Assert.Equal("Konami", main.Software.Editor.Manufacturer);
     }
 
     [AvaloniaFact]

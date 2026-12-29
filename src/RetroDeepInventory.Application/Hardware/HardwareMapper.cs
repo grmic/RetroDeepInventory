@@ -18,6 +18,7 @@ internal static class HardwareMapper
         PeripheralType = model.PeripheralType?.Name,
         SoftwareType = model.SoftwareType?.Name,
         SoftwareGenre = model.SoftwareGenre?.Name,
+        Platform = model.Platform?.Name,
         Connector = model.Connector,
         Processor = model.Processor,
         Memory = model.Memory,
@@ -34,7 +35,7 @@ internal static class HardwareMapper
     {
         Id = item.Id,
         KeyboardLayout = item.KeyboardLayout,
-        Medium = item.Medium,
+        Medium = item.Medium?.Name,
         MediumCount = item.MediumCount,
         MediumFormat = item.MediumFormat,
         HasSccChip = item.HasSccChip,
@@ -85,7 +86,7 @@ internal static class HardwareMapper
 
     public static void Apply(
         HardwareDraft draft, HardwareModel model, Func<string?, Guid?> findFamily, Guid? categoryId, Guid? peripheralTypeId,
-        Guid? softwareTypeId, Guid? softwareGenreId)
+        Guid? softwareTypeId, Guid? softwareGenreId, Guid? platformId)
     {
         model.Name = draft.Name!.Trim();
         model.Manufacturer = Clean(draft.Manufacturer);
@@ -101,6 +102,8 @@ internal static class HardwareMapper
         model.SoftwareTypeId = softwareTypeId;
         model.SoftwareGenre = null;
         model.SoftwareGenreId = softwareGenreId;
+        model.Platform = null;
+        model.PlatformId = platformId;
         model.Connector = draft.Kind == HardwareKind.Peripheral ? Clean(draft.Connector) : null;
         model.Processor = Clean(draft.Processor);
         model.Memory = Clean(draft.Memory);
@@ -135,21 +138,21 @@ internal static class HardwareMapper
         HardwareDraft draft,
         Guid modelId,
         Guid? locationId,
+        Guid? mediumId,
         HardwareItem? existing,
         Dictionary<Guid, StoredFile> newFiles)
     {
         var isSoftware = draft.Kind == HardwareKind.Software;
-        var isMsxCartridge = MsxCartridge.Is(draft);
         var item = new HardwareItem
         {
             Id = existing?.Id ?? Guid.CreateVersion7(),
             ModelId = modelId,
             KeyboardLayout = Clean(draft.KeyboardLayout),
-            Medium = isSoftware ? Clean(draft.Medium) : null,
+            MediumId = mediumId,
             MediumCount = isSoftware ? draft.MediumCount : null,
             MediumFormat = isSoftware ? Clean(draft.MediumFormat) : null,
-            HasSccChip = draft.HasSccChip && isMsxCartridge,
-            IsMegaRom = draft.IsMegaRom && isMsxCartridge,
+            HasSccChip = draft.HasSccChip,
+            IsMegaRom = draft.IsMegaRom,
             SoftwareVersion = isSoftware ? Clean(draft.SoftwareVersion) : null,
             SoftwareLanguage = isSoftware ? Clean(draft.SoftwareLanguage) : null,
             SerialNumber = Clean(draft.SerialNumber),

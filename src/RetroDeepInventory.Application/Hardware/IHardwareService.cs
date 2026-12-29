@@ -11,7 +11,30 @@ public sealed record HardwareSummary(
     string? Genre = null, Guid? PhotoId = null);
 
 /// <summary>Modèle connu : le choisir remplit la fiche technique.</summary>
-public sealed record KnownModel(string Name, string? Manufacturer, HardwareDraft Template);
+public sealed record KnownModel(string Name, string? Manufacturer, HardwareDraft Template)
+{
+    /// <summary>
+    /// Modèle désigné par la saisie. Sans fabricant, un nom porté par un seul modèle suffit.
+    /// Un logiciel doit aussi avoir la même plate-forme : Pac-Man sur MSX ne remplit pas la fiche de Pac-Man sur Commodore 64.
+    /// </summary>
+    public static KnownModel? Find(IReadOnlyList<KnownModel> models, HardwareDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(models);
+        ArgumentNullException.ThrowIfNull(draft);
+        if (string.IsNullOrWhiteSpace(draft.Name))
+        {
+            return null;
+        }
+
+        if (!string.IsNullOrWhiteSpace(draft.Manufacturer))
+        {
+            return models.FirstOrDefault(model => model.Template.ModelKey == draft.ModelKey);
+        }
+
+        var matches = models.Where(model => (model.Template with { Manufacturer = null }).ModelKey == draft.ModelKey).Take(2).ToList();
+        return matches.Count == 1 ? matches[0] : null;
+    }
+}
 
 public enum NewEntryList
 {
@@ -20,6 +43,8 @@ public enum NewEntryList
     PeripheralType,
     SoftwareType,
     SoftwareGenre,
+    Platform,
+    Medium,
 }
 
 /// <summary>Nom absent d'une liste, à confirmer avant de le créer.</summary>
