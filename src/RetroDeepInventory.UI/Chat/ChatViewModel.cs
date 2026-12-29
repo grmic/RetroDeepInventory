@@ -8,7 +8,6 @@ using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Domain.Hardware;
 using RetroDeepInventory.Presentation;
 using RetroDeepInventory.UI.Hardware;
-using RetroDeepInventory.UI.Lookup;
 using RetroDeepInventory.UI.Platform;
 
 namespace RetroDeepInventory.UI.Chat;
@@ -226,8 +225,8 @@ public sealed partial class ChatViewModel(
         {
             LogFailure(logger, exception);
             GiveBack(work, asked, answer, exception is LookupException problem
-                ? FillViewModel.MessageFor(problem.Problem, isAi: true)
-                : "Chat_StorageFailed");
+                ? LookupLabels.Describe(problem.Problem, isAi: true)
+                : Texts.Get("Chat_StorageFailed"));
         }
         finally
         {
@@ -274,7 +273,7 @@ public sealed partial class ChatViewModel(
         Messages.Remove(asked);
         Messages.Remove(answer);
         Input = asked.Text;
-        Message = message is null ? null : Texts.Get(message);
+        Message = message;
     }
 
     /// <summary>Le début de la réponse déjà reçu est gardé.</summary>

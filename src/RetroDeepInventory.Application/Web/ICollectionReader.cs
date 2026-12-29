@@ -26,6 +26,10 @@ public interface ICollectionReader
     Task<RecordView?> OpenAsync(
         Guid id, bool seesPersonalData, Func<HardwareKind, RecordTexts> texts, CancellationToken cancellationToken = default);
 
+    /// <summary>Contenu d'une fiche, pour en parler avec l'IA.</summary>
+    /// <returns><see langword="null"/> si la fiche n'existe pas.</returns>
+    Task<HardwareDraft?> ReadDraftAsync(Guid id, bool seesPersonalData, CancellationToken cancellationToken = default);
+
     /// <returns>Photo réduite en JPEG, sans lieu ni appareil de prise de vue.</returns>
     Task<byte[]?> ReadPhotoAsync(Guid itemId, Guid photoId, int maxSide, CancellationToken cancellationToken = default);
 }

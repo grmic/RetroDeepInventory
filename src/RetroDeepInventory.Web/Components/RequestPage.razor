@@ -1,0 +1,55 @@
+@page "/demande/{Id}"
+@inject AiDesk Desk
+@inject NavigationManager Navigation
+@if (_request is null)
+{
+  <PageTitle>@Texts.Get("Web_RequestGone")</PageTitle>
+  <h1>@Texts.Get("Web_RequestGone")</h1>
+  <p><a href="/">@Texts.Get("Web_Back")</a></p>
+}
+else
+{
+  <PageTitle>@Texts.Get(_request.Step)</PageTitle>
+  <HeadContent><meta http-equiv="refresh" content="1" /></HeadContent>
+  @if (_request.Question is not null)
+  {
+    <p class="bubble mine">@_request.Question</p>
+  }
+  @if (_request.Answer.Length > 0)
+  {
+    <p class="bubble">@_request.Answer</p>
+  }
+  <div class="waiting" role="status"><progress aria-hidden="true"></progress><p>@Texts.Get(_request.Step)</p></div>
+  <form method="post" action="@(AiPages.AddressOf(_request))/arreter">
+    <AntiforgeryToken />
+    <button>@Texts.Get("Chat_Stop")</button>
+  </form>
+}
+
+@code {
+  // Une demande courte ne montre jamais cette page, et une longue garde moins souvent l'écran blanc d'un rechargement.
+  private static readonly TimeSpan Patience = TimeSpan.FromSeconds(1.5);
+  private AiRequest? _request;
+
+  [Parameter]
+  public string? Id { get; set; }
+
+  [CascadingParameter]
+  private HttpContext Context { get; set; } = null!;
+
+  protected override async Task OnInitializedAsync()
+  {
+    _request = Desk.Find(Session.Current(Context)!, Id);
+    if (_request is null)
+    {
+      Context.Response.StatusCode = StatusCodes.Status404NotFound;
+      return;
+    }
+
+    await Task.WhenAny(_request.Work, Task.Delay(Patience, Context.RequestAborted));
+    if (_request.Work.IsCompleted)
+    {
+      Navigation.NavigateTo(_request.Next);
+    }
+  }
+}

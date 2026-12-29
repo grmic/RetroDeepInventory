@@ -3,17 +3,43 @@
 @page "/peripheriques"
 @page "/logiciels"
 @inject ICollectionReader Reader
+@inject AiDesk Desk
 <PageTitle>@TableLabels.TitleOf(_kind)</PageTitle>
 <h1>@TableLabels.TitleOf(_kind)</h1>
 @if (Session.Current(Context) is { IsAdministrator: true })
 {
   <p><a class="button" href="/nouvelle-fiche@(Paths.First(entry => entry.Kind == _kind).Path)">@Texts.Get("Web_NewRecord")</a></p>
 }
-<form class="search" method="get" role="search">
-  <input type="search" name="mots" value="@Words" aria-label="@Texts.Get("Hardware_Search")" placeholder="@Texts.Get("Hardware_Search")" maxlength="200" />
+<form class="search" method="post" action="@AiPages.SearchPath" role="search">
+  <AntiforgeryToken />
+  <input type="hidden" name="page" value="@PagePath" />
+  <input type="search" name="mots" value="@(Sentence ?? _filter.Words)" aria-label="@Texts.Get("Hardware_Search")" placeholder="@Texts.Get("Hardware_Search")" maxlength="@MaxSearchLength" />
   <button class="main">@Texts.Get("Hardware_Search")</button>
+  @if (Desk.HasModel)
+  {
+    <button name="avec" value="ia">@Texts.Get("Search_WithAi")</button>
+  }
   <label class="check"><input type="checkbox" name="vendus" value="true" checked="@(Sold == true)" />@Texts.Get("Hardware_ShowSold")</label>
 </form>
+@if (Desk.HasModel && _filter == HardwareFilter.Empty)
+{
+  <p class="note">@Texts.Get("Search_Example")</p>
+}
+@if (_message is not null)
+{
+  <p role="status">@_message</p>
+}
+@if (Sentence is not null || HasCriteria)
+{
+  <div class="chips">
+    <span>@Texts.Get("Search_Understood")</span>
+    @foreach (var chip in FilterChip.For(_kind, _filter))
+    {
+      <a class="button" href="@FilterAddress.Write(PagePath, chip.Without, chip.Without == HardwareFilter.Empty ? null : Sentence, Sold == true)" title="@Texts.Get("Search_RemoveFilter")">@chip.Label</a>
+    }
+    <a href="@PagePath">@Texts.Get("Search_Clear")</a>
+  </div>
+}
 <div class="view">
   <form method="post" action="@ListView.Path">
     <AntiforgeryToken />
@@ -42,7 +68,7 @@
 </div>
 @if (_count == 0)
 {
-  <p>@Texts.Get(string.IsNullOrWhiteSpace(Words) ? "Web_Empty" : "Web_NothingFound")</p>
+  <p>@Texts.Get(_filter == HardwareFilter.Empty ? "Web_Empty" : "Web_NothingFound")</p>
 }
 else
 {
@@ -102,7 +128,10 @@ else
 }
 
 @code {
+  public const int MaxSearchLength = 200;
   private const int PageSize = 100;
+  private HardwareFilter _filter = HardwareFilter.Empty;
+  private string? _message;
   private HardwareKind _kind;
   private int _shown;
   private int _count;
@@ -122,10 +151,13 @@ else
   [CascadingParameter]
   private HttpContext Context { get; set; } = null!;
 
-  [SupplyParameterFromQuery(Name = "mots")]
-  private string? Words { get; set; }
+  [SupplyParameterFromQuery(Name = FilterAddress.Sentence)]
+  private string? Sentence { get; set; }
 
-  [SupplyParameterFromQuery(Name = "vendus")]
+  [SupplyParameterFromQuery(Name = AiRequest.Key)]
+  private string? Request { get; set; }
+
+  [SupplyParameterFromQuery(Name = FilterAddress.Sold)]
   private bool? Sold { get; set; }
 
   [SupplyParameterFromQuery(Name = "nombre")]
@@ -141,9 +173,13 @@ else
   // Un second appui sur le même titre inverse l'ordre.
   private string SortAddress(TableColumn column) => AddressOf(column, column == _sort && !_isDescending, _shown);
 
-  private string AddressOf(TableColumn sort, bool isDescending, int count) => Context.Request.Path + QueryString.Create("mots", Words ?? string.Empty)
-    .Add("vendus", Sold == true ? "true" : "false").Add("nombre", count.ToString(CultureInfo.InvariantCulture))
-    .Add("tri", isDescending ? $"-{sort}" : $"{sort}");
+  private string AddressOf(TableColumn sort, bool isDescending, int count) => QueryHelpers.AddQueryString(
+    FilterAddress.Write(PagePath, _filter, Sentence, Sold == true),
+    new Dictionary<string, string?> { ["nombre"] = count.ToString(CultureInfo.InvariantCulture), ["tri"] = isDescending ? $"-{sort}" : $"{sort}" });
+
+  private string PagePath => Paths.First(entry => entry.Kind == _kind).Path;
+
+  private bool HasCriteria => _filter with { Words = null } != HardwareFilter.Empty;
 
   private string LabelOf(TableColumn column) => TableLabels.ColumnLabel(column, _kind);
 
@@ -151,14 +187,16 @@ else
   {
     _kind = Paths.FirstOrDefault(entry => Context.Request.Path.StartsWithSegments(entry.Path), Paths[0]).Kind;
     _shown = Math.Max(PageSize, Shown ?? 0);
-    var words = Words is { Length: > 200 } ? Words[..200] : Words;
-    var filter = new HardwareFilter { Words = words };
-    var seesPersonalData = Session.Current(Context)!.SeesPersonalData;
+    _filter = FilterAddress.Read(Context.Request.Query);
+    var account = Session.Current(Context)!;
+    var seesPersonalData = account.SeesPersonalData;
+    var includesSold = Sold == true || _filter.IsSold == true;
+    _message = Desk.Find(account, Request)?.Message;
     _showsTable = ListView.ShowsTable(Context);
     if (!_showsTable)
     {
-      var found = await Reader.FindAsync(_kind, filter, seesPersonalData, Context.RequestAborted);
-      _items = [.. found.Where(item => Sold == true || !item.IsSold)];
+      var found = await Reader.FindAsync(_kind, _filter, seesPersonalData, Context.RequestAborted);
+      _items = [.. found.Where(item => includesSold || !item.IsSold)];
       _count = _items.Count;
       return;
     }
@@ -167,7 +205,7 @@ else
     _columns = ListView.Chosen(Context, _kind, seesPersonalData);
     _isDescending = Sort is ['-', ..];
     _sort = Enum.TryParse<TableColumn>(Sort?.TrimStart('-'), out var sort) && _columns.Contains(sort) ? sort : TableColumn.Name;
-    var rows = await Reader.ListAsync(_kind, filter, Sold == true, seesPersonalData, TableLabels.For(_kind), Context.RequestAborted);
+    var rows = await Reader.ListAsync(_kind, _filter, includesSold, seesPersonalData, TableLabels.For(_kind), Context.RequestAborted);
     _rows = [.. _isDescending ? rows.OrderByDescending(row => row.Cells[_sort], TableCells.Order) : rows.OrderBy(row => row.Cells[_sort], TableCells.Order)];
     _count = _rows.Count;
   }

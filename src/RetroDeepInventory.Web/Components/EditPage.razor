@@ -5,6 +5,7 @@
 @inject IHardwareService Service
 @inject IReferenceListService<Condition> Conditions
 @inject NavigationManager Navigation
+@inject AiDesk Desk
 @if (_original is null)
 {
   <PageTitle>@Texts.Get("Web_NotFound")</PageTitle>
@@ -23,10 +24,63 @@ else
     {
       <p class="problem" role="alert">@problem</p>
     }
+    @* Entrée envoie le premier bouton du formulaire : il doit enregistrer, pas interroger l'IA. *@
+    <button class="hidden" tabindex="-1" aria-hidden="true">@Texts.Get("Common_Save")</button>
     @if (_asksToCreate)
     {
       <p><button class="main" name="creer" value="@FormValues.Checked">@Texts.Get("Hardware_CreateAndSave")</button></p>
     }
+    <div class="fill">
+      <div class="actions">
+        <button name="remplir" value="ia">@Texts.Get("Fill_FromAi")</button>
+        <button name="remplir" value="internet">@Texts.Get("Fill_FromWeb")</button>
+      </div>
+      @if (_message is not null)
+      {
+        <p role="status">@_message</p>
+      }
+      @if (_finding is { Pages.Count: > 0 })
+      {
+        <div class="actions">
+          <label>
+            <span>@Texts.Get("Fill_Page")</span>
+            <select name="article">
+              @foreach (var (index, entry) in _finding.Pages.Index())
+              {
+                <option value="@index" selected="@(entry == _finding.Page)">@entry.Title (@entry.Language)</option>
+              }
+            </select>
+          </label>
+          <button name="remplir" value="article">@Texts.Get("Web_ReadPage")</button>
+          @if (_finding.Page is { } read)
+          {
+            <a href="@read.Address.AbsoluteUri" target="_blank" rel="noopener noreferrer">@Texts.Get("Fill_OpenPage")</a>
+          }
+        </div>
+      }
+      @if (_proposals.Count > 0)
+      {
+        <fieldset class="card">
+          <legend>@Texts.Get("Web_Proposals")</legend>
+          <p class="note">@Texts.Get("Web_ReplacesTyped")</p>
+          @foreach (var (field, value, current) in _proposals)
+          {
+            <label class="check proposal">
+              <input type="checkbox" name="@RecordForm.ProposalKey(field)" value="@value" checked="@(current is null)" />
+              <span>
+                <small>@LookupLabels.LabelOf(field, _original.Kind)</small>
+                <strong>@value</strong>
+                @if (current is not null)
+                {
+                  <small>@Texts.Format("Fill_Replaces", current)</small>
+                }
+              </span>
+            </label>
+          }
+          <button class="main" name="remplir" value="accepter">@Texts.Get("Fill_Apply")</button>
+        </fieldset>
+      }
+    </div>
     @foreach (var part in _sections)
     {
       <fieldset class="card">
@@ -129,12 +183,20 @@ else
   private IReadOnlyList<string> _problems = [];
   private string? _version;
   private bool _asksToCreate;
+  private HardwareSuggestions _known = null!;
+  private AiRequest? _request;
+  private FactFinding? _finding;
+  private string? _message;
+  private IReadOnlyList<(FactField Field, string Value, string? Current)> _proposals = [];
 
   [Parameter]
   public Guid? Id { get; set; }
 
   [Parameter]
   public string? Group { get; set; }
+
+  [SupplyParameterFromQuery(Name = AiRequest.Key)]
+  private string? Request { get; set; }
 
   [CascadingParameter]
   private HttpContext Context { get; set; } = null!;
@@ -163,9 +225,23 @@ else
     _version = _original.Version;
     _models = await Service.GetKnownModelsAsync(_original.Kind, Context.RequestAborted);
     var machines = _original.Kind == HardwareKind.Machine ? _models : await Service.GetKnownModelsAsync(HardwareKind.Machine, Context.RequestAborted);
+    _known = await Service.GetSuggestionsAsync(Context.RequestAborted);
     _sections = RecordForm.Describe(
-      _original.Kind, await Service.GetSuggestionsAsync(Context.RequestAborted), _models, machines, await Conditions.ListAsync(Context.RequestAborted));
+      _original.Kind, _known, _models, machines, await Conditions.ListAsync(Context.RequestAborted));
     _values = RecordForm.ValuesOf(_original);
+    _request = Desk.Find(Session.Current(Context)!, Request);
+    if (_request?.Values is { } typed)
+    {
+      _values = typed;
+      _version = typed.Text("empreinte");
+      _message = _request.Message;
+      _finding = _request.Finding;
+      _proposals = FindProposals();
+      if (_finding?.Sheet is not null && _proposals.Count == 0)
+      {
+        _message = Texts.Get("Fill_NothingNew");
+      }
+    }
   }
 
   private async Task SaveAsync()
@@ -177,6 +253,15 @@ else
 
     _values = FormValues.From(Context.Request.Form);
     _version = _values.Text("empreinte");
+    RecordForm.AcceptProposals(_values, _original.Kind);
+    var pages = _finding?.Pages ?? [];
+    (_message, _finding, _proposals) = (null, null, []);
+    if (_values.Text("remplir") is { } way)
+    {
+      Fill(way, pages);
+      return;
+    }
+
     var draft = RecordForm.CompleteFromKnownModel(RecordForm.Read(_values, _original, _sections), _original, _models) with { Version = _version };
     if (_values.HasInvalid)
     {
@@ -200,6 +285,41 @@ else
       .. result.IsOutdated ? [Texts.Get("Hardware_Outdated")] : Array.Empty<string>(),
     ];
   }
+
+  private void Fill(string way, IReadOnlyList<WebPage> pages)
+  {
+    if (way == "accepter")
+    {
+      _message = Texts.Get("Fill_Applied");
+      return;
+    }
+
+    var isAi = way == "ia";
+    var problem = _values.Text("nom") is null ? "Problem_NameRequired"
+      : isAi && !Desk.HasModel ? "Web_NeedsModel"
+      : !isAi && !Desk.AllowsInternet ? "Web_InternetClosed"
+      : null;
+    if (problem is not null)
+    {
+      _problems = [Texts.Get(problem)];
+      return;
+    }
+
+    var query = new FactQuery(_original!.Kind, _values.Text("nom")!, _values.Text("fabricant"))
+    {
+      Choices = _known.Choices,
+    };
+    var index = way == "article" ? _values.Whole("article") : null;
+    var request = Desk.Fill(
+      Session.Current(Context)!, query, _values, Context.Request.Path, isAi, index >= 0 && index < pages.Count ? (pages, pages[index.Value]) : null);
+    Navigation.NavigateTo(AiPages.AddressOf(request));
+  }
+
+  private IReadOnlyList<(FactField Field, string Value, string? Current)> FindProposals() => _finding?.Sheet is null ? [] :
+  [
+    .. _finding.Sheet.Facts.Select(fact => (fact.Key, fact.Value, Current: _values.Text(RecordForm.NameOf(fact.Key))))
+      .Where(fact => !string.Equals(fact.Current, fact.Value, StringComparison.OrdinalIgnoreCase)),
+  ];
 
   private string? ValueOf(Field field) => _values[field.Name] is { Length: > 0 } value ? value : field.Default;
 

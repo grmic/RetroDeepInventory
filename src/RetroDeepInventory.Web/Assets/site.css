@@ -83,3 +83,22 @@ dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
   nav a { padding: 0 .2rem; }
 }
 @media (max-width: 56rem) { .brand span { display: none; } }
+.hidden { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.fill { margin: 1rem 0; }
+.proposal { align-items: flex-start; padding: .5rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.proposal input { flex: none; margin-top: .25rem; }
+.proposal small, .proposal strong { display: block; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .75rem 0; }
+.chips .button { gap: .5rem; border-radius: 1.4rem; overflow-wrap: anywhere; }
+.bubble { max-width: 44rem; width: fit-content; margin: 0 2rem .75rem 0; padding: .6rem .9rem; background: var(--card); border: 1px solid var(--line); border-radius: .8rem; white-space: pre-line; overflow-wrap: anywhere; }
+.bubble.mine { margin: 0 0 .75rem auto; border-color: var(--accent); }
+.bubble p { margin: 0; }
+div.bubble { white-space: normal; }
+div.bubble p { white-space: pre-line; }
+.waiting { margin: 1rem 0; }
+progress { width: 100%; accent-color: var(--accent); }
+.ask { display: grid; gap: .5rem; margin-top: 1rem; }
+.links { list-style: none; }
+.links a { display: flex; align-items: center; min-height: 2.75rem; }
+.links a[aria-current] { font-weight: 600; }
+.chips .button::after { content: "✕" / ""; }

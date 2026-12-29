@@ -27,12 +27,23 @@
       else
       {
         <button name="geste" value="mot-de-passe">@Texts.Get("Server_NewPassword")</button>
-        <button name="geste" value="role">@Texts.Get("Server_ChangeRole")</button>
         @if (!account.IsAdministrator)
         {
           <button name="geste" value="donnees">@Texts.Get("Server_PersonalData")</button>
         }
         <button name="geste" value="etat">@Texts.Get("Server_Disable")</button>
+        <details>
+          <summary>@Texts.Get("Server_ChangeRole")</summary>
+          <div class="actions">
+            <select name="role" aria-label="@Texts.Get("Server_Role")">
+              @foreach (var role in AccountLabels.Roles)
+              {
+                <option value="@role" selected="@(role == account.Role)">@AccountLabels.RoleLabel(role)</option>
+              }
+            </select>
+            <button name="geste" value="role">@Texts.Get("Server_ChangeRole")</button>
+          </div>
+        </details>
         <details>
           <summary>@Texts.Get("Server_Delete")</summary>
           <button name="geste" value="supprimer">@Texts.Get("Server_ConfirmDelete")</button>
@@ -50,7 +61,7 @@
     <label>
       <span>@Texts.Get("Server_Role")</span>
       <select name="role">
-        @foreach (var role in Enum.GetValues<AccountRole>())
+        @foreach (var role in AccountLabels.Roles)
         {
           <option value="@role">@AccountLabels.RoleLabel(role)</option>
         }
@@ -68,6 +79,10 @@
   [CascadingParameter]
   private HttpContext Context { get; set; } = null!;
 
+  // Un rôle inconnu donne le moins de droits.
+  private AccountRole ChosenRole =>
+    Enum.TryParse<AccountRole>(Context.Request.Form["role"], out var chosen) && Enum.IsDefined(chosen) ? chosen : AccountRole.Consultation;
+
   private Account Me => Session.Current(Context)!;
 
   protected override async Task OnInitializedAsync() => _accounts = await Accounts.ListAsync(Context.RequestAborted);
@@ -75,9 +90,8 @@
   private async Task AddAsync()
   {
     var name = Context.Request.Form["nom"].ToString().Trim();
-    var role = Enum.TryParse<AccountRole>(Context.Request.Form["role"], out var chosen) && Enum.IsDefined(chosen) ? chosen : AccountRole.Consultation;
     var password = PasswordRules.Generate();
-    _problem = await Accounts.AddAsync(name, role, password, isTemporary: true, Context.RequestAborted);
+    _problem = await Accounts.AddAsync(name, ChosenRole, password, isTemporary: true, Context.RequestAborted);
     Show(name, password);
     _accounts = await Accounts.ListAsync(Context.RequestAborted);
   }
@@ -96,7 +110,7 @@
     _problem = action switch
     {
       "mot-de-passe" => await Accounts.SetPasswordAsync(id, password, isTemporary: true, Context.RequestAborted),
-      "role" => await Accounts.SetRoleAsync(id, account.IsAdministrator ? AccountRole.Consultation : AccountRole.Administration, Context.RequestAborted),
+      "role" => await Accounts.SetRoleAsync(id, ChosenRole, Context.RequestAborted),
       "etat" => await Accounts.SetDisabledAsync(id, !account.IsDisabled, Context.RequestAborted),
       "donnees" => await Accounts.SetPersonalDataAsync(id, !account.ShowsPersonalData, Context.RequestAborted),
       "supprimer" => await Accounts.DeleteAsync(id, Context.RequestAborted),

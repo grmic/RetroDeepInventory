@@ -1,31 +1,11 @@
 using RetroDeepInventory.Application.Lookup;
-using RetroDeepInventory.Domain.Hardware;
-using RetroDeepInventory.Presentation;
 using RetroDeepInventory.UI.Hardware;
 
 namespace RetroDeepInventory.UI.Lookup;
 
-/// <summary>Relie chaque champ proposé à son nom et à sa valeur dans la fiche.</summary>
-internal static class FactLabels
+/// <summary>Relie chaque champ proposé à sa valeur dans la fiche.</summary>
+internal static class FactValues
 {
-    public static string LabelOf(FactField field, HardwareKind kind) => Texts.Get(field switch
-    {
-        FactField.Manufacturer => kind == HardwareKind.Software ? "Software_Publisher" : "Hardware_Manufacturer",
-        FactField.Year => "Hardware_Year",
-        FactField.Family => "Hardware_Family",
-        FactField.Category => "Hardware_Category",
-        FactField.PeripheralType or FactField.SoftwareType => "Table_Type",
-        FactField.SoftwareGenre => "Software_Genre",
-        FactField.Connector => "Hardware_Connector",
-        FactField.Processor => "Hardware_Processor",
-        FactField.Memory => "Hardware_Memory",
-        FactField.Display => "Hardware_Display",
-        FactField.Sound => "Hardware_Sound",
-        FactField.BuiltInLanguage => "Hardware_Language",
-        FactField.Ports => "Hardware_Ports",
-        _ => throw new ArgumentOutOfRangeException(nameof(field)),
-    });
-
     public static string? Read(HardwareEditorViewModel editor, FactField field) => field switch
     {
         FactField.Manufacturer => editor.Manufacturer,

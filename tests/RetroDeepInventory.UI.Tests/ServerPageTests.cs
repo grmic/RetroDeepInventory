@@ -34,7 +34,7 @@ public sealed class ServerPageTests
         await page.DeleteCommand.ExecuteAsync(null);
         Assert.Equal(AccountLabels.Describe(AccountProblem.LastAdministrator), page.Message);
 
-        (page.NewName, page.NewRole) = ("Visiteur", ServerViewModel.Roles[1]);
+        (page.NewName, page.NewRole) = ("Visiteur", ServerViewModel.Roles[2]);
         await page.AddAccountCommand.ExecuteAsync(null);
         page.Selected = page.Accounts.Single(account => account.Name == "Visiteur");
         await page.TogglePersonalDataCommand.ExecuteAsync(null);
@@ -43,6 +43,8 @@ public sealed class ServerPageTests
         Assert.True(page.Selected!.Account.IsDisabled);
         await page.ResetPasswordCommand.ExecuteAsync(null);
         Assert.Contains("Visiteur", page.TemporaryPassword, StringComparison.Ordinal);
+        await page.ChangeRoleCommand.ExecuteAsync(ServerViewModel.Roles[1]);
+        Assert.Equal(AccountRole.ConsultationIa, page.Selected!.Account.Role);
         page.AskToDeleteCommand.Execute(null);
         Assert.True(page.IsAskingToDelete);
         await page.DeleteCommand.ExecuteAsync(null);

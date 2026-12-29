@@ -66,7 +66,7 @@ internal sealed partial class NaturalSearch(IHardwareStore store, IReferenceList
     private static partial Regex Year();
 
     public async Task<HardwareFilter> UnderstandAsync(
-        HardwareKind kind, string sentence, AiServer server, CancellationToken cancellationToken)
+        HardwareKind kind, string sentence, AiServer server, bool usesPersonalData, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(sentence);
         sentence = sentence.Trim();
@@ -88,6 +88,8 @@ internal sealed partial class NaturalSearch(IHardwareStore store, IReferenceList
             ? [.. known.Platforms.Union(known.Families, StringComparer.CurrentCultureIgnoreCase)]
             : known.Families;
 
+        // Un critère compris révélerait qu'un lieu caché existe.
+        var locations = usesPersonalData ? known.Locations : [];
         var said = new Sentence(sentence);
         var years = ReadYears(said);
 
@@ -101,7 +103,7 @@ internal sealed partial class NaturalSearch(IHardwareStore store, IReferenceList
             Manufacturer = said.Take(known.Manufacturers),
             Medium = kind == HardwareKind.Software ? said.Take(known.Media) : null,
             Condition = said.Take(states),
-            Location = said.Take(known.Locations),
+            Location = said.Take(locations),
         };
 
         // Les noms entiers d'abord : « Atari ST » ne doit pas être pris pour une partie d'un autre nom.
@@ -110,7 +112,7 @@ internal sealed partial class NaturalSearch(IHardwareStore store, IReferenceList
             Category = filter.Category ?? said.TakePart(types),
             Family = filter.Family ?? said.TakePart(families),
             Manufacturer = filter.Manufacturer ?? said.TakePart(known.Manufacturers),
-            Location = filter.Location ?? said.TakePart(known.Locations),
+            Location = filter.Location ?? said.TakePart(locations),
         };
 
         var fields = new List<AiField>();
@@ -124,7 +126,11 @@ internal sealed partial class NaturalSearch(IHardwareStore store, IReferenceList
 
         Ask(WorkingCues, WorkingField, [.. States.Keys]);
         Ask(BoxCues, BoxField, [Yes, No]);
-        Ask(LentCues, LentField, [Yes, No]);
+        if (usesPersonalData)
+        {
+            Ask(LentCues, LentField, [Yes, No]);
+        }
+
         Ask(SoldCues, SoldField, [Yes, No]);
         var doubtful = said.Rest.Where(word => !said.IsName(word)).ToList();
         if (doubtful.Count > 0)

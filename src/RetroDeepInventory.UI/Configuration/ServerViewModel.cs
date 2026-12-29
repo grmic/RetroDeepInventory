@@ -45,7 +45,7 @@ public sealed partial class ServerViewModel(
     private string? _temporaryPassword;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsConsultation))]
+    [NotifyPropertyChangedFor(nameof(IsReader))]
     [NotifyCanExecuteChangedFor(nameof(ResetPasswordCommand), nameof(ChangeRoleCommand), nameof(ToggleDisabledCommand), nameof(AskToDeleteCommand), nameof(TogglePersonalDataCommand))]
     private AccountRow? _selected;
 
@@ -70,7 +70,7 @@ public sealed partial class ServerViewModel(
     private string? _certificateMessage;
 
     public static IReadOnlyList<Choice<AccountRole>> Roles { get; } =
-        [.. new[] { AccountRole.Administration, AccountRole.Consultation }.Select(role => new Choice<AccountRole>(role, AccountLabels.RoleLabel(role)))];
+        [.. AccountLabels.Roles.Reverse().Select(role => new Choice<AccountRole>(role, AccountLabels.RoleLabel(role)))];
 
     public ObservableCollection<AccountRow> Accounts { get; } = [];
 
@@ -82,7 +82,7 @@ public sealed partial class ServerViewModel(
 
     public IReadOnlyList<Uri> Addresses => server.Addresses;
 
-    public bool IsConsultation => Selected is { Account.IsAdministrator: false };
+    public bool IsReader => Selected is { Account.IsAdministrator: false };
 
     public string Certificate => certificates.Find() switch
     {
@@ -159,13 +159,12 @@ public sealed partial class ServerViewModel(
     });
 
     [RelayCommand(CanExecute = nameof(HasSelected))]
-    private Task ChangeRoleAsync() => ChangeAsync(account =>
-        accounts.SetRoleAsync(account.Id, account.IsAdministrator ? AccountRole.Consultation : AccountRole.Administration));
+    private Task ChangeRoleAsync(Choice<AccountRole> role) => ChangeAsync(account => accounts.SetRoleAsync(account.Id, role.Value));
 
     [RelayCommand(CanExecute = nameof(HasSelected))]
     private Task ToggleDisabledAsync() => ChangeAsync(account => accounts.SetDisabledAsync(account.Id, !account.IsDisabled));
 
-    [RelayCommand(CanExecute = nameof(IsConsultation))]
+    [RelayCommand(CanExecute = nameof(IsReader))]
     private Task TogglePersonalDataAsync() => ChangeAsync(account => accounts.SetPersonalDataAsync(account.Id, !account.ShowsPersonalData));
 
     [RelayCommand(CanExecute = nameof(HasSelected))]

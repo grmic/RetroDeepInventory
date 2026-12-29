@@ -19,6 +19,7 @@ using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Domain.Hardware;
+using RetroDeepInventory.Web.Ai;
 using RetroDeepInventory.Web.Components;
 
 namespace RetroDeepInventory.Web;
@@ -175,6 +176,7 @@ internal static class Site
             await hardware.DeleteAsync(id, cancellationToken);
             return Results.LocalRedirect("/");
         }).RequireAuthorization(OnlyAdministration);
+        AiPages.Map(site);
         site.MapRazorComponents<App>();
     }
 

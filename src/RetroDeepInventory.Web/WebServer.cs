@@ -10,11 +10,12 @@ using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Domain;
+using RetroDeepInventory.Web.Ai;
 
 namespace RetroDeepInventory.Web;
 
 internal sealed class WebServer(
-    IAccountService accounts, ICollectionReader reader, IHardwareService hardware, IReferenceListService<Condition> conditions, CertificateStore certificates, ILoggerFactory logging) : IWebServer, IAsyncDisposable, IDisposable
+    IAccountService accounts, ICollectionReader reader, IHardwareService hardware, IReferenceListService<Condition> conditions, CertificateStore certificates, AiDesk desk, ILoggerFactory logging) : IWebServer, IAsyncDisposable, IDisposable
 {
     /// <summary>Seules les pages de modification acceptent davantage.</summary>
     private const long MaxRequestSize = 64 * 1024;
@@ -64,6 +65,7 @@ internal sealed class WebServer(
             builder.Services.AddSingleton(reader);
             builder.Services.AddSingleton(hardware);
             builder.Services.AddSingleton(conditions);
+            builder.Services.AddSingleton(desk);
             Site.AddServices(builder.Services);
             var application = builder.Build();
             Site.Map(application);
@@ -102,6 +104,7 @@ internal sealed class WebServer(
             {
                 _running = null;
                 Addresses = [];
+                await desk.CloseAsync();
                 await application.StopAsync(cancellationToken);
                 await application.DisposeAsync();
             }

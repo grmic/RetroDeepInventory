@@ -123,7 +123,7 @@ public sealed class SiteTests : IAsyncLifetime
         await _site.StartAsync();
         using var browser = await _site.SignInAsync("Visiteur");
         Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/")).StatusCode);
-        var visitor = (await _site.Accounts.ListAsync(None)).Single(account => !account.IsAdministrator);
+        var visitor = (await _site.Accounts.ListAsync(None)).Single(account => account.Name == "Visiteur");
         Assert.Null(await _site.Accounts.SetDisabledAsync(visitor.Id, true, None));
         Assert.Equal(HttpStatusCode.Redirect, (await browser.GetAsync("/")).StatusCode);
     }
@@ -262,7 +262,7 @@ public sealed class SiteTests : IAsyncLifetime
         var id = (await FindAsync("Visiteur"))!.Id.ToString();
         await SendAsync($"compte-{id}", ("id", id), ("geste", "donnees"));
         Assert.True((await FindAsync("Visiteur"))!.ShowsPersonalData);
-        await SendAsync($"compte-{id}", ("id", id), ("geste", "role"));
+        await SendAsync($"compte-{id}", ("id", id), ("geste", "role"), ("role", "Administration"));
         Assert.True((await FindAsync("Visiteur"))!.IsAdministrator);
         Assert.Equal(HttpStatusCode.Redirect, (await visitor.GetAsync("/")).StatusCode);
         await SendAsync($"compte-{id}", ("id", id), ("geste", "supprimer"));

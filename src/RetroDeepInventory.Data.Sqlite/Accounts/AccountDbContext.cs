@@ -25,6 +25,7 @@ internal sealed class AccountDbContext(DbContextOptions<AccountDbContext> option
         account.Property<string>(NormalizedName).IsRequired();
         account.HasIndex(NormalizedName).IsUnique();
         account.Ignore(row => row.IsAdministrator);
+        account.Ignore(row => row.TalksToAi);
         account.Ignore(row => row.SeesPersonalData);
 
         // SQLite oublie le fuseau : sans cette précision, une attente en temps universel serait relue comme une heure locale.

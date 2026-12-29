@@ -5,8 +5,15 @@ namespace RetroDeepInventory.Presentation;
 /// <summary>Messages sur les comptes de l'accès web.</summary>
 public static class AccountLabels
 {
-    public static string RoleLabel(AccountRole role) =>
-        Texts.Get(role == AccountRole.Administration ? "Web_RoleAdministration" : "Web_RoleConsultation");
+    /// <summary>Rôles à proposer, du plus limité au plus étendu.</summary>
+    public static IReadOnlyList<AccountRole> Roles { get; } = [AccountRole.Consultation, AccountRole.ConsultationIa, AccountRole.Administration];
+
+    public static string RoleLabel(AccountRole role) => Texts.Get(role switch
+    {
+        AccountRole.Administration => "Web_RoleAdministration",
+        AccountRole.ConsultationIa => "Web_RoleAiReader",
+        _ => "Web_RoleConsultation",
+    });
 
     /// <summary>Rôle et réglages d'un compte, sur une ligne.</summary>
     public static string Details(Account account)

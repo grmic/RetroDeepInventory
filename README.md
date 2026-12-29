@@ -25,18 +25,28 @@ Un logiciel a une plate-forme (MSX, Amiga, Commodore 64), un type (jeu, utilitai
 
 ## Consulter la collection depuis un navigateur
 
-Le mode serveur donne accès à la collection depuis un téléphone, une tablette ou un autre ordinateur, toujours en HTTPS. Un compte Administration y ajoute, modifie et supprime des fiches et des photos ; un compte Consultation lit seulement.
+Le mode serveur donne accès à la collection depuis un téléphone, une tablette ou un autre ordinateur, toujours en HTTPS. Un compte Administration y ajoute, modifie et supprime des fiches et des photos ; un compte Consultation lit seulement ; un compte « Lecteur et utilisateur IA » lit seulement lui aussi, mais peut discuter avec l'IA.
+
+Les fonctions IA marchent aussi dans le navigateur, avec le modèle choisi dans le logiciel et sur l'ordinateur du serveur :
+
+| Fonction | Consultation | Lecteur et utilisateur IA | Administration |
+|---|---|---|---|
+| Recherche par phrase | oui | oui | oui |
+| Discussion sur une fiche | non | oui | oui |
+| Remplir avec l'IA ou via Internet | non | non | oui |
+
+Les conversations d'un compte Administration sont dans la base, comme celles du logiciel. Celles d'un « Lecteur et utilisateur IA » restent en mémoire, et disparaissent à l'arrêt du serveur. L'IA ne reçoit alors que ce que ce compte peut voir.
 
 La page « Configuration », partie « Serveur », crée les comptes, démarre et arrête le serveur, et installe un certificat. Sans interface, deux commandes suffisent :
 
 ```bash
-RetroDeepInventory utilisateur ajouter NOM --role administration
+RetroDeepInventory utilisateur ajouter NOM --role administration      # ou consultation, ou consultation-ia
 RetroDeepInventory serveur
 ```
 
 Depuis le code source, remplace `RetroDeepInventory` par `dotnet run --project src/RetroDeepInventory.Desktop --`.
 
-- **Comptes :** le serveur refuse de démarrer sans compte Administration, et aucun mot de passe n'existe au départ. Un compte Consultation ne voit pas les données personnelles : prix, vendeurs, emplacements, numéros de série, notes, pannes, prêts et documents. Le logiciel lui-même reste sans mot de passe.
+- **Comptes :** le serveur refuse de démarrer sans compte Administration, et aucun mot de passe n'existe au départ. Les comptes qui lisent seulement ne voient pas les données personnelles : prix, vendeurs, emplacements, numéros de série, notes, pannes, prêts et documents. Le logiciel lui-même reste sans mot de passe.
 - **Réseau :** le serveur écoute sur `0.0.0.0`, port 8443, donc sur toutes les cartes réseau. `--port` change le port et `--local` refuse les autres appareils.
 - **Certificat :** le serveur crée le sien. Le navigateur affiche donc un avertissement à la première visite. Pour l'éviter, installe ton propre certificat avec sa clé privée (`.pfx`, `.p12` ou `.pem`).
 - **Sauvegarde :** les sauvegardes automatiques copient aussi les comptes, dans un fichier `.comptes` à part, sans aucun mot de passe lisible. La page « Serveur » les importe, et exporte les comptes dans un fichier chiffré.

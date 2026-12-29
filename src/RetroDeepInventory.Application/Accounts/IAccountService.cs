@@ -8,6 +8,9 @@ public enum AccountRole
 
     /// <summary>Lecture et écriture, comptes et serveur.</summary>
     Administration,
+
+    /// <summary>Lecture seule de la collection, et dialogue avec l'IA. Ses conversations n'entrent pas dans la base.</summary>
+    ConsultationIa,
 }
 
 public enum AccountProblem
@@ -40,7 +43,7 @@ public sealed record Account
 
     public bool IsDisabled { get; init; }
 
-    /// <summary>Un compte Consultation ne voit pas les données personnelles, sauf accord.</summary>
+    /// <summary>Un compte qui lit seulement ne voit pas les données personnelles, sauf accord.</summary>
     public bool ShowsPersonalData { get; init; }
 
     /// <summary>Change avec le mot de passe, le rôle ou l'état du compte : les connexions ouvertes sont alors fermées.</summary>
@@ -51,6 +54,8 @@ public sealed record Account
     public DateTime? BlockedUntil { get; init; }
 
     public bool IsAdministrator => Role == AccountRole.Administration;
+
+    public bool TalksToAi => Role is AccountRole.Administration or AccountRole.ConsultationIa;
 
     public bool SeesPersonalData => IsAdministrator || ShowsPersonalData;
 }

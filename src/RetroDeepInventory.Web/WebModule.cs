@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using RetroDeepInventory.Application.Web;
+using RetroDeepInventory.Web.Ai;
 
 namespace RetroDeepInventory.Web;
 
@@ -9,5 +10,6 @@ public static class WebModule
         .AddSingleton<CertificateStore>()
         .AddSingleton<ICertificateManager>(provider => provider.GetRequiredService<CertificateStore>())
         .AddSingleton<ServerCommands>()
+        .AddSingleton<AiDesk>()
         .AddSingleton<IWebServer, WebServer>();
 }

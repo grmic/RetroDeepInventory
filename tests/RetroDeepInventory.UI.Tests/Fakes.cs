@@ -258,7 +258,7 @@ internal sealed class NoChat : IChatService
 internal sealed class NoSearch : INaturalSearch
 {
     public Task<HardwareFilter> UnderstandAsync(
-        HardwareKind kind, string sentence, AiServer server, CancellationToken cancellationToken) => throw new NotSupportedException();
+        HardwareKind kind, string sentence, AiServer server, bool usesPersonalData, CancellationToken cancellationToken) => throw new NotSupportedException();
 }
 
 internal sealed class FakeModelFiles : IModelFiles

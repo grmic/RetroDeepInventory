@@ -1693,6 +1693,7 @@ RetroDeepInventory serveur               Démarre le serveur web
   --local                                Refuse les autres appareils du réseau
 RetroDeepInventory utilisateur ajouter NOM --role administration
 RetroDeepInventory utilisateur ajouter NOM --role consultation
+RetroDeepInventory utilisateur ajouter NOM --role consultation-ia
 RetroDeepInventory utilisateur mot-de-passe NOM
 RetroDeepInventory utilisateur supprimer NOM
 RetroDeepInventory utilisateur liste</value>
@@ -1728,7 +1729,7 @@ RetroDeepInventory utilisateur liste</value>
     <value>Comptes</value>
   </data>
   <data name="Server_AccountsNote" xml:space="preserve">
-    <value>Un compte Consultation lit la collection sans les données personnelles : prix, vendeurs, emplacements, notes, pannes, prêts.</value>
+    <value>Un compte Consultation lit la collection sans les données personnelles : prix, vendeurs, emplacements, notes, pannes, prêts. Un compte « Lecteur et utilisateur IA » peut en plus discuter avec l’IA.</value>
   </data>
   <data name="Server_Role" xml:space="preserve">
     <value>Rôle</value>
@@ -1913,5 +1914,35 @@ Transmets-le à cette personne. Il ne sera plus affiché, et elle devra le rempl
   </data>
   <data name="Web_ShowColumns" xml:space="preserve">
     <value>Afficher ces colonnes</value>
+  </data>
+  <data name="Web_RoleAiReader" xml:space="preserve">
+    <value>Lecteur et utilisateur IA</value>
+  </data>
+  <data name="Web_NeedsModel" xml:space="preserve">
+    <value>Aucun modèle d’IA n’est choisi. Il se règle dans Configuration &gt; IA, sur l’ordinateur du serveur.</value>
+  </data>
+  <data name="Web_InternetClosed" xml:space="preserve">
+    <value>Les recherches sur Internet ne sont pas autorisées. Elles s’activent dans Configuration, sur l’ordinateur du serveur.</value>
+  </data>
+  <data name="Web_ReadPage" xml:space="preserve">
+    <value>Lire cet article</value>
+  </data>
+  <data name="Web_ReplacesTyped" xml:space="preserve">
+    <value>Seules les lignes cochées iront dans la fiche. Rien n’est enregistré avant ton accord.</value>
+  </data>
+  <data name="Web_RequestGone" xml:space="preserve">
+    <value>Cette demande n’existe plus</value>
+  </data>
+  <data name="Web_ChatNotKept" xml:space="preserve">
+    <value>Tes conversations ne vont pas dans la base. Elles disparaissent à l’arrêt du serveur.</value>
+  </data>
+  <data name="Web_PlaceholderQuestion" xml:space="preserve">
+    <value>Pose une question sur cette fiche.</value>
+  </data>
+  <data name="Web_Proposals" xml:space="preserve">
+    <value>Valeurs trouvées</value>
+  </data>
+  <data name="Web_RequestFailed" xml:space="preserve">
+    <value>La demande a échoué. Réessaie dans un moment.</value>
   </data>
 </root>

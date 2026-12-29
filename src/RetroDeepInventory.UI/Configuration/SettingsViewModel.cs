@@ -174,7 +174,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 #pragma warning restore CA1031
         {
             LogFailure(_logger, exception);
-            Message = Texts.Get(FillViewModel.MessageFor((exception as LookupException)?.Problem, isAi: true));
+            Message = LookupLabels.Describe((exception as LookupException)?.Problem, isAi: true);
         }
     }
 

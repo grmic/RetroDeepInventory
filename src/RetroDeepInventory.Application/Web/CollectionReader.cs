@@ -57,6 +57,11 @@ internal sealed class CollectionReader(
                 .Select(file => new PhotoLink(file.Id, file.Caption))]);
     }
 
+    public async Task<HardwareDraft?> ReadDraftAsync(Guid id, bool seesPersonalData, CancellationToken cancellationToken) =>
+        await store.FindAsync(id, cancellationToken) is { } item
+            ? HardwareMapper.ToDraft(seesPersonalData ? item : PersonalDataEraser.Erase(item))
+            : null;
+
     public async Task<byte[]?> ReadPhotoAsync(Guid itemId, Guid photoId, int maxSide, CancellationToken cancellationToken)
     {
         // Un document n'est jamais servi par cette voie : une facture peut être une image.

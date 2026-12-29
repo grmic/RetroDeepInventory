@@ -1,3 +1,4 @@
+using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Application.Hardware;
@@ -48,4 +49,15 @@ public sealed record HardwareSuggestions(
     IReadOnlyList<string> LoanPurposes,
     IReadOnlyList<string> UpkeepTasks,
     IReadOnlyList<string> SpecNames,
-    string? LastCountry);
+    string? LastCountry)
+{
+    /// <summary>Valeurs permises des champs qui viennent d'une liste de l'utilisateur.</summary>
+    public IReadOnlyDictionary<FactField, IReadOnlyList<string>> Choices { get; } = new Dictionary<FactField, IReadOnlyList<string>>
+    {
+        [FactField.Family] = Families,
+        [FactField.Category] = Categories,
+        [FactField.PeripheralType] = PeripheralTypes,
+        [FactField.SoftwareType] = SoftwareTypes,
+        [FactField.SoftwareGenre] = SoftwareGenres,
+    };
+}

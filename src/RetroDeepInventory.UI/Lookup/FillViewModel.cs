@@ -38,6 +38,7 @@ public sealed partial class FillViewModel(
     HardwareKind kind, IWebLookup web, IAiLookup ai, AppSettings settings, IPlatformServices platform, ILogger logger) : ObservableObject
 {
 #pragma warning restore CA1001
+    private readonly FactFinder _finder = new(web, ai, settings);
     private HardwareEditorViewModel? _editor;
     private CancellationTokenSource? _work;
     private bool _isListingPages;
@@ -93,23 +94,16 @@ public sealed partial class FillViewModel(
 
         return RunAsync("Fill_Searching", async (editor, query, cancellation) =>
         {
-            var pages = await web.SearchAsync(query, cancellation);
+            var found = await _finder.FromWebAsync(query, cancellation);
             cancellation.ThrowIfCancellationRequested();
-            foreach (var page in pages)
+            ShowPages(found);
+            if (found.Sheet is null)
             {
-                Pages.Add(new PageChoice(page));
-            }
-
-            if (pages.Count == 0 || !pages[0].IsLikely)
-            {
-                Message = Texts.Get(pages.Count == 0 ? "Fill_NoPage" : "Fill_ChoosePage");
+                Message = Texts.Get(found.Pages.Count == 0 ? "Fill_NoPage" : "Fill_ChoosePage");
                 return;
             }
 
-            _isListingPages = true;
-            Page = Pages[0];
-            _isListingPages = false;
-            Show(editor, await web.ReadAsync(pages[0], query, cancellation), null, cancellation);
+            Show(editor, found.Sheet, null, cancellation);
         });
     }
 
@@ -141,38 +135,23 @@ public sealed partial class FillViewModel(
 
         return RunAsync("Fill_Thinking", async (editor, query, cancellation) =>
         {
-            var article = await FindArticleAsync(query, cancellation);
-            var sheet = await ai.DescribeAsync(server, query, article, cancellation);
-            Show(editor, sheet, Texts.Get(article is null ? "Fill_FromMemory" : "Fill_FromArticle"), cancellation);
+            var found = await _finder.FromAiAsync(server, query, cancellation);
+            cancellation.ThrowIfCancellationRequested();
+            ShowPages(found);
+            Show(editor, found.Sheet!, Texts.Get(found.Page is null ? "Fill_FromMemory" : "Fill_FromArticle"), cancellation);
         });
     }
 
-    /// <summary>Avec un article sous les yeux, l'IA se trompe beaucoup moins. Sans Internet, elle répond de mémoire.</summary>
-    private async Task<string?> FindArticleAsync(FactQuery query, CancellationToken cancellation)
+    private void ShowPages(FactFinding found)
     {
-        if (!settings.AllowsInternet)
+        foreach (var page in found.Pages)
         {
-            return null;
+            Pages.Add(new PageChoice(page));
         }
 
-        try
-        {
-            if (await web.SearchAsync(query, cancellation) is not [{ IsLikely: true } page, ..])
-            {
-                return null;
-            }
-
-            var text = await web.ReadTextAsync(page, cancellation);
-            _isListingPages = true;
-            Page = new PageChoice(page);
-            _isListingPages = false;
-            return text;
-        }
-        catch (LookupException exception)
-        {
-            LogFailure(logger, exception);
-            return null;
-        }
+        _isListingPages = true;
+        Page = Pages.FirstOrDefault(choice => choice.Page == found.Page);
+        _isListingPages = false;
     }
 
     [RelayCommand]
@@ -192,7 +171,7 @@ public sealed partial class FillViewModel(
         {
             foreach (var row in Proposals.Where(row => row.IsChosen))
             {
-                FactLabels.Write(editor, row.Field, row.Proposed);
+                FactValues.Write(editor, row.Field, row.Proposed);
             }
         }
 
@@ -220,10 +199,10 @@ public sealed partial class FillViewModel(
         cancellation.ThrowIfCancellationRequested();
         foreach (var (field, value) in sheet.Facts)
         {
-            var current = FactLabels.Read(editor, field);
+            var current = FactValues.Read(editor, field);
             if (!string.Equals(current?.Trim(), value, StringComparison.OrdinalIgnoreCase))
             {
-                Proposals.Add(new ProposalRow(field, FactLabels.LabelOf(field, kind), current, value));
+                Proposals.Add(new ProposalRow(field, LookupLabels.LabelOf(field, kind), current, value));
             }
         }
 
@@ -254,14 +233,7 @@ public sealed partial class FillViewModel(
         {
             await action(editor, new FactQuery(kind, editor.Name.Trim(), editor.Manufacturer?.Trim())
             {
-                Choices = new Dictionary<FactField, IReadOnlyList<string>>
-                {
-                    [FactField.Family] = editor.Suggestions.Families,
-                    [FactField.Category] = editor.Suggestions.Categories,
-                    [FactField.PeripheralType] = editor.Suggestions.PeripheralTypes,
-                    [FactField.SoftwareType] = editor.Suggestions.SoftwareTypes,
-                    [FactField.SoftwareGenre] = editor.Suggestions.SoftwareGenres,
-                },
+                Choices = editor.Suggestions.Choices,
             }, work.Token);
         }
         catch (OperationCanceledException) when (work.IsCancellationRequested)
@@ -275,7 +247,7 @@ public sealed partial class FillViewModel(
             LogFailure(logger, exception);
             if (_work == work)
             {
-                Message = Texts.Get(MessageFor((exception as LookupException)?.Problem, progress == "Fill_Thinking"));
+                Message = LookupLabels.Describe((exception as LookupException)?.Problem, progress == "Fill_Thinking");
             }
         }
         finally
@@ -287,14 +259,6 @@ public sealed partial class FillViewModel(
             }
         }
     }
-
-    internal static string MessageFor(LookupProblem? problem, bool isAi) => problem switch
-    {
-        LookupProblem.TooManyRequests => "Fill_TooManyRequests",
-        LookupProblem.UnusableModel => "Ai_UnusableModel",
-        LookupProblem.Unreachable => isAi ? "Ai_Unreachable" : "Fill_Unreachable",
-        _ => isAi ? "Ai_BadAnswer" : "Fill_BadAnswer",
-    };
 
     [LoggerMessage(LogLevel.Warning, "Échec d'une recherche")]
     private static partial void LogFailure(ILogger logger, Exception exception);

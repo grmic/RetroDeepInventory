@@ -1,5 +1,6 @@
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.Pricing;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Domain;
@@ -65,6 +66,42 @@ internal static class RecordForm
     public const string MainPhoto = "photo-principale";
     public const string Attachment = "fichier";
     private static readonly string[] UsualKeyboardLayouts = ["AZERTY", "QWERTY", "QWERTZ"];
+
+    private const string Proposal = "proposition.";
+
+    /// <summary>Case d'une valeur trouvée. Sa valeur est le texte proposé : la fiche se remplit même si la demande a expiré.</summary>
+    public static string ProposalKey(FactField field) => $"{Proposal}{field}";
+
+    public static string NameOf(FactField field) => field switch
+    {
+        FactField.Manufacturer => "fabricant",
+        FactField.Year => "annee",
+        FactField.Family => "famille",
+        FactField.Category => "categorie",
+        FactField.PeripheralType => "type-peripherique",
+        FactField.SoftwareType => "type-logiciel",
+        FactField.SoftwareGenre => "genre",
+        FactField.Connector => "connecteur",
+        FactField.Processor => "processeur",
+        FactField.Memory => "memoire",
+        FactField.Display => "affichage",
+        FactField.Sound => "son",
+        FactField.BuiltInLanguage => "langage",
+        FactField.Ports => "ports",
+        _ => throw new ArgumentOutOfRangeException(nameof(field)),
+    };
+
+    /// <summary>Met les valeurs cochées dans la saisie.</summary>
+    public static void AcceptProposals(FormValues values, HardwareKind kind)
+    {
+        foreach (var field in FactFields.For(kind))
+        {
+            if (values.Text(ProposalKey(field)) is { } proposed)
+            {
+                values.Set(NameOf(field), proposed);
+            }
+        }
+    }
 
     public static string AttachmentKey(Guid id, string name) => $"{Attachment}.{id}.{name}";
 

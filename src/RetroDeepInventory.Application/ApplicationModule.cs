@@ -33,6 +33,8 @@ public static class ApplicationModule
         .AddSingleton<IAiChat, AiChat>()
         .AddSingleton<IAiLookup, AiLookup>()
         .AddSingleton<ModelLibrary>()
+        .AddSingleton<FactFinder>()
+        .AddSingleton<TemporaryChats>()
         .AddSingleton<IChatService, ChatService>()
         .AddSingleton<INaturalSearch, NaturalSearch>()
         .AddSingleton<ICollectionImport, CollectionImport>()

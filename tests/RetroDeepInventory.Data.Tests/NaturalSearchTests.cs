@@ -158,8 +158,8 @@ public sealed class NaturalSearchTests : IAsyncLifetime
         }
     }
 
-    private Task<HardwareFilter> UnderstandAsync(string sentence, HardwareKind kind = HardwareKind.Machine) =>
-        _database.Get<INaturalSearch>().UnderstandAsync(kind, sentence, new AiServer(new Uri("http://localhost:1234/v1"), "qwen"), None);
+    private Task<HardwareFilter> UnderstandAsync(string sentence, HardwareKind kind = HardwareKind.Machine, bool usesPersonalData = true) =>
+        _database.Get<INaturalSearch>().UnderstandAsync(kind, sentence, new AiServer(new Uri("http://localhost:1234/v1"), "qwen"), usesPersonalData, None);
 
     private async Task<IEnumerable<string>> FindAsync(HardwareKind kind, HardwareFilter filter) =>
         (await Hardware.FindAsync(kind, filter, None)).Select(found => found.Name);

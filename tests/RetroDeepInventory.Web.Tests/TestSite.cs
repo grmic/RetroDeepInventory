@@ -5,6 +5,8 @@ using AngleSharp.Html.Parser;
 using Microsoft.Extensions.DependencyInjection;
 using RetroDeepInventory.Application;
 using RetroDeepInventory.Application.Accounts;
+using RetroDeepInventory.Application.Ai;
+using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Data.Sqlite;
@@ -21,7 +23,13 @@ public sealed class TestSite : IAsyncLifetime
     private readonly ServiceProvider _services;
 
     public TestSite() => _services = new ServiceCollection()
-        .AddLogging().AddApplicationModule().AddSqliteDataModule().AddFilesModule(_folder).AddPdfModule().AddWebModule().BuildServiceProvider();
+        .AddLogging().AddApplicationModule().AddSqliteDataModule().AddFilesModule(_folder).AddPdfModule().AddWebModule()
+        .AddSingleton<IAiEngine>(Ai).AddSingleton<IWebLookup>(Internet).BuildServiceProvider();
+
+
+    internal FakeAi Ai { get; } = new();
+
+    internal FakeInternet Internet { get; } = new();
 
     public IWebServer Server => Get<IWebServer>();
 
@@ -41,13 +49,16 @@ public sealed class TestSite : IAsyncLifetime
 
     public async Task StartAsync()
     {
-        foreach (var (name, role) in new[] { ("Zem", AccountRole.Administration), ("Visiteur", AccountRole.Consultation) })
+        foreach (var (name, role) in new[] { ("Zem", AccountRole.Administration), ("Visiteur", AccountRole.Consultation), ("Curieux", AccountRole.ConsultationIa) })
         {
             Assert.Null(await Accounts.AddAsync(name, role, Password, isTemporary: false));
         }
 
         await Server.StartAsync(0, onlyThisComputer: true);
     }
+
+    /// <summary>Choisit un modèle, comme dans Configuration.</summary>
+    public void ChooseModel() => (Get<AppSettings>().AiAddress, Get<AppSettings>().AiModel) = (AppSettings.OllamaAddress, "essai");
 
     /// <summary>Un navigateur, avec ses propres cookies. Les redirections restent visibles.</summary>
     public Browser Open() => new(Server.Addresses[0]);
@@ -95,6 +106,38 @@ public sealed partial class Browser(Uri address) : IDisposable
     {
         using var form = new FormUrlEncodedContent(fields.Select(field => KeyValuePair.Create(field.Name, field.Value)));
         return await _client.PostAsync(new Uri(path, UriKind.Relative), form);
+    }
+
+    /// <summary>Suit une demande longue jusqu'à la page qui en montre le résultat.</summary>
+    public async Task<(string Address, string Page)> FollowAsync(HttpResponseMessage answer)
+    {
+        static string AddressIn(HttpResponseMessage message) => message.Headers.Location switch
+        {
+            { IsAbsoluteUri: true } full => full.PathAndQuery + full.Fragment,
+            { } local => local.OriginalString,
+            null => throw new InvalidOperationException($"Aucune redirection : {message.StatusCode}"),
+        };
+
+        var address = AddressIn(answer);
+        for (var tries = 0; tries < 20; tries++)
+        {
+            var next = await GetAsync(address);
+            if (next.StatusCode != HttpStatusCode.Redirect)
+            {
+                Assert.Equal(HttpStatusCode.OK, next.StatusCode);
+                var page = WebUtility.HtmlDecode(await next.Content.ReadAsStringAsync());
+                if (!address.StartsWith("/demande/", StringComparison.Ordinal))
+                {
+                    return (address, page);
+                }
+
+                continue;
+            }
+
+            address = AddressIn(next);
+        }
+
+        throw new TimeoutException(address);
     }
 
     /// <summary>Envoie un formulaire de la page comme le ferait un navigateur : toutes ses valeurs, puis les changements demandés.</summary>

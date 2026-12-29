@@ -1693,6 +1693,7 @@ RetroDeepInventory server                Starts the web server
   --local                                Refuses other devices on the network
 RetroDeepInventory user add NAME --role administration
 RetroDeepInventory user add NAME --role consultation
+RetroDeepInventory user add NAME --role consultation-ia
 RetroDeepInventory user password NAME
 RetroDeepInventory user delete NAME
 RetroDeepInventory user list</value>
@@ -1728,7 +1729,7 @@ RetroDeepInventory user list</value>
     <value>Accounts</value>
   </data>
   <data name="Server_AccountsNote" xml:space="preserve">
-    <value>A read-only account reads the collection without personal data: prices, sellers, locations, notes, faults, loans.</value>
+    <value>A read-only account reads the collection without personal data: prices, sellers, locations, notes, faults, loans. A “Reader and AI user” account can also chat with the AI.</value>
   </data>
   <data name="Server_Role" xml:space="preserve">
     <value>Role</value>
@@ -1913,5 +1914,35 @@ Give it to this person. It will not be shown again, and they will have to replac
   </data>
   <data name="Web_ShowColumns" xml:space="preserve">
     <value>Show these columns</value>
+  </data>
+  <data name="Web_RoleAiReader" xml:space="preserve">
+    <value>Reader and AI user</value>
+  </data>
+  <data name="Web_NeedsModel" xml:space="preserve">
+    <value>No AI model is chosen. Set it in Settings &gt; AI, on the server computer.</value>
+  </data>
+  <data name="Web_InternetClosed" xml:space="preserve">
+    <value>Internet searches are not allowed. Turn them on in Settings, on the server computer.</value>
+  </data>
+  <data name="Web_ReadPage" xml:space="preserve">
+    <value>Read this article</value>
+  </data>
+  <data name="Web_ReplacesTyped" xml:space="preserve">
+    <value>Only ticked lines go into the record. Nothing is saved before you agree.</value>
+  </data>
+  <data name="Web_RequestGone" xml:space="preserve">
+    <value>This request no longer exists</value>
+  </data>
+  <data name="Web_ChatNotKept" xml:space="preserve">
+    <value>Your conversations are not kept in the collection. They disappear when the server stops.</value>
+  </data>
+  <data name="Web_PlaceholderQuestion" xml:space="preserve">
+    <value>Ask a question about this record.</value>
+  </data>
+  <data name="Web_Proposals" xml:space="preserve">
+    <value>Values found</value>
+  </data>
+  <data name="Web_RequestFailed" xml:space="preserve">
+    <value>The request failed. Try again in a moment.</value>
   </data>
 </root>

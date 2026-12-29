@@ -164,7 +164,8 @@ public sealed class ServerCommands(ICollectionManager collection, IAccountServic
 
     private async Task<int> AddAsync(string name, string roleName, ITerminal terminal, CancellationToken cancellationToken)
     {
-        if (!Enum.TryParse<AccountRole>(roleName, ignoreCase: true, out var role) || !Enum.IsDefined(role))
+        // « consultation-ia » s'écrit sans tiret dans le code.
+        if (!Enum.TryParse<AccountRole>(roleName.Replace("-", string.Empty, StringComparison.Ordinal), ignoreCase: true, out var role) || !Enum.IsDefined(role))
         {
             return ShowHelp(terminal, WrongUsage);
         }
