@@ -3,6 +3,7 @@ using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Text.RegularExpressions;
 using RetroDeepInventory.Application.Accounts;
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Hardware;
@@ -192,6 +193,47 @@ public sealed class SiteTests : IAsyncLifetime
         }
 
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"/fiche/{Guid.NewGuid()}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task An_administrator_manages_the_accounts()
+    {
+        await _site.StartAsync();
+        using var visitor = await _site.SignInAsync("Visiteur");
+        Assert.DoesNotContain("/comptes", await visitor.ReadAsync("/"), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Forbidden, (await visitor.GetAsync("/comptes")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await visitor.PostAsync("/", "/comptes", ("_handler", "nouveau"), ("nom", "Pirate"), ("role", "Administration"))).StatusCode);
+
+        using var browser = await _site.SignInAsync("Zem");
+        async Task<string> SendAsync(string handler, params (string Name, string Value)[] fields)
+        {
+            var answer = await browser.PostAsync("/comptes", "/comptes", [("_handler", handler), .. fields]);
+            Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
+            return WebUtility.HtmlDecode(await answer.Content.ReadAsStringAsync(None));
+        }
+
+        async Task<Account?> FindAsync(string name) => (await _site.Accounts.ListAsync(None)).FirstOrDefault(account => account.Name == name);
+        var page = await SendAsync("nouveau", ("nom", "Lina"), ("role", "Consultation"));
+        var password = Regex.Match(page, "[A-Za-z2-9]{4}(-[A-Za-z2-9]{4}){3}").Value;
+        Assert.Equal(SignInOutcome.Success, (await _site.Accounts.SignInAsync("Lina", password, None)).Outcome);
+        Assert.True((await FindAsync("Lina"))!.MustChangePassword);
+        Assert.DoesNotContain(password, await browser.ReadAsync("/comptes"), StringComparison.Ordinal);
+        Assert.Contains("role=\"alert\"", await SendAsync("nouveau", ("nom", "lina"), ("role", "Consultation")), StringComparison.Ordinal);
+
+        var id = (await FindAsync("Visiteur"))!.Id.ToString();
+        await SendAsync($"compte-{id}", ("id", id), ("geste", "donnees"));
+        Assert.True((await FindAsync("Visiteur"))!.ShowsPersonalData);
+        await SendAsync($"compte-{id}", ("id", id), ("geste", "role"));
+        Assert.True((await FindAsync("Visiteur"))!.IsAdministrator);
+        Assert.Equal(HttpStatusCode.Redirect, (await visitor.GetAsync("/")).StatusCode);
+        await SendAsync($"compte-{id}", ("id", id), ("geste", "supprimer"));
+        Assert.Null(await FindAsync("Visiteur"));
+
+        // Une demande fabriquée ne peut pas fermer sa propre connexion.
+        var mine = (await FindAsync("Zem"))!.Id.ToString();
+        await SendAsync($"compte-{mine}", ("id", mine), ("geste", "supprimer"));
+        Assert.NotNull(await FindAsync("Zem"));
     }
 
     [Fact]

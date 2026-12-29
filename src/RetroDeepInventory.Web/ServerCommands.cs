@@ -19,11 +19,12 @@ public interface ITerminal
 }
 
 /// <summary>Commandes « serveur » et « utilisateur », aussi comprises en anglais.</summary>
-public sealed class ServerCommands(ICollectionManager collection, IAccountService accounts, IWebServer server, AppSettings settings)
+public sealed class ServerCommands(ICollectionManager collection, IAccountService accounts, IWebServer server, AppSettings settings, IAutomaticBackup backup)
 {
     private const int Success = 0;
     private const int Failure = 1;
     private const int WrongUsage = 2;
+    private static readonly TimeSpan BackupCheckInterval = TimeSpan.FromMinutes(5);
 
     public static bool Handles(string[] arguments) =>
         arguments is ["serveur" or "server" or "utilisateur" or "user" or "aide" or "help" or "--help" or "-h", ..];
@@ -108,9 +109,41 @@ public sealed class ServerCommands(ICollectionManager collection, IAccountServic
         }
 
         terminal.Write(Texts.Get("Web_HowToStop"));
+        using var backups = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var saving = BackUpAsync(terminal, backups.Token);
         await stop.Task;
+        await backups.CancelAsync();
+        await saving;
         await server.StopAsync(CancellationToken.None);
         return Success;
+    }
+
+    /// <summary>Sans fenêtre ouverte, le serveur fait lui-même les sauvegardes réglées dans le logiciel.</summary>
+    private async Task BackUpAsync(ITerminal terminal, CancellationToken cancellationToken)
+    {
+        var isStartup = true;
+        using var timer = new PeriodicTimer(BackupCheckInterval);
+        try
+        {
+            do
+            {
+                try
+                {
+                    await backup.RunIfDueAsync(isStartup, cancellationToken);
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    terminal.WriteError(Texts.Format("Web_BackupFailed", exception.Message));
+                }
+
+                isStartup = false;
+            }
+            while (await timer.WaitForNextTickAsync(cancellationToken));
+        }
+        catch (OperationCanceledException)
+        {
+            // Le serveur s'arrête.
+        }
     }
 
     private async Task<int> ListAsync(ITerminal terminal, CancellationToken cancellationToken)

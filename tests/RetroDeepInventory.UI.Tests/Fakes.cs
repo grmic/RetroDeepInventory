@@ -328,6 +328,8 @@ internal sealed class FakePlatform : IPlatformServices
 
     public Task<string?> PickCertificateAsync() => Task.FromResult(PathToPick);
 
+    public Task<AttachmentSource?> PickAccountsAsync() => Task.FromResult(ArchiveToPick);
+
     public Task<string?> PickNewDatabaseAsync(string suggestedName) => Task.FromResult(PathToPick);
 
     public Task<string?> PickFolderAsync() => Task.FromResult(PathToPick);
@@ -395,13 +397,31 @@ internal sealed class FakeServer : IWebServer
     }
 }
 
+internal sealed record AccountServices(IAccountService Accounts, IAccountArchive Archive);
+
 internal sealed class FakeAccounts : IAccountStore
 {
     private readonly Dictionary<Guid, Account> _accounts = [];
 
     /// <summary>Vrai service, comptes en mémoire.</summary>
-    public static IAccountService CreateService() => new ServiceCollection()
-        .AddApplicationModule().AddSingleton<IAccountStore>(new FakeAccounts()).BuildServiceProvider().GetRequiredService<IAccountService>();
+    public static AccountServices CreateService()
+    {
+        var services = new ServiceCollection()
+        .AddApplicationModule().AddSingleton<IAccountStore>(new FakeAccounts()).BuildServiceProvider();
+        return new(services.GetRequiredService<IAccountService>(), services.GetRequiredService<IAccountArchive>());
+    }
+
+    public Task ReplaceAllAsync(IReadOnlyList<Account> accounts, CancellationToken cancellationToken)
+    {
+        _accounts.Clear();
+        foreach (var account in accounts)
+        {
+            _accounts.Add(account.Id, account);
+        }
+
+        return Task.CompletedTask;
+    }
+
 
     public Task<IReadOnlyList<Account>> ListAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<Account>>([.. _accounts.Values]);

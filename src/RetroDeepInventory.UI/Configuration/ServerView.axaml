@@ -60,6 +60,25 @@
         <Button Content="{l:Tr Server_AddAccount}" Command="{Binding AddAccountCommand}" VerticalAlignment="Bottom" Margin="0,0,0,12" />
       </StackPanel>
 
+      <TextBlock Classes="section" Text="{l:Tr Server_AccountsCopy}" Margin="0,24,0,10" />
+      <TextBlock Classes="note" Text="{l:Tr Server_AccountsCopyNote}" />
+      <HeaderedContentControl Classes="field" Header="{l:Tr Server_AccountsPassword}">
+        <TextBox Text="{Binding ArchivePassword}" PasswordChar="•" Width="300" HorizontalAlignment="Left" />
+      </HeaderedContentControl>
+      <WrapPanel ItemSpacing="8" LineSpacing="8" IsVisible="{Binding !IsAskingToImport}">
+        <Button Content="{l:Tr Server_ExportAccounts}" Command="{Binding ExportAccountsCommand}" />
+        <Button Content="{l:Tr Server_ImportAccounts}" Command="{Binding PickAccountsCommand}" />
+      </WrapPanel>
+      <StackPanel IsVisible="{Binding IsAskingToImport}" Spacing="8">
+        <TextBlock Text="{l:Tr Server_ConfirmImport}" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Content="{l:Tr Server_ReplaceAccounts}" Command="{Binding ImportAccountsCommand}" />
+          <Button Content="{l:Tr Common_Cancel}" Command="{Binding CancelImportCommand}" />
+        </StackPanel>
+      </StackPanel>
+      <TextBlock Text="{Binding ArchiveMessage}" TextWrapping="Wrap" Margin="0,8,0,0"
+                 IsVisible="{Binding ArchiveMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
       <TextBlock Classes="section" Text="{l:Tr Server_Certificate}" Margin="0,24,0,10" />
       <TextBlock Text="{Binding Certificate}" TextWrapping="Wrap" Margin="0,0,0,12" />
       <StackPanel Orientation="Horizontal">

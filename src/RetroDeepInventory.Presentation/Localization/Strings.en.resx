@@ -1836,4 +1836,46 @@ Give it to this person. It will not be shown again, and they will have to replac
   <data name="Web_PhotosRefused" xml:space="preserve">
     <value>The photos could not be added.</value>
   </data>
+  <data name="Server_AccountsFile" xml:space="preserve">
+    <value>Web access accounts</value>
+  </data>
+  <data name="Server_AccountsCopy" xml:space="preserve">
+    <value>Copy of the accounts</value>
+  </data>
+  <data name="Server_AccountsCopyNote" xml:space="preserve">
+    <value>Automatic backups also copy the accounts, in a separate “.comptes” file. An export is always encrypted with a password. An import reads both.</value>
+  </data>
+  <data name="Server_AccountsPassword" xml:space="preserve">
+    <value>File password</value>
+  </data>
+  <data name="Server_ExportAccounts" xml:space="preserve">
+    <value>Export accounts…</value>
+  </data>
+  <data name="Server_ImportAccounts" xml:space="preserve">
+    <value>Import accounts…</value>
+  </data>
+  <data name="Server_ConfirmImport" xml:space="preserve">
+    <value>The accounts in the file will replace all current accounts, and everyone signed in will have to sign in again.</value>
+  </data>
+  <data name="Server_ReplaceAccounts" xml:space="preserve">
+    <value>Replace accounts</value>
+  </data>
+  <data name="Server_AccountsExported" xml:space="preserve">
+    <value>The accounts are exported.</value>
+  </data>
+  <data name="Server_AccountsImported" xml:space="preserve">
+    <value>The accounts are replaced.</value>
+  </data>
+  <data name="Server_ImportInvalid" xml:space="preserve">
+    <value>This file does not contain readable accounts. Nothing has changed.</value>
+  </data>
+  <data name="Server_ImportWrongPassword" xml:space="preserve">
+    <value>The password is wrong, or the file is damaged. Nothing has changed.</value>
+  </data>
+  <data name="Server_ImportNoAdministrator" xml:space="preserve">
+    <value>This file has no active administrator account. Nothing has changed.</value>
+  </data>
+  <data name="Web_BackupFailed" xml:space="preserve">
+    <value>The backup failed: {0}</value>
+  </data>
 </root>

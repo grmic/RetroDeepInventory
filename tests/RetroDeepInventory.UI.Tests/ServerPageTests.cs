@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using RetroDeepInventory.Application.Accounts;
+using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Presentation;
@@ -13,7 +14,7 @@ public sealed class ServerPageTests
     private readonly FakeCertificates _certificates = new();
     private readonly FakePlatform _platform = new();
     private readonly AppSettings _settings = new(new FakePreferences());
-    private readonly IAccountService _accounts = FakeAccounts.CreateService();
+    private readonly AccountServices _services = FakeAccounts.CreateService();
 
     [Fact]
     public async Task The_owner_manages_the_accounts()
@@ -56,7 +57,7 @@ public sealed class ServerPageTests
         page.NewName = "Zem";
         await page.AddAccountCommand.ExecuteAsync(null);
         var password = page.TemporaryPassword!.Split('\n')[0].Split(' ')[^1].Trim();
-        Assert.Equal(SignInOutcome.Success, (await _accounts.SignInAsync("Zem", password, CancellationToken.None)).Outcome);
+        Assert.Equal(SignInOutcome.Success, (await _services.Accounts.SignInAsync("Zem", password, CancellationToken.None)).Outcome);
     }
 
     [Fact]
@@ -99,5 +100,35 @@ public sealed class ServerPageTests
         Assert.Equal(3, _server.Starts);
     }
 
-    private ServerViewModel Open() => new(_settings, _server, _accounts, _certificates, _platform, NullLogger.Instance);
+    [Fact]
+    public async Task Accounts_are_exported_then_replaced_after_a_confirmation()
+    {
+        var page = Open();
+        page.ArchivePassword = "phrase de passe";
+        await page.ExportAccountsCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Get("Web_NoAccount"), page.ArchiveMessage);
+        page.NewName = "Zem";
+        await page.AddAccountCommand.ExecuteAsync(null);
+
+        page.ArchivePassword = "court";
+        await page.ExportAccountsCommand.ExecuteAsync(null);
+        Assert.Contains("12", page.ArchiveMessage, StringComparison.Ordinal);
+        using var file = new MemoryStream();
+        await _services.Archive.ExportAsync(file, "phrase de passe", CancellationToken.None);
+
+        page.NewName = "Lina";
+        await page.AddAccountCommand.ExecuteAsync(null);
+        _platform.ArchiveToPick = new AttachmentSource("comptes-web.comptes", () => Task.FromResult<Stream>(new MemoryStream(file.ToArray())));
+        await page.PickAccountsCommand.ExecuteAsync(null);
+        Assert.True(page.IsAskingToImport);
+        Assert.Equal(2, page.Accounts.Count);
+        await page.ImportAccountsCommand.ExecuteAsync(null);
+        Assert.Equal(AccountLabels.Describe(AccountImportProblem.WrongPassword), page.ArchiveMessage);
+        page.ArchivePassword = "phrase de passe";
+        await page.ImportAccountsCommand.ExecuteAsync(null);
+        Assert.False(page.IsAskingToImport);
+        Assert.Equal("Zem", Assert.Single(page.Accounts).Name);
+    }
+
+    private ServerViewModel Open() => new(_settings, _server, _services.Accounts, _services.Archive, _certificates, _platform, NullLogger.Instance);
 }

@@ -1,3 +1,5 @@
+using System.Text;
+using RetroDeepInventory.Application.Accounts;
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Hardware;
@@ -52,6 +54,88 @@ public sealed class AutomaticBackupTests : IAsyncLifetime
         _database.Clock.Shift = TimeSpan.FromDays(400);
         TouchDatabase();
         Assert.False(await Backup.RunIfDueAsync(true, None));
+    }
+
+    [Fact]
+    public async Task Web_accounts_are_backed_up_apart_and_come_back()
+    {
+        const string password = "cassette-bleue-42";
+        var accounts = _database.Get<IAccountService>();
+        var archive = _database.Get<IAccountArchive>();
+        await Backup.RunAsync(None);
+        string[] Copies() => [.. Directory.GetFiles(Manager.Paths.Backups, "*.comptes").Order()];
+        Assert.Empty(Copies());
+
+        await accounts.AddAsync("Zem", AccountRole.Administration, password, false, None);
+        await accounts.AddAsync("Visiteur", AccountRole.Consultation, password, true, None);
+        Settings.BackupCount = 2;
+        for (var day = 1; day <= 4; day++)
+        {
+            _database.Clock.Shift = TimeSpan.FromDays(day);
+            var visitor = (await accounts.ListAsync(None)).Single(account => !account.IsAdministrator);
+            if (day < 4)
+            {
+                await accounts.SetPersonalDataAsync(visitor.Id, !visitor.ShowsPersonalData, None);
+            }
+
+            Assert.Equal(day < 4, await Backup.RunIfDueAsync(true, None));
+        }
+
+        var copies = Copies();
+        Assert.Equal(2, copies.Length);
+        var text = await File.ReadAllTextAsync(copies[^1], None);
+        Assert.DoesNotContain(password, text, StringComparison.Ordinal);
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(copies[^1]));
+        }
+
+        var before = await accounts.ListAsync(None);
+        await accounts.DeleteAsync(before.Single(account => !account.IsAdministrator).Id, None);
+        await using (var source = File.OpenRead(copies[^1]))
+        {
+            Assert.Null(await archive.ImportAsync(source, null, None));
+        }
+
+        var after = await accounts.ListAsync(None);
+        Assert.Equal(before.Select(account => (account.Name, account.Role, account.ShowsPersonalData, account.MustChangePassword)),
+            after.Select(account => (account.Name, account.Role, account.ShowsPersonalData, account.MustChangePassword)));
+        Assert.Empty(before.Select(account => account.Id).Intersect(after.Select(account => account.Id)));
+        Assert.Equal(SignInOutcome.Success, (await accounts.SignInAsync("zem", password, None)).Outcome);
+    }
+
+    [Fact]
+    public async Task An_account_export_is_encrypted_and_checked_before_use()
+    {
+        const string password = "cassette-bleue-42";
+        var accounts = _database.Get<IAccountService>();
+        var archive = _database.Get<IAccountArchive>();
+        await accounts.AddAsync("Zem", AccountRole.Administration, password, false, None);
+        using var file = new MemoryStream();
+        await archive.ExportAsync(file, "phrase de passe", None);
+        Assert.DoesNotContain("Zem", Encoding.UTF8.GetString(file.ToArray()), StringComparison.Ordinal);
+
+        async Task<AccountImportProblem?> ImportAsync(byte[] content, string? secret = null) =>
+            await archive.ImportAsync(new MemoryStream(content), secret, None);
+        var plain = Encoding.UTF8.GetString((await archive.ReadAsync(None))!);
+        var known = (await accounts.ListAsync(None))[0].Id;
+        Assert.Equal(AccountImportProblem.WrongPassword, await ImportAsync(file.ToArray()));
+        Assert.Equal(AccountImportProblem.WrongPassword, await ImportAsync(file.ToArray(), "autre phrase"));
+        Assert.Equal(AccountImportProblem.WrongPassword, await ImportAsync(file.ToArray()[..^3], "phrase de passe"));
+        Assert.Equal(AccountImportProblem.NoAdministrator, await ImportAsync(Encoding.UTF8.GetBytes(plain.Replace("Administration", "Consultation", StringComparison.Ordinal))));
+        foreach (var bad in new[]
+        {
+            string.Empty, "null", "{}", "[1]", new string('[', 100_000), plain.Replace("\"Administration\"", "7", StringComparison.Ordinal),
+            plain.Replace("pbkdf2-sha512$300000", "pbkdf2-sha512$900000000", StringComparison.Ordinal),
+            plain.Replace("\"Version\": 1", "\"Version\": 2", StringComparison.Ordinal), plain.Replace("\"Zem\"", "null", StringComparison.Ordinal),
+            new string(' ', 5_000_000) + plain,
+        })
+        {
+            Assert.Equal(AccountImportProblem.Invalid, await ImportAsync(Encoding.UTF8.GetBytes(bad)));
+        }
+
+        Assert.Equal(known, (await accounts.ListAsync(None))[0].Id);
+        Assert.Null(await ImportAsync(file.ToArray(), "phrase de passe"));
     }
 
     [Fact]

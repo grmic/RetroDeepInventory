@@ -3,6 +3,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RetroDeepInventory.Application.Accounts;
+using RetroDeepInventory.Application.Attachments;
+using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Presentation;
@@ -14,17 +16,12 @@ public sealed record AccountRow(Account Account)
 {
     public string Name => Account.Name;
 
-    public string Details => string.Join(" · ", new[]
-    {
-        AccountLabels.RoleLabel(Account.Role),
-        Account is { IsAdministrator: false, ShowsPersonalData: true } ? Texts.Get("Server_SeesPersonalData") : null,
-        Account.IsDisabled ? Texts.Get("Web_Disabled") : null,
-    }.Where(text => text is not null));
+    public string Details => AccountLabels.Details(Account);
 }
 
 /// <summary>Serveur web, ses comptes et son certificat. Tout se fait ici sans mot de passe : l'ordinateur est celui de l'utilisateur.</summary>
 public sealed partial class ServerViewModel(
-    AppSettings settings, IWebServer server, IAccountService accounts, ICertificateManager certificates, IPlatformServices platform, ILogger logger)
+    AppSettings settings, IWebServer server, IAccountService accounts, IAccountArchive archive, ICertificateManager certificates, IPlatformServices platform, ILogger logger)
     : ObservableObject
 {
     [ObservableProperty]
@@ -56,6 +53,17 @@ public sealed partial class ServerViewModel(
     private bool _isAskingToDelete;
 
     [ObservableProperty]
+    private string? _archivePassword;
+
+    [ObservableProperty]
+    private string? _archiveMessage;
+
+    /// <summary>Fichier choisi, en attente d'un accord : il remplace tous les comptes.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAskingToImport))]
+    private AttachmentSource? _accountsToImport;
+
+    [ObservableProperty]
     private string? _certificatePassword;
 
     [ObservableProperty]
@@ -84,6 +92,8 @@ public sealed partial class ServerViewModel(
     };
 
     public bool HasPersonalCertificate => certificates.Find() is { IsPersonal: true };
+
+    public bool IsAskingToImport => AccountsToImport is not null;
 
     private bool HasSelected => Selected is not null;
 
@@ -163,6 +173,61 @@ public sealed partial class ServerViewModel(
 
     [RelayCommand]
     private Task DeleteAsync() => ChangeAsync(account => accounts.DeleteAsync(account.Id));
+
+    [RelayCommand]
+    private Task ExportAccountsAsync() => GuardAsync(async () =>
+    {
+        ArchiveMessage = null;
+        if (Accounts.Count == 0)
+        {
+            ArchiveMessage = Texts.Get("Web_NoAccount");
+        }
+        else if (ArchivePassword is not { Length: >= PasswordProtection.MinPasswordLength } password)
+        {
+            ArchiveMessage = Texts.Format("Export_PasswordTooShort", PasswordProtection.MinPasswordLength);
+        }
+        else if (await platform.CreateFileAsync("comptes-web" + IAccountArchive.Extension) is { } destination)
+        {
+            await using (destination)
+            {
+                await archive.ExportAsync(destination, password);
+            }
+
+            ArchivePassword = null;
+            ArchiveMessage = Texts.Get("Server_AccountsExported");
+        }
+    });
+
+    [RelayCommand]
+    private Task PickAccountsAsync() => GuardAsync(async () =>
+    {
+        ArchiveMessage = null;
+        AccountsToImport = await platform.PickAccountsAsync();
+    });
+
+    [RelayCommand]
+    private void CancelImport() => AccountsToImport = null;
+
+    [RelayCommand]
+    private Task ImportAccountsAsync() => GuardAsync(async () =>
+    {
+        if (AccountsToImport is not { } file)
+        {
+            return;
+        }
+
+        await using var source = await file.OpenAsync();
+        if (await archive.ImportAsync(source, ArchivePassword) is { } problem)
+        {
+            // Le fichier reste choisi : il suffit de corriger le mot de passe.
+            ArchiveMessage = AccountLabels.Describe(problem);
+            return;
+        }
+
+        (AccountsToImport, ArchivePassword, TemporaryPassword) = (null, null, null);
+        ArchiveMessage = Texts.Get("Server_AccountsImported");
+        await LoadAccountsAsync();
+    });
 
     [RelayCommand]
     private Task InstallCertificateAsync() => GuardAsync(async () =>

@@ -2,7 +2,7 @@ using RetroDeepInventory.Domain;
 
 namespace RetroDeepInventory.Application.Accounts;
 
-internal sealed class AccountService(IAccountStore store, TimeProvider clock) : IAccountService, IDisposable
+internal sealed partial class AccountService(IAccountStore store, TimeProvider clock) : IAccountService, IDisposable
 {
     private const int FreeAttempts = 5;
     private const int MaxDelayMinutes = 60;

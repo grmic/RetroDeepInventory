@@ -128,6 +128,7 @@ public class MainWindowTests
 
     private async Task<(MainWindow Window, MainViewModel Main)> OpenAsync(FakeStorage? storage = null)
     {
+        var accounts = FakeAccounts.CreateService();
         var main = new MainViewModel(
             storage ?? new FakeStorage(),
             new EmptyHardware(),
@@ -150,7 +151,8 @@ public class MainWindowTests
             new AppSettings(new FakePreferences()),
             new NoBackup(),
             new FakeServer(),
-            FakeAccounts.CreateService(),
+            accounts.Accounts,
+            accounts.Archive,
             new FakeCertificates(),
             _releases,
             _platform,

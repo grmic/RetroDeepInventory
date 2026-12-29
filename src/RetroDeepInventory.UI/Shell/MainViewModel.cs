@@ -53,6 +53,7 @@ public sealed partial class MainViewModel(
     IAutomaticBackup backup,
     IWebServer server,
     IAccountService accounts,
+    IAccountArchive archive,
     ICertificateManager certificates,
     IReleaseSource releases,
     IPlatformServices platform,
@@ -154,7 +155,7 @@ public sealed partial class MainViewModel(
 
     public BackupViewModel Backup { get; } = new(settings, backup, collection, platform, logger);
 
-    public ServerViewModel Server { get; } = new(settings, server, accounts, certificates, platform, logger);
+    public ServerViewModel Server { get; } = new(settings, server, accounts, archive, certificates, platform, logger);
 
     public AboutViewModel About { get; } = new(releases, platform, logger);
 

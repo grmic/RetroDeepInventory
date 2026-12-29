@@ -8,6 +8,25 @@ public static class AccountLabels
     public static string RoleLabel(AccountRole role) =>
         Texts.Get(role == AccountRole.Administration ? "Web_RoleAdministration" : "Web_RoleConsultation");
 
+    /// <summary>Rôle et réglages d'un compte, sur une ligne.</summary>
+    public static string Details(Account account)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        return string.Join(" · ", new[]
+        {
+            RoleLabel(account.Role),
+            account is { IsAdministrator: false, ShowsPersonalData: true } ? Texts.Get("Server_SeesPersonalData") : null,
+            account.IsDisabled ? Texts.Get("Web_Disabled") : null,
+        }.Where(text => text is not null));
+    }
+
+    public static string Describe(AccountImportProblem problem) => Texts.Get(problem switch
+    {
+        AccountImportProblem.WrongPassword => "Server_ImportWrongPassword",
+        AccountImportProblem.NoAdministrator => "Server_ImportNoAdministrator",
+        _ => "Server_ImportInvalid",
+    });
+
     public static string Describe(AccountProblem problem) => problem switch
     {
         AccountProblem.InvalidName => Texts.Get("Web_InvalidName"),

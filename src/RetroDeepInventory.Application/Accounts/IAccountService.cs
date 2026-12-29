@@ -108,4 +108,7 @@ public interface IAccountStore
     Task SaveAsync(Account account, CancellationToken cancellationToken);
 
     Task DeleteAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Remplace tous les comptes en une fois, ou n'en change aucun.</summary>
+    Task ReplaceAllAsync(IReadOnlyList<Account> accounts, CancellationToken cancellationToken);
 }

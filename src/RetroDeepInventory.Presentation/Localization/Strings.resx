@@ -1836,4 +1836,46 @@ Transmets-le à cette personne. Il ne sera plus affiché, et elle devra le rempl
   <data name="Web_PhotosRefused" xml:space="preserve">
     <value>Les photos n’ont pas pu être ajoutées.</value>
   </data>
+  <data name="Server_AccountsFile" xml:space="preserve">
+    <value>Comptes de l’accès web</value>
+  </data>
+  <data name="Server_AccountsCopy" xml:space="preserve">
+    <value>Copie des comptes</value>
+  </data>
+  <data name="Server_AccountsCopyNote" xml:space="preserve">
+    <value>Les sauvegardes automatiques copient aussi les comptes, dans un fichier « .comptes » à part. Un export est toujours chiffré par un mot de passe. Un import lit les deux.</value>
+  </data>
+  <data name="Server_AccountsPassword" xml:space="preserve">
+    <value>Mot de passe du fichier</value>
+  </data>
+  <data name="Server_ExportAccounts" xml:space="preserve">
+    <value>Exporter les comptes…</value>
+  </data>
+  <data name="Server_ImportAccounts" xml:space="preserve">
+    <value>Importer des comptes…</value>
+  </data>
+  <data name="Server_ConfirmImport" xml:space="preserve">
+    <value>Les comptes du fichier remplaceront tous les comptes actuels, et chaque personne connectée devra se reconnecter.</value>
+  </data>
+  <data name="Server_ReplaceAccounts" xml:space="preserve">
+    <value>Remplacer les comptes</value>
+  </data>
+  <data name="Server_AccountsExported" xml:space="preserve">
+    <value>Les comptes sont exportés.</value>
+  </data>
+  <data name="Server_AccountsImported" xml:space="preserve">
+    <value>Les comptes sont remplacés.</value>
+  </data>
+  <data name="Server_ImportInvalid" xml:space="preserve">
+    <value>Ce fichier ne contient pas de comptes lisibles. Rien n’a changé.</value>
+  </data>
+  <data name="Server_ImportWrongPassword" xml:space="preserve">
+    <value>Le mot de passe est faux, ou le fichier est abîmé. Rien n’a changé.</value>
+  </data>
+  <data name="Server_ImportNoAdministrator" xml:space="preserve">
+    <value>Ce fichier n’a aucun compte Administration actif. Rien n’a changé.</value>
+  </data>
+  <data name="Web_BackupFailed" xml:space="preserve">
+    <value>La sauvegarde a échoué : {0}</value>
+  </data>
 </root>

@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
+using RetroDeepInventory.Application.Accounts;
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Domain.Hardware;
 using RetroDeepInventory.Presentation;
@@ -45,6 +46,8 @@ internal sealed class AvaloniaPlatformServices : IPlatformServices
 
     public async Task<string?> PickCertificateAsync() =>
         (await PickFileAsync("Server_CertificateFile", "*.pfx", "*.p12", "*.pem"))?.TryGetLocalPath();
+
+    public Task<AttachmentSource?> PickAccountsAsync() => PickOneAsync("Server_AccountsFile", "*" + IAccountArchive.Extension);
 
     public async Task<string?> PickNewDatabaseAsync(string suggestedName)
     {

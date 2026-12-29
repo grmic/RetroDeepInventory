@@ -39,6 +39,20 @@ internal sealed class SqliteAccountStore(ServerFolder folder) : IAccountStore, I
         await context.Accounts.Where(row => row.Id == id).ExecuteDeleteAsync(cancellationToken);
     }
 
+    public async Task ReplaceAllAsync(IReadOnlyList<Account> accounts, CancellationToken cancellationToken)
+    {
+        await using var context = await OpenAsync(cancellationToken);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await context.Accounts.ExecuteDeleteAsync(cancellationToken);
+        foreach (var account in accounts)
+        {
+            context.Add(account).Property(AccountDbContext.NormalizedName).CurrentValue = ReferenceEntry.Normalize(account.Name);
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
     private async Task<AccountDbContext> OpenAsync(CancellationToken cancellationToken)
     {
         await _creation.WaitAsync(cancellationToken);
