@@ -11,6 +11,7 @@ using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.Lookup;
+using RetroDeepInventory.Application.Overview;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Application.Storage;
@@ -141,6 +142,22 @@ internal sealed class FakePreferences : IPreferences
     public string? Find(string key) => _values.GetValueOrDefault(key);
 
     public void Save(string key, string value) => _values[key] = value;
+}
+
+internal sealed class NoOverview : IOverviewReader
+{
+    public Task<CollectionOverview> ReadAsync(bool seesPersonalData, CancellationToken cancellationToken) => Task.FromResult(new CollectionOverview
+    {
+        Counts = new Dictionary<HardwareKind, int>(),
+        SoldCount = 0,
+        Estimated = [],
+        EstimatedCount = 0,
+        Paid = [],
+        PaidCount = 0,
+        Loans = [],
+        Faults = [],
+        Upkeeps = [],
+    });
 }
 
 internal sealed class NoTables : ITableExchange

@@ -5,6 +5,7 @@
              xmlns:hardware="using:RetroDeepInventory.UI.Hardware"
              xmlns:l="using:RetroDeepInventory.UI.Localization"
              xmlns:lists="using:RetroDeepInventory.UI.ReferenceLists"
+             xmlns:overview="using:RetroDeepInventory.UI.Overview"
              xmlns:settings="using:RetroDeepInventory.UI.Configuration"
              xmlns:storage="using:RetroDeepInventory.UI.Storage"
              xmlns:vm="using:RetroDeepInventory.UI.Shell"
@@ -22,6 +23,9 @@
     </Grid>
     <Panel>
       <TabControl Name="Pages" SelectedIndex="{Binding SelectedTab}" IsVisible="{Binding IsReady}">
+        <TabItem Header="{l:Tr Overview_Title}">
+          <overview:OverviewView DataContext="{Binding Overview}" Margin="0,12,0,0" />
+        </TabItem>
         <TabItem Header="{l:Tr Machines_Title}">
           <hardware:HardwarePageView Name="MachinesPage" DataContext="{Binding Machines}" Margin="0,12,0,0" />
         </TabItem>

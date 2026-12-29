@@ -6,6 +6,7 @@ using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.Lookup;
+using RetroDeepInventory.Application.Overview;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Application.Storage;
@@ -45,6 +46,7 @@ public static class ApplicationModule
         .AddSingleton<ITableExchange, TableExchange>()
         .AddSingleton<ICollectionExport, CollectionExport>()
         .AddSingleton<ICollectionReader, CollectionReader>()
+        .AddSingleton<IOverviewReader, OverviewReader>()
         .AddSingleton<IHardwareService, HardwareService>();
 
     private static IServiceCollection AddReferenceList<T>(this IServiceCollection services, Func<string, T> create)

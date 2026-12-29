@@ -45,6 +45,8 @@ public sealed partial class HardwarePageViewModel(
     public static IReadOnlyList<Choice<TableFormat>> RecordFormats { get; } =
         [.. TableFiles.RecordFormats.Select(format => new Choice<TableFormat>(format, TableFiles.LabelOf(format)))];
 
+    public HardwareKind Kind => kind;
+
     private int _searchNumber;
     private bool _isRefreshing;
     private Func<Task>? _confirmedAction;
@@ -172,12 +174,15 @@ public sealed partial class HardwarePageViewModel(
     });
 
     [RelayCommand]
-    private Task OpenRowAsync(TableRow row) => GuardAsync(async () =>
+    private Task OpenRowAsync(TableRow row) => ShowAsync(row.Id);
+
+    /// <summary>Ouvre une fiche depuis un autre écran. Une fiche modifiée reste ouverte.</summary>
+    public Task ShowAsync(Guid id) => HasUnsavedChanges ? Task.CompletedTask : GuardAsync(async () =>
     {
         Message = null;
         ShowsTable = false;
-        await LoadListAsync(row.Id);
-        await OpenAsync(row.Id);
+        await LoadListAsync(id);
+        await OpenAsync(id);
     });
 
     [RelayCommand]

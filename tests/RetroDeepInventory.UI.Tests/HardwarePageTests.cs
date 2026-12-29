@@ -171,7 +171,7 @@ public sealed class HardwarePageTests : IDisposable
             editor.Name = "Amiga 500";
             editor.Family = "Commodore";
         });
-        main.SelectedTab = 1;
+        main.SelectedTab = 2;
         await AddAsync(main.Peripherals, editor =>
         {
             editor.Name = "A1010";
@@ -189,9 +189,50 @@ public sealed class HardwarePageTests : IDisposable
         Screenshot.Save(window, "peripherique.png");
         Assert.False(main.Peripherals.HasUnsavedChanges);
 
-        main.SelectedTab = 0;
+        main.SelectedTab = 1;
         await WaitUntilAsync(() => page.Editor!.HasCompatiblePeripherals);
         Assert.Equal(["Commodore A1010"], page.Editor!.CompatiblePeripherals);
+    }
+
+    [AvaloniaFact]
+    public async Task The_dashboard_leads_to_the_pages_and_the_records()
+    {
+        var (window, page) = await OpenAsync();
+        var main = (MainViewModel)window.DataContext!;
+        var today = DateTime.Today;
+        await AddAsync(page, editor =>
+        {
+            editor.Name = "Amiga 500";
+            editor.PurchasePrice = 120;
+            editor.AddLoanCommand.Execute(null);
+            editor.Loans[0].Borrower = "Musée Bolo";
+            editor.Loans[0].LentOn = today.AddDays(-30);
+            editor.Loans[0].DueOn = today.AddDays(-3);
+            editor.AddFaultCommand.Execute(null);
+            editor.Faults[0].Problem = "Écran noir";
+        });
+        await AddAsync(page, editor => editor.Name = "Commodore 64");
+        main.SelectedTab = 0;
+        await WaitUntilAsync(() => main.Overview.Counts[0].Count == 2);
+        window.UpdateLayout();
+        Screenshot.Save(window, "tableau-de-bord.png");
+        var loan = Assert.Single(main.Overview.Sections[0].Rows);
+        Assert.True(loan.IsLate);
+        Assert.StartsWith("Musée Bolo · en retard depuis le", loan.Detail, StringComparison.Ordinal);
+        Assert.Single(main.Overview.Sections[1].Rows);
+        Assert.Equal("120 CHF", Assert.Single(main.Overview.Money[1].Amounts));
+
+        await main.Overview.OpenItemCommand.ExecuteAsync(loan);
+        Assert.Equal(1, main.SelectedTab);
+        Assert.Equal("Amiga 500", page.Editor!.Name);
+
+        // Une saisie en cours n'est pas perdue.
+        page.Editor.Name = "Amiga 500 Plus";
+        await main.Overview.OpenItemCommand.ExecuteAsync(loan);
+        Assert.Equal("Amiga 500 Plus", page.Editor.Name);
+
+        await main.Overview.OpenPageCommand.ExecuteAsync(main.Overview.Counts[2]);
+        Assert.Equal(3, main.SelectedTab);
     }
 
     [AvaloniaFact]
@@ -326,7 +367,7 @@ public sealed class HardwarePageTests : IDisposable
             editor.Seller = "Camille";
         });
         var main = (MainViewModel)window.DataContext!;
-        main.SelectedTab = 3;
+        main.SelectedTab = 4;
         OpenDatabasePage(window);
         main.Export.ProtectCommand.Execute(null);
         window.UpdateLayout();
@@ -419,7 +460,7 @@ public sealed class HardwarePageTests : IDisposable
     {
         var (window, _) = await OpenAsync();
         var main = (MainViewModel)window.DataContext!;
-        main.SelectedTab = 2;
+        main.SelectedTab = 3;
         await AddAsync(main.Software, editor =>
         {
             editor.Name = "Nemesis 2";
@@ -465,7 +506,7 @@ public sealed class HardwarePageTests : IDisposable
         var (window, page) = await OpenAsync();
         var main = (MainViewModel)window.DataContext!;
         await AddAsync(page, editor => editor.Name = "Amiga 500");
-        main.SelectedTab = 2;
+        main.SelectedTab = 3;
         await AddAsync(main.Software, editor =>
         {
             editor.Name = "Defender of the Crown";
@@ -496,7 +537,7 @@ public sealed class HardwarePageTests : IDisposable
         window.UpdateLayout();
         Screenshot.Save(window, "logiciel.png");
 
-        main.SelectedTab = 0;
+        main.SelectedTab = 1;
         await WaitUntilAsync(() => page.Editor is { HasCompatibleSoftware: true });
         Assert.Equal("Defender of the Crown", Assert.Single(page.Editor!.CompatibleSoftware));
     }
@@ -602,7 +643,7 @@ public sealed class HardwarePageTests : IDisposable
         main.SelectedSettings = 0;
         window.UpdateLayout();
         Screenshot.Save(window, "configuration.png");
-        main.SelectedTab = 0;
+        main.SelectedTab = 1;
 
         var asked = page.Fill.FillFromAiCommand.ExecuteAsync(null);
         Assert.True(page.Fill.IsBusy);
@@ -733,7 +774,7 @@ public sealed class HardwarePageTests : IDisposable
             editor.Seller = "Camille";
         });
         var tables = main.Tables;
-        main.SelectedTab = 3;
+        main.SelectedTab = 4;
         window.UpdateLayout();
         Screenshot.Save(window, "tableaux.png");
 
@@ -792,7 +833,7 @@ public sealed class HardwarePageTests : IDisposable
         _platform.PathToPick = Path.Combine(_folder, "photos");
         await main.Collection.MoveFilesCommand.ExecuteAsync(null);
         Assert.Equal(_platform.PathToPick, main.Collection.Paths.Files);
-        main.SelectedTab = 4;
+        main.SelectedTab = 5;
         main.SelectedSettings = 3;
         window.UpdateLayout();
         Screenshot.Save(window, "emplacements.png");
@@ -803,7 +844,7 @@ public sealed class HardwarePageTests : IDisposable
     {
         var (window, _) = await OpenAsync();
         var main = _services.GetRequiredService<MainViewModel>();
-        main.SelectedTab = 4;
+        main.SelectedTab = 5;
         main.SelectedSettings = 5;
         main.Server.NewName = "Visiteur";
         main.Server.NewRole = main.Server.Roles[1];
@@ -970,7 +1011,7 @@ public sealed class HardwarePageTests : IDisposable
         await main.Import.ChooseCommand.ExecuteAsync(null);
         main.Import.Password = "une phrase assez longue";
         await main.Import.VerifyCommand.ExecuteAsync(null);
-        main.SelectedTab = 3;
+        main.SelectedTab = 4;
         OpenDatabasePage(window);
         window.UpdateLayout();
         Screenshot.Save(window, "import.png");
@@ -1161,7 +1202,7 @@ public sealed class HardwarePageTests : IDisposable
         var (window, _) = await OpenAsync();
         var main = (MainViewModel)window.DataContext!;
         var settings = _services.GetRequiredService<AppSettings>();
-        (main.SelectedTab, main.SelectedSettings) = (4, 1);
+        (main.SelectedTab, main.SelectedSettings) = (5, 1);
         window.UpdateLayout();
         var models = main.Settings.Embedded;
         Assert.True(main.Settings.IsEmbedded);
@@ -1251,6 +1292,7 @@ public sealed class HardwarePageTests : IDisposable
         var window = new MainWindow { DataContext = main };
         window.Show();
         await main.InitializeAsync();
+        main.SelectedTab = 1;
         window.UpdateLayout();
         Assert.True(main.IsReady);
         return (window, main.Machines);

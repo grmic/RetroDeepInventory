@@ -79,7 +79,7 @@ dl { display: grid; gap: .6rem; }
 dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 @media (min-width: 40rem) { dl > div { display: grid; grid-template-columns: 14rem 1fr; gap: 1rem; } }
 @media (max-width: 40rem) {
-  nav { order: 3; flex: 1 0 100%; justify-content: space-between; }
+  nav { order: 3; flex: 1 0 100%; flex-wrap: wrap; gap: 0 1rem; }
   nav a { padding: 0 .2rem; }
 }
 @media (max-width: 56rem) { .brand span { display: none; } }
@@ -121,3 +121,10 @@ progress { width: 100%; accent-color: var(--accent); }
   padding: .6rem 0;
   overflow-wrap: anywhere;
 }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .75rem; margin: 0 0 .75rem; padding: 0; list-style: none; }
+.tiles .card { height: 100%; margin: 0; }
+.tiles h2, .tiles .note { margin: 0; }
+.tiles a { display: block; color: inherit; text-decoration: none; }
+.tiles strong { display: block; font-size: 1.9rem; line-height: 1.2; }
+.amount { margin: .25rem 0; font-size: 1.3rem; }

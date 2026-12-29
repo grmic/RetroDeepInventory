@@ -2043,4 +2043,55 @@ Give it to this person. It will not be shown again, and they will have to replac
   <data name="Table_WithPhotos" xml:space="preserve">
     <value>With the main photo (Excel, LibreOffice and HTML)</value>
   </data>
+  <data name="Overview_Title" xml:space="preserve">
+    <value>Dashboard</value>
+  </data>
+  <data name="Overview_Collection" xml:space="preserve">
+    <value>Collection</value>
+  </data>
+  <data name="Overview_Sold" xml:space="preserve">
+    <value>Sold items, not counted: {0}</value>
+  </data>
+  <data name="Overview_Estimated" xml:space="preserve">
+    <value>Estimated value</value>
+  </data>
+  <data name="Overview_Paid" xml:space="preserve">
+    <value>Price paid</value>
+  </data>
+  <data name="Overview_Basis" xml:space="preserve">
+    <value>Items with a price: {0} of {1}</value>
+  </data>
+  <data name="Overview_NoPrice" xml:space="preserve">
+    <value>No price entered</value>
+  </data>
+  <data name="Overview_Range" xml:space="preserve">
+    <value>{0} to {1} {2}</value>
+  </data>
+  <data name="Overview_Loans" xml:space="preserve">
+    <value>Items on loan</value>
+  </data>
+  <data name="Overview_NoLoan" xml:space="preserve">
+    <value>No item is on loan.</value>
+  </data>
+  <data name="Overview_Faults" xml:space="preserve">
+    <value>Faults</value>
+  </data>
+  <data name="Overview_NoFault" xml:space="preserve">
+    <value>No known fault.</value>
+  </data>
+  <data name="Overview_Upkeeps" xml:space="preserve">
+    <value>Maintenance to do</value>
+  </data>
+  <data name="Overview_NoUpkeep" xml:space="preserve">
+    <value>Nothing to do in the next 30 days.</value>
+  </data>
+  <data name="Overview_LateSince" xml:space="preserve">
+    <value>late since {0}</value>
+  </data>
+  <data name="Overview_BackOn" xml:space="preserve">
+    <value>due back on {0}</value>
+  </data>
+  <data name="Overview_PlannedOn" xml:space="preserve">
+    <value>planned for {0}</value>
+  </data>
 </root>

@@ -2043,4 +2043,55 @@ Transmets-le à cette personne. Il ne sera plus affiché, et elle devra le rempl
   <data name="Table_WithPhotos" xml:space="preserve">
     <value>Avec la photo principale (Excel, LibreOffice et HTML)</value>
   </data>
+  <data name="Overview_Title" xml:space="preserve">
+    <value>Tableau de bord</value>
+  </data>
+  <data name="Overview_Collection" xml:space="preserve">
+    <value>Collection</value>
+  </data>
+  <data name="Overview_Sold" xml:space="preserve">
+    <value>Objets vendus, non comptés : {0}</value>
+  </data>
+  <data name="Overview_Estimated" xml:space="preserve">
+    <value>Valeur estimée</value>
+  </data>
+  <data name="Overview_Paid" xml:space="preserve">
+    <value>Prix payé</value>
+  </data>
+  <data name="Overview_Basis" xml:space="preserve">
+    <value>Objets avec un prix : {0} sur {1}</value>
+  </data>
+  <data name="Overview_NoPrice" xml:space="preserve">
+    <value>Aucun prix saisi</value>
+  </data>
+  <data name="Overview_Range" xml:space="preserve">
+    <value>{0} à {1} {2}</value>
+  </data>
+  <data name="Overview_Loans" xml:space="preserve">
+    <value>Prêts en cours</value>
+  </data>
+  <data name="Overview_NoLoan" xml:space="preserve">
+    <value>Aucun objet n’est prêté.</value>
+  </data>
+  <data name="Overview_Faults" xml:space="preserve">
+    <value>Pannes</value>
+  </data>
+  <data name="Overview_NoFault" xml:space="preserve">
+    <value>Aucune panne connue.</value>
+  </data>
+  <data name="Overview_Upkeeps" xml:space="preserve">
+    <value>Entretiens à faire</value>
+  </data>
+  <data name="Overview_NoUpkeep" xml:space="preserve">
+    <value>Rien à faire dans les 30 prochains jours.</value>
+  </data>
+  <data name="Overview_LateSince" xml:space="preserve">
+    <value>en retard depuis le {0}</value>
+  </data>
+  <data name="Overview_BackOn" xml:space="preserve">
+    <value>retour prévu le {0}</value>
+  </data>
+  <data name="Overview_PlannedOn" xml:space="preserve">
+    <value>prévu le {0}</value>
+  </data>
 </root>

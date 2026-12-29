@@ -4,6 +4,7 @@
   @if (Current is not null)
   {
     <nav>
+      <a href="@OverviewPage.Path" aria-current="@(IsCurrent(OverviewPage.Path) ? "page" : null)">@Texts.Get("Overview_Title")</a>
       @foreach (var (kind, path) in CollectionPage.Paths)
       {
         <a href="@path" aria-current="@(IsCurrent(path) ? "page" : null)">@TableLabels.TitleOf(kind)</a>

@@ -1,0 +1,84 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:RetroDeepInventory.UI.Localization"
+             xmlns:vm="using:RetroDeepInventory.UI.Overview"
+             x:Class="RetroDeepInventory.UI.Overview.OverviewView"
+             x:DataType="vm:OverviewViewModel">
+  <ScrollViewer>
+    <StackPanel MaxWidth="1100" HorizontalAlignment="Left" Spacing="8">
+      <TextBlock Classes="section" Text="{l:Tr Overview_Collection}" />
+      <ItemsControl Name="CountTiles" ItemsSource="{Binding Counts}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel ItemSpacing="12" LineSpacing="12" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:CountTile">
+            <Button Padding="20,12" MinWidth="180" CommandParameter="{Binding}"
+                    Command="{Binding $parent[vm:OverviewView].((vm:OverviewViewModel)DataContext).OpenPageCommand}">
+              <StackPanel>
+                <TextBlock Text="{Binding Count}" FontSize="30" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Title}" />
+              </StackPanel>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Text="{Binding SoldNote}" Opacity="0.7" IsVisible="{Binding SoldNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+      <ItemsControl ItemsSource="{Binding Money}" Margin="0,16,0,0">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel ItemSpacing="48" LineSpacing="16" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:MoneyTile">
+            <StackPanel>
+              <TextBlock Classes="section" Text="{Binding Title}" />
+              <ItemsControl ItemsSource="{Binding Amounts}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <TextBlock Text="{Binding}" FontSize="22" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="{Binding Basis}" Opacity="0.7" IsVisible="{Binding Basis, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <ItemsControl Name="Sections" ItemsSource="{Binding Sections}" Margin="0,8,0,24">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:OverviewSection">
+            <StackPanel Margin="0,16,0,0">
+              <TextBlock Classes="section" Text="{Binding Heading}" />
+              <TextBlock Text="{Binding EmptyText}" Opacity="0.7" IsVisible="{Binding IsEmpty}" />
+              <ItemsControl ItemsSource="{Binding Rows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:OverviewRow">
+                    <Button Margin="0,0,0,6" Padding="12,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" CommandParameter="{Binding}"
+                            Command="{Binding $parent[vm:OverviewView].((vm:OverviewViewModel)DataContext).OpenItemCommand}">
+                      <StackPanel>
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                        <TextBlock Classes.late="{Binding IsLate}" Text="{Binding Detail}" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+  <UserControl.Styles>
+    <Style Selector="TextBlock.late">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlErrorTextForegroundBrush}" />
+    </Style>
+  </UserControl.Styles>
+</UserControl>

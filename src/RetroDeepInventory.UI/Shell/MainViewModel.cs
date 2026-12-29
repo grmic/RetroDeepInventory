@@ -9,6 +9,7 @@ using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.Lookup;
+using RetroDeepInventory.Application.Overview;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Application.Storage;
@@ -23,6 +24,7 @@ using RetroDeepInventory.UI.Configuration;
 using RetroDeepInventory.UI.Exchange;
 using RetroDeepInventory.UI.Hardware;
 using RetroDeepInventory.UI.Lookup;
+using RetroDeepInventory.UI.Overview;
 using RetroDeepInventory.UI.Platform;
 using RetroDeepInventory.UI.ReferenceLists;
 using RetroDeepInventory.UI.Search;
@@ -43,6 +45,7 @@ public sealed partial class MainViewModel(
     IReferenceListService<SoftwareMedium> softwareMedia,
     IReferenceListService<Condition> conditions,
     IReferenceListService<Location> locations,
+    IOverviewReader overview,
     ITableExchange tables,
     IPreferences preferences,
     ICollectionExport export,
@@ -62,8 +65,8 @@ public sealed partial class MainViewModel(
     IPlatformServices platform,
     ILogger<MainViewModel> logger) : ObservableObject, IDisposable
 {
-    private const int SettingsTab = 4;
-    private const int AboutTab = 5;
+    private const int SettingsTab = 5;
+    private const int AboutTab = 6;
     private const int AiSection = 1;
     private const int BackupSection = 4;
     private static readonly TimeSpan BackupCheckInterval = TimeSpan.FromMinutes(10);
@@ -88,6 +91,8 @@ public sealed partial class MainViewModel(
 
     /// <summary>L'utilisateur accepte de fermer sans enregistrer.</summary>
     public event EventHandler? CloseConfirmed;
+
+    public OverviewViewModel Overview => field ??= new OverviewViewModel(overview, logger) { Open = OpenRecordAsync };
 
     public HardwarePageViewModel Machines => field ??= CreatePage(HardwareKind.Machine);
 
@@ -263,6 +268,7 @@ public sealed partial class MainViewModel(
 
     private async Task RefreshAllAsync()
     {
+        await Overview.RefreshAsync();
         foreach (var page in Pages)
         {
             await page.RefreshAsync();
@@ -272,6 +278,18 @@ public sealed partial class MainViewModel(
         {
             await list.LoadAsync(list.Selected?.Id);
         }
+    }
+
+    private async Task OpenRecordAsync(HardwareKind kind, Guid? id)
+    {
+        // La fiche d'abord : changer de page relit la fiche ouverte.
+        var index = Array.FindIndex(Pages, page => page.Kind == kind);
+        if (id is { } wanted)
+        {
+            await Pages[index].ShowAsync(wanted);
+        }
+
+        SelectedTab = index + 1;
     }
 
     [RelayCommand]

@@ -142,6 +142,7 @@ public class MainWindowTests
             new FakeList<SoftwareMedium>([.. StarterLists.Media]),
             new FakeList<Condition>(),
             new FakeList<Domain.Location>(),
+            new NoOverview(),
             new NoTables(),
             new FakePreferences(),
             new NoExport(),
@@ -163,7 +164,7 @@ public class MainWindowTests
         var window = new MainWindow { DataContext = main };
         window.Show();
         await main.InitializeAsync();
-        main.SelectedTab = 4;
+        main.SelectedTab = 5;
         main.SelectedSettings = 2;
         window.UpdateLayout();
         return (window, main);

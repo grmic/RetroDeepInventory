@@ -190,6 +190,7 @@ public sealed class SiteTests : IAsyncLifetime
             Notes = "SECRET note",
             PurchasePrice = 4242,
             PurchaseCurrency = "CHF",
+            Working = WorkingState.NotWorking,
             Faults = [new(new DateOnly(2026, 1, 2), "SECRET panne", null, null, false)],
             Loans = [new LoanDraft { Borrower = "SECRET musée", LentOn = new DateOnly(2026, 2, 3) }],
             Accessories = [new("Alimentation", 1, true, null, "SECRET remarque")],
@@ -223,7 +224,17 @@ public sealed class SiteTests : IAsyncLifetime
         Assert.DoesNotContain("data:image", files, StringComparison.Ordinal);
         Assert.DoesNotContain("Commodore 64", await visitor.ReadAsync("/exporter/machines?fichier=Csv&lieu=SECRET%20cave"), StringComparison.Ordinal);
 
+        var dashboard = await visitor.ReadAsync("/tableau-de-bord");
+        Assert.Contains($"/fiche/{id}", dashboard, StringComparison.Ordinal);
+        Assert.DoesNotContain("SECRET", dashboard, StringComparison.Ordinal);
+        Assert.DoesNotContain("Prix payé", dashboard, StringComparison.Ordinal);
+        Assert.DoesNotContain("Prêts", dashboard, StringComparison.Ordinal);
+
         using var owner = await _site.SignInAsync("Zem");
+        dashboard = await owner.ReadAsync("/tableau-de-bord");
+        Assert.Contains("SECRET musée", dashboard, StringComparison.Ordinal);
+        Assert.Contains("SECRET panne", dashboard, StringComparison.Ordinal);
+        Assert.Contains("242 CHF", dashboard, StringComparison.Ordinal);
         Assert.Contains("SECRET vendeur", await owner.ReadAsync($"/fiche/{id}/exporter?fichier=Text"), StringComparison.Ordinal);
         Assert.Contains("SECRET propriétaire", await owner.ReadAsync("/exporter/machines?fichier=Csv"), StringComparison.Ordinal);
         var reduced = await owner.ReadAsync("/exporter/machines?fichier=Csv&lieu=SECRET%20cave&sans-personnel=true")
