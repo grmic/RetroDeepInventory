@@ -245,7 +245,9 @@ A model with 7 billion parameters or more fills in records better. The built-in 
 
 1. Allow the Internet in "Settings", "General".
 2. Create a free account on [Tavily](https://app.tavily.com) and copy your key.
-3. Paste it into "Settings", "AI", "Tavily key", then click "Check and save".
+3. Paste it into "Settings", "AI", "Tavily key", read the warning and tick the box, then click "Check and save".
+
+Tavily receives the name of the item and words from the question. Tell the people who use the AI not to write anything private in their questions. The same reminder appears in every chat.
 
 One search uses one credit. The free account gives 1,000 a month (December 2026), shared by everyone who chats with the AI, in the software and in the browser. The key is kept unencrypted in `reglages.json`, on this computer. It is never shown again, and does not enter the logs, the exports or the backups. Tavily reads the pages itself: the software does not connect to the sites it finds.
 

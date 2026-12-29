@@ -30,6 +30,15 @@
         <HeaderedContentControl Classes="field" Header="{l:Tr WebSearch_Key}" Width="420" HorizontalAlignment="Left">
           <TextBox Name="SearchKeyBox" Text="{Binding Input}" PasswordChar="•" MaxLength="{x:Static vm:WebSearchViewModel.MaxLength}" />
         </HeaderedContentControl>
+        <Border Name="SearchWarning" BorderBrush="#C77700" BorderThickness="2" CornerRadius="4" Padding="12" Margin="0,4,0,12">
+          <StackPanel Spacing="6">
+            <TextBlock Text="{l:Tr WebSearch_WarningTitle}" FontWeight="SemiBold" />
+            <TextBlock Text="{l:Tr WebSearch_Warning}" TextWrapping="Wrap" />
+            <CheckBox Name="SearchAccepted" IsChecked="{Binding HasAccepted}">
+              <TextBlock Text="{l:Tr WebSearch_Accept}" TextWrapping="Wrap" />
+            </CheckBox>
+          </StackPanel>
+        </Border>
         <WrapPanel ItemSpacing="8" LineSpacing="8">
           <Button Content="{l:Tr WebSearch_Save}" Command="{Binding SaveCommand}" />
           <Button Content="{l:Tr WebSearch_Remove}" Command="{Binding RemoveCommand}" IsVisible="{Binding HasKey}" />

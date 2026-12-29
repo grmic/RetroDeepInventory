@@ -2492,7 +2492,7 @@ Give it to this person. It will not be shown again, and they will have to replac
     <value>Internet search</value>
   </data>
   <data name="WebSearch_Hint" xml:space="preserve">
-    <value>When Wikipedia and its own knowledge are not enough, the AI can search elsewhere with Tavily. Create a free key on their site, then paste it here. Tavily receives the name of the item and words from your question, nothing else from the record. The key stays in the settings of this computer.</value>
+    <value>When Wikipedia and its own knowledge are not enough, the AI can search elsewhere with Tavily. Create a free key on their site, then paste it here. The key stays in the settings of this computer.</value>
   </data>
   <data name="WebSearch_Key" xml:space="preserve">
     <value>Tavily key</value>
@@ -2550,5 +2550,20 @@ Give it to this person. It will not be shown again, and they will have to replac
   </data>
   <data name="Prompts_Web" xml:space="preserve">
     <value>Decide to search the Internet</value>
+  </data>
+  <data name="WebSearch_WarningTitle" xml:space="preserve">
+    <value>Warning: your questions leave this computer</value>
+  </data>
+  <data name="WebSearch_Warning" xml:space="preserve">
+    <value>To search, Tavily receives the name of the item and words from the question asked to the AI. So never write anything private in a question: name, address, price paid, password. This applies to everyone who chats with the AI, in the browser too. Let them know.</value>
+  </data>
+  <data name="WebSearch_Accept" xml:space="preserve">
+    <value>I understand that words from the questions are sent to Tavily</value>
+  </data>
+  <data name="WebSearch_AcceptFirst" xml:space="preserve">
+    <value>First read the warning and tick the box. The key is not saved.</value>
+  </data>
+  <data name="Chat_SearchWarning" xml:space="preserve">
+    <value>Tavily receives the name of the item and words from your question: do not write anything private in it.</value>
   </data>
 </root>

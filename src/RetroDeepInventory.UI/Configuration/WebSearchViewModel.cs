@@ -15,6 +15,11 @@ public sealed partial class WebSearchViewModel(WebSearchKey key, AppSettings set
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     private string? _input;
 
+    /// <summary>L'utilisateur a lu ce qui part sur Internet. Demandé pour chaque nouvelle clé.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    private bool _hasAccepted;
+
     [ObservableProperty]
     private string? _message;
 
@@ -24,7 +29,7 @@ public sealed partial class WebSearchViewModel(WebSearchKey key, AppSettings set
 
     public bool HasKey => settings.WebSearchKey is not null;
 
-    private bool CanSave => !string.IsNullOrWhiteSpace(Input);
+    private bool CanSave => HasAccepted && !string.IsNullOrWhiteSpace(Input);
 
     /// <summary>La clé a pu changer depuis le navigateur.</summary>
     public void Refresh()
@@ -41,7 +46,7 @@ public sealed partial class WebSearchViewModel(WebSearchKey key, AppSettings set
         try
         {
             Message = LookupLabels.Describe(await key.ChangeAsync(Input));
-            Input = null;
+            (Input, HasAccepted) = (null, false);
         }
 #pragma warning disable CA1031 // Une panne du réseau ne doit pas fermer l'application.
         catch (Exception exception)

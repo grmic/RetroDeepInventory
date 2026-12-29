@@ -130,7 +130,9 @@ public sealed class AiTests : IAsyncLifetime
         const string settings = "/configuration/ia";
         async Task<string> SendAsync(params (string, string)[] fields) => WebUtility.HtmlDecode(
             await (await browser.PostAsync(settings, settings, [.. fields, ("_handler", "recherche")])).Content.ReadAsStringAsync(None));
-        var saved = await SendAsync(("cle", "tvly-secret"));
+        Assert.Contains("Lis d’abord l’avertissement", await SendAsync(("cle", "tvly-secret")), StringComparison.Ordinal);
+        Assert.Empty(_site.Search.Received);
+        var saved = await SendAsync(("cle", "tvly-secret"), ("compris", "oui"));
         Assert.Contains("Crédits utilisés : 12 sur", saved, StringComparison.Ordinal);
         Assert.DoesNotContain("tvly-secret", saved + await browser.ReadAsync(settings) + await browser.ReadAsync("/configuration/journaux"), StringComparison.Ordinal);
 

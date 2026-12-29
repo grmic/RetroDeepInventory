@@ -62,6 +62,11 @@
       <input type="password" name="cle" autocomplete="off" maxlength="@WebSearchKey.MaxLength" />
     </label>
   </div>
+  <div class="warning">
+    <strong>@Texts.Get("WebSearch_WarningTitle")</strong>
+    <p>@Texts.Get("WebSearch_Warning")</p>
+    <label class="check"><input type="checkbox" name="compris" value="oui" />@Texts.Get("WebSearch_Accept")</label>
+  </div>
   <button class="main">@Texts.Get("WebSearch_Save")</button>
   @if (Settings.WebSearchKey is not null)
   {
@@ -136,6 +141,12 @@
     {
       Desk.RemoveSearchKey();
       _message = Texts.Get("Web_SettingsSaved");
+      return;
+    }
+
+    if (Context.Request.Form["compris"] != "oui")
+    {
+      _message = Texts.Get("WebSearch_AcceptFirst");
       return;
     }
 

@@ -245,7 +245,9 @@ Un modèle de 7 milliards de paramètres ou plus remplit mieux les fiches. L'IA 
 
 1. Autorise Internet dans « Configuration », « Général ».
 2. Crée un compte gratuit sur [Tavily](https://app.tavily.com) et copie ta clé.
-3. Colle-la dans « Configuration », « IA », « Clé Tavily », puis clique sur « Vérifier et enregistrer ».
+3. Colle-la dans « Configuration », « IA », « Clé Tavily », lis l'avertissement et coche la case, puis clique sur « Vérifier et enregistrer ».
+
+Tavily reçoit le nom de l'objet et des mots de la question. Préviens les personnes qui utilisent l'IA de ne rien écrire de privé dans leurs questions. Le même rappel s'affiche dans chaque discussion.
 
 Une recherche utilise un crédit. Le compte gratuit en donne 1 000 par mois (décembre 2026), partagés entre toutes les personnes qui discutent avec l'IA, dans le logiciel et dans le navigateur. La clé est gardée sans chiffrement dans `reglages.json`, sur cet ordinateur. Elle n'est plus jamais affichée, et n'entre ni dans les journaux, ni dans les exportations, ni dans les sauvegardes. Tavily lit les pages lui-même : le logiciel ne se connecte pas aux sites trouvés.
 

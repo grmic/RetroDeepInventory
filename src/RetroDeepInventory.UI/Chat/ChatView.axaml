@@ -90,6 +90,7 @@
       </StackPanel>
       <CheckBox IsChecked="{Binding ReadsWikipedia}" Content="{l:Tr Chat_ReadWikipedia}" IsVisible="{Binding AllowsInternet}" />
       <CheckBox Name="SearchWebCheck" IsChecked="{Binding SearchesWeb}" Content="{l:Tr Chat_SearchWeb}" IsVisible="{Binding CanSearchWeb}" />
+      <TextBlock Classes="note" Text="{l:Tr Chat_SearchWarning}" IsVisible="{Binding CanSearchWeb}" />
     </StackPanel>
     <Grid Grid.Row="4" ColumnDefinitions="*,Auto" ColumnSpacing="8">
       <TextBox Name="QuestionBox" Text="{Binding Input}" MaxLength="{x:Static vm:ChatViewModel.MaxQuestionLength}" AcceptsReturn="True"

@@ -568,7 +568,7 @@ public sealed class HardwarePageTests : IDisposable
         Assert.Equal("Jeu · Aventure · Amiga 500 · 2 x Disquette 3,5 pouces", Assert.Single(main.Software.Items).Details);
         Assert.Equal((2, "Amiga double densité, 880 Ko"), (main.Software.Editor!.MediumCount, main.Software.Editor.MediumFormat));
         window.GetVisualDescendants().OfType<HardwareEditorView>().Single(view => view.IsEffectivelyVisible)
-            .GetVisualDescendants().OfType<ScrollViewer>().First().Offset = new Vector(0, 420);
+            .GetVisualDescendants().OfType<ScrollViewer>().First().Offset = new Vector(0, 560);
         window.UpdateLayout();
         Screenshot.Save(window, "logiciel.png");
 
@@ -1273,6 +1273,9 @@ public sealed class HardwarePageTests : IDisposable
         var settings = _services.GetRequiredService<AppSettings>();
         var search = main.Settings.WebSearch;
         (main.SelectedTab, main.SelectedSettings, search.Input) = (5, 1, "tvly-essai");
+        Assert.False(search.SaveCommand.CanExecute(null));
+        search.HasAccepted = true;
+        Assert.True(search.SaveCommand.CanExecute(null));
         await search.SaveCommand.ExecuteAsync(null);
         Assert.Equal((Texts.Get("WebSearch_InternetClosed"), null), (search.Message, settings.WebSearchKey));
         Assert.Empty(_search.Received);
@@ -1285,6 +1288,7 @@ public sealed class HardwarePageTests : IDisposable
         _search.Problem = null;
         await search.SaveCommand.ExecuteAsync(null);
         Assert.Equal(("tvly-essai", null, true), (settings.WebSearchKey, search.Input, search.HasKey));
+        Assert.False(search.HasAccepted);
         Assert.Contains("12", search.Message, StringComparison.Ordinal);
         window.UpdateLayout();
         window.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "SearchKeyBox").FindAncestorOfType<ScrollViewer>()!.Offset = new Vector(0, 420);
