@@ -218,6 +218,7 @@ public sealed class EditTests : IAsyncLifetime
             Year = 1985,
             Specs = [new("Poids", "2 kg\nà vide"), new("Couleur", "Beige")],
             SerialNumber = "0042",
+            Owner = "Alix",
             Working = WorkingState.PartlyWorking,
             ConditionId = good,
             HasOriginalBox = true,

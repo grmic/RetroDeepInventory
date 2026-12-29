@@ -41,6 +41,7 @@ public sealed record HardwareSuggestions(
     IReadOnlyList<string> Processors,
     IReadOnlyList<string> Languages,
     IReadOnlyList<string> Locations,
+    IReadOnlyList<string> Owners,
     IReadOnlyList<string> Sellers,
     IReadOnlyList<string> Accessories,
     IReadOnlyList<string> AccessoryFunctions,

@@ -571,7 +571,7 @@
     <value>People</value>
   </data>
   <data name="Export_PeopleDetails" xml:space="preserve">
-    <value>Sellers, buyers, borrowers. Anonymise writes “Person 1”. Exclude also removes the loans.</value>
+    <value>Owners, sellers, buyers, borrowers. Anonymise writes “Person 1”. Exclude also removes the loans.</value>
   </data>
   <data name="Export_Contacts" xml:space="preserve">
     <value>Contacts and places</value>
@@ -1953,5 +1953,8 @@ Give it to this person. It will not be shown again, and they will have to replac
   </data>
   <data name="Hardware_NewManufacturer" xml:space="preserve">
     <value>The manufacturer or publisher “{0}” does not exist yet.</value>
+  </data>
+  <data name="Hardware_Owner" xml:space="preserve">
+    <value>Owner</value>
   </data>
 </root>

@@ -62,6 +62,10 @@ public sealed class HardwareItem
     [PersonalData(PersonalData.FreeTexts)]
     public string? Modifications { get; set; }
 
+    /// <summary>Personne à qui l'objet appartient.</summary>
+    [PersonalData(PersonalData.People)]
+    public string? Owner { get; set; }
+
     [PersonalData(PersonalData.ContactsAndPlaces)]
     public Guid? LocationId { get; set; }
 

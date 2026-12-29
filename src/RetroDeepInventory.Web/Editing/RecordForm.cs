@@ -171,6 +171,7 @@ internal static class RecordForm
                 (isSoftware, Of("version", "Software_Version")),
                 (isSoftware, Of("langue", "Software_Language", Join(Texts.List("Software_UsualLanguages"), known.SoftwareLanguages))),
                 (true, Of("serie", isSoftware ? "Software_Serial" : "Hardware_Serial")),
+                (true, Of("proprietaire", "Hardware_Owner", known.Owners)),
                 (true, Of("emplacement", "Hardware_Location", known.Locations)),
                 (!isSoftware, Typed("modifications", "Hardware_Modifications", FieldType.LongText)),
                 (true, Typed("notes", "Hardware_Notes", FieldType.LongText)))),
@@ -261,6 +262,7 @@ internal static class RecordForm
         values.Set("version", draft.SoftwareVersion);
         values.Set("langue", draft.SoftwareLanguage);
         values.Set("serie", draft.SerialNumber);
+        values.Set("proprietaire", draft.Owner);
         values.Set("emplacement", draft.Location);
         values.Set("modifications", draft.Modifications);
         values.Set("notes", draft.Notes);
@@ -358,6 +360,7 @@ internal static class RecordForm
             SoftwareVersion = values.Text("version"),
             SoftwareLanguage = values.Text("langue"),
             SerialNumber = values.Text("serie"),
+            Owner = values.Text("proprietaire"),
             Location = values.Text("emplacement"),
             Modifications = values.Text("modifications"),
             Notes = values.Text("notes"),

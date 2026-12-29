@@ -135,6 +135,7 @@ internal sealed class SqliteHardwareStore(IDbContextFactory<InventoryDbContext> 
             Processors: await DistinctAsync(models.Select(model => model.Processor)),
             Languages: await DistinctAsync(models.Select(model => model.BuiltInLanguage)),
             Locations: await DistinctAsync(context.Locations.Select(entry => entry.Name)),
+            Owners: await DistinctAsync(items.Select(item => item.Owner)),
             Sellers: await DistinctAsync(items.Select(item => item.Seller)),
             Accessories: await DistinctAsync(context.Set<Accessory>().Select(accessory => accessory.Name)),
             AccessoryFunctions: await DistinctAsync(context.Set<Accessory>().Select(accessory => accessory.Function)),

@@ -112,6 +112,7 @@ public static class TableLabels
         TableColumn.PurchasePrice => "Hardware_PurchasePrice",
         TableColumn.PurchaseCurrency => "Table_PurchaseCurrency",
         TableColumn.PurchaseDate => "Table_PurchaseDate",
+        TableColumn.Owner => "Hardware_Owner",
         TableColumn.Seller => "Hardware_Seller",
         TableColumn.EstimateDate => "Table_EstimateDate",
         TableColumn.EstimateLow => "Table_EstimateLow",

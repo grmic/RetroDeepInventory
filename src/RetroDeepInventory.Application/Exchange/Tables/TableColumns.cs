@@ -42,6 +42,7 @@ public enum TableColumn
     BoxCondition,
     Accessories,
     Modifications,
+    Owner,
     Location,
     PurchasePrice,
     PurchaseCurrency,
@@ -134,6 +135,7 @@ public static partial class TableColumns
             (draft, text, context) => draft with { Accessories = [.. Split(text).Select(part => ToAccessory(part, context))] }),
         [TableColumn.Modifications] = new(
             draft => draft.Modifications, (draft, text) => draft with { Modifications = text }, PersonalData.FreeTexts, Machine, Peripheral),
+        [TableColumn.Owner] = new(draft => draft.Owner, (draft, text) => draft with { Owner = text }, PersonalData.People),
         [TableColumn.Location] = new(draft => draft.Location, (draft, text) => draft with { Location = text }, PersonalData.ContactsAndPlaces),
         [TableColumn.PurchasePrice] = new(
             draft => draft.PurchasePrice, (draft, text) => draft with { PurchasePrice = ToAmount(text) }, PersonalData.Prices),

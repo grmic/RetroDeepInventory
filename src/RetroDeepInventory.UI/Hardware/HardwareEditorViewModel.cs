@@ -106,6 +106,9 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     private string? _serialNumber;
 
     [ObservableProperty]
+    private string? _owner;
+
+    [ObservableProperty]
     private Choice<WorkingState>? _working;
 
     [ObservableProperty]
@@ -213,6 +216,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         SoftwareVersion = draft.SoftwareVersion;
         SoftwareLanguage = draft.SoftwareLanguage;
         SerialNumber = draft.SerialNumber;
+        Owner = draft.Owner;
         Working = WorkingStates.First(choice => choice.Value == draft.Working);
         Condition = ConditionChoice(draft.ConditionId);
         HasOriginalBox = draft.HasOriginalBox;
@@ -483,6 +487,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         SoftwareVersion = Clean(SoftwareVersion),
         SoftwareLanguage = Clean(SoftwareLanguage),
         SerialNumber = Clean(SerialNumber),
+        Owner = Clean(Owner),
         Working = Working?.Value ?? WorkingState.Unknown,
         ConditionId = Condition?.Value,
         HasOriginalBox = HasOriginalBox,

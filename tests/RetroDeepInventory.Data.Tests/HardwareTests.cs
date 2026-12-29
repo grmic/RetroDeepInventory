@@ -102,6 +102,7 @@ public sealed class HardwareTests : IAsyncLifetime
         var draft = C64 with
         {
             SerialNumber = "WG 12345",
+            Owner = "Alix",
             KeyboardLayout = "QWERTZ",
             Working = WorkingState.Working,
             ConditionId = states[3].Id,

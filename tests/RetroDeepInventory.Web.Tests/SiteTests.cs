@@ -186,6 +186,7 @@ public sealed class SiteTests : IAsyncLifetime
             Location = "SECRET cave",
             Seller = "SECRET vendeur",
             SerialNumber = "SECRET-123",
+            Owner = "SECRET propriétaire",
             Notes = "SECRET note",
             PurchasePrice = 4242,
             PurchaseCurrency = "CHF",
@@ -204,7 +205,7 @@ public sealed class SiteTests : IAsyncLifetime
 
         // Même en demandant ces colonnes, la vue Liste ne montre rien de plus.
         await visitor.PostAsync("/machines", "/affichage", ("vue", "liste"), ("retour", "/machines"));
-        await visitor.PostAsync("/machines", "/affichage", ("genre", "Machine"), ("colonnes", "Processor"), ("colonnes", "Seller"), ("colonnes", "PurchasePrice"), ("colonnes", "SerialNumber"));
+        await visitor.PostAsync("/machines", "/affichage", ("genre", "Machine"), ("colonnes", "Processor"), ("colonnes", "Seller"), ("colonnes", "Owner"), ("colonnes", "PurchasePrice"), ("colonnes", "SerialNumber"));
         var table = await visitor.ReadAsync("/machines?tri=-Seller");
         Assert.Contains("MOS 6510", table, StringComparison.Ordinal);
         Assert.DoesNotContain("SECRET", table, StringComparison.Ordinal);

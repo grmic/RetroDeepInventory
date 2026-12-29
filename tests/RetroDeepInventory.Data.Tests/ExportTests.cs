@@ -20,6 +20,7 @@ public sealed class ExportTests : IAsyncLifetime
     private static readonly Dictionary<string, PersonalData> Secrets = new()
     {
         ["Camille-Vendeur"] = PersonalData.People,
+        ["Alix-Proprietaire"] = PersonalData.People,
         ["Dana-Acheteur"] = PersonalData.People,
         ["Sacha-Emprunteur"] = PersonalData.People,
         ["contact-pret"] = PersonalData.ContactsAndPlaces,
@@ -60,6 +61,7 @@ public sealed class ExportTests : IAsyncLifetime
             Kind = HardwareKind.Machine,
             Name = "Commodore 64",
             SerialNumber = "SERIE-42",
+            Owner = "Alix-Proprietaire",
             Location = "etagere-cave",
             Seller = "Camille-Vendeur",
             PurchasePrice = 1234.56m,
@@ -137,8 +139,8 @@ public sealed class ExportTests : IAsyncLifetime
         // Seules les personnes ont un équivalent neutre : le reste est exclu.
         Assert.All(Secrets.Keys, secret => Assert.DoesNotContain(secret, export.Text, StringComparison.OrdinalIgnoreCase));
         Assert.Equal(export.Query("SELECT Seller FROM HardwareItems"), export.Query("SELECT Borrower FROM Loans WHERE \"Order\" = 1"));
-        Assert.Equal("3", export.Query(
-            "SELECT count(*) FROM (SELECT Seller FROM HardwareItems UNION SELECT Borrower FROM Loans UNION SELECT Buyer FROM Sales)"));
+        Assert.Equal("4", export.Query(
+            "SELECT count(*) FROM (SELECT Owner FROM HardwareItems UNION SELECT Seller FROM HardwareItems UNION SELECT Borrower FROM Loans UNION SELECT Buyer FROM Sales)"));
         Assert.Equal("Commodore 64", export.Query("SELECT Name FROM HardwareModels"));
         Assert.Equal("ok", export.Query("PRAGMA integrity_check"));
         Assert.Null(export.Query("PRAGMA foreign_key_check"));

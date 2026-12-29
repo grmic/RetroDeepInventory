@@ -79,6 +79,8 @@ public sealed record HardwareDraft
 
     public string? SerialNumber { get; init; }
 
+    public string? Owner { get; init; }
+
     public WorkingState Working { get; init; }
 
     public Guid? ConditionId { get; init; }

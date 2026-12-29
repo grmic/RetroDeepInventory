@@ -63,7 +63,7 @@ public static class HardwareValidator
             {
                 draft.Name, draft.MediumFormat,
                 draft.SoftwareVersion, draft.SoftwareLanguage, draft.Connector, draft.Processor, draft.Memory, draft.Display,
-                draft.Sound, draft.BuiltInLanguage, draft.KeyboardLayout, draft.SerialNumber, draft.Seller,
+                draft.Sound, draft.BuiltInLanguage, draft.KeyboardLayout, draft.SerialNumber, draft.Owner, draft.Seller,
                 draft.Sale?.Buyer, draft.Sale?.Contact,
             }
                 .Concat(draft.Specs.Select(spec => spec.Name))

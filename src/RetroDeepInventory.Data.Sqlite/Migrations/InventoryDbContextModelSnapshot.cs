@@ -389,6 +389,9 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Property<string>("Notes")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Owner")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("PurchaseCurrency")
                         .HasColumnType("TEXT");
 

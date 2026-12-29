@@ -62,6 +62,7 @@ public sealed class TableTests : IAsyncLifetime
             PurchasePrice = 1234.5m,
             PurchaseCurrency = "EUR",
             PurchaseDate = new DateOnly(2025, 3, 14),
+            Owner = "Alix",
             Seller = "-Camille",
             Estimates = [new(new DateOnly(2026, 1, 2), 100.5m, 180.5m, "CHF", "CH", null, null)],
             Sale = new(new DateOnly(2026, 5, 6), 300.5m, 12.3m, "CHF", "Dana", null, null),
