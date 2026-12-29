@@ -2094,4 +2094,58 @@ Transmets-le à cette personne. Il ne sera plus affiché, et elle devra le rempl
   <data name="Overview_PlannedOn" xml:space="preserve">
     <value>prévu le {0}</value>
   </data>
+  <data name="Labels_Title" xml:space="preserve">
+    <value>Étiquettes</value>
+  </data>
+  <data name="Labels_Heading" xml:space="preserve">
+    <value>Étiquettes avec code QR</value>
+  </data>
+  <data name="Labels_Hint" xml:space="preserve">
+    <value>Le fichier s’ouvre dans Word ou LibreOffice, pour le retoucher puis l’imprimer. Le code QR ouvre la fiche dans le navigateur, si le serveur web est démarré.</value>
+  </data>
+  <data name="Labels_PrintHint" xml:space="preserve">
+    <value>Imprime à 100 %, sans « ajuster à la page ». Fais un premier essai sur du papier ordinaire.</value>
+  </data>
+  <data name="Labels_Word" xml:space="preserve">
+    <value>Word (.docx)</value>
+  </data>
+  <data name="Labels_OpenDocument" xml:space="preserve">
+    <value>LibreOffice (.odt)</value>
+  </data>
+  <data name="Labels_Sheet" xml:space="preserve">
+    <value>Planche A4</value>
+  </data>
+  <data name="Labels_SheetName" xml:space="preserve">
+    <value>{0} par page, {1} × {2} mm (Avery {3})</value>
+  </data>
+  <data name="Labels_First" xml:space="preserve">
+    <value>Première étiquette libre</value>
+  </data>
+  <data name="Labels_Address" xml:space="preserve">
+    <value>Adresse du serveur web</value>
+  </data>
+  <data name="Labels_AddressInvalid" xml:space="preserve">
+    <value>Cette adresse n’est pas valable. Exemple : {0}</value>
+  </data>
+  <data name="Labels_FileName" xml:space="preserve">
+    <value>Etiquettes</value>
+  </data>
+  <data name="Labels_Filter" xml:space="preserve">
+    <value>Filtrer les objets</value>
+  </data>
+  <data name="Labels_Chosen" xml:space="preserve">
+    <value>Étiquettes choisies : {0}</value>
+  </data>
+  <data name="Labels_None" xml:space="preserve">
+    <value>Choisis au moins un objet.</value>
+  </data>
+  <data name="Labels_ForRecord" xml:space="preserve">
+    <value>Étiquette avec code QR…</value>
+  </data>
+  <data name="Labels_All" xml:space="preserve">
+    <value>Tous</value>
+  </data>
+  <data name="Labels_Nothing" xml:space="preserve">
+    <value>Aucun</value>
+  </data>
 </root>

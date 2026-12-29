@@ -168,7 +168,7 @@ internal sealed class NoTables : ITableExchange
 
     public Task<IReadOnlyList<TableRow>> ListAsync(
         HardwareKind kind, HardwareFilter filter, bool includesSold, TableTexts texts, CancellationToken cancellationToken) =>
-        throw new NotSupportedException();
+        Task.FromResult<IReadOnlyList<TableRow>>([]);
 
     public Task WriteRecordAsync(Stream destination, RecordRequest request, CancellationToken cancellationToken) =>
         throw new NotSupportedException();

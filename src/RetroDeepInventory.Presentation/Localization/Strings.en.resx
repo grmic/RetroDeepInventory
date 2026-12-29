@@ -2094,4 +2094,58 @@ Give it to this person. It will not be shown again, and they will have to replac
   <data name="Overview_PlannedOn" xml:space="preserve">
     <value>planned for {0}</value>
   </data>
+  <data name="Labels_Title" xml:space="preserve">
+    <value>Labels</value>
+  </data>
+  <data name="Labels_Heading" xml:space="preserve">
+    <value>Labels with a QR code</value>
+  </data>
+  <data name="Labels_Hint" xml:space="preserve">
+    <value>The file opens in Word or LibreOffice, so you can edit it, then print it. The QR code opens the record in the browser, if the web server is running.</value>
+  </data>
+  <data name="Labels_PrintHint" xml:space="preserve">
+    <value>Print at 100%, without “fit to page”. Try plain paper first.</value>
+  </data>
+  <data name="Labels_Word" xml:space="preserve">
+    <value>Word (.docx)</value>
+  </data>
+  <data name="Labels_OpenDocument" xml:space="preserve">
+    <value>LibreOffice (.odt)</value>
+  </data>
+  <data name="Labels_Sheet" xml:space="preserve">
+    <value>A4 sheet</value>
+  </data>
+  <data name="Labels_SheetName" xml:space="preserve">
+    <value>{0} per page, {1} × {2} mm (Avery {3})</value>
+  </data>
+  <data name="Labels_First" xml:space="preserve">
+    <value>First free label</value>
+  </data>
+  <data name="Labels_Address" xml:space="preserve">
+    <value>Web server address</value>
+  </data>
+  <data name="Labels_AddressInvalid" xml:space="preserve">
+    <value>This address is not valid. Example: {0}</value>
+  </data>
+  <data name="Labels_FileName" xml:space="preserve">
+    <value>Labels</value>
+  </data>
+  <data name="Labels_Filter" xml:space="preserve">
+    <value>Filter items</value>
+  </data>
+  <data name="Labels_Chosen" xml:space="preserve">
+    <value>Chosen labels: {0}</value>
+  </data>
+  <data name="Labels_None" xml:space="preserve">
+    <value>Choose at least one item.</value>
+  </data>
+  <data name="Labels_ForRecord" xml:space="preserve">
+    <value>Label with a QR code…</value>
+  </data>
+  <data name="Labels_All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Labels_Nothing" xml:space="preserve">
+    <value>None</value>
+  </data>
 </root>

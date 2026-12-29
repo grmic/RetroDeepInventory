@@ -99,6 +99,10 @@
         <p class="actions"><button class="main">@Texts.Get("Web_Download")</button></p>
       </form>
     </details>
+    @if (_count > 0)
+    {
+      <LabelForm Action="@LabelPages.ListPath(PagePath)" Criteria="ExportCriteria" />
+    }
   }
 </div>
 @if (_count == 0)

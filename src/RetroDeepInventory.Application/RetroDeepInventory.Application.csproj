@@ -2,5 +2,6 @@
   <ItemGroup>
     <ProjectReference Include="../RetroDeepInventory.Domain/RetroDeepInventory.Domain.csproj" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Net.Codecrete.QrCodeGenerator" />
   </ItemGroup>
 </Project>

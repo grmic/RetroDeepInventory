@@ -4,6 +4,7 @@ using System.Net;
 using System.Text;
 using System.Xml;
 using RetroDeepInventory.Application.Web;
+using static RetroDeepInventory.Application.Exchange.OfficeFile;
 
 namespace RetroDeepInventory.Application.Exchange.Tables;
 
@@ -13,9 +14,6 @@ internal sealed record Table(string Title, string Language, IReadOnlyList<string
 /// <summary>Écrit un tableau dans chaque format. Dans Excel et LibreOffice, un texte reste un texte, jamais une formule.</summary>
 internal static class TableWriter
 {
-    /// <summary>Limite d'une cellule Excel.</summary>
-    private const int MaxCellText = 32_767;
-
     private const string HtmlStyle =
         "body{font-family:system-ui,sans-serif;margin:1.5rem}table{border-collapse:collapse}"
         + "th,td{border:1px solid #bbb;padding:.35rem .6rem;text-align:left;vertical-align:top}th{background:#eee}"
@@ -35,8 +33,6 @@ internal static class TableWriter
     private const string OdsSize = "urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0";
     private const string Link = "http://www.w3.org/1999/xlink";
     private const string Sheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
-    private const string Relations = "http://schemas.openxmlformats.org/package/2006/relationships";
-    private const string OfficeRelations = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
     private const string Office = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
     private const string OdsTable = "urn:oasis:names:tc:opendocument:xmlns:table:1.0";
     private const string OdsText = "urn:oasis:names:tc:opendocument:xmlns:text:1.0";
@@ -152,12 +148,6 @@ internal static class TableWriter
         return (Math.Max(1, (int)(photo.Width * scale)), Math.Max(1, (int)(photo.Height * scale)));
     }
 
-    private static void AddPhoto(ZipArchive archive, string name, ResizedPhoto photo)
-    {
-        using var entry = archive.CreateEntry(name, CompressionLevel.NoCompression).Open();
-        entry.Write(photo.Content);
-    }
-
     private static byte[] WriteExcel(Table table) => Package(archive =>
     {
         var photos = PhotosIn(table);
@@ -209,7 +199,7 @@ internal static class TableWriter
             AddXml(archive, "xl/drawings/drawing1.xml", xml => WriteExcelPhotos(xml, photos));
             for (var index = 0; index < photos.Count; index++)
             {
-                AddPhoto(archive, $"xl/media/photo{Number(index + 1)}.jpeg", photos[index].Photo);
+                AddPicture(archive, $"xl/media/photo{Number(index + 1)}.jpeg", photos[index].Photo.Content);
             }
         }
     });
@@ -325,11 +315,7 @@ internal static class TableWriter
     private static byte[] WriteOpenDocument(Table table) => Package(archive =>
     {
         var photos = PhotosIn(table);
-        // Le type doit être le premier fichier, sans compression, pour être reconnu.
-        using (var type = archive.CreateEntry("mimetype", CompressionLevel.NoCompression).Open())
-        {
-            type.Write(Encoding.ASCII.GetBytes(OdsType));
-        }
+        AddOpenDocumentType(archive, OdsType);
 
         AddXml(archive, "META-INF/manifest.xml", xml =>
         {
@@ -401,7 +387,7 @@ internal static class TableWriter
         });
         foreach (var (line, photo) in photos)
         {
-            AddPhoto(archive, PictureName(line), photo);
+            AddPicture(archive, PictureName(line), photo.Content);
         }
     });
 
@@ -461,47 +447,6 @@ internal static class TableWriter
         xml.WriteEndElement();
     }
 
-    private static byte[] Package(Action<ZipArchive> fill)
-    {
-        using var output = new MemoryStream();
-        using (var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
-        {
-            fill(archive);
-        }
-
-        return output.ToArray();
-    }
-
-    private static void AddXml(ZipArchive archive, string name, Action<XmlWriter> fill)
-    {
-        using var entry = archive.CreateEntry(name).Open();
-        using var xml = XmlWriter.Create(entry, new XmlWriterSettings { Encoding = Utf8 });
-        xml.WriteStartDocument(standalone: true);
-        fill(xml);
-        xml.WriteEndDocument();
-    }
-
-    private static void WriteRelations(XmlWriter xml, params (string Type, string Target)[] relations)
-    {
-        xml.WriteStartElement("Relationships", Relations);
-        for (var index = 0; index < relations.Length; index++)
-        {
-            WriteElement(
-                xml, "Relationship", ("Id", $"r{Number(index + 1)}"), ("Type", $"{OfficeRelations}/{relations[index].Type}"), ("Target", relations[index].Target));
-        }
-    }
-
-    private static void WriteElement(XmlWriter xml, string name, params (string Name, string Value)[] attributes)
-    {
-        xml.WriteStartElement(name);
-        foreach (var (attribute, value) in attributes)
-        {
-            xml.WriteAttributeString(attribute, value);
-        }
-
-        xml.WriteEndElement();
-    }
-
     public static string? Plain(object? value) => value switch
     {
         null => null,
@@ -511,15 +456,6 @@ internal static class TableWriter
         _ => throw new ArgumentException("Type de cellule inconnu.", nameof(value)),
     };
 
-    /// <summary>Retire ce qu'un fichier XML interdit, comme les caractères de contrôle.</summary>
-    private static string Readable(string text)
-    {
-        var clean = string.Concat(text.EnumerateRunes().Where(rune => !rune.IsBmp || XmlConvert.IsXmlChar((char)rune.Value)));
-        return clean.Length <= MaxCellText ? clean : clean[..(char.IsHighSurrogate(clean[MaxCellText - 1]) ? MaxCellText - 1 : MaxCellText)];
-    }
-
     private static string ColumnName(int index) =>
         index < 26 ? ((char)('A' + index)).ToString() : ColumnName((index / 26) - 1) + ColumnName(index % 26);
-
-    private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
 }

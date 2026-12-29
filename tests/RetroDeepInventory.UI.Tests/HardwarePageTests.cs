@@ -358,6 +358,38 @@ public sealed class HardwarePageTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_label_is_created_from_a_record_or_from_the_list()
+    {
+        var (window, page) = await OpenAsync();
+        await AddAsync(page, editor => editor.Name = "Commodore 64");
+        await AddAsync(page, editor =>
+        {
+            editor.Name = "Amiga 500";
+            editor.Manufacturer = "Commodore";
+            editor.Year = 1987;
+        });
+        var main = (MainViewModel)window.DataContext!;
+        await page.CreateRecordLabelCommand.ExecuteAsync(null);
+        Assert.Equal((4, 1), (main.SelectedTab, main.SelectedExchange));
+        Assert.Equal("Amiga 500 · Commodore · 1987", Assert.Single(main.Labels.Rows, row => row.IsChosen).Text);
+        Assert.Equal("Étiquettes choisies : 1", main.Labels.Count);
+        await WaitUntilAsync(() => main.Labels.Rows.Count == 2);
+        window.UpdateLayout();
+        Screenshot.Save(window, "etiquettes.png");
+
+        main.Labels.Filter = "64";
+        Assert.Single(main.Labels.Rows);
+        main.Labels.ChooseAllCommand.Execute(null);
+        Assert.Equal("Étiquettes choisies : 2", main.Labels.Count);
+        main.Labels.Address = "mon mac";
+        await main.Labels.CreateCommand.ExecuteAsync(null);
+        Assert.StartsWith("Cette adresse", main.Labels.Message, StringComparison.Ordinal);
+        main.Labels.Address = "https://mon-mac.local:8443";
+        await main.Labels.CreateCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Get("Export_Done"), main.Labels.Message);
+    }
+
+    [AvaloniaFact]
     public async Task Export_screen_protects_personal_data()
     {
         var (window, page) = await OpenAsync();
@@ -1331,7 +1363,7 @@ public sealed class HardwarePageTests : IDisposable
     private static void OpenDatabasePage(MainWindow window)
     {
         window.UpdateLayout();
-        window.GetVisualDescendants().OfType<TabControl>().Single(tabs => tabs.Name == "ExchangePages").SelectedIndex = 1;
+        window.GetVisualDescendants().OfType<TabControl>().Single(tabs => tabs.Name == "ExchangePages").SelectedIndex = 2;
         window.UpdateLayout();
     }
 }

@@ -65,8 +65,10 @@ public sealed partial class MainViewModel(
     IPlatformServices platform,
     ILogger<MainViewModel> logger) : ObservableObject, IDisposable
 {
+    private const int ExchangeTab = 4;
     private const int SettingsTab = 5;
     private const int AboutTab = 6;
+    private const int LabelsSection = 1;
     private const int AiSection = 1;
     private const int BackupSection = 4;
     private static readonly TimeSpan BackupCheckInterval = TimeSpan.FromMinutes(10);
@@ -81,6 +83,10 @@ public sealed partial class MainViewModel(
 
     [ObservableProperty]
     private int _selectedTab;
+
+    /// <summary>Partie ouverte dans la page Export et import.</summary>
+    [ObservableProperty]
+    private int _selectedExchange;
 
     /// <summary>Partie ouverte dans la page Configuration.</summary>
     [ObservableProperty]
@@ -110,7 +116,10 @@ public sealed partial class MainViewModel(
         new ChatViewModel(chat, settings, platform, logger) { OpenAiSettings = ShowAiSettings },
         new SmartSearchViewModel(kind, search, settings, logger) { OpenAiSettings = ShowAiSettings },
         platform,
-        logger);
+        logger)
+    {
+        CreateLabel = ShowLabelAsync,
+    };
 
     private HardwarePageViewModel[] Pages => [Machines, Peripherals, Software];
 
@@ -145,6 +154,8 @@ public sealed partial class MainViewModel(
         new(locations, Texts.Get("Locations_Title"), Texts.Get("Locations_Hint"), logger);
 
     public TablesViewModel Tables => field ??= new TablesViewModel(tables, platform, logger) { Reload = RefreshAllAsync };
+
+    public LabelsViewModel Labels { get; } = new(tables, preferences, settings, platform, logger);
 
     public ExportViewModel Export { get; } = new(export, platform, logger);
 
@@ -269,6 +280,7 @@ public sealed partial class MainViewModel(
     private async Task RefreshAllAsync()
     {
         await Overview.RefreshAsync();
+        await Labels.RefreshAsync();
         foreach (var page in Pages)
         {
             await page.RefreshAsync();
@@ -290,6 +302,13 @@ public sealed partial class MainViewModel(
         }
 
         SelectedTab = index + 1;
+    }
+
+    private async Task ShowLabelAsync(Guid id)
+    {
+        await Labels.ChooseAsync(id);
+        SelectedExchange = LabelsSection;
+        SelectedTab = ExchangeTab;
     }
 
     [RelayCommand]

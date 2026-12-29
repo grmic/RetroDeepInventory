@@ -23,6 +23,7 @@
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="11.0.1" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageVersion Include="Net.Codecrete.QrCodeGenerator" Version="3.2.1" />
     <!-- Avalonia.Headless.XUnit 12.2 exige xunit.v3 inférieur à 4.0. -->
     <!-- Même version que celle d'Avalonia. -->
     <PackageVersion Include="SkiaSharp" Version="3.119.4" />

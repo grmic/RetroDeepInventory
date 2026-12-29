@@ -98,6 +98,8 @@
                     <TextBlock Text="{Binding RecordNote}" TextWrapping="Wrap" Opacity="0.7" />
                     <CheckBox IsChecked="{Binding RecordWithoutPersonalData}" Content="{l:Tr Table_WithoutPersonalData}" />
                     <Button Content="{l:Tr Export_Run}" Command="{Binding ExportRecordCommand}" Classes="accent" />
+                    <Separator />
+                    <Button Name="LabelButton" Content="{l:Tr Labels_ForRecord}" Command="{Binding CreateRecordLabelCommand}" />
                   </StackPanel>
                 </Flyout>
               </Button.Flyout>

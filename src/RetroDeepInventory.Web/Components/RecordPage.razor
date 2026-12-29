@@ -66,6 +66,7 @@ else
         <button class="main">@Texts.Get("Web_Download")</button>
       </form>
     </details>
+    <LabelForm Action="@LabelPages.RecordPath(Id)" />
   }
   @if (_record.Photos.Count > 0)
   {

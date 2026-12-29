@@ -8,6 +8,15 @@ Cette version enregistre les machines, périphériques et logiciels, avec leurs 
 
 Le « Tableau de bord » s'ouvre au démarrage. Il compte les objets, additionne les dernières estimations et les prix payés, monnaie par monnaie, et liste les prêts en cours, les pannes et les entretiens des 30 prochains jours. Les retards sont en tête. Un clic ouvre la fiche. Les objets vendus ne sont pas comptés. Dans le navigateur, un compte qui ne voit pas les données personnelles n'a que le nombre d'objets et ceux en panne.
 
+## Imprimer des étiquettes
+
+Dans « Export et import > Étiquettes », choisis des objets : le logiciel crée une planche A4 pour Word ou LibreOffice, à retoucher puis à imprimer. Le bouton « Exporter » d'une fiche mène aussi à son étiquette, et le navigateur en propose pour la liste affichée ou pour une fiche. Chaque étiquette porte le nom de l'objet, son fabricant, son année et un code QR.
+
+- **Code QR :** l'appareil photo d'un téléphone y lit l'adresse de la fiche, et le navigateur l'ouvre après la connexion. Le serveur web doit être démarré, et le téléphone doit être sur le même réseau.
+- **Adresse :** le logiciel propose le nom de l'ordinateur (`https://mon-mac.local:8443`), car une adresse IP peut changer. Si tu renommes l'ordinateur ou changes le port, les étiquettes déjà collées ne marchent plus.
+- **Planches :** 63,5 × 33,9 mm (24 par page), 63,5 × 38,1 mm (21), 70 × 37 mm (24), 99,1 × 38,1 mm (14) et 99,1 × 57 mm (10). « Première étiquette libre » réutilise une planche entamée.
+- **Impression :** à 100 %, sans « ajuster à la page », avec un premier essai sur du papier ordinaire.
+
 ## Suivre l'entretien
 
 La fiche d'une machine ou d'un périphérique garde les entretiens faits et à faire, comme retirer une pile ou remplacer des condensateurs. Quand la date prévue arrive, « Entretien à faire » apparaît au-dessus de la liste et n'affiche que les objets concernés. Un entretien sans date est à faire tout de suite.

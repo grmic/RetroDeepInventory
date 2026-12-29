@@ -247,6 +247,34 @@ public sealed class SiteTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Labels_lead_to_the_records()
+    {
+        await _site.StartAsync();
+        var id = await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "Amiga 500", Notes = "SECRET" });
+        await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "Commodore 64" });
+        using var visitor = await _site.SignInAsync("Visiteur");
+        Assert.Contains($"/fiche/{id}/etiquettes", await visitor.ReadAsync($"/fiche/{id}"), StringComparison.Ordinal);
+        Assert.DoesNotContain("value=\"https://127.0.0.1", await visitor.ReadAsync("/machines"), StringComparison.Ordinal);
+
+        async Task<string> ReadLabelsAsync(string path)
+        {
+            var answer = await visitor.GetAsync($"{path}fichier=Word&planche=L7160&premiere=1&adresse=https%3A%2F%2Fmon-mac.local%3A8443");
+            Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
+            using var archive = new System.IO.Compression.ZipArchive(await answer.Content.ReadAsStreamAsync(None));
+            using var document = new StreamReader(archive.GetEntry("word/document.xml")!.Open());
+            return await document.ReadToEndAsync(None);
+        }
+
+        var one = await ReadLabelsAsync($"/fiche/{id}/etiquettes?");
+        Assert.Contains($"https://mon-mac.local:8443/fiche/{id}", one, StringComparison.Ordinal);
+        Assert.DoesNotContain("Commodore 64", one, StringComparison.Ordinal);
+        Assert.DoesNotContain("SECRET", one, StringComparison.Ordinal);
+        Assert.Contains("Commodore 64", await ReadLabelsAsync("/etiquettes/machines?"), StringComparison.Ordinal);
+        Assert.DoesNotContain("Commodore 64", await ReadLabelsAsync("/etiquettes/machines?mots=amiga&"), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.BadRequest, (await visitor.GetAsync("/etiquettes/machines?fichier=Word&planche=L7160&premiere=1&adresse=javascript:alert(1)")).StatusCode);
+    }
+
+    [Fact]
     public async Task The_shown_records_are_downloaded_in_every_format()
     {
         await _site.StartAsync();

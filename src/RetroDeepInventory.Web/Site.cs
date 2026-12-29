@@ -187,6 +187,7 @@ internal static class Site
             return Results.LocalRedirect("/");
         }).RequireAuthorization(nameof(AccountRights.Delete));
         ExportPages.Map(site);
+        LabelPages.Map(site);
         AiPages.Map(site);
         site.MapRazorComponents<App>();
     }

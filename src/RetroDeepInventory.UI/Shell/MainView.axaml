@@ -36,10 +36,15 @@
           <hardware:HardwarePageView Name="SoftwarePage" DataContext="{Binding Software}" Margin="0,12,0,0" />
         </TabItem>
         <TabItem Header="{l:Tr Export_Title}">
-          <TabControl Name="ExchangePages" Classes="inner">
+          <TabControl Name="ExchangePages" Classes="inner" SelectedIndex="{Binding SelectedExchange}">
             <TabItem Header="{l:Tr Table_Title}">
               <ScrollViewer>
                 <exchange:TablesView DataContext="{Binding Tables}" Margin="0,12,0,0" />
+              </ScrollViewer>
+            </TabItem>
+            <TabItem Header="{l:Tr Labels_Title}">
+              <ScrollViewer>
+                <exchange:LabelsView DataContext="{Binding Labels}" Margin="0,12,0,0" />
               </ScrollViewer>
             </TabItem>
             <TabItem Header="{l:Tr Database_Title}">

@@ -45,6 +45,9 @@ public sealed partial class HardwarePageViewModel(
     public static IReadOnlyList<Choice<TableFormat>> RecordFormats { get; } =
         [.. TableFiles.RecordFormats.Select(format => new Choice<TableFormat>(format, TableFiles.LabelOf(format)))];
 
+    /// <summary>Ouvre la page des étiquettes pour une seule fiche.</summary>
+    public Func<Guid, Task> CreateLabel { get; init; } = _ => Task.CompletedTask;
+
     public HardwareKind Kind => kind;
 
     private int _searchNumber;
@@ -184,6 +187,9 @@ public sealed partial class HardwarePageViewModel(
         await LoadListAsync(id);
         await OpenAsync(id);
     });
+
+    [RelayCommand]
+    private Task CreateRecordLabelAsync() => GuardAsync(() => CanExportRecord ? CreateLabel(Editor!.Id!.Value) : Task.CompletedTask);
 
     [RelayCommand]
     private Task ExportRecordAsync() => GuardAsync(async () =>
