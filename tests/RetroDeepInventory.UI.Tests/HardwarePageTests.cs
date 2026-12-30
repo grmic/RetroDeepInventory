@@ -1429,6 +1429,12 @@ public sealed class HardwarePageTests : IDisposable
         editor.Accessories[1].Characteristics = "DB23 vers péritel, 2 m";
         editor.Accessories[1].UsedWith = "Moniteur 1084";
         editor.KeyboardLayout = "QWERTZ";
+        editor.Battery = "LR6 (AA)";
+        editor.BatteryCount = 4;
+        editor.HasSupply = true;
+        editor.SupplyVoltage = "9 V alternatif (CA)";
+        editor.SupplyConnector = "DIN 7 broches";
+        editor.SupplyReference = "PSU 251053-01";
         editor.PurchasePrice = 120;
         editor.AddEstimateCommand.Execute(null);
         editor.Estimates[0].Low = 150;

@@ -48,6 +48,7 @@ Drop-down lists suggest values, but you can always type something else. If a val
 | Technical sheet | Processor, memory, display, sound, ports and other specifications |
 | Record dates | Entry date and update date. The software fills them in when you save, and you can change them |
 | Your item | Working state, condition, original box and manual with their condition, keyboard, serial number, location, owner |
+| Battery and power supply | For a machine or peripheral: battery type, number of batteries, and the charger or power supply with its voltage, connector and reference. Tick "Available" if you have it |
 | Accessories and cables | What comes with the item, what it is for, and what is missing |
 | Purchase and estimated price | Price paid, seller, and your estimates. Buttons open a price search in your browser |
 | Photos and documents | Photos, invoices, manuals |

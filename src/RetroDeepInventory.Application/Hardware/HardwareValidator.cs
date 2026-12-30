@@ -14,6 +14,7 @@ public enum DraftProblem
     InvalidEstimate,
     InvalidAccessory,
     InvalidMediumCount,
+    InvalidBatteryCount,
     InvalidFault,
     UpkeepTaskRequired,
     BorrowerRequired,
@@ -63,7 +64,7 @@ public static class HardwareValidator
             {
                 draft.Name, draft.MediumFormat,
                 draft.SoftwareVersion, draft.SoftwareLanguage, draft.Connector, draft.Processor, draft.Memory, draft.Display,
-                draft.Sound, draft.BuiltInLanguage, draft.KeyboardLayout, draft.Reference, draft.SerialNumber, draft.Owner, draft.Seller,
+                draft.Sound, draft.BuiltInLanguage, draft.KeyboardLayout, draft.Battery, draft.SupplyVoltage, draft.SupplyConnector, draft.SupplyReference, draft.Reference, draft.SerialNumber, draft.Owner, draft.Seller,
                 draft.Sale?.Buyer, draft.Sale?.Contact,
             }
                 .Concat(draft.Specs.Select(spec => spec.Name))
@@ -88,6 +89,7 @@ public static class HardwareValidator
             DraftProblem.TextTooLong);
         Require(draft.Year is null || (draft.Year >= MinYear && draft.Year <= MaxYear), DraftProblem.InvalidYear);
         Require(draft.MediumCount is null or (>= 1 and <= MaxQuantity), DraftProblem.InvalidMediumCount);
+        Require(draft.BatteryCount is null or (>= 1 and <= MaxQuantity), DraftProblem.InvalidBatteryCount);
         Require(draft.PurchasePrice is null || IsPrice(draft.PurchasePrice.Value), DraftProblem.InvalidPrice);
         Require(draft.PurchasePrice is null || IsCurrency(draft.PurchaseCurrency), DraftProblem.InvalidCurrency);
         Require(
