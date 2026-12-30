@@ -1173,6 +1173,9 @@
   <data name="Fill_FromArticle" xml:space="preserve">
     <value>The AI read the Wikipedia article. Check the values before accepting them.</value>
   </data>
+  <data name="Fill_FromPages" xml:space="preserve">
+    <value>Wikipedia has no article: the AI read the pages below, found with Tavily. Check the values before accepting them.</value>
+  </data>
   <data name="Fill_NothingNew" xml:space="preserve">
     <value>The search found nothing new for this record.</value>
   </data>

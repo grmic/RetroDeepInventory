@@ -1,15 +1,28 @@
+using System.Text.RegularExpressions;
+using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Storage;
+using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Application.Lookup;
 
 /// <param name="Pages">Articles possibles, le plus probable en premier.</param>
 /// <param name="Page">Article lu, ou <see langword="null"/>.</param>
 /// <param name="Sheet">Valeurs trouvées, ou <see langword="null"/> si la personne doit d'abord choisir un article.</param>
-public sealed record FactFinding(IReadOnlyList<WebPage> Pages, WebPage? Page, FactSheet? Sheet);
+public sealed record FactFinding(IReadOnlyList<WebPage> Pages, WebPage? Page, FactSheet? Sheet)
+{
+    /// <summary>Pages lues ailleurs que dans Wikipédia.</summary>
+    public IReadOnlyList<Uri> Sources { get; init; } = [];
+
+    /// <summary>La recherche ailleurs a échoué, et l'IA a répondu sans elle.</summary>
+    public LookupProblem? SearchProblem { get; init; }
+}
 
 /// <summary>Enchaîne la recherche d'un article et sa lecture, par l'application ou par l'IA.</summary>
-public sealed class FactFinder(IWebLookup web, IAiLookup ai, AppSettings settings)
+public sealed partial class FactFinder(IWebLookup web, IWebSearch search, IAiLookup ai, AppSettings settings)
 {
+    private const int MaxPages = 4;
+    private const int MaxPagesLength = 7500;
+
     /// <summary>Lit l'article le plus probable. Si aucun titre ne porte le nom cherché, rend seulement les articles possibles.</summary>
     public async Task<FactFinding> FromWebAsync(FactQuery query, CancellationToken cancellationToken = default)
     {
@@ -23,12 +36,63 @@ public sealed class FactFinder(IWebLookup web, IAiLookup ai, AppSettings setting
         FactQuery query, IReadOnlyList<WebPage> pages, WebPage page, CancellationToken cancellationToken = default) =>
         new(pages, page, await web.ReadAsync(page, query, cancellationToken));
 
-    /// <summary>Avec un article sous les yeux, l'IA se trompe beaucoup moins. Sans Internet, elle répond de mémoire.</summary>
+    /// <summary>
+    /// Avec un article sous les yeux, l'IA se trompe beaucoup moins. Une machine rare n'en a souvent pas : ses pages
+    /// sont alors cherchées ailleurs, si l'utilisateur a donné une clé. Sans Internet, l'IA répond de mémoire.
+    /// </summary>
     public async Task<FactFinding> FromAiAsync(AiServer server, FactQuery query, CancellationToken cancellationToken = default)
     {
         var (page, article) = settings.AllowsInternet ? await FindArticleAsync(query, cancellationToken) : default;
-        return new FactFinding(page is null ? [] : [page], page, await ai.DescribeAsync(server, query, article, cancellationToken));
+        IReadOnlyList<FoundPage> found = [];
+        LookupProblem? problem = null;
+        if (article is null && settings.CanSearchWeb)
+        {
+            var words = WordsFor(query);
+            try
+            {
+                found = [.. (await search.SearchAsync(settings.WebSearchKey!, words, isDeep: false, cancellationToken)).Pages
+                    .Where(entry => Names(entry, query.Name)).DistinctBy(entry => entry.Address).Take(MaxPages)];
+                article = found.Count == 0 ? null : ChatPrompts.Join(null, found, words, query.Name, MaxPagesLength);
+            }
+            catch (LookupException exception)
+            {
+                problem = exception.Problem;
+            }
+        }
+
+        return new FactFinding(page is null ? [] : [page], page, await ai.DescribeAsync(server, query, article, cancellationToken))
+        {
+            Sources = [.. found.Select(entry => entry.Address)],
+            SearchProblem = problem,
+        };
     }
+
+    /// <summary>Seuls le nom et le fabricant partent, avec des mots fixes.</summary>
+    private static string WordsFor(FactQuery query) => string.Join(' ', new[]
+    {
+        query.Name.Contains(query.Manufacturer ?? string.Empty, StringComparison.OrdinalIgnoreCase) ? null : query.Manufacturer,
+        query.Name,
+        query.Kind switch
+        {
+            HardwareKind.Machine => "vintage computer specifications release year processor RAM display",
+            HardwareKind.Peripheral => "vintage computer peripheral specifications release year connector",
+            _ => "vintage software publisher release year genre",
+        },
+    }.Where(word => !string.IsNullOrWhiteSpace(word)));
+
+    /// <summary>Une page sur un modèle voisin remplirait la fiche avec les valeurs d'un autre : « PB-300 » n'est pas « PB-3000 ».</summary>
+    private static bool Names(FoundPage page, string name)
+    {
+        var parts = NamePart().Matches(name).Select(part => Regex.Escape(part.Value)).ToList();
+        return parts.Count > 0 && Regex.IsMatch(
+            $"{page.Title}\n{page.Text}",
+            $@"(?<![\p{{L}}\p{{N}}]){string.Join(@"[^\p{L}\p{N}]{0,3}", parts)}(?!\p{{N}})",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
+            TimeSpan.FromSeconds(1));
+    }
+
+    [GeneratedRegex(@"\p{L}+|\p{N}+")]
+    private static partial Regex NamePart();
 
     private async Task<(WebPage? Page, string? Text)> FindArticleAsync(FactQuery query, CancellationToken cancellationToken)
     {

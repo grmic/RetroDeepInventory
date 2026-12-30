@@ -35,10 +35,9 @@ public sealed record PageChoice(WebPage Page)
 #pragma warning disable CA1001 // RunAsync ferme lui-même chaque recherche, à sa fin.
 /// <summary>Boutons « Remplir via Internet » et « Remplir avec l'IA ». Rien n'entre dans la fiche sans accord.</summary>
 public sealed partial class FillViewModel(
-    HardwareKind kind, IWebLookup web, IAiLookup ai, AppSettings settings, IPlatformServices platform, ILogger logger) : ObservableObject
+    HardwareKind kind, FactFinder finder, AppSettings settings, IPlatformServices platform, ILogger logger) : ObservableObject
 {
 #pragma warning restore CA1001
-    private readonly FactFinder _finder = new(web, ai, settings);
     private HardwareEditorViewModel? _editor;
     private CancellationTokenSource? _work;
     private bool _isListingPages;
@@ -69,6 +68,9 @@ public sealed partial class FillViewModel(
 
     public ObservableCollection<PageChoice> Pages { get; } = [];
 
+    /// <summary>Pages lues par l'IA ailleurs que dans Wikipédia.</summary>
+    public ObservableCollection<Uri> Sources { get; } = [];
+
     public ObservableCollection<ProposalRow> Proposals { get; } = [];
 
     public bool HasPage => Page is not null;
@@ -94,7 +96,7 @@ public sealed partial class FillViewModel(
 
         return RunAsync("Fill_Searching", async (editor, query, cancellation) =>
         {
-            var found = await _finder.FromWebAsync(query, cancellation);
+            var found = await finder.FromWebAsync(query, cancellation);
             cancellation.ThrowIfCancellationRequested();
             ShowPages(found);
             if (found.Sheet is null)
@@ -119,7 +121,7 @@ public sealed partial class FillViewModel(
         if (value is not null && !_isListingPages)
         {
             _ = RunAsync("Fill_Searching", async (editor, query, cancellation) =>
-                Show(editor, await web.ReadAsync(value.Page, query, cancellation), null, cancellation));
+                Show(editor, (await finder.FromPageAsync(query, [], value.Page, cancellation)).Sheet!, null, cancellation));
         }
     }
 
@@ -135,10 +137,15 @@ public sealed partial class FillViewModel(
 
         return RunAsync("Fill_Thinking", async (editor, query, cancellation) =>
         {
-            var found = await _finder.FromAiAsync(server, query, cancellation);
+            var found = await finder.FromAiAsync(server, query, cancellation);
             cancellation.ThrowIfCancellationRequested();
             ShowPages(found);
-            Show(editor, found.Sheet!, Texts.Get(found.Page is null ? "Fill_FromMemory" : "Fill_FromArticle"), cancellation);
+            foreach (var source in found.Sources)
+            {
+                Sources.Add(source);
+            }
+
+            Show(editor, found.Sheet!, LookupLabels.DescribeAi(found), cancellation);
         });
     }
 
@@ -163,6 +170,9 @@ public sealed partial class FillViewModel(
 
     [RelayCommand]
     private Task OpenPageAsync() => Page is { } page ? platform.OpenPageAsync(page.Page.Address) : Task.CompletedTask;
+
+    [RelayCommand]
+    private Task OpenSourceAsync(Uri source) => platform.OpenPageAsync(source);
 
     [RelayCommand]
     private void Apply()
@@ -190,6 +200,7 @@ public sealed partial class FillViewModel(
         Message = null;
         Pages.Clear();
         Page = null;
+        Sources.Clear();
         Proposals.Clear();
         HasProposals = false;
     }
@@ -199,7 +210,7 @@ public sealed partial class FillViewModel(
         cancellation.ThrowIfCancellationRequested();
         if (sheet.IsUnknown)
         {
-            Message = Texts.Get("Fill_Unknown");
+            Message = note;
             return;
         }
 

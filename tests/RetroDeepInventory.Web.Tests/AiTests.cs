@@ -125,6 +125,21 @@ public sealed class AiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_rare_item_is_filled_from_pages_found_elsewhere()
+    {
+        var id = await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "PB-300", Manufacturer = "Casio" });
+        (_site.Get<AppSettings>().AllowsInternet, _site.Get<AppSettings>().WebSearchKey) = (true, "tvly-secret");
+        _site.Search.Pages.Add(new FoundPage("PB-300", new Uri("https://www.pocket.test/pb300"), "Sorti en 1983."));
+        _site.Ai.Fields["Year"] = "1983";
+        using var browser = await _site.SignInAsync("Zem");
+        var (_, page) = await browser.FollowAsync(await browser.SubmitAsync($"/fiche/{id}/modifier", null, ("remplir", "ia")));
+        Assert.Contains("trouvées avec Tavily", page, StringComparison.Ordinal);
+        Assert.Contains("href=\"https://www.pocket.test/pb300\"", page, StringComparison.Ordinal);
+        Assert.Contains("proposition.", page, StringComparison.Ordinal);
+        Assert.Contains(_site.Ai.Received, text => text.Contains("Sorti en 1983.", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Internet_needs_the_owner_and_a_doubtful_article_a_choice()
     {
         _site.Internet.Pages.Add(new WebPage("fr", "Panasonic", new Uri("https://fr.wikipedia.org/wiki/Panasonic"), IsLikely: false));

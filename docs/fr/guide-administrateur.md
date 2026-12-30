@@ -250,7 +250,7 @@ Un modèle de 7 milliards de paramètres ou plus remplit mieux les fiches. L'IA 
 
 Tavily reçoit le nom de l'objet et des mots de la question. Préviens les personnes qui utilisent l'IA de ne rien écrire de privé dans leurs questions. Le même rappel s'affiche dans chaque discussion.
 
-L'IA cherche quand il lui manque un fait, quand on le lui demande, et toujours pour du BASIC ou de l'assembleur, car chaque machine a ses propres commandes. Une recherche utilise un crédit. Si la réponse reste incomplète, l'IA fait une seconde recherche, plus poussée, qui en utilise deux : une question difficile coûte donc trois crédits au plus. Le compte gratuit en donne 1 000 par mois (décembre 2026), partagés entre toutes les personnes qui discutent avec l'IA, dans le logiciel et dans le navigateur. La clé est gardée sans chiffrement dans `reglages.json`, sur cet ordinateur. Elle n'est plus jamais affichée, et n'entre ni dans les journaux, ni dans les exportations, ni dans les sauvegardes. Tavily lit les pages lui-même : le logiciel ne se connecte pas aux sites trouvés.
+L'IA cherche quand il lui manque un fait, quand on le lui demande, et toujours pour du BASIC ou de l'assembleur, car chaque machine a ses propres commandes. Une recherche utilise un crédit. Si la réponse reste incomplète, l'IA fait une seconde recherche, plus poussée, qui en utilise deux : une question difficile coûte donc trois crédits au plus. Le compte gratuit en donne 1 000 par mois (décembre 2026), partagés entre toutes les personnes qui discutent avec l'IA, dans le logiciel et dans le navigateur. « Remplir avec l'IA » cherche aussi avec Tavily quand Wikipédia n'a pas d'article sur l'objet, pour un crédit à chaque demande. La clé est gardée sans chiffrement dans `reglages.json`, sur cet ordinateur. Elle n'est plus jamais affichée, et n'entre ni dans les journaux, ni dans les exportations, ni dans les sauvegardes. Tavily lit les pages lui-même : le logiciel ne se connecte pas aux sites trouvés.
 
 **Prompts.** « Configuration », « IA » contient aussi les six textes que le logiciel donne à l'IA : répondre à une question, vérifier le sujet d'une question, chercher dans un article, décider de chercher sur Internet, remplir une fiche et chercher avec une phrase. Change un texte puis enregistre : il sert dès la demande suivante, dans le logiciel et dans le navigateur. « Revenir au texte d'origine » annule tes changements. Garde les mots entre accolades, comme `{themes}` : le logiciel les remplace. Il ajoute toujours lui-même la fiche, l'article et la règle qui empêche leur contenu de donner des ordres à l'IA. Un texte modifié ne suit plus les améliorations des versions suivantes. Le journal d'audit note le changement, sans le texte.
 
@@ -275,7 +275,7 @@ Le logiciel n'envoie aucune statistique. Il contacte Internet seulement à la de
 | Adresse | Quand |
 |---|---|
 | `fr.wikipedia.org`, `en.wikipedia.org` | Remplir une fiche ou discuter, si Internet est autorisé |
-| `api.tavily.com` | Vérifier la clé, ou chercher ailleurs pendant une discussion, si Internet est autorisé et une clé enregistrée |
+| `api.tavily.com` | Vérifier la clé, ou chercher ailleurs pendant une discussion ou pour remplir une fiche avec l'IA, si Internet est autorisé et une clé enregistrée |
 | `huggingface.co` et ses serveurs de fichiers | Télécharger un modèle, si Internet est autorisé |
 | `api.github.com` | « Rechercher une mise à jour » |
 

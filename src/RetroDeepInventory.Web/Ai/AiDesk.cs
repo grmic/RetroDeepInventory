@@ -75,11 +75,9 @@ internal sealed partial class AiDesk(
             var found = request.Finding = isAi ? await finder.FromAiAsync(settings.Ai!, query, cancellationToken)
                 : choice is { } chosen ? await finder.FromPageAsync(query, chosen.Pages, chosen.Page, cancellationToken)
                 : await finder.FromWebAsync(query, cancellationToken);
-            request.GoBack(Texts.Get(
-                found.Sheet is null ? found.Pages.Count == 0 ? "Fill_NoPage" : "Fill_ChoosePage"
-                : !isAi ? "Fill_Check"
-                : found.Sheet.IsUnknown ? "Fill_Unknown"
-                : found.Page is null ? "Fill_FromMemory" : "Fill_FromArticle"));
+            request.GoBack(isAi
+                ? LookupLabels.DescribeAi(found)
+                : Texts.Get(found.Sheet is not null ? "Fill_Check" : found.Pages.Count == 0 ? "Fill_NoPage" : "Fill_ChoosePage"));
         });
     }
 

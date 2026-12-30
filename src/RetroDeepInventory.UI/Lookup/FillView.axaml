@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sys="using:System"
              xmlns:l="using:RetroDeepInventory.UI.Localization"
              xmlns:vm="using:RetroDeepInventory.UI.Lookup"
              x:Class="RetroDeepInventory.UI.Lookup.FillView"
@@ -33,6 +34,22 @@
         <ComboBox ItemsSource="{Binding Pages}" SelectedItem="{Binding Page}" MinWidth="260" />
       </StackPanel>
       <Button Content="{l:Tr Fill_OpenPage}" Command="{Binding OpenPageCommand}" IsVisible="{Binding HasPage}" />
+    </StackPanel>
+    <StackPanel Spacing="4" IsVisible="{Binding Sources.Count}">
+      <TextBlock Text="{l:Tr Chat_Sources}" Opacity="0.7" FontSize="12" />
+      <ItemsControl Name="SourcesList" ItemsSource="{Binding Sources}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel ItemSpacing="8" LineSpacing="8" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="sys:Uri">
+            <Button Content="{Binding Host}" ToolTip.Tip="{Binding AbsoluteUri}" CommandParameter="{Binding}"
+                    Command="{Binding $parent[vm:FillView].((vm:FillViewModel)DataContext).OpenSourceCommand}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
     </StackPanel>
     <Border IsVisible="{Binding HasProposals}" BorderThickness="1" CornerRadius="4" Padding="12"
             BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">

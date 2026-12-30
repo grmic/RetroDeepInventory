@@ -1173,6 +1173,9 @@
   <data name="Fill_FromArticle" xml:space="preserve">
     <value>L’IA a lu l’article de Wikipédia. Vérifie les valeurs avant de les accepter.</value>
   </data>
+  <data name="Fill_FromPages" xml:space="preserve">
+    <value>Wikipédia n’a pas d’article : l’IA a lu les pages ci-dessous, trouvées avec Tavily. Vérifie les valeurs avant de les accepter.</value>
+  </data>
   <data name="Fill_NothingNew" xml:space="preserve">
     <value>La recherche n’apporte rien de nouveau pour cette fiche.</value>
   </data>

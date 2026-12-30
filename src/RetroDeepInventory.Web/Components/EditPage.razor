@@ -60,6 +60,16 @@ else
             }
           </div>
         }
+        @if (_finding is { Sources.Count: > 0 })
+        {
+          <p>
+            <small>@Texts.Get("Chat_Sources")</small>
+            @foreach (var source in _finding.Sources)
+            {
+              <a href="@source.AbsoluteUri" target="_blank" rel="noopener noreferrer">@source.Host</a>
+            }
+          </p>
+        }
         @if (_proposals.Count > 0)
         {
           <fieldset class="card">
