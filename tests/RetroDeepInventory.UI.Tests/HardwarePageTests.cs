@@ -167,6 +167,58 @@ public sealed class HardwarePageTests : IDisposable
         Assert.Null(page.Editor.SerialNumber);
     }
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_duplicate_joins_the_collection_only_when_saved(bool fromTable)
+    {
+        var (window, page) = await OpenAsync();
+        await AddAsync(page, editor =>
+        {
+            editor.Name = "Amiga 500";
+            editor.Processor = "Motorola 68000";
+            editor.Location = "Grenier";
+            editor.SerialNumber = "123";
+            editor.PurchasePrice = 50;
+        });
+        var first = page.Editor!.Id;
+        if (fromTable)
+        {
+            page.ShowsTable = true;
+            await WaitUntilAsync(() => page.Table.Rows.Count == 1);
+            page.Table.Selected = page.Table.Rows[0];
+            await page.EditRowCommand.ExecuteAsync(null);
+        }
+
+        page.Editor!.Notes = "En cours";
+        Assert.False(page.DuplicateCommand.CanExecute(null));
+        await page.CancelCommand.ExecuteAsync(null);
+
+        await page.DuplicateCommand.ExecuteAsync(null);
+        window.UpdateLayout();
+        Screenshot.Save(window, fromTable ? "dupliquer-liste.png" : "dupliquer.png");
+        Assert.Equal(Texts.Get("Hardware_Duplicated"), page.Message);
+        Assert.True(page.Editor is { IsNew: true, IsDirty: true, Name: "Amiga 500", Processor: "Motorola 68000", Location: "Grenier", SerialNumber: null, PurchasePrice: null });
+        Assert.False(page.DuplicateCommand.CanExecute(null));
+        Assert.Single(await _services.GetRequiredService<IHardwareService>().SearchAsync(HardwareKind.Machine, null, TestContext.Current.CancellationToken));
+
+        page.Editor.SerialNumber = "456";
+        await page.SaveCommand.ExecuteAsync(null);
+        window.UpdateLayout();
+        Assert.Equal(Texts.Get("Hardware_Saved"), page.Message);
+        Assert.Equal(2, page.Items.Count);
+        Assert.Equal((false, "456", fromTable), (page.HasUnsavedChanges, page.Editor.SerialNumber, page.ShowsTable));
+        Assert.NotEqual(first, page.Editor.Id);
+        if (fromTable)
+        {
+            Assert.Equal((true, page.Editor.Id), (page.IsEditingRow, page.Table.Selected?.Id));
+        }
+
+        await page.DuplicateCommand.ExecuteAsync(null);
+        await page.CancelCommand.ExecuteAsync(null);
+        Assert.Equal((false, 2), (page.HasEditor, page.Items.Count));
+    }
+
     [AvaloniaFact]
     public async Task Compatibility_is_entered_on_the_peripheral_and_shown_on_the_machine()
     {

@@ -280,7 +280,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         _searchCountry = CountryChoice(suggestions.LastCountry);
 
         FillModel(draft);
-        _filledModel = draft.Id is null ? null : draft.ModelKey;
+        _filledModel = draft.Name is null ? null : draft.ModelKey;
         KeyboardLayout = draft.KeyboardLayout;
         Battery = draft.Battery;
         BatteryCount = draft.BatteryCount;
@@ -419,7 +419,10 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         Track(Photos);
         Track(Documents);
         _isLoading = false;
-        _savedState = StateOf(ToDraft());
+
+        // Une copie est déjà remplie, mais rien n'en est enregistré.
+        IsDirty = IsNew && draft.Name is not null;
+        _savedState = IsDirty ? string.Empty : StateOf(ToDraft());
     }
 
     public static IReadOnlyList<Choice<WorkingState>> WorkingStates { get; } =

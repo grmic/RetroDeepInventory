@@ -55,6 +55,8 @@ Drop-down lists suggest values, but you can always type something else. If a val
 
 The technical sheet is shared by all items of the same model. If you own two Commodore 64s, create two records with the same name and manufacturer: each keeps its own condition, photos and price.
 
+To go faster, open the first record and click "Duplicate": a new record opens, already filled in. It joins the collection only if you save it. The serial number, purchase, faults, maintenance, loans, sale, photos and documents are not copied, because they belong to the first item.
+
 **Peripherals.** Enter the type, the connector, and the compatible machines or models. A machine's record then shows the compatible peripherals and software in your collection.
 
 **Software.** Enter the platform (MSX, Amiga…), the type, the genre and the media, with their number, format and capacity. An MSX cartridge can also have an SCC sound chip or be a MegaROM. The same title can exist on several platforms.

@@ -95,6 +95,7 @@
                       IsEnabled="{Binding Question, Converter={x:Static ObjectConverters.IsNull}}">
             <Button Name="SaveButton" Content="{l:Tr Common_Save}" Command="{Binding SaveCommand}" Classes="accent" HotKey="Ctrl+S" />
             <Button Content="{l:Tr Common_Cancel}" Command="{Binding CancelCommand}" />
+            <Button Name="DuplicateButton" Content="{l:Tr Hardware_Duplicate}" Command="{Binding DuplicateCommand}" />
             <Button Content="{l:Tr Common_Delete}" Command="{Binding AskDeleteCommand}" />
             <Button Name="ChatButton" Content="{l:Tr Chat_Open}" Command="{Binding Chat.OpenCommand}" />
             <Button Name="ExportRecordButton" Content="{l:Tr Record_Export}" IsEnabled="{Binding CanExportRecord}">

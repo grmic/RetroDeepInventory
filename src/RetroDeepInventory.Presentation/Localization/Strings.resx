@@ -330,6 +330,12 @@
   <data name="Hardware_Missing" xml:space="preserve">
     <value>Cette fiche n’existe plus.</value>
   </data>
+  <data name="Hardware_Duplicate" xml:space="preserve">
+    <value>Dupliquer</value>
+  </data>
+  <data name="Hardware_Duplicated" xml:space="preserve">
+    <value>Copie pas encore enregistrée. Le numéro de série, l’achat, les pannes, les entretiens, les prêts, la vente, les photos et les documents ne sont pas repris.</value>
+  </data>
   <data name="Hardware_ConfirmDelete" xml:space="preserve">
     <value>Supprimer cette fiche, ses photos et ses documents ?</value>
   </data>

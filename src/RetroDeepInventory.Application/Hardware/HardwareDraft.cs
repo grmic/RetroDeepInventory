@@ -168,6 +168,27 @@ public sealed record HardwareDraft
     public IReadOnlyList<EstimateDraft> Estimates { get; init; } = [];
 
     public IReadOnlyList<AttachmentDraft> Attachments { get; init; } = [];
+
+    /// <summary>
+    /// Nouvelle fiche pour un autre exemplaire. Ce qui n'appartient qu'au premier n'est pas repris : numéro de série, achat, pannes, entretiens, prêts, vente, photos et documents.
+    /// </summary>
+    public HardwareDraft Duplicate() => this with
+    {
+        Id = null,
+        Version = null,
+        SerialNumber = null,
+        PurchasePrice = null,
+        PurchaseCurrency = null,
+        PurchaseDate = null,
+        Seller = null,
+        EnteredOn = null,
+        UpdatedOn = null,
+        Faults = [],
+        Upkeeps = [],
+        Loans = [],
+        Sale = null,
+        Attachments = [],
+    };
 }
 
 public sealed record SpecDraft(string? Name, string? Value);
