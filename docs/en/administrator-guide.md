@@ -250,7 +250,7 @@ A model with 7 billion parameters or more fills in records better. The built-in 
 
 Tavily receives the name of the item and words from the question. Tell the people who use the AI not to write anything private in their questions. The same reminder appears in every chat.
 
-The AI searches when it lacks a fact, when asked to, and always for BASIC or assembly code, because each machine has its own commands. One search uses one credit. If the answer is still incomplete, the AI makes a second, deeper search that uses two: a difficult question therefore costs three credits at most. The free account gives 1,000 a month (December 2026), shared by everyone who chats with the AI, in the software and in the browser. The key is kept unencrypted in `reglages.json`, on this computer. It is never shown again, and does not enter the logs, the exports or the backups. Tavily reads the pages itself: the software does not connect to the sites it finds.
+The AI searches when it lacks a fact, when asked to, and always for BASIC or assembly code, because each machine has its own commands. One search uses one credit. If the answer is still incomplete, the AI makes a second, deeper search that uses two: a difficult question therefore costs three credits at most. The free account gives 1,000 a month (December 2026), shared by everyone who chats with the AI, in the software and in the browser. "Fill in with AI" also searches with Tavily when Wikipedia has no article about the item, for one credit per request. The key is kept unencrypted in `reglages.json`, on this computer. It is never shown again, and does not enter the logs, the exports or the backups. Tavily reads the pages itself: the software does not connect to the sites it finds.
 
 **Prompts.** "Settings", "AI" also holds the six texts the software gives the AI: answer a question, check the topic of a question, search in an article, decide to search the Internet, fill in a record and search with a sentence. The original texts are in French, the language they were tested in, and the AI still answers in English. You can write yours in any language. Change a text, then save: it is used from the next request on, in the software and in the browser. "Restore the original text" undoes your changes. Keep the words in braces, such as `{themes}`: the software replaces them. It always adds the record, the article and the rule that stops their content from giving the AI orders. A changed text no longer follows the improvements of later versions. The audit log records the change, without the text.
 
@@ -275,7 +275,7 @@ The software sends no statistics. It contacts the Internet only on request:
 | Address | When |
 |---|---|
 | `fr.wikipedia.org`, `en.wikipedia.org` | Filling in a record or chatting, if Internet access is allowed |
-| `api.tavily.com` | Checking the key, or searching elsewhere during a chat, if Internet access is allowed and a key is saved |
+| `api.tavily.com` | Checking the key, or searching elsewhere during a chat or to fill in a record with AI, if Internet access is allowed and a key is saved |
 | `huggingface.co` and its file servers | Downloading a model, if Internet access is allowed |
 | `api.github.com` | "Check for updates" |
 

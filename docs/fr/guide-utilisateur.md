@@ -81,7 +81,7 @@ La fiche technique est commune à tous les exemplaires du même modèle. Si tu a
 L'IA et Internet sont facultatifs. L'IA se choisit une fois dans [« Configuration », « IA »](guide-administrateur.md#choisir-une-ia).
 
 - **Remplir via Internet** lit un article de Wikipédia et propose des valeurs. Internet est désactivé au départ : le logiciel te demande ton accord la première fois.
-- **Remplir avec l'IA** interroge le modèle choisi. Si Internet est autorisé, l'IA lit d'abord l'article de Wikipédia. Sinon, elle répond de mémoire et se trompe plus souvent.
+- **Remplir avec l'IA** interroge le modèle choisi. Si Internet est autorisé, l'IA lit d'abord l'article de Wikipédia. S'il n'y en a pas et qu'une clé de recherche est enregistrée, elle lit des pages trouvées avec Tavily, affichées sous le message. Sinon, elle répond de mémoire et se trompe plus souvent. De mémoire, elle remplit seulement les champs vides, et ne propose rien si elle connaît mal l'objet. Remplis d'abord le fabricant, la machine et la catégorie : ils l'aident à reconnaître l'objet.
 - **Discuter avec l'IA** pose des questions sur une fiche enregistrée. Une question qui ne nomme aucun objet porte sur celui de la fiche ouverte. Dans une panne, « Demander l'aide de l'IA » l'aide à en chercher la cause. L'IA écarte les sujets sans rapport avec la collection ou l'informatique. Avec Wikipédia coché, elle reçoit le début de l'article et les passages liés à ta question. Si une clé de recherche est enregistrée, coche aussi « Chercher ailleurs sur Internet si Wikipédia ne suffit pas » : l'IA cherche si l'article ou sa première réponse ne donne pas ce que tu demandes. Les pages lues s'affichent sous sa réponse, et la question envoyée à Tavily au-dessus de la zone de saisie. Pour forcer une recherche, écris « cherche sur Internet » dans ta question.
 
 Coche seulement les valeurs que tu acceptes, puis relis la fiche et enregistre. **L'IA peut se tromper** : vérifie toujours, surtout avant d'intervenir sur un appareil ouvert.
@@ -89,7 +89,7 @@ Coche seulement les valeurs que tu acceptes, puis relis la fiche et enregistre. 
 | Fonction | Ce qui est envoyé |
 |---|---|
 | Remplir via Internet | À Wikipédia : le nom et le fabricant |
-| Remplir avec l'IA | À l'IA : le nom, le fabricant et les choix proposés |
+| Remplir avec l'IA | À l'IA : le nom, le fabricant, les valeurs techniques déjà dans la fiche et les choix proposés. À Wikipédia, si Internet est autorisé, puis à Tavily, sans article et avec une clé : le nom et le fabricant |
 | Chercher avec l'IA | À l'IA : ta phrase |
 | Chercher ailleurs sur Internet | À Tavily : le nom, le fabricant et la plate-forme de l'objet, avec des mots de ta question. N'écris donc rien de privé dans une question |
 | Discuter avec l'IA | À l'IA : ta question, la fiche technique, les modifications, les accessoires et les pannes. Jamais les prix, les personnes, les lieux, le numéro de série ni les notes |

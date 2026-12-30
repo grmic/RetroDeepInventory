@@ -1170,8 +1170,14 @@
   <data name="Fill_FromMemory" xml:space="preserve">
     <value>L’IA a répondu de mémoire et peut se tromper. Vérifie chaque valeur avant de l’accepter.</value>
   </data>
+  <data name="Fill_Unknown" xml:space="preserve">
+    <value>L’IA ne connaît pas assez cet objet pour répondre de mémoire. Essaie « Remplir via Internet » ou saisis les valeurs.</value>
+  </data>
   <data name="Fill_FromArticle" xml:space="preserve">
     <value>L’IA a lu l’article de Wikipédia. Vérifie les valeurs avant de les accepter.</value>
+  </data>
+  <data name="Fill_FromPages" xml:space="preserve">
+    <value>Wikipédia n’a pas d’article : l’IA a lu les pages ci-dessous, trouvées avec Tavily. Vérifie les valeurs avant de les accepter.</value>
   </data>
   <data name="Fill_NothingNew" xml:space="preserve">
     <value>La recherche n’apporte rien de nouveau pour cette fiche.</value>

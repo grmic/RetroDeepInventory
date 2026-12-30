@@ -249,12 +249,15 @@ internal sealed class FakeAi : IAiLookup
 
     public string? Article { get; private set; }
 
+    public IReadOnlyDictionary<FactField, string>? Known { get; private set; }
+
     public Task<IReadOnlyList<string>> ListModelsAsync(Uri address, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<string>>(["petit", "qwen"]);
 
     public Task<FactSheet> DescribeAsync(AiServer server, FactQuery query, string? article, CancellationToken cancellationToken)
     {
         Article = article;
+        Known = query.Known;
         return Answer.Task.WaitAsync(cancellationToken);
     }
 }

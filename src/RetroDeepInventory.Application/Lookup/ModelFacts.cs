@@ -29,10 +29,27 @@ public sealed record FactQuery(HardwareKind Kind, string Name, string? Manufactu
     /// <summary>Choix possibles des champs qui viennent d'une liste de l'utilisateur.</summary>
     public IReadOnlyDictionary<FactField, IReadOnlyList<string>> Choices { get; init; } =
         new Dictionary<FactField, IReadOnlyList<string>>();
+
+    /// <summary>Valeurs déjà dans la fiche. L'IA locale les reçoit, un site Internet jamais.</summary>
+    public IReadOnlyDictionary<FactField, string> Known { get; init; } = new Dictionary<FactField, string>();
+
+    /// <summary>Garde les champs remplis de la fiche.</summary>
+    public static IReadOnlyDictionary<FactField, string> KnownFrom(HardwareKind kind, Func<FactField, string?> read)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        return FactFields.For(kind)
+            .Select(field => (Field: field, Value: read(field)?.Trim()))
+            .Where(fact => !string.IsNullOrEmpty(fact.Value))
+            .ToDictionary(fact => fact.Field, fact => fact.Value!);
+    }
 }
 
 /// <summary>Valeurs trouvées, jamais écrites dans la fiche sans l'accord de l'utilisateur.</summary>
-public sealed record FactSheet(IReadOnlyDictionary<FactField, string> Facts);
+public sealed record FactSheet(IReadOnlyDictionary<FactField, string> Facts)
+{
+    /// <summary>L'IA dit ne pas connaître l'objet : elle n'a donc rien proposé.</summary>
+    public bool IsUnknown { get; init; }
+}
 
 public static class FactFields
 {

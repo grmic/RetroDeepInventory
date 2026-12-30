@@ -54,6 +54,17 @@ public static class LookupLabels
         _ => Texts.Format("WebSearch_Done", search.Words),
     };
 
+    /// <summary>Dit d'où viennent les valeurs proposées par l'IA.</summary>
+    public static string DescribeAi(FactFinding found)
+    {
+        ArgumentNullException.ThrowIfNull(found);
+        var origin = Texts.Get(found.Sheet is { IsUnknown: true } ? "Fill_Unknown"
+            : found.Page is not null ? "Fill_FromArticle"
+            : found.Sources.Count > 0 ? "Fill_FromPages"
+            : "Fill_FromMemory");
+        return found.SearchProblem is { } problem ? $"{DescribeSearch(problem)} {origin}" : origin;
+    }
+
     /// <summary>Texte de l'étape en cours d'une question à l'IA.</summary>
     public static string KeyOf(ChatStep step) => step switch
     {
