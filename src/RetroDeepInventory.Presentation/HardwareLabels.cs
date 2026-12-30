@@ -55,6 +55,7 @@ public static class HardwareLabels
         DraftProblem.InvalidCurrency => Texts.Get("Problem_InvalidCurrency"),
         DraftProblem.InvalidCountry => Texts.Get("Problem_InvalidCountry"),
         DraftProblem.InvalidEstimate => Texts.Get("Problem_InvalidEstimate"),
+        DraftProblem.InvalidBatteryCount => Texts.Format("Problem_InvalidBatteryCount", HardwareValidator.MaxQuantity),
         DraftProblem.InvalidMediumCount => Texts.Format("Problem_InvalidMediumCount", HardwareValidator.MaxQuantity),
         DraftProblem.InvalidAccessory => Texts.Get("Problem_InvalidAccessory"),
         DraftProblem.InvalidFault => Texts.Get("Problem_InvalidFault"),

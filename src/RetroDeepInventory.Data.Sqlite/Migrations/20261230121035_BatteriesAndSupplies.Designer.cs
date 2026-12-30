@@ -11,8 +11,8 @@ using RetroDeepInventory.Data.Sqlite;
 namespace RetroDeepInventory.Data.Sqlite.Migrations
 {
     [DbContext(typeof(InventoryDbContext))]
-    [Migration("20261230120455_Batteries")]
-    partial class Batteries
+    [Migration("20261230121035_BatteriesAndSupplies")]
+    partial class BatteriesAndSupplies
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -356,6 +356,9 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Property<string>("Battery")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("BatteryCount")
+                        .HasColumnType("INTEGER");
+
                     b.Property<Guid?>("BoxConditionId")
                         .HasColumnType("TEXT");
 
@@ -372,6 +375,9 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("HasSccChip")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("HasSupply")
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("IsMegaRom")
@@ -429,6 +435,15 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("SoftwareVersion")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SupplyConnector")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SupplyReference")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SupplyVoltage")
                         .HasColumnType("TEXT");
 
                     b.Property<DateOnly?>("UpdatedOn")

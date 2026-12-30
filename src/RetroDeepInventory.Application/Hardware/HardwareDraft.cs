@@ -65,6 +65,16 @@ public sealed record HardwareDraft
 
     public string? Battery { get; init; }
 
+    public int? BatteryCount { get; init; }
+
+    public bool HasSupply { get; init; }
+
+    public string? SupplyVoltage { get; init; }
+
+    public string? SupplyConnector { get; init; }
+
+    public string? SupplyReference { get; init; }
+
     public string? Reference { get; init; }
 
     public string? Medium { get; init; }

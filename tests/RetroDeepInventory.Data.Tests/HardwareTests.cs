@@ -126,6 +126,11 @@ public sealed class HardwareTests : IAsyncLifetime
             Owner = "Alix",
             KeyboardLayout = "QWERTZ",
             Battery = " CR2032 ",
+            BatteryCount = 4,
+            HasSupply = true,
+            SupplyVoltage = "9 V alternatif (CA)",
+            SupplyConnector = "DIN 7 broches",
+            SupplyReference = "PSU 251053-01",
             Working = WorkingState.Working,
             ConditionId = states[3].Id,
             HasOriginalBox = true,
@@ -155,7 +160,11 @@ public sealed class HardwareTests : IAsyncLifetime
         Assert.NotNull(loaded);
         Assert.Equal("Commodore", loaded.Family);
         Assert.Equal("QWERTZ", loaded.KeyboardLayout);
-        Assert.Equal("CR2032", loaded.Battery);
+        Assert.Equal(("CR2032", 4), (loaded.Battery, loaded.BatteryCount));
+        Assert.Equal(
+            (true, draft.SupplyVoltage, draft.SupplyConnector, draft.SupplyReference),
+            (loaded.HasSupply, loaded.SupplyVoltage, loaded.SupplyConnector, loaded.SupplyReference));
+        Assert.Single(await Service.SearchAsync(HardwareKind.Machine, "251053-01", None));
         Assert.Single(await Service.SearchAsync(HardwareKind.Machine, "cr2032", None));
         Assert.Equal(["CR2032"], (await Service.GetSuggestionsAsync(None)).Batteries);
         Assert.Single(await Service.SearchAsync(HardwareKind.Machine, "qwertz peritel 1084", None));

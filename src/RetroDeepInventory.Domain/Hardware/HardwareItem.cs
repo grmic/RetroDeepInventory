@@ -23,6 +23,21 @@ public sealed class HardwareItem
     /// <summary>Type de pile ou de batterie de cet exemplaire : « CR2032 », « 4 × LR6 (AA) ». Il peut changer après une réparation.</summary>
     public string? Battery { get; set; }
 
+    /// <summary>Nombre de piles à mettre dans l'appareil.</summary>
+    public int? BatteryCount { get; set; }
+
+    /// <summary>Le chargeur ou l'alimentation est dans la collection. Ses autres champs restent utiles pour en chercher un.</summary>
+    public bool HasSupply { get; set; }
+
+    /// <summary>Tension du chargeur ou de l'alimentation : « 9 V alternatif (CA) ».</summary>
+    public string? SupplyVoltage { get; set; }
+
+    /// <summary>Prise du chargeur ou de l'alimentation, du côté de l'appareil.</summary>
+    public string? SupplyConnector { get; set; }
+
+    /// <summary>Référence du chargeur ou de l'alimentation.</summary>
+    public string? SupplyReference { get; set; }
+
     /// <summary>Référence du fabricant ou de l'éditeur, écrite sur l'objet ou sa boîte. Elle change parfois d'un exemplaire à l'autre.</summary>
     public string? Reference { get; set; }
 

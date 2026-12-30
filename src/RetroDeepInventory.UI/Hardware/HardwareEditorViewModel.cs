@@ -106,6 +106,21 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     private string? _battery;
 
     [ObservableProperty]
+    private decimal? _batteryCount;
+
+    [ObservableProperty]
+    private bool _hasSupply;
+
+    [ObservableProperty]
+    private string? _supplyVoltage;
+
+    [ObservableProperty]
+    private string? _supplyConnector;
+
+    [ObservableProperty]
+    private string? _supplyReference;
+
+    [ObservableProperty]
     private string? _serialNumber;
 
     [ObservableProperty]
@@ -212,6 +227,8 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         KeyboardLayouts =
             [.. UsualKeyboardLayouts.Union(suggestions.KeyboardLayouts, StringComparer.CurrentCultureIgnoreCase)];
         Batteries = [.. Texts.List("Hardware_UsualBatteries").Union(suggestions.Batteries, StringComparer.CurrentCultureIgnoreCase)];
+        SupplyVoltages = [.. Texts.List("Hardware_UsualVoltages").Union(suggestions.SupplyVoltages, StringComparer.CurrentCultureIgnoreCase)];
+        SupplyConnectors = [.. Texts.List("Hardware_UsualSupplyConnectors").Union(suggestions.SupplyConnectors, StringComparer.CurrentCultureIgnoreCase)];
         Connectors = [.. Texts.List("Hardware_UsualConnectors").Union(suggestions.Connectors, StringComparer.CurrentCultureIgnoreCase)];
         SoftwareLanguages = [.. Texts.List("Software_UsualLanguages").Union(suggestions.SoftwareLanguages, StringComparer.CurrentCultureIgnoreCase)];
         UpkeepTasks = [.. Texts.List("Upkeep_UsualTasks").Union(suggestions.UpkeepTasks, StringComparer.CurrentCultureIgnoreCase)];
@@ -227,6 +244,11 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         _filledModel = draft.Id is null ? null : draft.ModelKey;
         KeyboardLayout = draft.KeyboardLayout;
         Battery = draft.Battery;
+        BatteryCount = draft.BatteryCount;
+        HasSupply = draft.HasSupply;
+        SupplyVoltage = draft.SupplyVoltage;
+        SupplyConnector = draft.SupplyConnector;
+        SupplyReference = draft.SupplyReference;
         Medium = draft.Medium;
         MediumCount = draft.MediumCount;
         MediumFormat = draft.MediumFormat;
@@ -422,6 +444,10 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     public IReadOnlyList<string> Batteries { get; }
 
+    public IReadOnlyList<string> SupplyVoltages { get; }
+
+    public IReadOnlyList<string> SupplyConnectors { get; }
+
     public IReadOnlyList<string> Connectors { get; }
 
     public IReadOnlyList<string> SoftwareLanguages { get; }
@@ -510,6 +536,11 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
             Clean(row.Family), Clean(row.Machine), Clean(row.Note)))],
         KeyboardLayout = Clean(KeyboardLayout),
         Battery = Clean(Battery),
+        BatteryCount = BatteryCount is { } batteries ? decimal.ToInt32(batteries) : null,
+        HasSupply = HasSupply,
+        SupplyVoltage = Clean(SupplyVoltage),
+        SupplyConnector = Clean(SupplyConnector),
+        SupplyReference = Clean(SupplyReference),
         Medium = Clean(Medium),
         MediumCount = MediumCount is { } count ? decimal.ToInt32(count) : null,
         MediumFormat = Clean(MediumFormat),

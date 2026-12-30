@@ -285,6 +285,11 @@ internal static partial class ChatPrompts
         Add("Langage intégré", record.BuiltInLanguage);
         Add("Clavier", record.KeyboardLayout);
         Add("Pile ou batterie", record.Battery);
+        Add("Nombre de piles", record.BatteryCount?.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Add("Chargeur ou alimentation disponible", PowerSupply.IsDescribed(record) ? record.HasSupply ? "oui" : "non" : null);
+        Add("Tension du chargeur ou de l'alimentation", record.SupplyVoltage);
+        Add("Connecteur du chargeur ou de l'alimentation", record.SupplyConnector);
+        Add("Référence du chargeur ou de l'alimentation", record.SupplyReference);
         Add("Support", record.Medium);
         Add("Format", record.MediumFormat);
         Add("Puce sonore SCC", record.HasSccChip ? "oui" : null);

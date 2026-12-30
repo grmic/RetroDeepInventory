@@ -282,8 +282,8 @@ public sealed class EditTests : IAsyncLifetime
         };
         return kind switch
         {
-            HardwareKind.Machine => draft with { Family = "Atari", Category = "Ordinateur", Processor = "68000", Memory = "1 Mo", Display = "640×400", Sound = "YM2149", Ports = "MIDI\nRS-232", BuiltInLanguage = "BASIC", KeyboardLayout = "QWERTZ", Battery = "CR2032", Modifications = "TOS 2.06" },
-            HardwareKind.Peripheral => draft with { Family = "Atari", PeripheralType = "Lecteur", Connector = "DB-25", Display = "Voyant", Sound = "Aucun", Ports = "DMA", KeyboardLayout = "AZERTY", Battery = "4 × LR6 (AA)", Modifications = "Gotek", Compatibilities = [new("Atari", "520 ST", "Câble")] },
+            HardwareKind.Machine => draft with { Family = "Atari", Category = "Ordinateur", Processor = "68000", Memory = "1 Mo", Display = "640×400", Sound = "YM2149", Ports = "MIDI\nRS-232", BuiltInLanguage = "BASIC", KeyboardLayout = "QWERTZ", Battery = "CR2032", BatteryCount = 4, HasSupply = true, SupplyVoltage = "9 V alternatif (CA)", SupplyConnector = "DIN 7 broches", SupplyReference = "PSU 251053-01", Modifications = "TOS 2.06" },
+            HardwareKind.Peripheral => draft with { Family = "Atari", PeripheralType = "Lecteur", Connector = "DB-25", Display = "Voyant", Sound = "Aucun", Ports = "DMA", KeyboardLayout = "AZERTY", Battery = "LR6 (AA)", BatteryCount = 6, SupplyVoltage = "12 V continu (CC)", Modifications = "Gotek", Compatibilities = [new("Atari", "520 ST", "Câble")] },
             _ => draft with { SoftwareType = "Jeu", SoftwareGenre = "Tir", Platform = "MSX2", Medium = "Cartouche", MediumCount = 2, MediumFormat = "128 Ko", HasSccChip = true, IsMegaRom = true, SoftwareVersion = "1.0", SoftwareLanguage = "Japonais", Compatibilities = [new("MSX", null, null)] },
         };
     }

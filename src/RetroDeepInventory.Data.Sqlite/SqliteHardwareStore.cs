@@ -141,6 +141,8 @@ internal sealed class SqliteHardwareStore(IDbContextFactory<InventoryDbContext> 
             AccessoryFunctions: await DistinctAsync(context.Set<Accessory>().Select(accessory => accessory.Function)),
             KeyboardLayouts: await DistinctAsync(items.Select(item => item.KeyboardLayout)),
             Batteries: await DistinctAsync(items.Select(item => item.Battery)),
+            SupplyVoltages: await DistinctAsync(items.Select(item => item.SupplyVoltage)),
+            SupplyConnectors: await DistinctAsync(items.Select(item => item.SupplyConnector)),
             ModelNames: await DistinctAsync(models.Select(model => model.Name)),
             Borrowers: await DistinctAsync(context.Set<Loan>().Select(loan => loan.Borrower)),
             LoanPurposes: await DistinctAsync(context.Set<Loan>().Select(loan => loan.Purpose)),
