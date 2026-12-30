@@ -35,6 +35,9 @@
         <TabItem Header="{l:Tr Software_Title}">
           <hardware:HardwarePageView Name="SoftwarePage" DataContext="{Binding Software}" Margin="0,12,0,0" />
         </TabItem>
+        <TabItem Header="{l:Tr Works_Title}">
+          <hardware:HardwarePageView Name="WorksPage" DataContext="{Binding Works}" Margin="0,12,0,0" />
+        </TabItem>
         <TabItem Header="{l:Tr Export_Title}">
           <TabControl Name="ExchangePages" Classes="inner" SelectedIndex="{Binding SelectedExchange}">
             <TabItem Header="{l:Tr Table_Title}">
@@ -78,6 +81,7 @@
                     <lists:ReferenceListView Name="SoftwareGenresView" DataContext="{Binding SoftwareGenres}" Height="420" />
                     <lists:ReferenceListView Name="PlatformsView" DataContext="{Binding Platforms}" Height="420" />
                     <lists:ReferenceListView Name="SoftwareMediaView" DataContext="{Binding SoftwareMedia}" Height="420" />
+                    <lists:ReferenceListView Name="WorkTypesView" DataContext="{Binding WorkTypes}" Height="420" />
                     <lists:ReferenceListView Name="ConditionsView" DataContext="{Binding Conditions}" Height="420" />
                     <lists:ReferenceListView Name="LocationsView" DataContext="{Binding Locations}" Height="420" />
                   </UniformGrid>

@@ -30,7 +30,7 @@ else
     {
       <p><button class="main" name="creer" value="@FormValues.Checked">@Texts.Get("Hardware_CreateAndSave")</button></p>
     }
-    @if (Me.Can(AccountRights.Fill))
+    @if (CanFill)
     {
       <div class="fill">
         <div class="actions">
@@ -216,6 +216,8 @@ else
 
   private Account Me => Session.Current(Context)!;
 
+  private bool CanFill => Me.Can(AccountRights.Fill) && FactFields.For(_original!.Kind).Count > 0;
+
   private string Title => _original?.Name ?? Texts.Get("Web_NewRecord");
 
   private string BackAddress => Id is { } id ? $"/fiche/{id}" : $"/{Group}";
@@ -271,7 +273,7 @@ else
     RecordForm.AcceptProposals(_values, _original.Kind);
     var pages = _finding?.Pages ?? [];
     (_message, _finding, _proposals) = (null, null, []);
-    if (_values.Text("remplir") is { } way && Me.Can(AccountRights.Fill))
+    if (_values.Text("remplir") is { } way && CanFill)
     {
       Fill(way, pages);
       return;

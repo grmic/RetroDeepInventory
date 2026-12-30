@@ -300,6 +300,24 @@
   <data name="Hardware_Notes" xml:space="preserve">
     <value>Notes</value>
   </data>
+  <data name="Hardware_Rarity" xml:space="preserve">
+    <value>Rarity</value>
+  </data>
+  <data name="Rarity_No" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="Rarity_Yes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="Rarity_Rare" xml:space="preserve">
+    <value>Rare</value>
+  </data>
+  <data name="Rarity_VeryRare" xml:space="preserve">
+    <value>Very rare</value>
+  </data>
+  <data name="Rarity_Unobtainable" xml:space="preserve">
+    <value>Impossible to find</value>
+  </data>
   <data name="Hardware_NotSpecified" xml:space="preserve">
     <value>Not specified</value>
   </data>

@@ -2,7 +2,7 @@
 
 [Français](README.md)
 
-Inventory software for a retro computer collection: machines, peripherals, software, photos, documents and prices. It runs on macOS (Apple Silicon), Windows and Linux, and keeps everything on your computer.
+Inventory software for a retro computer collection: machines, peripherals, software, books and documents, photos, documents and prices. It runs on macOS (Apple Silicon), Windows and Linux, and keeps everything on your computer.
 
 ![Dashboard](docs/images/dashboard.en.png)
 

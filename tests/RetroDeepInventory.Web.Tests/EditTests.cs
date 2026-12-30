@@ -45,6 +45,7 @@ public sealed class EditTests : IAsyncLifetime
     [InlineData(HardwareKind.Machine)]
     [InlineData(HardwareKind.Peripheral)]
     [InlineData(HardwareKind.Software)]
+    [InlineData(HardwareKind.Work)]
     public async Task Saving_an_open_record_changes_only_what_was_typed(HardwareKind kind)
     {
         var id = await AddAsync(await FullAsync(kind));
@@ -146,6 +147,25 @@ public sealed class EditTests : IAsyncLifetime
         Assert.Equal(["Amiga", "MSX", "MSX"],
             (await Hardware.SearchAsync(HardwareKind.Software, null, None)).Select(item => item.WorksWith).Order(StringComparer.Ordinal));
         Assert.Contains("MSX", await browser.ReadAsync("/logiciels"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_work_is_entered_in_the_browser()
+    {
+        using var browser = await _site.SignInAsync("Zem");
+        const string page = "/nouvelle-fiche/ouvrages";
+        var asked = await browser.SubmitAsync(page, null, ("nom", "Tilt"), ("type-ouvrage", "Magazine"), ("edition", "N° 42"), ("pages", "132"),
+            ("format-ouvrage", "Paper"), ("complet", "non"), ("manque", "Couverture"), ("langue-FRANÇAIS", "oui"), ("autres-langues", "Breton"));
+        var id = Assert.Single(await Hardware.SearchAsync(HardwareKind.Work, null, None)).Id;
+        await AssertSavedAsync(asked, id);
+        var draft = (await Hardware.GetAsync(id, None))!;
+        Assert.Equal(("Magazine", "N° 42", 132, WorkFormat.Paper), (draft.WorkType, draft.Edition, draft.PageCount, draft.WorkFormat));
+        Assert.Equal((false, "Couverture", "Français, Breton"), (draft.IsComplete, draft.MissingParts, draft.Languages));
+
+        await AssertSavedAsync(await browser.SubmitAsync($"/fiche/{id}/modifier", null, ("complet", "oui")), id);
+        draft = (await Hardware.GetAsync(id, None))!;
+        Assert.Equal((true, null, "Français, Breton"), (draft.IsComplete, draft.MissingParts, draft.Languages));
+        Assert.Contains("N° 42", WebUtility.HtmlDecode(await browser.ReadAsync("/ouvrages")), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -262,6 +282,7 @@ public sealed class EditTests : IAsyncLifetime
             Reference = "RC-742",
             Owner = "Alix",
             Working = WorkingState.PartlyWorking,
+            Rarity = Rarity.VeryRare,
             ConditionId = good,
             HasOriginalBox = true,
             BoxConditionId = bad,
@@ -284,6 +305,13 @@ public sealed class EditTests : IAsyncLifetime
         {
             HardwareKind.Machine => draft with { Family = "Atari", Category = "Ordinateur", Processor = "68000", Memory = "1 Mo", Display = "640×400", Sound = "YM2149", Ports = "MIDI\nRS-232", BuiltInLanguage = "BASIC", KeyboardLayout = "QWERTZ", Battery = "CR2032", BatteryCount = 4, HasSupply = true, SupplyVoltage = "9 V alternatif (CA)", SupplyConnector = "DIN 7 broches", SupplyReference = "PSU 251053-01", Modifications = "TOS 2.06" },
             HardwareKind.Peripheral => draft with { Family = "Atari", PeripheralType = "Lecteur", Connector = "DB-25", Display = "Voyant", Sound = "Aucun", Ports = "DMA", KeyboardLayout = "AZERTY", Battery = "LR6 (AA)", BatteryCount = 6, SupplyVoltage = "12 V continu (CC)", Modifications = "Gotek", Compatibilities = [new("Atari", "520 ST", "Câble")] },
+            HardwareKind.Work => draft with
+            {
+                WorkType = "Magazine", Edition = "N° 12", Authors = "A. Dupont, B. Martin", PageCount = 96, Dimensions = "A4", WorkFormat = WorkFormat.Paper,
+                IsComplete = false, MissingParts = "Pages 3 et 4", Languages = "Français, Breton", Compatibilities = [new("Atari", "520 ST", null)],
+                SerialNumber = null, Working = WorkingState.Unknown, HasOriginalBox = false, BoxConditionId = null, HasOriginalManual = false,
+                ManualConditionId = null, Faults = [], Upkeeps = [], Accessories = [],
+            },
             _ => draft with { SoftwareType = "Jeu", SoftwareGenre = "Tir", Platform = "MSX2", Medium = "Cartouche", MediumCount = 2, MediumFormat = "128 Ko", HasSccChip = true, IsMegaRom = true, SoftwareVersion = "1.0", SoftwareLanguage = "Japonais", Compatibilities = [new("MSX", null, null)] },
         };
     }

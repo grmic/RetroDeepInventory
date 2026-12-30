@@ -30,6 +30,8 @@ public sealed record TableTexts
 
     public required IReadOnlyDictionary<WorkFormat, string> WorkFormats { get; init; }
 
+    public required IReadOnlyDictionary<Rarity, string> Rarity { get; init; }
+
     public required string Yes { get; init; }
 
     public required string No { get; init; }

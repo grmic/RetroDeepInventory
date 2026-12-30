@@ -55,7 +55,7 @@ internal static class ListView
     public static IReadOnlyList<TableRow> Arrange(IReadOnlyList<TableRow> rows, string? sort, IReadOnlyList<TableColumn> columns)
     {
         var (column, isDescending) = SortOf(sort, columns);
-        return [.. isDescending ? rows.OrderByDescending(row => row.Cells[column], TableCells.Order) : rows.OrderBy(row => row.Cells[column], TableCells.Order)];
+        return [.. isDescending ? rows.OrderByDescending(row => row.Cells[column], TableCells.OrderOf(column)) : rows.OrderBy(row => row.Cells[column], TableCells.OrderOf(column))];
     }
 
     public static void Keep(HttpContext context, IFormCollection form)

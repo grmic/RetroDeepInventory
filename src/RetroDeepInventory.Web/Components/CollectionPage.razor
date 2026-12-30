@@ -2,6 +2,7 @@
 @page "/machines"
 @page "/peripheriques"
 @page "/logiciels"
+@page "/ouvrages"
 @inject ICollectionReader Reader
 @inject AiDesk Desk
 <PageTitle>@TableLabels.TitleOf(_kind)</PageTitle>
@@ -200,6 +201,7 @@ else
   internal static readonly IReadOnlyList<(HardwareKind Kind, string Path)> Paths =
   [
     (HardwareKind.Machine, "/machines"), (HardwareKind.Peripheral, "/peripheriques"), (HardwareKind.Software, "/logiciels"),
+    (HardwareKind.Work, "/ouvrages"),
   ];
 
   [CascadingParameter]
@@ -276,7 +278,7 @@ else
   {
     item.IsSold ? Texts.Get("Hardware_Sold") : null,
     item.LentTo is null ? null : Texts.Format("Hardware_LentTo", item.LentTo),
-    item.Manufacturer, item.Category, item.Genre, item.WorksWith, item.Medium, item.Condition,
+    item.Manufacturer, item.Category, item.Edition, item.Genre, item.WorksWith, item.Medium, item.Condition,
     item.Working == WorkingState.Unknown ? null : HardwareLabels.WorkingLabel(item.Working),
   }.Where(text => !string.IsNullOrEmpty(text)));
 }

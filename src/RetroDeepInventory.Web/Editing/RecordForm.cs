@@ -67,6 +67,14 @@ internal static class RecordForm
     public const string Attachment = "fichier";
     private static readonly string[] UsualKeyboardLayouts = ["AZERTY", "QWERTY", "QWERTZ"];
 
+    /// <summary>Réponse « Non » d'un choix à trois valeurs, dont la première est vide.</summary>
+    private const string Incomplete = "non";
+
+    /// <summary>Début du nom de la case d'une langue.</summary>
+    private const string Language = "langue-";
+
+    private static string KeyOf(string language) => Language + ReferenceEntry.Normalize(language);
+
     private const string Proposal = "proposition.";
 
     /// <summary>Case d'une valeur trouvée. Sa valeur est le texte proposé : la fiche se remplit même si la demande a expiré.</summary>
@@ -110,6 +118,8 @@ internal static class RecordForm
         IReadOnlyList<ReferenceItem> conditions)
     {
         var (isMachine, isPeripheral, isSoftware) = (kind == HardwareKind.Machine, kind == HardwareKind.Peripheral, kind == HardwareKind.Software);
+        var isWork = kind == HardwareKind.Work;
+        var isDevice = isMachine || isPeripheral;
         var today = FormValues.Write(DateOnly.FromDateTime(DateTime.Today));
         var market = Markets.Find(known.LastCountry);
         IReadOnlyList<string> currencies = [.. Markets.All.Select(entry => entry.Currency).Distinct()];
@@ -124,48 +134,63 @@ internal static class RecordForm
 
         var sections = new List<Section>
         {
-            new(Texts.Get("Hardware_Model"), Only(
-                (true, Of("nom", "Hardware_Name", NamesOf(models)) with { IsTyped = true }),
+            new(Texts.Get(isWork ? "Work_Section" : "Hardware_Model"), Only(
+                (true, Of("nom", isWork ? "Work_Name" : "Hardware_Name", NamesOf(models)) with { IsTyped = true }),
                 (isSoftware, Of("plate-forme", "Software_PlatformField", known.Platforms)),
-                (true, Of("fabricant", isSoftware ? "Software_Publisher" : "Hardware_Manufacturer", known.Manufacturers)),
-                (!isSoftware, Of("famille", "Hardware_Family", known.Families)),
+                (true, Of("fabricant", isSoftware || isWork ? "Software_Publisher" : "Hardware_Manufacturer", known.Manufacturers)),
+                (isDevice, Of("famille", "Hardware_Family", known.Families)),
                 (isMachine, Of("categorie", "Hardware_Category", known.Categories)),
                 (isPeripheral, Of("type-peripherique", "Hardware_PeripheralType", known.PeripheralTypes)),
                 (isPeripheral, Of("connecteur", "Hardware_Connector", Join(Texts.List("Hardware_UsualConnectors"), known.Connectors))),
                 (isSoftware, Of("type-logiciel", "Software_Type", known.SoftwareTypes)),
                 (isSoftware, Of("genre", "Software_GenreField", known.SoftwareGenres)),
-                (true, Of("reference", "Hardware_Reference")),
+                (isWork, Of("type-ouvrage", "Work_Type", known.WorkTypes)),
+                (isWork, Of("edition", "Work_Edition")),
+                (isWork, Of("auteurs", "Work_Authors", known.Authors) with { IsTyped = true }),
+                (isWork, Typed("pages", "Work_PageCount", FieldType.Whole)),
+                (isWork, Of("dimensions", "Work_Dimensions", Join(Texts.List("Work_UsualDimensions"), known.Dimensions))),
+                (true, Of("reference", isWork ? "Work_Reference" : "Hardware_Reference")),
                 (true, Typed("annee", "Hardware_Year", FieldType.Whole)),
                 (isMachine, Of("processeur", "Hardware_Processor", known.Processors)),
                 (isMachine, Of("memoire", "Hardware_Memory")),
-                (!isSoftware, Of("affichage", "Hardware_Display")),
-                (!isSoftware, Of("son", "Hardware_Sound")),
+                (isDevice, Of("affichage", "Hardware_Display")),
+                (isDevice, Of("son", "Hardware_Sound")),
                 (isMachine, Of("langage", "Hardware_Language", known.Languages)),
-                (!isSoftware, Typed("ports", "Hardware_Ports", FieldType.LongText))),
-                Texts.Get("Hardware_SpecsNote")),
-            new(Texts.Get(isSoftware ? "Software_Requirements" : "Hardware_Specs"),
+                (isDevice, Typed("ports", "Hardware_Ports", FieldType.LongText))),
+                Texts.Get(isWork ? "Work_SpecsNote" : "Hardware_SpecsNote")),
+            new(Texts.Get(isWork ? "Work_Specs" : isSoftware ? "Software_Requirements" : "Hardware_Specs"),
                 [Of("nom", "Hardware_SpecName", known.SpecNames), Typed("valeur", "Hardware_SpecValue", FieldType.LongText)],
                 List: "caracteristique", Add: Texts.Get("Hardware_AddSpec")),
         };
         if (!isMachine)
         {
-            sections.Add(new(Texts.Get("Hardware_Compatibility"),
+            sections.Add(new(Texts.Get(isWork ? "Work_Machines" : "Hardware_Compatibility"),
                 [Of("famille", "Hardware_Family", known.Families), Of("machine", "Hardware_CompatibleMachine", NamesOf(machines)), Typed("remarque", "Hardware_Note", FieldType.LongText)],
-                Texts.Get("Hardware_CompatibilityNote"), "compatible", Texts.Get("Hardware_AddCompatibility")));
+                Texts.Get(isWork ? "Work_MachinesNote" : "Hardware_CompatibilityNote"), "compatible", Texts.Get(isWork ? "Work_AddMachine" : "Hardware_AddCompatibility")));
         }
 
         sections.AddRange(
         [
             new(Texts.Get("Hardware_Item"), Only(
-                (true, new Field("fonctionnement", Texts.Get("Hardware_Working"), FieldType.Choice, Choices:
+                (isWork, new Field("format-ouvrage", Texts.Get("Work_Format"), FieldType.Choice, Choices:
+                    [
+                        new(string.Empty, Texts.Get("Hardware_NotSpecified")),
+                        .. Enum.GetValues<WorkFormat>().Select(format => KeyValuePair.Create(format.ToString(), HardwareLabels.FormatLabel(format))),
+                    ])),
+                (isWork, new Field("complet", Texts.Get("Work_Complete"), FieldType.Choice, Choices:
+                    [
+                        new(string.Empty, Texts.Get("Hardware_NotSpecified")), new(FormValues.Checked, Texts.Get("Table_Yes")), new(Incomplete, Texts.Get("Table_No")),
+                    ])),
+                (isWork, Typed("manque", "Work_MissingPartsWeb", FieldType.LongText)),
+                (!isWork, new Field("fonctionnement", Texts.Get("Hardware_Working"), FieldType.Choice, Choices:
                     [.. new[] { WorkingState.Unknown, WorkingState.Working, WorkingState.PartlyWorking, WorkingState.NotWorking }
                         .Select(state => KeyValuePair.Create(state.ToString(), HardwareLabels.WorkingLabel(state)))])),
                 (true, State("etat", "Hardware_Condition")),
-                (true, Typed("boite", "Hardware_Box", FieldType.Check)),
-                (true, State("etat-boite", "Hardware_BoxCondition")),
-                (true, Typed("mode-emploi", "Hardware_Manual", FieldType.Check)),
-                (true, State("etat-mode-emploi", "Hardware_ManualCondition")),
-                (!isSoftware, Of("clavier", "Hardware_Keyboard", Join(UsualKeyboardLayouts, known.KeyboardLayouts))),
+                (!isWork, Typed("boite", "Hardware_Box", FieldType.Check)),
+                (!isWork, State("etat-boite", "Hardware_BoxCondition")),
+                (!isWork, Typed("mode-emploi", "Hardware_Manual", FieldType.Check)),
+                (!isWork, State("etat-mode-emploi", "Hardware_ManualCondition")),
+                (isDevice, Of("clavier", "Hardware_Keyboard", Join(UsualKeyboardLayouts, known.KeyboardLayouts))),
                 (isSoftware, Of("support", "Software_Medium", known.Media)),
                 (isSoftware, Typed("nombre-supports", "Software_MediumCount", FieldType.Whole)),
                 (isSoftware, Of("format", "Software_MediumFormat", known.MediumFormats) with { Groups = MediaCatalog.FormatsByMedium }),
@@ -173,12 +198,22 @@ internal static class RecordForm
                 (isSoftware, Typed("megarom", "Web_MegaRom", FieldType.Check)),
                 (isSoftware, Of("version", "Software_Version")),
                 (isSoftware, Of("langue", "Software_Language", Join(Texts.List("Software_UsualLanguages"), known.SoftwareLanguages))),
-                (true, Of("serie", isSoftware ? "Software_Serial" : "Hardware_Serial")),
+                (true, new Field("rarete", Texts.Get("Hardware_Rarity"), FieldType.Choice, Choices:
+                    [.. Enum.GetValues<Rarity>().Select(rarity => KeyValuePair.Create(rarity.ToString(), HardwareLabels.RarityLabel(rarity)))])),
+                (!isWork, Of("serie", isSoftware ? "Software_Serial" : "Hardware_Serial")),
                 (true, Of("proprietaire", "Hardware_Owner", known.Owners)),
                 (true, Of("emplacement", "Hardware_Location", known.Locations)),
-                (!isSoftware, Typed("modifications", "Hardware_Modifications", FieldType.LongText)),
+                (isDevice, Typed("modifications", "Hardware_Modifications", FieldType.LongText)),
                 (true, Typed("notes", "Hardware_Notes", FieldType.LongText)))),
-            .. isSoftware ? Array.Empty<Section>() :
+            .. !isWork ? Array.Empty<Section>() :
+            [
+                new(Texts.Get("Work_Languages"),
+                [
+                    .. Join(Texts.List("Software_UsualLanguages"), known.WorkLanguages).Select(language => new Field(KeyOf(language), language, FieldType.Check)),
+                    Of("autres-langues", "Work_OtherLanguages"),
+                ]),
+            ],
+            .. !isDevice ? Array.Empty<Section>() :
             [
                 new(Texts.Get("Hardware_Power"),
                 [
@@ -190,27 +225,30 @@ internal static class RecordForm
                     Of("alimentation-connecteur", "Hardware_SupplyConnector", Join(Texts.List("Hardware_UsualSupplyConnectors"), known.SupplyConnectors)),
                 ]),
             ],
-            new(Texts.Get("Hardware_Faults"),
-                [
-                    Typed("date", "Hardware_FaultDate", FieldType.Date, today), Typed("probleme", "Hardware_FaultProblem", FieldType.LongText),
-                    Typed("essais", "Hardware_FaultAttempts", FieldType.LongText), Typed("solution", "Hardware_FaultSolution", FieldType.LongText),
-                    Typed("reparee", "Hardware_FaultResolved", FieldType.Check),
-                ],
-                List: "panne", Add: Texts.Get("Hardware_AddFault")),
-            new(Texts.Get("Upkeep_Title"),
-                [
-                    Of("travail", "Upkeep_Task", Join(Texts.List("Upkeep_UsualTasks"), known.UpkeepTasks)), Typed("prevu", "Upkeep_PlannedOn", FieldType.Date),
-                    Typed("fait", "Upkeep_DoneOn", FieldType.Date), Typed("remarque", "Hardware_Note", FieldType.LongText),
-                ],
-                List: "entretien", Add: Texts.Get("Upkeep_Add")),
-            new(Texts.Get(isSoftware ? "Software_Contents" : "Hardware_Accessories"),
-                [
-                    Of("nom", "Hardware_AccessoryName", known.Accessories), Typed("quantite", "Hardware_Quantity", FieldType.Whole, "1"),
-                    Typed("present", "Hardware_Present", FieldType.Check, FormValues.Checked), State("etat", "Hardware_Condition"),
-                    Of("fonction", "Hardware_Function", known.AccessoryFunctions), Typed("caracteristiques", "Hardware_Characteristics", FieldType.LongText),
-                    Of("avec", "Hardware_UsedWith", NamesOf(machines)), Typed("remarque", "Hardware_Note", FieldType.LongText),
-                ],
-                List: "accessoire", Add: Texts.Get("Hardware_AddAccessory")),
+            .. isWork ? Array.Empty<Section>() :
+            [
+                new(Texts.Get("Hardware_Faults"),
+                    [
+                        Typed("date", "Hardware_FaultDate", FieldType.Date, today), Typed("probleme", "Hardware_FaultProblem", FieldType.LongText),
+                        Typed("essais", "Hardware_FaultAttempts", FieldType.LongText), Typed("solution", "Hardware_FaultSolution", FieldType.LongText),
+                        Typed("reparee", "Hardware_FaultResolved", FieldType.Check),
+                    ],
+                    List: "panne", Add: Texts.Get("Hardware_AddFault")),
+                new(Texts.Get("Upkeep_Title"),
+                    [
+                        Of("travail", "Upkeep_Task", Join(Texts.List("Upkeep_UsualTasks"), known.UpkeepTasks)), Typed("prevu", "Upkeep_PlannedOn", FieldType.Date),
+                        Typed("fait", "Upkeep_DoneOn", FieldType.Date), Typed("remarque", "Hardware_Note", FieldType.LongText),
+                    ],
+                    List: "entretien", Add: Texts.Get("Upkeep_Add")),
+                new(Texts.Get(isSoftware ? "Software_Contents" : "Hardware_Accessories"),
+                    [
+                        Of("nom", "Hardware_AccessoryName", known.Accessories), Typed("quantite", "Hardware_Quantity", FieldType.Whole, "1"),
+                        Typed("present", "Hardware_Present", FieldType.Check, FormValues.Checked), State("etat", "Hardware_Condition"),
+                        Of("fonction", "Hardware_Function", known.AccessoryFunctions), Typed("caracteristiques", "Hardware_Characteristics", FieldType.LongText),
+                        Of("avec", "Hardware_UsedWith", NamesOf(machines)), Typed("remarque", "Hardware_Note", FieldType.LongText),
+                    ],
+                    List: "accessoire", Add: Texts.Get("Hardware_AddAccessory")),
+            ],
             new(Texts.Get("Hardware_Loans"),
                 [
                     Of("a", "Hardware_Borrower", known.Borrowers), Of("pourquoi", "Hardware_LoanPurpose", known.LoanPurposes),
@@ -259,6 +297,19 @@ internal static class RecordForm
         values.Set("type-logiciel", draft.SoftwareType);
         values.Set("genre", draft.SoftwareGenre);
         values.Set("plate-forme", draft.Platform);
+        values.Set("type-ouvrage", draft.WorkType);
+        values.Set("edition", draft.Edition);
+        values.Set("auteurs", draft.Authors);
+        values.Set("pages", draft.PageCount);
+        values.Set("dimensions", draft.Dimensions);
+        values.Set("format-ouvrage", draft.WorkFormat?.ToString());
+        values.Set("complet", draft.IsComplete switch { true => FormValues.Checked, false => Incomplete, _ => null });
+        values.Set("manque", draft.MissingParts);
+        foreach (var language in WorkLanguages.Split(draft.Languages))
+        {
+            values.Set(KeyOf(language), true);
+        }
+
         values.Set("annee", draft.Year);
         values.Set("processeur", draft.Processor);
         values.Set("memoire", draft.Memory);
@@ -267,6 +318,7 @@ internal static class RecordForm
         values.Set("langage", draft.BuiltInLanguage);
         values.Set("ports", draft.Ports);
         values.Set("fonctionnement", draft.Working.ToString());
+        values.Set("rarete", draft.Rarity.ToString());
         values.Set("etat", draft.ConditionId);
         values.Set("boite", draft.HasOriginalBox);
         values.Set("etat-boite", draft.BoxConditionId);
@@ -365,6 +417,20 @@ internal static class RecordForm
             SoftwareType = values.Text("type-logiciel"),
             SoftwareGenre = values.Text("genre"),
             Platform = values.Text("plate-forme"),
+            WorkType = values.Text("type-ouvrage"),
+            Edition = values.Text("edition"),
+            Authors = values.Text("auteurs"),
+            PageCount = values.Whole("pages"),
+            Dimensions = values.Text("dimensions"),
+            WorkFormat = Enum.TryParse<WorkFormat>(values.Text("format-ouvrage"), out var format) && Enum.IsDefined(format) ? format : null,
+            IsComplete = values.Text("complet") switch { FormValues.Checked => true, Incomplete => false, _ => null },
+            MissingParts = values.Text("complet") == Incomplete ? values.Text("manque") : null,
+            Languages = WorkLanguages.Join(
+            [
+                .. sections.SelectMany(section => section.Fields)
+                    .Where(field => field.Name.StartsWith(Language, StringComparison.Ordinal) && values.IsChecked(field.Name)).Select(field => field.Label),
+                values.Text("autres-langues"),
+            ]),
             Year = values.Whole("annee"),
             Processor = values.Text("processeur"),
             Memory = values.Text("memoire"),
@@ -376,6 +442,7 @@ internal static class RecordForm
             Compatibilities = Rows("compatible", key => new CompatibilityDraft(
                 values.Text(key("famille")), values.Text(key("machine")), values.Text(key("remarque")))),
             Working = Enum.TryParse<WorkingState>(values.Text("fonctionnement"), out var working) && Enum.IsDefined(working) ? working : WorkingState.Unknown,
+            Rarity = Enum.TryParse<Rarity>(values.Text("rarete"), out var rarity) && Enum.IsDefined(rarity) ? rarity : Rarity.NotSpecified,
             ConditionId = values.Id("etat"),
             HasOriginalBox = hasBox,
             BoxConditionId = hasBox ? values.Id("etat-boite") : null,
@@ -479,6 +546,9 @@ internal static class RecordForm
             SoftwareType = Pick(entry => entry.SoftwareType),
             SoftwareGenre = Pick(entry => entry.SoftwareGenre),
             Platform = known.Template.Platform,
+            Authors = Pick(entry => entry.Authors),
+            PageCount = Pick(entry => entry.PageCount),
+            Dimensions = Pick(entry => entry.Dimensions),
             Connector = Pick(entry => entry.Connector),
             Processor = Pick(entry => entry.Processor),
             Memory = Pick(entry => entry.Memory),

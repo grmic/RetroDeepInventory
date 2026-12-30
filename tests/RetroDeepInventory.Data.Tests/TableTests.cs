@@ -21,6 +21,8 @@ public sealed class TableTests : IAsyncLifetime
         Language = "fr",
         Columns = Enum.GetValues<TableColumn>().ToDictionary(column => column, column => column.ToString()),
         Working = Enum.GetValues<WorkingState>().ToDictionary(state => state, state => state.ToString()),
+        Rarity = Enum.GetValues<Rarity>().ToDictionary(rarity => rarity, rarity => rarity.ToString()),
+        WorkFormats = Enum.GetValues<WorkFormat>().ToDictionary(format => format, format => format.ToString()),
         Yes = "Oui",
         No = "Non",
         Photo = "Photo",
@@ -62,6 +64,7 @@ public sealed class TableTests : IAsyncLifetime
             SupplyConnector = "DIN 7 broches",
             SupplyReference = "PSU 251053-01",
             Working = WorkingState.PartlyWorking,
+            Rarity = Rarity.VeryRare,
             ConditionId = state.Id,
             HasOriginalBox = true,
             BoxConditionId = state.Id,
@@ -93,6 +96,36 @@ public sealed class TableTests : IAsyncLifetime
         var loaded = (await Hardware.GetAsync(Assert.Single(await ListAsync()).Id, None))!;
         Assert.Equal(JsonSerializer.Serialize(draft), JsonSerializer.Serialize(loaded with { Id = null }));
         Assert.Single(Directory.GetFiles(_database.Folder, "*.sauvegarde.db"));
+    }
+
+    [Fact]
+    public async Task Csv_brings_works_back()
+    {
+        var draft = new HardwareDraft
+        {
+            Kind = HardwareKind.Work, Name = "Tilt", Manufacturer = "Éditions Mondiales", WorkType = "Magazine", Authors = "A. Dupont, B. Martin", Edition = "N° 42",
+            Year = 1987, PageCount = 132, Dimensions = "A4", WorkFormat = WorkFormat.Paper, Languages = "Français, Anglais", IsComplete = false,
+            MissingParts = "Couverture", Rarity = Rarity.Rare, Location = "Cave", Reference = "ISSN 0753-6968", EnteredOn = new DateOnly(2020, 1, 2),
+            UpdatedOn = new DateOnly(2020, 1, 3),
+        };
+        Assert.NotNull((await Hardware.SaveAsync(draft, true, None)).Id);
+        Assert.NotNull((await Hardware.SaveAsync(draft with { Edition = "N° 43", IsComplete = true, MissingParts = null }, true, None)).Id);
+        using var output = new MemoryStream();
+        await Tables.WriteAsync(
+            output, new TableRequest(HardwareKind.Work, TableFormat.Csv, TableColumns.For(HardwareKind.Work), false, Labels), None);
+        foreach (var item in await Hardware.SearchAsync(HardwareKind.Work, null, None))
+        {
+            await Hardware.DeleteAsync(item.Id, None);
+        }
+
+        var content = await Tables.ReadAsync(new MemoryStream(output.ToArray()), HardwareKind.Work, Labels, None);
+        Assert.Empty(content.Issues);
+        await Tables.ImportAsync(content, None);
+
+        var items = await Hardware.SearchAsync(HardwareKind.Work, null, None);
+        Assert.Equal(["N° 42", "N° 43"], items.Select(item => item.Edition).Order(StringComparer.Ordinal));
+        var loaded = (await Hardware.GetAsync(items.Single(item => item.Edition == "N° 42").Id, None))!;
+        Assert.Equal(JsonSerializer.Serialize(draft), JsonSerializer.Serialize(loaded with { Id = null }));
     }
 
     [Theory]

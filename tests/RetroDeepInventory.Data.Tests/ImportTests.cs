@@ -103,6 +103,7 @@ public sealed class ImportTests : IAsyncLifetime
     [InlineData("ALTER TABLE HardwareItems DROP COLUMN Notes")]
     [InlineData("PRAGMA foreign_keys = OFF; UPDATE HardwareItems SET ModelId = '00000000-0000-0000-0000-000000000009'")]
     [InlineData("UPDATE HardwareItems SET Working = 99")]
+    [InlineData("UPDATE HardwareItems SET Rarity = 99")]
     [InlineData("UPDATE HardwareItems SET Working = 'texte'")]
     [InlineData("UPDATE HardwareItems SET PurchaseDate = 'hier'")]
     [InlineData("UPDATE HardwareModels SET Kind = 9")]
@@ -282,8 +283,28 @@ public sealed class ImportTests : IAsyncLifetime
         return content.ToArray();
     }
 
-    /// <summary>Défait les deux dernières mises à jour. SQLite n'enlève pas une colonne liée à une autre table : le lien sort d'abord du texte de la table.</summary>
+    /// <summary>Défait les trois dernières mises à jour. SQLite n'enlève pas une colonne liée à une autre table : le lien sort d'abord du texte de la table.</summary>
     private const string WithoutManual = """
+        DROP INDEX IX_HardwareModels_Kind_NormalizedKey_ManufacturerId_WorkTypeId;
+        DROP INDEX IX_HardwareModels_WorkTypeId;
+        PRAGMA writable_schema = ON;
+        UPDATE sqlite_master SET sql = replace(replace(sql, char(13), ''), ',' || char(10) ||
+            '    CONSTRAINT "FK_HardwareModels_WorkTypes_WorkTypeId" FOREIGN KEY ("WorkTypeId") REFERENCES "WorkTypes" ("Id") ON DELETE RESTRICT', '')
+            WHERE name = 'HardwareModels';
+        PRAGMA writable_schema = RESET;
+        ALTER TABLE HardwareModels DROP COLUMN WorkTypeId;
+        ALTER TABLE HardwareModels DROP COLUMN Authors;
+        ALTER TABLE HardwareModels DROP COLUMN Edition;
+        ALTER TABLE HardwareModels DROP COLUMN PageCount;
+        ALTER TABLE HardwareModels DROP COLUMN Dimensions;
+        ALTER TABLE HardwareItems DROP COLUMN WorkFormat;
+        ALTER TABLE HardwareItems DROP COLUMN IsComplete;
+        ALTER TABLE HardwareItems DROP COLUMN MissingParts;
+        ALTER TABLE HardwareItems DROP COLUMN Languages;
+        DROP TABLE WorkTypes;
+        DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%Works';
+        ALTER TABLE HardwareItems DROP COLUMN Rarity;
+        DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%Rarity';
         ALTER TABLE HardwareItems DROP COLUMN Battery;
         ALTER TABLE HardwareItems DROP COLUMN BatteryCount;
         ALTER TABLE HardwareItems DROP COLUMN HasSupply;

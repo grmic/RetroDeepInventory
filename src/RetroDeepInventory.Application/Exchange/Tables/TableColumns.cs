@@ -54,6 +54,7 @@ public enum TableColumn
     SerialNumber,
     Working,
     Condition,
+    Rarity,
     HasOriginalBox,
     BoxCondition,
     HasOriginalManual,
@@ -167,6 +168,9 @@ public static partial class TableColumns
         [TableColumn.Condition] = new(
             (draft, context) => ConditionName(draft.ConditionId, context),
             (draft, text, context) => draft with { ConditionId = ConditionId(text, context) }),
+        [TableColumn.Rarity] = new(
+            (draft, context) => draft.Rarity == Rarity.NotSpecified ? null : context.Texts.Rarity[draft.Rarity],
+            (draft, text, context) => draft with { Rarity = Find(context.Texts.Rarity, text) }),
         [TableColumn.HasOriginalBox] = new(
             (draft, context) => YesOrNo(draft.HasOriginalBox, context),
             (draft, text, context) => draft with { HasOriginalBox = ToBoolean(text, context) }, null, Machine, Peripheral, Software),

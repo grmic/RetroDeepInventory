@@ -1,5 +1,7 @@
 using System.Collections;
 using System.Globalization;
+using RetroDeepInventory.Application.Exchange.Tables;
+using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Presentation;
 
@@ -12,6 +14,14 @@ public static class TableCells
         (string left, string right) => CultureInfo.CurrentCulture.CompareInfo.Compare(left, right, CompareOptions.IgnoreCase),
         _ => Comparer.Default.Compare(x, y),
     });
+
+    private static readonly IComparer<object?> ByRarity = Comparer<object?>.Create((x, y) => RankOf(x).CompareTo(RankOf(y)));
+
+    /// <summary>La rareté se trie par degré, de « Non » à « Introuvable ». Les autres colonnes suivent <see cref="Order"/>.</summary>
+    public static IComparer<object?> OrderOf(TableColumn column) => column == TableColumn.Rarity ? ByRarity : Order;
+
+    private static Rarity RankOf(object? label) =>
+        Enum.GetValues<Rarity>().FirstOrDefault(rarity => HardwareLabels.RarityLabel(rarity).Equals(label));
 
     public static string? Write(object? value) => value switch
     {

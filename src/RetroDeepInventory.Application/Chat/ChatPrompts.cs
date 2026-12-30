@@ -277,6 +277,15 @@ internal static partial class ChatPrompts
             WorkingState.NotWorking => "en panne",
             _ => null,
         });
+        Add("Rareté selon l'utilisateur", record.Rarity switch
+        {
+            Rarity.No => "pas rare",
+            Rarity.Yes => "assez rare",
+            Rarity.Rare => "rare",
+            Rarity.VeryRare => "très rare",
+            Rarity.Unobtainable => "introuvable",
+            _ => null,
+        });
         foreach (var fault in record.Faults.OrderBy(fault => fault.IsResolved).ThenByDescending(fault => fault.Date).Take(5))
         {
             Add(fault.IsResolved ? "Panne résolue" : "Panne", fault.Problem);

@@ -77,7 +77,7 @@
         </ListBox.ItemTemplate>
       </ListBox>
       <Grid Grid.Column="2" RowDefinitions="Auto,*,Auto" RowSpacing="12" IsVisible="{Binding ShowsPane}">
-        <look:FillView DataContext="{Binding Fill}" IsVisible="{Binding $parent[vm:HardwarePageView].((vm:HardwarePageViewModel)DataContext).ShowsEditor}" />
+        <look:FillView DataContext="{Binding Fill}" IsVisible="{Binding $parent[vm:HardwarePageView].((vm:HardwarePageViewModel)DataContext).ShowsFill}" />
         <chat:ChatView Grid.RowSpan="3" DataContext="{Binding Chat}" IsVisible="{Binding IsOpen}" />
         <vm:HardwareEditorView Grid.Row="1" DataContext="{Binding Editor}" IsVisible="{Binding $parent[vm:HardwarePageView].((vm:HardwarePageViewModel)DataContext).ShowsEditor}" />
         <TextBlock Grid.Row="1" Text="{l:Tr Hardware_Empty}" IsVisible="{Binding !HasEditor}" Opacity="0.7" TextWrapping="Wrap"

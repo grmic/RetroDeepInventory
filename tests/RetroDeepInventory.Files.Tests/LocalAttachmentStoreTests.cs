@@ -31,12 +31,27 @@ public sealed class LocalAttachmentStoreTests : IDisposable
         Assert.Null(_store.FindPath(stored.StoredName));
     }
 
+    [Fact]
+    public async Task Stores_an_epub_book()
+    {
+        using var content = new MemoryStream();
+        using (var archive = new System.IO.Compression.ZipArchive(content, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+        {
+            await using var entry = archive.CreateEntry("mimetype", System.IO.Compression.CompressionLevel.NoCompression).Open();
+            await entry.WriteAsync("application/epub+zip"u8.ToArray(), CancellationToken.None);
+        }
+
+        var stored = await _store.StoreAsync(Source("Livre.epub", content.ToArray()), AttachmentKind.Document, CancellationToken.None);
+        Assert.Matches("^[0-9a-f]{32}\\.epub$", stored.StoredName);
+    }
+
     [Theory]
     [InlineData("jeu.exe", "MZ", AttachmentKind.Document, AttachmentProblem.UnsupportedType)]
     [InlineData("script", "#!/bin/sh", AttachmentKind.Document, AttachmentProblem.UnsupportedType)]
     [InlineData("manuel.pdf", "%PDF-", AttachmentKind.Photo, AttachmentProblem.UnsupportedType)]
     [InlineData("photo.jpg", "<html>", AttachmentKind.Photo, AttachmentProblem.ContentMismatch)]
     [InlineData("notes.txt", "a\0b", AttachmentKind.Document, AttachmentProblem.ContentMismatch)]
+    [InlineData("livre.epub", "PK archive quelconque, sans la marque attendue d'un livre", AttachmentKind.Document, AttachmentProblem.ContentMismatch)]
     [InlineData("vide.txt", "", AttachmentKind.Document, AttachmentProblem.Empty)]
     [InlineData("vide.heic", "", AttachmentKind.Photo, AttachmentProblem.Empty)]
     [InlineData("page.heic", "<svg xmlns='http://www.w3.org/2000/svg'/>", AttachmentKind.Photo, AttachmentProblem.ContentMismatch)]

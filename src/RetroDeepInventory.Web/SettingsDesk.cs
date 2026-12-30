@@ -24,6 +24,7 @@ internal sealed partial class SettingsDesk(
     IReferenceListService<SoftwareType> softwareTypes,
     IReferenceListService<SoftwareGenre> softwareGenres,
     IReferenceListService<Platform> platforms,
+    IReferenceListService<WorkType> workTypes,
     IReferenceListService<SoftwareMedium> softwareMedia,
     IReferenceListService<Condition> conditions,
     IReferenceListService<Location> locations,
@@ -47,6 +48,7 @@ internal sealed partial class SettingsDesk(
         (nameof(SoftwareGenre), softwareGenres),
         (nameof(Platform), platforms),
         (nameof(SoftwareMedium), softwareMedia),
+        (nameof(WorkType), workTypes),
         (nameof(Condition), conditions),
         (nameof(Location), locations),
     ];

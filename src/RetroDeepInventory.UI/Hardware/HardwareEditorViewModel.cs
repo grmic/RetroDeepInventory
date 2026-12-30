@@ -121,6 +121,36 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     private string? _supplyReference;
 
     [ObservableProperty]
+    private string? _workType;
+
+    [ObservableProperty]
+    private string? _authors;
+
+    [ObservableProperty]
+    private string? _edition;
+
+    [ObservableProperty]
+    private decimal? _pageCount;
+
+    [ObservableProperty]
+    private string? _dimensions;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsCondition))]
+    private Choice<WorkFormat?>? _workFormat;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsMissingParts))]
+    private Choice<bool?>? _isComplete;
+
+    [ObservableProperty]
+    private string? _missingParts;
+
+    /// <summary>Langues absentes des cases à cocher.</summary>
+    [ObservableProperty]
+    private string? _otherLanguages;
+
+    [ObservableProperty]
     private string? _serialNumber;
 
     [ObservableProperty]
@@ -137,6 +167,9 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     [ObservableProperty]
     private Choice<WorkingState>? _working;
+
+    [ObservableProperty]
+    private Choice<Rarity>? _rarity;
 
     [ObservableProperty]
     private Choice<Guid?>? _condition;
@@ -211,7 +244,8 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         IReadOnlyList<ReferenceItem> conditions,
         IReadOnlyList<KnownModel> machines,
         IReadOnlyList<string> compatiblePeripherals,
-        IReadOnlyList<string> compatibleSoftware)
+        IReadOnlyList<string> compatibleSoftware,
+        IReadOnlyList<string> relatedWorks)
     {
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(suggestions);
@@ -222,6 +256,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         _machines = machines;
         CompatiblePeripherals = compatiblePeripherals;
         CompatibleSoftware = compatibleSoftware;
+        RelatedWorks = relatedWorks;
         MachineNames = NamesOf(machines);
         Suggestions = suggestions;
         KeyboardLayouts =
@@ -231,6 +266,10 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         SupplyConnectors = [.. Texts.List("Hardware_UsualSupplyConnectors").Union(suggestions.SupplyConnectors, StringComparer.CurrentCultureIgnoreCase)];
         Connectors = [.. Texts.List("Hardware_UsualConnectors").Union(suggestions.Connectors, StringComparer.CurrentCultureIgnoreCase)];
         SoftwareLanguages = [.. Texts.List("Software_UsualLanguages").Union(suggestions.SoftwareLanguages, StringComparer.CurrentCultureIgnoreCase)];
+        WorkDimensions = [.. Texts.List("Work_UsualDimensions").Union(suggestions.Dimensions, StringComparer.CurrentCultureIgnoreCase)];
+        var languages = WorkLanguages.Split(draft.Languages);
+        Languages = [.. Texts.List("Software_UsualLanguages").Union(suggestions.WorkLanguages, StringComparer.CurrentCultureIgnoreCase)
+            .Select(name => new LanguageChoice(name) { IsChosen = languages.Contains(name, StringComparer.CurrentCultureIgnoreCase) })];
         UpkeepTasks = [.. Texts.List("Upkeep_UsualTasks").Union(suggestions.UpkeepTasks, StringComparer.CurrentCultureIgnoreCase)];
         ModelNames = NamesOf(models);
         Conditions =
@@ -257,10 +296,15 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         IsMsxCartridge = MsxCartridge.Is(draft);
         SoftwareVersion = draft.SoftwareVersion;
         SoftwareLanguage = draft.SoftwareLanguage;
+        WorkFormat = WorkFormats.First(choice => choice.Value == draft.WorkFormat);
+        IsComplete = Completions.First(choice => choice.Value == draft.IsComplete);
+        MissingParts = draft.MissingParts;
+        OtherLanguages = WorkLanguages.Join(languages.Except(Languages.Select(choice => choice.Name), StringComparer.CurrentCultureIgnoreCase));
         Reference = draft.Reference;
         SerialNumber = draft.SerialNumber;
         Owner = draft.Owner;
         Working = WorkingStates.First(choice => choice.Value == draft.Working);
+        Rarity = Rarities.First(choice => choice.Value == draft.Rarity);
         Condition = ConditionChoice(draft.ConditionId);
         HasOriginalBox = draft.HasOriginalBox;
         BoxCondition = ConditionChoice(draft.BoxConditionId);
@@ -360,6 +404,11 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         }
 
         PropertyChanged += OnValueChanged;
+        foreach (var language in Languages)
+        {
+            language.PropertyChanged += OnValueChanged;
+        }
+
         Track(Specs);
         Track(Compatibilities);
         Track(Faults);
@@ -378,6 +427,18 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         .. new[] { WorkingState.Unknown, WorkingState.Working, WorkingState.PartlyWorking, WorkingState.NotWorking }
             .Select(state => new Choice<WorkingState>(state, HardwareLabels.WorkingLabel(state))),
     ];
+
+    public static IReadOnlyList<Choice<Rarity>> Rarities { get; } =
+        [.. Enum.GetValues<Rarity>().Select(rarity => new Choice<Rarity>(rarity, HardwareLabels.RarityLabel(rarity)))];
+
+    public static IReadOnlyList<Choice<WorkFormat?>> WorkFormats { get; } =
+    [
+        new(null, Texts.Get("Hardware_NotSpecified")),
+        .. Enum.GetValues<WorkFormat>().Select(format => new Choice<WorkFormat?>(format, HardwareLabels.FormatLabel(format))),
+    ];
+
+    public static IReadOnlyList<Choice<bool?>> Completions { get; } =
+        [new(null, Texts.Get("Hardware_NotSpecified")), new(true, Texts.Get("Table_Yes")), new(false, Texts.Get("Table_No"))];
 
     public static IReadOnlyList<Choice<string>> Countries { get; } =
     [
@@ -402,6 +463,8 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     public static decimal MaxPrice => HardwareValidator.MaxPrice;
 
+    public static decimal MaxPages => HardwareValidator.MaxPages;
+
     public static decimal MaxQuantity => HardwareValidator.MaxQuantity;
 
     public static int MaxListName => ReferenceEntry.MaxNameLength;
@@ -423,14 +486,35 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     public bool IsSoftware => _original.Kind == HardwareKind.Software;
 
-    /// <summary>Un logiciel n'a ni clavier, ni ports, ni famille propre : ses compatibilités la donnent.</summary>
-    public bool IsDevice => !IsSoftware;
+    public bool IsWork => _original.Kind == HardwareKind.Work;
+
+    /// <summary>Un logiciel ou un ouvrage n'a ni clavier, ni ports, ni famille propre : ses compatibilités la donnent.</summary>
+    public bool IsDevice => IsMachine || IsPeripheral;
+
+    /// <summary>Un fichier ne s'use pas.</summary>
+    public bool ShowsCondition => !IsWork || WorkFormat?.Value != Domain.Hardware.WorkFormat.Digital;
+
+    public bool ShowsMissingParts => IsWork && IsComplete?.Value == false;
 
     public bool HasCompatibilities => !IsMachine;
 
-    public string ManufacturerLabel => Texts.Get(IsSoftware ? "Software_Publisher" : "Hardware_Manufacturer");
+    public string ManufacturerLabel => Texts.Get(IsSoftware || IsWork ? "Software_Publisher" : "Hardware_Manufacturer");
 
-    public string SpecsTitle => Texts.Get(IsSoftware ? "Software_Requirements" : "Hardware_Specs");
+    public string ModelTitle => Texts.Get(IsWork ? "Work_Section" : "Hardware_Model");
+
+    public string NameLabel => Texts.Get(IsWork ? "Work_Name" : "Hardware_Name");
+
+    public string ReferenceLabel => Texts.Get(IsWork ? "Work_Reference" : "Hardware_Reference");
+
+    public string SpecsNote => Texts.Get(IsWork ? "Work_SpecsNote" : "Hardware_SpecsNote");
+
+    public string CompatibilityTitle => Texts.Get(IsWork ? "Work_Machines" : "Hardware_Compatibility");
+
+    public string CompatibilityNote => Texts.Get(IsWork ? "Work_MachinesNote" : "Hardware_CompatibilityNote");
+
+    public string AddCompatibilityLabel => Texts.Get(IsWork ? "Work_AddMachine" : "Hardware_AddCompatibility");
+
+    public string SpecsTitle => Texts.Get(IsWork ? "Work_Specs" : IsSoftware ? "Software_Requirements" : "Hardware_Specs");
 
     public string SerialLabel => Texts.Get(IsSoftware ? "Software_Serial" : "Hardware_Serial");
 
@@ -452,6 +536,10 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     public IReadOnlyList<string> SoftwareLanguages { get; }
 
+    public IReadOnlyList<string> WorkDimensions { get; }
+
+    public IReadOnlyList<LanguageChoice> Languages { get; }
+
     /// <summary>Formats du support choisi, par exemple ceux des disquettes 3 pouces.</summary>
     public IReadOnlyList<string> MediumFormats => MediaCatalog.FormatsOf(Medium, Suggestions.MediumFormats);
 
@@ -463,6 +551,11 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     /// <summary>Logiciels de la collection qui fonctionnent avec cette machine.</summary>
     public IReadOnlyList<string> CompatibleSoftware { get; }
+
+    /// <summary>Ouvrages de la collection qui parlent de cette machine.</summary>
+    public IReadOnlyList<string> RelatedWorks { get; }
+
+    public bool HasRelatedWorks => RelatedWorks.Count > 0;
 
     public bool HasCompatibleSoftware => CompatibleSoftware.Count > 0;
 
@@ -524,6 +617,11 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         SoftwareType = Clean(SoftwareType),
         SoftwareGenre = Clean(SoftwareGenre),
         Platform = Clean(Platform),
+        WorkType = Clean(WorkType),
+        Authors = Clean(Authors),
+        Edition = Clean(Edition),
+        PageCount = PageCount is { } pages ? decimal.ToInt32(pages) : null,
+        Dimensions = Clean(Dimensions),
         Connector = Clean(Connector),
         Processor = Clean(Processor),
         Memory = Clean(Memory),
@@ -549,10 +647,15 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         SoftwareVersion = Clean(SoftwareVersion),
         SoftwareLanguage = Clean(SoftwareLanguage),
         Reference = Clean(Reference),
+        WorkFormat = WorkFormat?.Value,
+        IsComplete = IsComplete?.Value,
+        MissingParts = IsComplete?.Value == false ? Clean(MissingParts) : null,
+        Languages = WorkLanguages.Join([.. Languages.Where(choice => choice.IsChosen).Select(choice => choice.Name), OtherLanguages]),
         SerialNumber = Clean(SerialNumber),
         Owner = Clean(Owner),
         Working = Working?.Value ?? WorkingState.Unknown,
-        ConditionId = Condition?.Value,
+        Rarity = Rarity?.Value ?? default,
+        ConditionId = ShowsCondition ? Condition?.Value : null,
         HasOriginalBox = HasOriginalBox,
         BoxConditionId = HasOriginalBox ? BoxCondition?.Value : null,
         HasOriginalManual = HasOriginalManual,
@@ -618,6 +721,10 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     partial void OnPlatformChanged(string? value) => FillFromKnownModel();
 
+    partial void OnWorkTypeChanged(string? value) => FillFromKnownModel();
+
+    partial void OnEditionChanged(string? value) => FillFromKnownModel();
+
     partial void OnSearchCountryChanged(Choice<string> value) => OnPropertyChanged(nameof(SearchSites));
 
     private void FillFromKnownModel()
@@ -628,7 +735,11 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         }
 
         var known = KnownModel.Find(
-            _models, new HardwareDraft { Kind = _original.Kind, Name = Name, Manufacturer = Manufacturer, Platform = Platform });
+            _models,
+            new HardwareDraft
+            {
+                Kind = _original.Kind, Name = Name, Manufacturer = Manufacturer, Platform = Platform, WorkType = WorkType, Edition = Edition,
+            });
         var key = known?.Template.ModelKey;
         if (known is null || key == _filledModel)
         {
@@ -653,6 +764,11 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         SoftwareType = draft.SoftwareType;
         SoftwareGenre = draft.SoftwareGenre;
         Platform = draft.Platform;
+        WorkType = draft.WorkType;
+        Authors = draft.Authors;
+        Edition = draft.Edition;
+        PageCount = draft.PageCount;
+        Dimensions = draft.Dimensions;
         Connector = draft.Connector;
         Processor = draft.Processor;
         Memory = draft.Memory;
