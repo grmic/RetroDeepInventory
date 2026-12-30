@@ -36,6 +36,17 @@ public class LookupTests
         Choices = new Dictionary<FactField, IReadOnlyList<string>> { [FactField.Family] = ["Atari", "MSX"] },
     };
 
+    private static readonly FactQuery PocketComputer = new(HardwareKind.Machine, "PB-300", "Casio")
+    {
+        Choices = new Dictionary<FactField, IReadOnlyList<string>> { [FactField.Family] = ["Casio", "MSX"], [FactField.Category] = ["Ordinateur de poche"] },
+        Known = new Dictionary<FactField, string>
+        {
+            [FactField.Manufacturer] = "Casio",
+            [FactField.Family] = "Casio",
+            [FactField.Category] = "Ordinateur de poche",
+        },
+    };
+
     [Fact]
     public async Task Wikipedia_receives_only_the_name_and_gives_the_exact_article_first()
     {
@@ -201,8 +212,42 @@ public class LookupTests
         Assert.Equal("qwen", (string?)sent["model"]);
         Assert.Equal(["", "Atari", "MSX"], sent["response_format"]!["json_schema"]!["schema"]!["properties"]!["Family"]!["enum"]!
             .AsArray().Select(choice => (string?)choice));
+        Assert.Contains("« Atari », « MSX »", (string?)sent["messages"]![0]!["content"], StringComparison.Ordinal);
         Assert.Contains("Texte  piégé", (string?)sent["messages"]![1]!["content"], StringComparison.Ordinal);
         Assert.Contains("objet JSON", (string?)sent["messages"]![0]!["content"], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task From_memory_the_ai_reads_the_record_and_its_lists_and_never_contradicts_them()
+    {
+        var answers = new Queue<string>(["""{"objet":"Ordinateur de poche","certitude":"connu"}""", """{"Year":"1983","Family":"MSX","Processor":"HD61913"}"""]);
+        using var handler = new Handler(_ => Chat(answers.Dequeue()));
+        using var services = Create(handler);
+
+        var facts = (await services.GetRequiredService<IAiLookup>().DescribeAsync(Server, PocketComputer, null, None)).Facts;
+
+        Assert.Equal(new Dictionary<FactField, string> { [FactField.Year] = "1983", [FactField.Processor] = "HD61913" }, facts);
+        Assert.Equal(2, handler.Requests.Count);
+        var sent = JsonNode.Parse(handler.Requests[1].Body!)!;
+        var (rules, question) = ((string)sent["messages"]![0]!["content"]!, (string)sent["messages"]![1]!["content"]!);
+        Assert.Contains("Catégorie : Ordinateur de poche", question, StringComparison.Ordinal);
+        Assert.Contains("Famille ou standard : Casio", question, StringComparison.Ordinal);
+        Assert.Contains("Catégorie : Ordinateur de poche", (string?)JsonNode.Parse(handler.Requests[0].Body!)!["messages"]![1]!["content"], StringComparison.Ordinal);
+
+        // Un exemple cité dans les consignes revenait dans la réponse.
+        Assert.DoesNotContain("MSX", rules + question, StringComparison.Ordinal);
+        Assert.Null(sent["response_format"]!["json_schema"]!["schema"]!["properties"]!["Family"]);
+    }
+
+    [Fact]
+    public async Task An_ai_that_does_not_know_the_item_proposes_nothing()
+    {
+        using var handler = new Handler(_ => Chat("""{"objet":"?","certitude":"peu connu"}"""));
+        using var services = Create(handler);
+        var sheet = await services.GetRequiredService<IAiLookup>().DescribeAsync(Server, PocketComputer, null, None);
+        Assert.True(sheet.IsUnknown);
+        Assert.Empty(sheet.Facts);
+        Assert.Single(handler.Requests);
     }
 
     [Fact]

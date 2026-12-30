@@ -702,6 +702,71 @@ public sealed class HardwarePageTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task An_item_unknown_to_the_ai_is_said_and_the_ai_reads_the_record()
+    {
+        var (window, page) = await OpenAsync();
+        var main = (MainViewModel)window.DataContext!;
+        await AddAsync(page, editor =>
+        {
+            editor.Name = "PB-300";
+            editor.Manufacturer = "Casio";
+            editor.Processor = " HD61913 ";
+        });
+        main.Settings.Server = SettingsViewModel.Servers.First(server => server.Value == AppSettings.LmStudioAddress);
+        await main.Settings.FindModelsCommand.ExecuteAsync(null);
+        window.UpdateLayout();
+        main.Settings.Model = "qwen";
+        _ai.Answer.SetResult(new FactSheet(new Dictionary<FactField, string>()) { IsUnknown = true });
+
+        await page.Fill.FillFromAiCommand.ExecuteAsync(null);
+
+        Assert.Equal(Texts.Get("Fill_Unknown"), page.Fill.Message);
+        Assert.False(page.Fill.HasProposals);
+        Assert.Equal(("Casio", "HD61913"), (_ai.Known![FactField.Manufacturer], _ai.Known[FactField.Processor]));
+    }
+
+    [AvaloniaFact]
+    public async Task Without_an_article_the_ai_reads_pages_that_name_the_item()
+    {
+        var (window, page) = await OpenAsync();
+        var settings = _services.GetRequiredService<AppSettings>();
+        await AddAsync(page, editor =>
+        {
+            editor.Name = "PB-300";
+            editor.Manufacturer = "Casio";
+            editor.Location = "Cave secrète";
+        });
+        (settings.AllowsInternet, settings.WebSearchKey, settings.AiAddress, settings.AiModel) = (true, "tvly-essai", AppSettings.LmStudioAddress, "qwen");
+        _search.Pages.Add(new FoundPage("Casio PB-3000", new Uri("https://voisin.test/"), "Un autre modèle."));
+        _search.Pages.Add(new FoundPage("Pocket computers", new Uri("https://www.pocket.test/pb300"), "Le PB 300 date de 1983."));
+        _ai.Answer.SetResult(new FactSheet(new Dictionary<FactField, string> { [FactField.Year] = "1983" }));
+
+        await page.Fill.FillFromAiCommand.ExecuteAsync(null);
+        window.UpdateLayout();
+        Screenshot.Save(window, "remplir-tavily.png");
+
+        Assert.Equal(Texts.Get("Fill_FromPages"), page.Fill.Message);
+        Assert.Equal("www.pocket.test", Assert.Single(page.Fill.Sources).Host);
+        Assert.Contains("1983", _ai.Article, StringComparison.Ordinal);
+        Assert.DoesNotContain("Un autre", _ai.Article, StringComparison.Ordinal);
+        var (_, words) = Assert.Single(_search.Received);
+        Assert.StartsWith("Casio PB-300 ", words, StringComparison.Ordinal);
+        Assert.DoesNotContain("Cave", words, StringComparison.Ordinal);
+
+        _search.Problem = LookupProblem.NoCredit;
+        await page.Fill.FillFromAiCommand.ExecuteAsync(null);
+        Assert.Null(_ai.Article);
+        Assert.Empty(page.Fill.Sources);
+        Assert.Equal($"{Texts.Get("WebSearch_NoCredit")} {Texts.Get("Fill_FromMemory")}", page.Fill.Message);
+
+        // Un article de Wikipédia suffit : la recherche ne coûte rien.
+        _web.Pages.Add(new WebPage("en", "Casio PB-300", new Uri("https://en.wikipedia.org/wiki/PB-300"), true));
+        await page.Fill.FillFromAiCommand.ExecuteAsync(null);
+        Assert.Equal(2, _search.Received.Count);
+        Assert.Equal(Texts.Get("Fill_FromArticle"), page.Fill.Message);
+    }
+
+    [AvaloniaFact]
     public async Task The_list_sorts_resizes_and_remembers_its_columns()
     {
         var (window, page) = await OpenAsync();

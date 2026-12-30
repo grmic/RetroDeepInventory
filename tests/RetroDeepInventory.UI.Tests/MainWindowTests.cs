@@ -183,7 +183,7 @@ public class MainWindowTests
             new FakePreferences(),
             new NoExport(),
             new NoImport(),
-            new FakeWeb(),
+            new FactFinder(new FakeWeb(), new FakeSearch(), new FakeAi(), _settings),
             new FakeAi(),
             new NoChat(),
             new NoSearch(),
