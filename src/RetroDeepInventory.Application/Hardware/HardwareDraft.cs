@@ -35,12 +35,28 @@ public sealed record HardwareDraft
     /// <summary>Plate-forme d'un logiciel, par exemple MSX ou Amiga.</summary>
     public string? Platform { get; init; }
 
+    public string? WorkType { get; init; }
+
+    public string? Authors { get; init; }
+
+    /// <summary>Édition d'un livre ou numéro d'un magazine.</summary>
+    public string? Edition { get; init; }
+
+    public int? PageCount { get; init; }
+
+    public string? Dimensions { get; init; }
+
     /// <summary>
-    /// Désigne le modèle : le fabricant et le nom, plus la plate-forme d'un logiciel. Deux fiches de même clé sont deux exemplaires.
+    /// Désigne le modèle : le fabricant et le nom, plus la plate-forme d'un logiciel, ou le type et l'édition d'un ouvrage. Deux fiches de même clé sont deux exemplaires.
     /// </summary>
     [JsonIgnore]
     public string ModelKey => $"{ReferenceEntry.Normalize(Manufacturer ?? string.Empty)}\n{ReferenceEntry.Normalize(Name ?? string.Empty)}"
-        + (Kind == HardwareKind.Software ? $"\n{ReferenceEntry.Normalize(Platform ?? string.Empty)}" : string.Empty);
+        + Kind switch
+        {
+            HardwareKind.Software => $"\n{ReferenceEntry.Normalize(Platform ?? string.Empty)}",
+            HardwareKind.Work => $"\n{ReferenceEntry.Normalize(WorkType ?? string.Empty)}\n{ReferenceEntry.Normalize(Edition ?? string.Empty)}",
+            _ => string.Empty,
+        };
 
     public string? Connector { get; init; }
 
@@ -91,11 +107,23 @@ public sealed record HardwareDraft
 
     public string? SoftwareLanguage { get; init; }
 
+    public WorkFormat? WorkFormat { get; init; }
+
+    /// <summary>Vide si ce n'est pas précisé.</summary>
+    public bool? IsComplete { get; init; }
+
+    public string? MissingParts { get; init; }
+
+    /// <summary>Langues d'un ouvrage, séparées par une virgule.</summary>
+    public string? Languages { get; init; }
+
     public string? SerialNumber { get; init; }
 
     public string? Owner { get; init; }
 
     public WorkingState Working { get; init; }
+
+    public Rarity Rarity { get; init; }
 
     public Guid? ConditionId { get; init; }
 

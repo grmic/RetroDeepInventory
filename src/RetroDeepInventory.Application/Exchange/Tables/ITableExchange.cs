@@ -28,6 +28,10 @@ public sealed record TableTexts
 
     public required IReadOnlyDictionary<WorkingState, string> Working { get; init; }
 
+    public required IReadOnlyDictionary<WorkFormat, string> WorkFormats { get; init; }
+
+    public required IReadOnlyDictionary<Rarity, string> Rarity { get; init; }
+
     public required string Yes { get; init; }
 
     public required string No { get; init; }
@@ -75,13 +79,18 @@ public sealed class TableRejectedException(TableFileProblem problem) : Exception
 /// <param name="Id">Fiche.</param>
 /// <param name="Cells">Valeurs.</param>
 /// <param name="MainPhoto">Fichier de la photo principale, ou rien.</param>
-public sealed record TableRow(Guid Id, IReadOnlyDictionary<TableColumn, object?> Cells, string? MainPhoto = null);
+/// <param name="MainPhotoId">Identifiant de cette photo, ou rien.</param>
+public sealed record TableRow(Guid Id, IReadOnlyDictionary<TableColumn, object?> Cells, string? MainPhoto = null, Guid? MainPhotoId = null);
 
 public interface ITableExchange
 {
     /// <summary>Lignes de la vue Liste, triées par nom.</summary>
     Task<IReadOnlyList<TableRow>> ListAsync(
         HardwareKind kind, HardwareFilter filter, bool includesSold, TableTexts texts, CancellationToken cancellationToken = default);
+
+    /// <summary>Lit la photo principale d'une ligne, réduite et dans le bon sens.</summary>
+    /// <returns>JPEG, ou <see langword="null"/> si la photo manque ou est illisible.</returns>
+    Task<byte[]?> ReadPhotoAsync(TableRow row, int maxSide, CancellationToken cancellationToken = default);
 
     /// <summary>Écrit une seule fiche. HTML, PDF et texte contiennent aussi ses listes ; HTML et PDF contiennent ses photos, Excel et LibreOffice la photo principale.</summary>
     Task WriteRecordAsync(Stream destination, RecordRequest request, CancellationToken cancellationToken = default);

@@ -168,6 +168,7 @@ public sealed class ExportTests : IAsyncLifetime
             "ReferenceEntry.Name", "ReferenceEntry.NormalizedName",
             "HardwareModel.Name", "HardwareModel.NormalizedKey",
             "HardwareModel.Connector", "HardwareModel.Processor", "HardwareModel.Memory", "HardwareModel.Display",
+            "HardwareModel.Authors", "HardwareModel.Edition", "HardwareModel.Dimensions", "HardwareItem.Languages",
             "HardwareModel.Sound", "HardwareModel.Ports", "HardwareModel.BuiltInLanguage",
             "ModelSpec.Name", "ModelSpec.Value",
             "Compatibility.MachineName", "Compatibility.NormalizedMachineName",

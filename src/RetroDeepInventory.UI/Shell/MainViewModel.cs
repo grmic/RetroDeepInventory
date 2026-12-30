@@ -44,6 +44,7 @@ public sealed partial class MainViewModel(
     IReferenceListService<SoftwareType> softwareTypes,
     IReferenceListService<SoftwareGenre> softwareGenres,
     IReferenceListService<Domain.Platform> platforms,
+    IReferenceListService<WorkType> workTypes,
     IReferenceListService<SoftwareMedium> softwareMedia,
     IReferenceListService<Condition> conditions,
     IReferenceListService<Location> locations,
@@ -70,9 +71,9 @@ public sealed partial class MainViewModel(
     IPlatformServices platform,
     ILogger<MainViewModel> logger) : ObservableObject, IDisposable
 {
-    private const int ExchangeTab = 4;
-    private const int SettingsTab = 5;
-    private const int AboutTab = 6;
+    private const int ExchangeTab = 5;
+    private const int SettingsTab = 6;
+    private const int AboutTab = 7;
     private const int LabelsSection = 1;
     private const int AiSection = 1;
     private const int BackupSection = 4;
@@ -116,6 +117,8 @@ public sealed partial class MainViewModel(
 
     public HardwarePageViewModel Software => field ??= CreatePage(HardwareKind.Software);
 
+    public HardwarePageViewModel Works => field ??= CreatePage(HardwareKind.Work);
+
     private HardwarePageViewModel CreatePage(HardwareKind kind) => new(
         kind,
         hardware,
@@ -131,7 +134,7 @@ public sealed partial class MainViewModel(
         CreateLabel = ShowLabelAsync,
     };
 
-    private HardwarePageViewModel[] Pages => [Machines, Peripherals, Software];
+    private HardwarePageViewModel[] Pages => [Machines, Peripherals, Software, Works];
 
     public ReferenceListViewModel Manufacturers { get; } =
         new(manufacturers, Texts.Get("Manufacturers_Title"), Texts.Get("Manufacturers_Hint"), logger);
@@ -153,6 +156,9 @@ public sealed partial class MainViewModel(
 
     public ReferenceListViewModel Platforms { get; } =
         new(platforms, Texts.Get("Platforms_Title"), Texts.Get("Platforms_Hint"), logger);
+
+    public ReferenceListViewModel WorkTypes { get; } =
+        new(workTypes, Texts.Get("WorkTypes_Title"), Texts.Get("WorkTypes_Hint"), logger);
 
     public ReferenceListViewModel SoftwareMedia { get; } =
         new(softwareMedia, Texts.Get("SoftwareMedia_Title"), Texts.Get("SoftwareMedia_Hint"), logger);
@@ -354,7 +360,7 @@ public sealed partial class MainViewModel(
 
     private async Task RefreshListsAsync()
     {
-        foreach (var list in new[] { Manufacturers, Families, Categories, PeripheralTypes, SoftwareTypes, SoftwareGenres, Platforms, SoftwareMedia, Conditions, Locations })
+        foreach (var list in new[] { Manufacturers, Families, Categories, PeripheralTypes, SoftwareTypes, SoftwareGenres, Platforms, SoftwareMedia, WorkTypes, Conditions, Locations })
         {
             await list.LoadAsync(list.Selected?.Id);
         }

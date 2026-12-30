@@ -35,6 +35,7 @@ public sealed class UpgradeTests : IDisposable
 
         Assert.Equal("Oric", Assert.Single(await _database.Families.ListAsync(CancellationToken.None)).Name);
         Assert.NotEmpty(await _database.Get<IReferenceListService<Condition>>().ListAsync(CancellationToken.None));
+        Assert.NotEmpty(await _database.Get<IReferenceListService<WorkType>>().ListAsync(CancellationToken.None));
         Assert.Single(Directory.GetFiles(_database.Folder, "*.sauvegarde.db"));
     }
 }

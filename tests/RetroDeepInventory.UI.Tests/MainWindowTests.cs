@@ -139,7 +139,7 @@ public class MainWindowTests
         _settings.AiAddress = AppSettings.OllamaAddress;
         _settings.AiModel = "qwen";
         main.SelectedTab = 0;
-        main.SelectedTab = 5;
+        main.SelectedTab = 6;
         main.SelectedSettings = 6;
         Assert.True(main.Journals.LogsAccess);
         Assert.Equal(4, main.Backup.Count);
@@ -175,6 +175,7 @@ public class MainWindowTests
             new FakeList<SoftwareType>([.. StarterLists.SoftwareTypes]),
             new FakeList<SoftwareGenre>([.. StarterLists.SoftwareGenres]),
             new FakeList<Domain.Platform>([.. StarterLists.Platforms]),
+            new FakeList<WorkType>([.. StarterLists.WorkTypes]),
             new FakeList<SoftwareMedium>([.. StarterLists.Media]),
             new FakeList<Condition>(),
             new FakeList<Domain.Location>(),
@@ -203,7 +204,7 @@ public class MainWindowTests
         var window = new MainWindow { DataContext = main };
         window.Show();
         await main.InitializeAsync();
-        main.SelectedTab = 5;
+        main.SelectedTab = 6;
         main.SelectedSettings = 2;
         window.UpdateLayout();
         return (window, main);

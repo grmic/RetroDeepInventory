@@ -2,7 +2,7 @@
 
 [English](../en/user-guide.md) · [Guide de l'administrateur](guide-administrateur.md) · [Accueil](../../README.md)
 
-RetroDeepInventory garde l'inventaire de ta collection d'ordinateurs rétro : machines, périphériques, logiciels, photos, documents et prix. Tout reste sur ton ordinateur. Ce guide explique l'usage de tous les jours. L'installation, le serveur web, les comptes et les sauvegardes sont détaillés dans le [guide de l'administrateur](guide-administrateur.md).
+RetroDeepInventory garde l'inventaire de ta collection d'ordinateurs rétro : machines, périphériques, logiciels, ouvrages, photos, documents et prix. Tout reste sur ton ordinateur. Ce guide explique l'usage de tous les jours. L'installation, le serveur web, les comptes et les sauvegardes sont détaillés dans le [guide de l'administrateur](guide-administrateur.md).
 
 - [Premiers pas](#premiers-pas)
 - [Tableau de bord](#tableau-de-bord)
@@ -19,7 +19,7 @@ RetroDeepInventory garde l'inventaire de ta collection d'ordinateurs rétro : ma
 ## Premiers pas
 
 1. [Installe le logiciel](guide-administrateur.md#installer), puis ouvre-le. Une collection vide est créée.
-2. Ouvre « Machines », « Périphériques » ou « Logiciels », puis clique sur « Ajouter ».
+2. Ouvre « Machines », « Périphériques », « Logiciels » ou « Ouvrages », puis clique sur « Ajouter ».
 3. Écris au moins un nom, puis clique sur « Enregistrer ». Tout le reste est facultatif et peut attendre.
 
 Tes données sont sauvegardées une fois par jour quand elles ont changé. **Les photos et documents ne sont pas dans cette sauvegarde au départ** : coche « Sauvegarder aussi les photos et documents » dans « Configuration », « Sauvegarde » si tu veux les protéger aussi.
@@ -30,7 +30,7 @@ Tes données sont sauvegardées une fois par jour quand elles ont changé. **Les
 
 Il s'ouvre au démarrage et montre :
 
-- le nombre de machines, de périphériques et de logiciels ;
+- le nombre de machines, de périphériques, de logiciels et d'ouvrages ;
 - la valeur estimée et le prix payé, monnaie par monnaie ;
 - les prêts en cours, les pannes et les entretiens des 30 prochains jours, avec les retards en tête.
 
@@ -47,7 +47,7 @@ Les listes déroulantes proposent des choix, mais tu peux toujours écrire autre
 | Modèle | Nom, fabricant, référence écrite sur l'objet ou sa boîte, machine (Commodore, MSX, Atari…), catégorie, année |
 | Fiche technique | Processeur, mémoire, affichage, son, ports et autres caractéristiques |
 | Dates de la fiche | Date de saisie et date de mise à jour. Le logiciel les remplit à l'enregistrement, et tu peux les changer |
-| Ton exemplaire | Fonctionnement, état, boîte et mode d'emploi d'origine avec leur état, clavier, numéro de série, emplacement, propriétaire |
+| Ton exemplaire | Fonctionnement, état, boîte et mode d'emploi d'origine avec leur état, clavier, rareté (Non, Oui, Rare, Très rare, Introuvable), numéro de série, emplacement, propriétaire |
 | Pile et alimentation | Pour une machine ou un périphérique : type de pile ou de batterie, nombre de piles, et le chargeur ou l'alimentation avec sa tension, son connecteur et sa référence. Coche « Disponible » si tu l'as |
 | Accessoires et câbles | Ce qui va avec l'objet, sa fonction, et ce qui manque |
 | Achat et prix estimé | Prix payé, vendeur, et tes estimations. Des boutons ouvrent une recherche de prix dans ton navigateur |
@@ -59,14 +59,16 @@ La fiche technique est commune à tous les exemplaires du même modèle. Si tu a
 
 **Logiciels.** Indique la plate-forme (MSX, Amiga…), le type, le genre et le support, avec le nombre, le format et la capacité. Une cartouche MSX peut aussi avoir une puce sonore SCC ou être une MegaROM. Le même nom peut exister sur plusieurs plates-formes.
 
-**Photos et documents.** Une photo peut être en JPEG, PNG, WebP ou HEIC (iPhone), jusqu'à 50 Mo. Une photo HEIC est convertie en JPEG, sans le lieu de prise de vue, et l'original n'est pas gardé. Un document peut être en PDF, texte, Markdown, CSV, RTF, Word, Excel, LibreOffice ou image, jusqu'à 500 Mo. Choisis la photo principale : elle s'affiche dans les listes et les exportations.
+**Ouvrages.** Livres, manuels, fiches techniques, magazines, posters, catalogues, schémas : indique le titre, l'éditeur, le type, le numéro ou l'édition, les auteurs, l'ISBN ou la référence, les pages, les dimensions, le format (papier ou numérique) et les langues. « Complet » se règle sur Oui ou Non, avec ce qui manque. L'état ne s'affiche pas pour un ouvrage numérique. Deux numéros d'un même magazine sont deux ouvrages différents. Si tu as le livre papier et son PDF, fais une seule fiche et joins le PDF. Avec « Machines concernées », la fiche de la machine montre l'ouvrage (dans le logiciel, pas dans le navigateur). « Remplir avec l'IA » et « Remplir via Internet » n'existent pas pour les ouvrages.
+
+**Photos et documents.** Une photo peut être en JPEG, PNG, WebP ou HEIC (iPhone), jusqu'à 50 Mo. Une photo HEIC est convertie en JPEG, sans le lieu de prise de vue, et l'original n'est pas gardé. Un document peut être en PDF, EPUB, texte, Markdown, CSV, RTF, Word, Excel, LibreOffice ou image, jusqu'à 500 Mo. Choisis la photo principale : elle s'affiche dans les listes et les exportations.
 
 ## Retrouver un objet
 
 ![Vue Liste](../images/list.fr.png)
 
 - **Par mots** : écris dans « Rechercher ». La liste se réduit pendant la saisie.
-- **Vue « Fiches » ou « Liste »** : dans la vue « Liste », « Colonnes… » choisit ce qui s'affiche. Clique sur un titre pour trier, fais glisser son bord pour changer la largeur, ou le titre pour déplacer la colonne. Un double-clic ouvre la fiche.
+- **Vue « Fiches » ou « Liste »** : dans la vue « Liste », « Colonnes… » choisit ce qui s'affiche. Coche « Photo » pour voir la photo principale de chaque objet dans la première colonne. Clique sur un titre pour trier, fais glisser son bord pour changer la largeur, ou le titre pour déplacer la colonne. Pour modifier un objet, choisis sa ligne puis « Modifier », ou double-clique dessus : sa fiche s'ouvre à côté de la liste et suit la ligne choisie. « Fermer la fiche » rend toute la place à la liste.
 - **Objets vendus** : ils sont cachés. Coche « Afficher aussi les objets vendus » pour les voir.
 - **Par phrase** : avec une IA choisie, écris par exemple « mes Commodore d'avant 1985 qui marchent mais sans boîte », puis clique sur « Chercher avec l'IA ». Les critères compris s'affichent, et chacun se retire d'un clic. Les résultats viennent toujours de ta collection. Un synonyme absent de tes listes, comme « écran » pour « Moniteur », n'est pas reconnu.
 

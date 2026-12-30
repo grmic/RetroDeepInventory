@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-Logiciel d'inventaire pour une collection d'ordinateurs rétro : machines, périphériques, logiciels, photos, documents et prix. Il fonctionne sur macOS (Apple Silicon), Windows et Linux, et garde tout sur ton ordinateur.
+Logiciel d'inventaire pour une collection d'ordinateurs rétro : machines, périphériques, logiciels, ouvrages (livres, magazines, posters…), photos, documents et prix. Il fonctionne sur macOS (Apple Silicon), Windows et Linux, et garde tout sur ton ordinateur.
 
 ![Tableau de bord](docs/images/dashboard.fr.png)
 

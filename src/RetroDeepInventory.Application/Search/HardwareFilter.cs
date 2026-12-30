@@ -13,7 +13,7 @@ public sealed record HardwareFilter
     /// <summary>Famille de l'appareil, plate-forme d'un logiciel, ou famille compatible de l'un ou de l'autre.</summary>
     public string? Family { get; init; }
 
-    /// <summary>Catégorie de machine, type de périphérique ou type de logiciel.</summary>
+    /// <summary>Catégorie de machine, type de périphérique, de logiciel ou d'ouvrage.</summary>
     public string? Category { get; init; }
 
     /// <summary>Genre d'un logiciel.</summary>
@@ -47,7 +47,7 @@ public sealed record HardwareFilter
         ArgumentNullException.ThrowIfNull(item);
         var model = item.Model!;
         return (Family is null || Same(Family, model.Family?.Name) || Same(Family, model.Platform?.Name) || model.Compatibilities.Exists(row => Same(Family, row.Family?.Name)))
-            && (Category is null || Same(Category, model.Category?.Name ?? model.PeripheralType?.Name ?? model.SoftwareType?.Name))
+            && (Category is null || Same(Category, model.Category?.Name ?? model.PeripheralType?.Name ?? model.SoftwareType?.Name ?? model.WorkType?.Name))
             && (Genre is null || Same(Genre, model.SoftwareGenre?.Name))
             && (Manufacturer is null || Same(Manufacturer, model.Manufacturer?.Name))
             && (YearFrom is null || model.Year >= YearFrom)

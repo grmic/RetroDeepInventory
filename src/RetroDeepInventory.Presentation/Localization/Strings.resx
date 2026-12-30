@@ -300,6 +300,24 @@
   <data name="Hardware_Notes" xml:space="preserve">
     <value>Notes</value>
   </data>
+  <data name="Hardware_Rarity" xml:space="preserve">
+    <value>Rareté</value>
+  </data>
+  <data name="Rarity_No" xml:space="preserve">
+    <value>Non</value>
+  </data>
+  <data name="Rarity_Yes" xml:space="preserve">
+    <value>Oui</value>
+  </data>
+  <data name="Rarity_Rare" xml:space="preserve">
+    <value>Rare</value>
+  </data>
+  <data name="Rarity_VeryRare" xml:space="preserve">
+    <value>Très rare</value>
+  </data>
+  <data name="Rarity_Unobtainable" xml:space="preserve">
+    <value>Introuvable</value>
+  </data>
   <data name="Hardware_NotSpecified" xml:space="preserve">
     <value>Non précisé</value>
   </data>
@@ -748,7 +766,7 @@
     <value>Vérification en cours…</value>
   </data>
   <data name="Import_Confirm" xml:space="preserve">
-    <value>Le fichier est valide. Machines : {0}. Périphériques : {1}. Logiciels : {2}. Remplacer ta collection actuelle ?</value>
+    <value>Le fichier est valide. Machines : {0}. Périphériques : {1}. Logiciels : {2}. Ouvrages : {3}. Remplacer ta collection actuelle ?</value>
   </data>
   <data name="Import_UnsavedChanges" xml:space="preserve">
     <value>Une fiche contient des modifications. Enregistre-la ou annule-les avant de remplacer la collection.</value>
@@ -1056,8 +1074,11 @@
   <data name="List_Reset" xml:space="preserve">
     <value>Colonnes par défaut</value>
   </data>
+  <data name="List_CloseRecord" xml:space="preserve">
+    <value>Fermer la fiche</value>
+  </data>
   <data name="List_Hint" xml:space="preserve">
-    <value>Clique sur un titre pour trier. Fais glisser son bord pour changer la largeur, ou le titre pour déplacer la colonne. Un double-clic sur une ligne ouvre sa fiche.</value>
+    <value>Clique sur un titre pour trier. Fais glisser son bord pour changer la largeur, ou le titre pour déplacer la colonne. Un double-clic sur une ligne ouvre sa fiche à côté.</value>
   </data>
   <data name="Record_Export" xml:space="preserve">
     <value>Exporter la fiche…</value>
@@ -2649,5 +2670,92 @@ Transmets-le à cette personne. Il ne sera plus affiché, et elle devra le rempl
   </data>
   <data name="WebSearch_Done" xml:space="preserve">
     <value>Recherche faite avec Tavily : « {0} ».</value>
+  </data>
+  <data name="Works_Title" xml:space="preserve">
+    <value>Ouvrages</value>
+  </data>
+  <data name="Works_Count" xml:space="preserve">
+    <value>Ouvrages : {0}</value>
+  </data>
+  <data name="Work_Section" xml:space="preserve">
+    <value>Ouvrage</value>
+  </data>
+  <data name="Work_Name" xml:space="preserve">
+    <value>Titre</value>
+  </data>
+  <data name="Work_Type" xml:space="preserve">
+    <value>Type (livre, fiche technique, poster…)</value>
+  </data>
+  <data name="Work_Authors" xml:space="preserve">
+    <value>Auteurs</value>
+  </data>
+  <data name="Work_Edition" xml:space="preserve">
+    <value>Numéro ou édition</value>
+  </data>
+  <data name="Work_Reference" xml:space="preserve">
+    <value>ISBN ou référence</value>
+  </data>
+  <data name="Work_PageCount" xml:space="preserve">
+    <value>Nombre de pages</value>
+  </data>
+  <data name="Work_Dimensions" xml:space="preserve">
+    <value>Dimensions</value>
+  </data>
+  <data name="Work_UsualDimensions" xml:space="preserve">
+    <value>A5|A4|A3|A2|A1|A0</value>
+  </data>
+  <data name="Work_Format" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="Work_Paper" xml:space="preserve">
+    <value>Papier</value>
+  </data>
+  <data name="Work_Digital" xml:space="preserve">
+    <value>Numérique</value>
+  </data>
+  <data name="Work_Languages" xml:space="preserve">
+    <value>Langues</value>
+  </data>
+  <data name="Work_OtherLanguages" xml:space="preserve">
+    <value>Autres langues, séparées par une virgule</value>
+  </data>
+  <data name="Work_Complete" xml:space="preserve">
+    <value>Complet</value>
+  </data>
+  <data name="Work_MissingParts" xml:space="preserve">
+    <value>Ce qui manque</value>
+  </data>
+  <data name="Work_MissingPartsWeb" xml:space="preserve">
+    <value>Ce qui manque, si l’ouvrage est incomplet</value>
+  </data>
+  <data name="Work_Specs" xml:space="preserve">
+    <value>Autres caractéristiques</value>
+  </data>
+  <data name="Work_SpecsNote" xml:space="preserve">
+    <value>Ces informations sont communes à tous les exemplaires du même ouvrage.</value>
+  </data>
+  <data name="Work_Machines" xml:space="preserve">
+    <value>Machines concernées</value>
+  </data>
+  <data name="Work_MachinesNote" xml:space="preserve">
+    <value>Ajoute une ligne par machine dont parle l’ouvrage. Sans modèle, tous les modèles de cette machine sont concernés.</value>
+  </data>
+  <data name="Work_AddMachine" xml:space="preserve">
+    <value>Ajouter une machine</value>
+  </data>
+  <data name="Work_Related" xml:space="preserve">
+    <value>Ouvrages de ta collection sur cette machine</value>
+  </data>
+  <data name="WorkTypes_Title" xml:space="preserve">
+    <value>Types d’ouvrage</value>
+  </data>
+  <data name="WorkTypes_Hint" xml:space="preserve">
+    <value>Livre, fiche technique, magazine, poster…</value>
+  </data>
+  <data name="Hardware_NewWorkType" xml:space="preserve">
+    <value>Le type d’ouvrage « {0} » n’existe pas encore.</value>
+  </data>
+  <data name="Problem_InvalidPageCount" xml:space="preserve">
+    <value>Le nombre de pages doit être entre 1 et {0}.</value>
   </data>
 </root>

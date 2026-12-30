@@ -2,7 +2,7 @@
 
 [Français](../fr/guide-utilisateur.md) · [Administrator guide](administrator-guide.md) · [Home](../../README.en.md)
 
-RetroDeepInventory keeps the inventory of your retro computer collection: machines, peripherals, software, photos, documents and prices. Everything stays on your computer. This guide covers everyday use. Installation, the web server, accounts and backups are described in the [administrator guide](administrator-guide.md).
+RetroDeepInventory keeps the inventory of your retro computer collection: machines, peripherals, software, books and documents, photos, documents and prices. Everything stays on your computer. This guide covers everyday use. Installation, the web server, accounts and backups are described in the [administrator guide](administrator-guide.md).
 
 - [First steps](#first-steps)
 - [Dashboard](#dashboard)
@@ -19,7 +19,7 @@ RetroDeepInventory keeps the inventory of your retro computer collection: machin
 ## First steps
 
 1. [Install the software](administrator-guide.md#install), then open it. An empty collection is created.
-2. Open "Machines", "Peripherals" or "Software", then click "Add".
+2. Open "Machines", "Peripherals", "Software" or "Books and documents", then click "Add".
 3. Enter at least a name, then click "Save". Everything else is optional and can wait.
 
 Your data is backed up once a day when it has changed. **Photos and documents are not in this backup at first**: tick "Also back up photos and documents" in "Settings", "Backup" to protect them too.
@@ -30,7 +30,7 @@ Your data is backed up once a day when it has changed. **Photos and documents ar
 
 It opens at startup and shows:
 
-- the number of machines, peripherals and software titles;
+- the number of machines, peripherals, software titles, and books and documents;
 - the estimated value and the price paid, currency by currency;
 - current loans, faults, and maintenance for the next 30 days, with late items first.
 
@@ -47,7 +47,7 @@ Drop-down lists suggest values, but you can always type something else. If a val
 | Model | Name, manufacturer, reference written on the item or its box, machine (Commodore, MSX, Atari…), category, year |
 | Technical sheet | Processor, memory, display, sound, ports and other specifications |
 | Record dates | Entry date and update date. The software fills them in when you save, and you can change them |
-| Your item | Working state, condition, original box and manual with their condition, keyboard, serial number, location, owner |
+| Your item | Working state, condition, original box and manual with their condition, keyboard, rarity (No, Yes, Rare, Very rare, Impossible to find), serial number, location, owner |
 | Battery and power supply | For a machine or peripheral: battery type, number of batteries, and the charger or power supply with its voltage, connector and reference. Tick "Available" if you have it |
 | Accessories and cables | What comes with the item, what it is for, and what is missing |
 | Purchase and estimated price | Price paid, seller, and your estimates. Buttons open a price search in your browser |
@@ -59,14 +59,16 @@ The technical sheet is shared by all items of the same model. If you own two Com
 
 **Software.** Enter the platform (MSX, Amiga…), the type, the genre and the media, with their number, format and capacity. An MSX cartridge can also have an SCC sound chip or be a MegaROM. The same title can exist on several platforms.
 
-**Photos and documents.** A photo can be a JPEG, PNG, WebP or HEIC (iPhone) file, up to 50 MB. A HEIC photo is converted to JPEG, without the place where it was taken, and the original is not kept. A document can be a PDF, text, Markdown, CSV, RTF, Word, Excel, LibreOffice or image file, up to 500 MB. Choose the main photo: it appears in lists and exports.
+**Books and documents.** Books, manuals, data sheets, magazines, posters, catalogues, schematics: enter the title, publisher, type, issue or edition, authors, ISBN or reference, pages, dimensions, format (paper or digital) and languages. "Complete" is set to Yes or No, with what is missing. The condition is not shown for a digital item. Two issues of the same magazine are two different works. If you own a paper book and its PDF, create one record and attach the PDF. With the related machines filled in, the machine's record shows the work (in the software, not in the browser). "Fill in with AI" and "Fill in from the Internet" are not available here.
+
+**Photos and documents.** A photo can be a JPEG, PNG, WebP or HEIC (iPhone) file, up to 50 MB. A HEIC photo is converted to JPEG, without the place where it was taken, and the original is not kept. A document can be a PDF, EPUB, text, Markdown, CSV, RTF, Word, Excel, LibreOffice or image file, up to 500 MB. Choose the main photo: it appears in lists and exports.
 
 ## Find an item
 
 ![List view](../images/list.en.png)
 
 - **By words**: type in "Search". The list narrows as you type.
-- **"Records" or "List" view**: in the "List" view, "Columns…" chooses what is shown. Click a heading to sort, drag its edge to resize it, or drag the heading to move the column. Double-click to open a record.
+- **"Records" or "List" view**: in the "List" view, "Columns…" chooses what is shown. Tick "Photo" to see the main photo of each item in the first column. Click a heading to sort, drag its edge to resize it, or drag the heading to move the column. To edit an item, select its row then "Edit", or double-click it: its record opens beside the list and follows the selected row. "Close record" gives the space back to the list.
 - **Sold items**: they are hidden. Tick "Also show sold items" to see them.
 - **By sentence**: once an AI is chosen, type for example "my Commodores from before 1985 that work but have no box", then click "Search with AI". The criteria it understood are shown, and a click removes any of them. Results always come from your collection. A synonym that is not in your lists, such as "screen" for "Monitor", is not recognised.
 

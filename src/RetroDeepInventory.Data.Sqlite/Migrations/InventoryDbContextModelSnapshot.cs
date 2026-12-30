@@ -377,10 +377,16 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Property<bool>("HasSupply")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool?>("IsComplete")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("IsMegaRom")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("KeyboardLayout")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Languages")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid?>("LocationId")
@@ -396,6 +402,9 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<Guid?>("MediumId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MissingParts")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("ModelId")
@@ -418,6 +427,9 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
 
                     b.Property<decimal?>("PurchasePrice")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("Rarity")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Reference")
                         .HasColumnType("TEXT");
@@ -446,6 +458,9 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Property<DateOnly?>("UpdatedOn")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("WorkFormat")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Working")
                         .HasColumnType("INTEGER");
 
@@ -471,6 +486,9 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Authors")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("BuiltInLanguage")
                         .HasColumnType("TEXT");
 
@@ -480,7 +498,13 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Property<string>("Connector")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Dimensions")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Display")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Edition")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid?>("FamilyId")
@@ -503,6 +527,9 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("PageCount")
+                        .HasColumnType("INTEGER");
+
                     b.Property<Guid?>("PeripheralTypeId")
                         .HasColumnType("TEXT");
 
@@ -524,6 +551,9 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Property<string>("Sound")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("WorkTypeId")
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("Year")
                         .HasColumnType("INTEGER");
 
@@ -543,13 +573,19 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
 
                     b.HasIndex("SoftwareTypeId");
 
+                    b.HasIndex("WorkTypeId");
+
                     b.HasIndex("Kind", "NormalizedKey", "ManufacturerId")
                         .IsUnique()
-                        .HasFilter("\"Kind\" <> 3");
+                        .HasFilter("\"Kind\" NOT IN (3, 4)");
 
                     b.HasIndex("Kind", "NormalizedKey", "ManufacturerId", "PlatformId")
                         .IsUnique()
                         .HasFilter("\"Kind\" = 3");
+
+                    b.HasIndex("Kind", "NormalizedKey", "ManufacturerId", "WorkTypeId")
+                        .IsUnique()
+                        .HasFilter("\"Kind\" = 4");
 
                     b.ToTable("HardwareModels");
                 });
@@ -856,6 +892,29 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.ToTable("SoftwareTypes", (string)null);
                 });
 
+            modelBuilder.Entity("RetroDeepInventory.Domain.WorkType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("WorkTypes", (string)null);
+                });
+
             modelBuilder.Entity("RetroDeepInventory.Domain.Hardware.Accessory", b =>
                 {
                     b.HasOne("RetroDeepInventory.Domain.Condition", "Condition")
@@ -1016,6 +1075,11 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                         .HasForeignKey("SoftwareTypeId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("RetroDeepInventory.Domain.WorkType", "WorkType")
+                        .WithMany()
+                        .HasForeignKey("WorkTypeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Category");
 
                     b.Navigation("Family");
@@ -1029,6 +1093,8 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Navigation("SoftwareGenre");
 
                     b.Navigation("SoftwareType");
+
+                    b.Navigation("WorkType");
                 });
 
             modelBuilder.Entity("RetroDeepInventory.Domain.Hardware.Loan", b =>

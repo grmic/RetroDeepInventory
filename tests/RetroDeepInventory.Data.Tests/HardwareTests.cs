@@ -36,6 +36,35 @@ public sealed class HardwareTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Works_keep_their_issues_apart()
+    {
+        var first = new HardwareDraft
+        {
+            Kind = HardwareKind.Work, Name = "Tilt", WorkType = "Magazine", Edition = "N° 42", PageCount = 132, WorkFormat = WorkFormat.Paper,
+            IsComplete = true, MissingParts = "effacé", Languages = "Français, Anglais",
+        };
+        var id = (await Service.SaveAsync(first, true, None)).Id!.Value;
+        var other = (await Service.SaveAsync(first with { Edition = "N° 43", PageCount = 90 }, true, None)).Id!.Value;
+        var poster = (await Service.SaveAsync(first with { WorkType = "Poster", PageCount = 1 }, true, None)).Id!.Value;
+
+        var loaded = (await Service.GetAsync(id, None))!;
+        Assert.Equal((132, "Français, Anglais", true, null), (loaded.PageCount, loaded.Languages, loaded.IsComplete, loaded.MissingParts));
+        Assert.Equal(90, (await Service.GetAsync(other, None))!.PageCount);
+        Assert.Equal(1, (await Service.GetAsync(poster, None))!.PageCount);
+
+        var state = (await _database.Get<IReferenceListService<Condition>>().ListAsync(None))[0].Id;
+        await Service.SaveAsync(loaded with { ConditionId = state }, false, None);
+        loaded = (await Service.GetAsync(id, None))!;
+        Assert.Equal(state, loaded.ConditionId);
+        await Service.SaveAsync(loaded with { WorkFormat = WorkFormat.Digital }, false, None);
+        Assert.Null((await Service.GetAsync(id, None))!.ConditionId);
+        Assert.Equal(other, Assert.Single(await Service.SearchAsync(HardwareKind.Work, "43", None)).Id);
+        Assert.Contains(
+            DraftProblem.InvalidPageCount,
+            (await Service.SaveAsync(first with { PageCount = 0 }, true, None)).Problems);
+    }
+
+    [Fact]
     public async Task Software_is_kept_and_found_from_its_machine()
     {
         var machine = (await Service.SaveAsync(C64, false, None)).Id!.Value;
@@ -132,6 +161,7 @@ public sealed class HardwareTests : IAsyncLifetime
             SupplyConnector = "DIN 7 broches",
             SupplyReference = "PSU 251053-01",
             Working = WorkingState.Working,
+            Rarity = Rarity.Unobtainable,
             ConditionId = states[3].Id,
             HasOriginalBox = true,
             BoxConditionId = states[4].Id,
@@ -160,6 +190,7 @@ public sealed class HardwareTests : IAsyncLifetime
         Assert.NotNull(loaded);
         Assert.Equal("Commodore", loaded.Family);
         Assert.Equal("QWERTZ", loaded.KeyboardLayout);
+        Assert.Equal(Rarity.Unobtainable, loaded.Rarity);
         Assert.Equal(("CR2032", 4), (loaded.Battery, loaded.BatteryCount));
         Assert.Equal(
             (true, draft.SupplyVoltage, draft.SupplyConnector, draft.SupplyReference),

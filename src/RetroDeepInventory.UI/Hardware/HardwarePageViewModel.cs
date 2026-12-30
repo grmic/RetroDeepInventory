@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.Pricing;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Search;
@@ -72,7 +73,13 @@ public sealed partial class HardwarePageViewModel(
 
     /// <summary>Vue Liste à la place des fiches.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsPane))]
     private bool _showsTable = preferences.Find(ViewKeyOf(kind)) == TableView;
+
+    /// <summary>La fiche de la ligne choisie est ouverte à côté de la vue Liste.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsPane))]
+    private bool _isEditingRow;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(RecordNote))]
@@ -88,8 +95,8 @@ public sealed partial class HardwarePageViewModel(
     private HardwareListItem? _selected;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasEditor), nameof(ShowsEditor), nameof(CanBrowse), nameof(CanExportRecord))]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(CancelCommand), nameof(CreateCommand), nameof(AskDeleteCommand))]
+    [NotifyPropertyChangedFor(nameof(HasEditor), nameof(ShowsEditor), nameof(ShowsFill), nameof(CanBrowse), nameof(CanExportRecord))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(CancelCommand), nameof(CreateCommand), nameof(AskDeleteCommand), nameof(EditRowCommand), nameof(CloseRowCommand))]
     private HardwareEditorViewModel? _editor;
 
     [ObservableProperty]
@@ -114,7 +121,10 @@ public sealed partial class HardwarePageViewModel(
 
     public SmartSearchViewModel SmartSearch => field ??= Watch(smartSearch);
 
-    public HardwareTableViewModel Table { get; } = new(kind, tables, preferences);
+    public HardwareTableViewModel Table => field ??= Watch(new HardwareTableViewModel(kind, tables, preferences));
+
+    /// <summary>La fiche est toujours là dans la vue Fiches, et seulement à la demande dans la vue Liste.</summary>
+    public bool ShowsPane => !ShowsTable || IsEditingRow;
 
     /// <summary>L'export lit la base : la fiche doit d'abord être enregistrée.</summary>
     public bool CanExportRecord => Editor is { IsNew: false, IsDirty: false };
@@ -133,10 +143,15 @@ public sealed partial class HardwarePageViewModel(
     /// <summary>La conversation prend la place de la fiche.</summary>
     public bool ShowsEditor => HasEditor && !chat.IsOpen;
 
+    /// <summary>Aucune recherche ne remplit la fiche d'un ouvrage.</summary>
+    public bool ShowsFill => ShowsEditor && FactFields.For(kind).Count > 0;
+
     public bool HasUnsavedChanges => Editor is { IsDirty: true };
 
     /// <summary>Une fiche modifiée doit être enregistrée ou annulée avant d'en ouvrir une autre.</summary>
     public bool CanBrowse => !HasUnsavedChanges;
+
+    private bool CanEditRow => CanBrowse && Table.Selected is not null;
 
     private bool CanCancel => Editor is { IsDirty: true } or { IsNew: true };
 
@@ -203,12 +218,27 @@ public sealed partial class HardwarePageViewModel(
 
     partial void OnShowsTableChanged(bool value) => _ = GuardAsync(async () =>
     {
+        IsEditingRow = false;
         preferences.Save(ViewKeyOf(kind), value ? TableView : "fiches");
         await LoadListAsync(Editor?.Id);
     });
 
-    [RelayCommand]
-    private Task OpenRowAsync(TableRow row) => ShowAsync(row.Id);
+    /// <summary>Ouvre la fiche de la ligne choisie, sans quitter la vue Liste.</summary>
+    [RelayCommand(CanExecute = nameof(CanEditRow))]
+    private Task EditRowAsync() => GuardAsync(async () =>
+    {
+        if (Table.Selected is not { } row)
+        {
+            return;
+        }
+
+        Message = null;
+        await OpenAsync(row.Id);
+        IsEditingRow = HasEditor;
+    });
+
+    [RelayCommand(CanExecute = nameof(CanBrowse))]
+    private void CloseRow() => IsEditingRow = false;
 
     /// <summary>Ouvre une fiche depuis un autre écran. Une fiche modifiée reste ouverte.</summary>
     public Task ShowAsync(Guid id) => HasUnsavedChanges ? Task.CompletedTask : GuardAsync(async () =>
@@ -262,10 +292,31 @@ public sealed partial class HardwarePageViewModel(
     partial void OnEditorChanged(HardwareEditorViewModel? oldValue, HardwareEditorViewModel? newValue)
     {
         CancelQuestion();
+        IsEditingRow &= newValue is not null;
         fill.Follow(newValue);
         chat.Follow(newValue);
         oldValue?.PropertyChanged -= OnEditorPropertyChanged;
         newValue?.PropertyChanged += OnEditorPropertyChanged;
+    }
+
+    private HardwareTableViewModel Watch(HardwareTableViewModel watched)
+    {
+        watched.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName != nameof(HardwareTableViewModel.Selected))
+            {
+                return;
+            }
+
+            EditRowCommand.NotifyCanExecuteChanged();
+
+            // Fiche ouverte à côté : elle suit la ligne choisie.
+            if (IsEditingRow && CanEditRow && watched.Selected!.Id != Editor?.Id)
+            {
+                EditRowCommand.Execute(null);
+            }
+        };
+        return watched;
     }
 
     private ChatViewModel Watch(ChatViewModel watched)
@@ -275,6 +326,7 @@ public sealed partial class HardwarePageViewModel(
             if (change.PropertyName == nameof(ChatViewModel.IsOpen))
             {
                 OnPropertyChanged(nameof(ShowsEditor));
+                OnPropertyChanged(nameof(ShowsFill));
             }
         };
         return watched;
@@ -299,6 +351,8 @@ public sealed partial class HardwarePageViewModel(
             OnPropertyChanged(nameof(CanBrowse));
             OnPropertyChanged(nameof(CanExportRecord));
             SaveCommand.NotifyCanExecuteChanged();
+            EditRowCommand.NotifyCanExecuteChanged();
+            CloseRowCommand.NotifyCanExecuteChanged();
             CancelCommand.NotifyCanExecuteChanged();
             CreateCommand.NotifyCanExecuteChanged();
         }
@@ -453,7 +507,7 @@ public sealed partial class HardwarePageViewModel(
         var filter = (SmartSearch.Filter ?? new HardwareFilter { Words = SearchText }) with { UpkeepDueOn = ShowsDueUpkeep ? today : null };
         var includesSold = ShowsSold || filter.IsSold == true;
         var found = await service.FindAsync(kind, filter);
-        var due = kind == HardwareKind.Software ? 0 : (await service.FindAsync(kind, new HardwareFilter { UpkeepDueOn = today })).Count;
+        var due = kind is HardwareKind.Software or HardwareKind.Work ? 0 : (await service.FindAsync(kind, new HardwareFilter { UpkeepDueOn = today })).Count;
         if (number != _searchNumber)
         {
             return;
@@ -467,6 +521,7 @@ public sealed partial class HardwarePageViewModel(
                 item.LentTo is null ? null : Texts.Format("Hardware_LentTo", item.LentTo),
                 item.DueUpkeep is null ? null : Texts.Format("Upkeep_Next", item.DueUpkeep),
                 item.Category,
+                item.Edition,
                 item.Genre,
                 item.WorksWith,
                 item.Medium,
@@ -493,6 +548,7 @@ public sealed partial class HardwarePageViewModel(
         {
             HardwareKind.Machine => "Machines_Count",
             HardwareKind.Peripheral => "Peripherals_Count",
+            HardwareKind.Work => "Works_Count",
             _ => "Software_Count",
         }, Items.Count);
         if (ShowsTable)
@@ -524,11 +580,13 @@ public sealed partial class HardwarePageViewModel(
         await conditions.ListAsync(),
         kind != HardwareKind.Machine ? await service.GetKnownModelsAsync(HardwareKind.Machine) : [],
         await FindCompatibleAsync(draft, HardwareKind.Peripheral),
-        await FindCompatibleAsync(draft, HardwareKind.Software));
+        await FindCompatibleAsync(draft, HardwareKind.Software),
+        await FindCompatibleAsync(draft, HardwareKind.Work));
 
     private async Task<IReadOnlyList<string>> FindCompatibleAsync(HardwareDraft draft, HardwareKind wanted) =>
         kind == HardwareKind.Machine && draft.Id is { } id
-            ? [.. (await service.FindCompatibleAsync(id, wanted)).Select(item => TitleOf(item, wanted))]
+            ? [.. (await service.FindCompatibleAsync(id, wanted)).Select(item =>
+                item.Edition is null ? TitleOf(item, wanted) : $"{TitleOf(item, wanted)} · {item.Edition}")]
             : [];
 
     private async Task LoadThumbnailsAsync(HardwareEditorViewModel editor, IEnumerable<AttachmentRow> rows)
@@ -570,9 +628,9 @@ public sealed partial class HardwarePageViewModel(
         }
     }
 
-    /// <summary>Un logiciel est connu par son seul nom, sans son éditeur.</summary>
+    /// <summary>Un logiciel ou un ouvrage est connu par son seul nom, sans son éditeur.</summary>
     private static string TitleOf(HardwareSummary item, HardwareKind kind) =>
-        kind == HardwareKind.Software || item.Manufacturer is null || item.Name.Contains(item.Manufacturer, StringComparison.CurrentCultureIgnoreCase)
+        kind is HardwareKind.Software or HardwareKind.Work || item.Manufacturer is null || item.Name.Contains(item.Manufacturer, StringComparison.CurrentCultureIgnoreCase)
             ? item.Name
             : $"{item.Manufacturer} {item.Name}";
 

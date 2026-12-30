@@ -21,6 +21,8 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
 
     public DbSet<Platform> Platforms => Set<Platform>();
 
+    public DbSet<WorkType> WorkTypes => Set<WorkType>();
+
     public DbSet<SoftwareMedium> SoftwareMedia => Set<SoftwareMedium>();
 
     public DbSet<Condition> Conditions => Set<Condition>();
@@ -42,6 +44,7 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
             .Include(item => item.Model!.SoftwareType)
             .Include(item => item.Model!.SoftwareGenre)
             .Include(item => item.Model!.Platform)
+            .Include(item => item.Model!.WorkType)
             .Include(item => item.Medium)
             .Include(item => item.Model!.Compatibilities).ThenInclude(row => row.Family)
             .Include(item => item.Model!.Specs)
@@ -63,6 +66,7 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
         ConfigureReferenceList<SoftwareType>(modelBuilder, "SoftwareTypes");
         ConfigureReferenceList<SoftwareGenre>(modelBuilder, "SoftwareGenres");
         ConfigureReferenceList<Platform>(modelBuilder, "Platforms");
+        ConfigureReferenceList<WorkType>(modelBuilder, "WorkTypes");
         ConfigureReferenceList<SoftwareMedium>(modelBuilder, "SoftwareMedia");
         ConfigureReferenceList<Condition>(modelBuilder, "Conditions");
         ConfigureReferenceList<Location>(modelBuilder, "Locations");
@@ -110,9 +114,12 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
     private static void ConfigureModel(EntityTypeBuilder<HardwareModel> model)
     {
         model.Property(row => row.Id).ValueGeneratedNever();
-        model.HasIndex(row => new { row.Kind, row.NormalizedKey, row.ManufacturerId }).IsUnique().HasFilter($"\"Kind\" <> {(int)HardwareKind.Software}");
+        model.HasIndex(row => new { row.Kind, row.NormalizedKey, row.ManufacturerId }).IsUnique()
+            .HasFilter($"\"Kind\" NOT IN ({(int)HardwareKind.Software}, {(int)HardwareKind.Work})");
         model.HasIndex(row => new { row.Kind, row.NormalizedKey, row.ManufacturerId, row.PlatformId }).IsUnique()
             .HasFilter($"\"Kind\" = {(int)HardwareKind.Software}");
+        model.HasIndex(row => new { row.Kind, row.NormalizedKey, row.ManufacturerId, row.WorkTypeId }).IsUnique()
+            .HasFilter($"\"Kind\" = {(int)HardwareKind.Work}");
         model.HasOne(row => row.Manufacturer).WithMany().HasForeignKey(row => row.ManufacturerId).OnDelete(DeleteBehavior.Restrict);
         model.HasOne(row => row.Family).WithMany().HasForeignKey(row => row.FamilyId).OnDelete(DeleteBehavior.Restrict);
         model.HasOne(row => row.Category).WithMany().HasForeignKey(row => row.CategoryId).OnDelete(DeleteBehavior.Restrict);
@@ -120,6 +127,7 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
         model.HasOne(row => row.SoftwareType).WithMany().HasForeignKey(row => row.SoftwareTypeId).OnDelete(DeleteBehavior.Restrict);
         model.HasOne(row => row.SoftwareGenre).WithMany().HasForeignKey(row => row.SoftwareGenreId).OnDelete(DeleteBehavior.Restrict);
         model.HasOne(row => row.Platform).WithMany().HasForeignKey(row => row.PlatformId).OnDelete(DeleteBehavior.Restrict);
+        model.HasOne(row => row.WorkType).WithMany().HasForeignKey(row => row.WorkTypeId).OnDelete(DeleteBehavior.Restrict);
         model.HasMany(row => row.Compatibilities).WithOne().HasForeignKey(row => row.ModelId).OnDelete(DeleteBehavior.Cascade);
         model.HasMany(row => row.Specs).WithOne().HasForeignKey(row => row.ModelId).OnDelete(DeleteBehavior.Cascade);
     }

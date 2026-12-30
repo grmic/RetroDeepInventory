@@ -8,9 +8,9 @@
              x:DataType="vm:HardwareEditorViewModel">
   <ScrollViewer>
     <StackPanel Margin="0,0,12,0">
-      <TextBlock Classes="section" Text="{l:Tr Hardware_Model}" />
+      <TextBlock Classes="section" Text="{Binding ModelTitle}" />
       <UniformGrid Columns="2">
-        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Name}"><ui:SuggestionBox Name="NameBox" Text="{Binding Name, Mode=TwoWay}" ItemsSource="{Binding ModelNames}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{Binding NameLabel}"><ui:SuggestionBox Name="NameBox" Text="{Binding Name, Mode=TwoWay}" ItemsSource="{Binding ModelNames}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Software_PlatformField}" IsVisible="{Binding IsSoftware}"><ui:SuggestionBox Text="{Binding Platform, Mode=TwoWay}" ItemsSource="{Binding Suggestions.Platforms}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxListName}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{Binding ManufacturerLabel}"><ui:SuggestionBox Text="{Binding Manufacturer, Mode=TwoWay}" ItemsSource="{Binding Suggestions.Manufacturers}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxListName}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Family}" IsVisible="{Binding IsDevice}"><ui:SuggestionBox Text="{Binding Family, Mode=TwoWay}" ItemsSource="{Binding Suggestions.Families}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxListName}" /></HeaderedContentControl>
@@ -19,11 +19,16 @@
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Connector}" IsVisible="{Binding IsPeripheral}"><ui:SuggestionBox Text="{Binding Connector, Mode=TwoWay}" ItemsSource="{Binding Connectors}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Software_Type}" IsVisible="{Binding IsSoftware}"><ui:SuggestionBox Text="{Binding SoftwareType, Mode=TwoWay}" ItemsSource="{Binding Suggestions.SoftwareTypes}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxListName}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Software_GenreField}" IsVisible="{Binding IsSoftware}"><ui:SuggestionBox Text="{Binding SoftwareGenre, Mode=TwoWay}" ItemsSource="{Binding Suggestions.SoftwareGenres}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxListName}" /></HeaderedContentControl>
-        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Reference}"><TextBox Name="ReferenceBox" Text="{Binding Reference}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Work_Type}" IsVisible="{Binding IsWork}"><ui:SuggestionBox Name="WorkTypeBox" Text="{Binding WorkType, Mode=TwoWay}" ItemsSource="{Binding Suggestions.WorkTypes}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxListName}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Work_Edition}" IsVisible="{Binding IsWork}"><TextBox Text="{Binding Edition}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Work_Authors}" IsVisible="{Binding IsWork}"><ui:SuggestionBox Text="{Binding Authors, Mode=TwoWay}" ItemsSource="{Binding Suggestions.Authors}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{Binding ReferenceLabel}"><TextBox Name="ReferenceBox" Text="{Binding Reference}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Year}"><NumericUpDown Value="{Binding Year}" Minimum="{x:Static vm:HardwareEditorViewModel.MinYear}" Maximum="{x:Static vm:HardwareEditorViewModel.MaxYear}" FormatString="0" ShowButtonSpinner="False" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Work_PageCount}" IsVisible="{Binding IsWork}"><NumericUpDown Value="{Binding PageCount}" Minimum="1" Maximum="{x:Static vm:HardwareEditorViewModel.MaxPages}" FormatString="0" ShowButtonSpinner="False" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Work_Dimensions}" IsVisible="{Binding IsWork}"><ui:SuggestionBox Text="{Binding Dimensions, Mode=TwoWay}" ItemsSource="{Binding WorkDimensions}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
       </UniformGrid>
       <TextBlock Classes="section" Text="{Binding SpecsTitle}" />
-      <TextBlock Classes="note" Text="{l:Tr Hardware_SpecsNote}" />
+      <TextBlock Classes="note" Text="{Binding SpecsNote}" />
       <UniformGrid Columns="2">
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Processor}" IsVisible="{Binding IsMachine}"><ui:SuggestionBox Text="{Binding Processor, Mode=TwoWay}" ItemsSource="{Binding Suggestions.Processors}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Memory}" IsVisible="{Binding IsMachine}"><TextBox Text="{Binding Memory}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
@@ -45,8 +50,8 @@
       </ItemsControl>
       <Button Content="{l:Tr Hardware_AddSpec}" Command="{Binding AddSpecCommand}" />
       <StackPanel IsVisible="{Binding HasCompatibilities}">
-        <TextBlock Classes="section" Text="{l:Tr Hardware_Compatibility}" />
-        <TextBlock Classes="note" Text="{l:Tr Hardware_CompatibilityNote}" />
+        <TextBlock Classes="section" Text="{Binding CompatibilityTitle}" />
+        <TextBlock Classes="note" Text="{Binding CompatibilityNote}" />
         <ItemsControl ItemsSource="{Binding Compatibilities}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:CompatibilityRow">
@@ -59,7 +64,7 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <Button Content="{l:Tr Hardware_AddCompatibility}" Command="{Binding AddCompatibilityCommand}" />
+        <Button Content="{Binding AddCompatibilityLabel}" Command="{Binding AddCompatibilityCommand}" />
       </StackPanel>
       <StackPanel IsVisible="{Binding HasCompatiblePeripherals}">
         <TextBlock Classes="section" Text="{l:Tr Hardware_CompatiblePeripherals}" />
@@ -69,14 +74,20 @@
         <TextBlock Classes="section" Text="{l:Tr Software_Compatible}" />
         <ItemsControl Name="CompatibleSoftwareList" ItemsSource="{Binding CompatibleSoftware}" />
       </StackPanel>
+      <StackPanel IsVisible="{Binding HasRelatedWorks}">
+        <TextBlock Classes="section" Text="{l:Tr Work_Related}" />
+        <ItemsControl Name="RelatedWorksList" ItemsSource="{Binding RelatedWorks}" />
+      </StackPanel>
       <TextBlock Classes="section" Text="{l:Tr Hardware_Item}" />
       <UniformGrid Columns="2">
-        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Working}"><ComboBox SelectedItem="{Binding Working}" ItemsSource="{x:Static vm:HardwareEditorViewModel.WorkingStates}" /></HeaderedContentControl>
-        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Condition}"><ComboBox SelectedItem="{Binding Condition}" ItemsSource="{Binding Conditions}" /></HeaderedContentControl>
-        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Box}"><CheckBox Name="BoxCheck" IsChecked="{Binding HasOriginalBox}" Content="{l:Tr Hardware_HasBox}" /></HeaderedContentControl>
-        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_BoxCondition}" IsEnabled="{Binding HasOriginalBox}"><ComboBox SelectedItem="{Binding BoxCondition}" ItemsSource="{Binding Conditions}" /></HeaderedContentControl>
-        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Manual}"><CheckBox Name="ManualCheck" IsChecked="{Binding HasOriginalManual}" Content="{l:Tr Hardware_HasManual}" /></HeaderedContentControl>
-        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_ManualCondition}" IsEnabled="{Binding HasOriginalManual}"><ComboBox SelectedItem="{Binding ManualCondition}" ItemsSource="{Binding Conditions}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Work_Format}" IsVisible="{Binding IsWork}"><ComboBox Name="WorkFormatBox" SelectedItem="{Binding WorkFormat}" ItemsSource="{x:Static vm:HardwareEditorViewModel.WorkFormats}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Work_Complete}" IsVisible="{Binding IsWork}"><ComboBox SelectedItem="{Binding IsComplete}" ItemsSource="{x:Static vm:HardwareEditorViewModel.Completions}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Working}" IsVisible="{Binding !IsWork}"><ComboBox SelectedItem="{Binding Working}" ItemsSource="{x:Static vm:HardwareEditorViewModel.WorkingStates}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Condition}" IsVisible="{Binding ShowsCondition}"><ComboBox Name="ConditionBox" SelectedItem="{Binding Condition}" ItemsSource="{Binding Conditions}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Box}" IsVisible="{Binding !IsWork}"><CheckBox Name="BoxCheck" IsChecked="{Binding HasOriginalBox}" Content="{l:Tr Hardware_HasBox}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_BoxCondition}" IsVisible="{Binding !IsWork}" IsEnabled="{Binding HasOriginalBox}"><ComboBox SelectedItem="{Binding BoxCondition}" ItemsSource="{Binding Conditions}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Manual}" IsVisible="{Binding !IsWork}"><CheckBox Name="ManualCheck" IsChecked="{Binding HasOriginalManual}" Content="{l:Tr Hardware_HasManual}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_ManualCondition}" IsVisible="{Binding !IsWork}" IsEnabled="{Binding HasOriginalManual}"><ComboBox SelectedItem="{Binding ManualCondition}" ItemsSource="{Binding Conditions}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Keyboard}" IsVisible="{Binding IsDevice}"><ui:SuggestionBox Text="{Binding KeyboardLayout, Mode=TwoWay}" ItemsSource="{Binding KeyboardLayouts}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Software_Medium}" IsVisible="{Binding IsSoftware}"><ui:SuggestionBox Text="{Binding Medium, Mode=TwoWay}" ItemsSource="{Binding Suggestions.Media}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxListName}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Software_MediumCount}" IsVisible="{Binding IsSoftware}"><NumericUpDown Value="{Binding MediumCount}" Minimum="1" Maximum="{x:Static vm:HardwareEditorViewModel.MaxQuantity}" FormatString="0" ShowButtonSpinner="False" /></HeaderedContentControl>
@@ -89,10 +100,29 @@
         </HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Software_Version}" IsVisible="{Binding IsSoftware}"><TextBox Text="{Binding SoftwareVersion}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Software_Language}" IsVisible="{Binding IsSoftware}"><ui:SuggestionBox Text="{Binding SoftwareLanguage, Mode=TwoWay}" ItemsSource="{Binding SoftwareLanguages}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
-        <HeaderedContentControl Classes="field" Header="{Binding SerialLabel}"><TextBox Text="{Binding SerialNumber}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Rarity}"><ComboBox Name="RarityBox" SelectedItem="{Binding Rarity}" ItemsSource="{x:Static vm:HardwareEditorViewModel.Rarities}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{Binding SerialLabel}" IsVisible="{Binding !IsWork}"><TextBox Text="{Binding SerialNumber}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Owner}"><ui:SuggestionBox Text="{Binding Owner, Mode=TwoWay}" ItemsSource="{Binding Suggestions.Owners}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Location}"><ui:SuggestionBox Text="{Binding Location, Mode=TwoWay}" ItemsSource="{Binding Suggestions.Locations}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxListName}" /></HeaderedContentControl>
       </UniformGrid>
+      <HeaderedContentControl Classes="field" Header="{l:Tr Work_MissingParts}" IsVisible="{Binding ShowsMissingParts}"><TextBox Name="MissingPartsBox" Text="{Binding MissingParts}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxLongText}" AcceptsReturn="True" TextWrapping="Wrap" /></HeaderedContentControl>
+      <StackPanel IsVisible="{Binding IsWork}">
+        <HeaderedContentControl Classes="field" Header="{l:Tr Work_Languages}">
+          <ItemsControl Name="LanguagesList" ItemsSource="{Binding Languages}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel ItemSpacing="16" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:LanguageChoice">
+                <CheckBox IsChecked="{Binding IsChosen}" Content="{Binding Name}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Work_OtherLanguages}"><TextBox Text="{Binding OtherLanguages}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+      </StackPanel>
       <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Modifications}" IsVisible="{Binding IsDevice}"><TextBox Text="{Binding Modifications}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxLongText}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70" /></HeaderedContentControl>
       <StackPanel IsVisible="{Binding IsDevice}">
         <TextBlock Name="PowerSection" Classes="section" Text="{l:Tr Hardware_Power}" />
@@ -146,29 +176,31 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
       </StackPanel>
-      <TextBlock Classes="section" Text="{Binding AccessoriesTitle}" />
-      <ItemsControl ItemsSource="{Binding Accessories}">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:AccessoryRow">
-            <StackPanel Margin="0,0,0,8">
-              <Grid ColumnDefinitions="2*,80,Auto,1.5*,2*,Auto">
-                <HeaderedContentControl Grid.Column="0" Classes="field" Header="{l:Tr Hardware_AccessoryName}"><ui:SuggestionBox Text="{Binding Name, Mode=TwoWay}" ItemsSource="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).Suggestions.Accessories}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
-                <HeaderedContentControl Grid.Column="1" Classes="field" Header="{l:Tr Hardware_Quantity}"><NumericUpDown Value="{Binding Quantity}" Minimum="1" Maximum="{x:Static vm:HardwareEditorViewModel.MaxQuantity}" FormatString="0" ShowButtonSpinner="False" /></HeaderedContentControl>
-                <HeaderedContentControl Grid.Column="2" Classes="field" Header="{l:Tr Hardware_Present}"><CheckBox IsChecked="{Binding IsPresent}" /></HeaderedContentControl>
-                <HeaderedContentControl Grid.Column="3" Classes="field" Header="{l:Tr Hardware_Condition}"><ComboBox SelectedItem="{Binding Condition}" ItemsSource="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).Conditions}" IsEnabled="{Binding IsPresent}" /></HeaderedContentControl>
-                <HeaderedContentControl Grid.Column="4" Classes="field" Header="{l:Tr Hardware_Note}"><TextBox Text="{Binding Note}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxLongText}" /></HeaderedContentControl>
-                <Button Grid.Column="5" Content="{l:Tr Common_Remove}" Command="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).RemoveAccessoryCommand}" CommandParameter="{Binding}" VerticalAlignment="Bottom" Margin="0,0,0,12" />
-              </Grid>
-              <Grid ColumnDefinitions="*,*,*">
-                <HeaderedContentControl Grid.Column="0" Classes="field" Header="{l:Tr Hardware_Function}"><ui:SuggestionBox Text="{Binding Function, Mode=TwoWay}" ItemsSource="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).Suggestions.AccessoryFunctions}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
-                <HeaderedContentControl Grid.Column="1" Classes="field" Header="{l:Tr Hardware_Characteristics}"><TextBox Text="{Binding Characteristics}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxLongText}" PlaceholderText="{l:Tr Hardware_CharacteristicsHint}" /></HeaderedContentControl>
-                <HeaderedContentControl Grid.Column="2" Classes="field" Header="{l:Tr Hardware_UsedWith}"><ui:SuggestionBox Text="{Binding UsedWith, Mode=TwoWay}" ItemsSource="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).Suggestions.ModelNames}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
-              </Grid>
-            </StackPanel>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-      <Button Name="AddAccessoryButton" Content="{l:Tr Hardware_AddAccessory}" Command="{Binding AddAccessoryCommand}" />
+      <StackPanel IsVisible="{Binding !IsWork}">
+        <TextBlock Classes="section" Text="{Binding AccessoriesTitle}" />
+        <ItemsControl ItemsSource="{Binding Accessories}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:AccessoryRow">
+              <StackPanel Margin="0,0,0,8">
+                <Grid ColumnDefinitions="2*,80,Auto,1.5*,2*,Auto">
+                  <HeaderedContentControl Grid.Column="0" Classes="field" Header="{l:Tr Hardware_AccessoryName}"><ui:SuggestionBox Text="{Binding Name, Mode=TwoWay}" ItemsSource="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).Suggestions.Accessories}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+                  <HeaderedContentControl Grid.Column="1" Classes="field" Header="{l:Tr Hardware_Quantity}"><NumericUpDown Value="{Binding Quantity}" Minimum="1" Maximum="{x:Static vm:HardwareEditorViewModel.MaxQuantity}" FormatString="0" ShowButtonSpinner="False" /></HeaderedContentControl>
+                  <HeaderedContentControl Grid.Column="2" Classes="field" Header="{l:Tr Hardware_Present}"><CheckBox IsChecked="{Binding IsPresent}" /></HeaderedContentControl>
+                  <HeaderedContentControl Grid.Column="3" Classes="field" Header="{l:Tr Hardware_Condition}"><ComboBox SelectedItem="{Binding Condition}" ItemsSource="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).Conditions}" IsEnabled="{Binding IsPresent}" /></HeaderedContentControl>
+                  <HeaderedContentControl Grid.Column="4" Classes="field" Header="{l:Tr Hardware_Note}"><TextBox Text="{Binding Note}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxLongText}" /></HeaderedContentControl>
+                  <Button Grid.Column="5" Content="{l:Tr Common_Remove}" Command="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).RemoveAccessoryCommand}" CommandParameter="{Binding}" VerticalAlignment="Bottom" Margin="0,0,0,12" />
+                </Grid>
+                <Grid ColumnDefinitions="*,*,*">
+                  <HeaderedContentControl Grid.Column="0" Classes="field" Header="{l:Tr Hardware_Function}"><ui:SuggestionBox Text="{Binding Function, Mode=TwoWay}" ItemsSource="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).Suggestions.AccessoryFunctions}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+                  <HeaderedContentControl Grid.Column="1" Classes="field" Header="{l:Tr Hardware_Characteristics}"><TextBox Text="{Binding Characteristics}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxLongText}" PlaceholderText="{l:Tr Hardware_CharacteristicsHint}" /></HeaderedContentControl>
+                  <HeaderedContentControl Grid.Column="2" Classes="field" Header="{l:Tr Hardware_UsedWith}"><ui:SuggestionBox Text="{Binding UsedWith, Mode=TwoWay}" ItemsSource="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).Suggestions.ModelNames}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+                </Grid>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Name="AddAccessoryButton" Content="{l:Tr Hardware_AddAccessory}" Command="{Binding AddAccessoryCommand}" />
+      </StackPanel>
       <TextBlock Classes="section" Text="{l:Tr Hardware_Loans}" />
       <TextBlock Classes="note" Text="{l:Tr Hardware_LoansNote}" />
       <Button Content="{l:Tr Hardware_AddLoan}" Command="{Binding AddLoanCommand}" Margin="0,0,0,12" />

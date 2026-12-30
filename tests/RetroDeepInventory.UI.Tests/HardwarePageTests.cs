@@ -376,7 +376,7 @@ public sealed class HardwarePageTests : IDisposable
         });
         var main = (MainViewModel)window.DataContext!;
         await page.CreateRecordLabelCommand.ExecuteAsync(null);
-        Assert.Equal((4, 1), (main.SelectedTab, main.SelectedExchange));
+        Assert.Equal((5, 1), (main.SelectedTab, main.SelectedExchange));
         Assert.Equal("Amiga 500 · Commodore · 1987", Assert.Single(main.Labels.Rows, row => row.IsChosen).Text);
         Assert.Equal("Étiquettes choisies : 1", main.Labels.Count);
         await WaitUntilAsync(() => main.Labels.Rows.Count == 2);
@@ -405,7 +405,7 @@ public sealed class HardwarePageTests : IDisposable
             editor.Seller = "Camille";
         });
         var main = (MainViewModel)window.DataContext!;
-        main.SelectedTab = 4;
+        main.SelectedTab = 5;
         OpenDatabasePage(window);
         main.Export.ProtectCommand.Execute(null);
         window.UpdateLayout();
@@ -578,6 +578,56 @@ public sealed class HardwarePageTests : IDisposable
         main.SelectedTab = 1;
         await WaitUntilAsync(() => page.Editor is { HasCompatibleSoftware: true });
         Assert.Equal("Defender of the Crown", Assert.Single(page.Editor!.CompatibleSoftware));
+    }
+
+    [AvaloniaFact]
+    public async Task A_magazine_appears_on_its_machine()
+    {
+        var (window, page) = await OpenAsync();
+        var main = (MainViewModel)window.DataContext!;
+        await AddAsync(page, editor => editor.Name = "Amiga 500");
+        main.SelectedTab = 4;
+        await AddAsync(main.Works, editor =>
+        {
+            Assert.False(editor.ShowsMissingParts);
+            editor.Name = "Joystick";
+            editor.Manufacturer = "Commodore";
+            editor.WorkType = "Magazine";
+            editor.Edition = "N° 12";
+            editor.PageCount = 148;
+            editor.WorkFormat = HardwareEditorViewModel.WorkFormats[1];
+            editor.Condition = editor.Conditions[2];
+            editor.IsComplete = HardwareEditorViewModel.Completions[2];
+            Assert.True(editor.ShowsMissingParts);
+            editor.MissingParts = "Le poster central";
+            editor.Languages[0].IsChosen = true;
+            editor.OtherLanguages = "Breton";
+            editor.AddCompatibilityCommand.Execute(null);
+            editor.Compatibilities[0].Machine = "Amiga 500";
+        });
+        window.UpdateLayout();
+        Screenshot.Save(window, "ouvrage.png");
+        window.GetVisualDescendants().OfType<HardwareEditorView>().Single(view => view.IsEffectivelyVisible)
+            .GetVisualDescendants().OfType<ScrollViewer>().First().Offset = new Vector(0, 620);
+        window.UpdateLayout();
+        Screenshot.Save(window, "ouvrage-exemplaire.png");
+        var saved = main.Works.Editor!;
+        Assert.False(main.Works.HasUnsavedChanges);
+        Assert.Equal(("Le poster central", 148m), (saved.MissingParts, saved.PageCount));
+        Assert.True(saved.Languages[0].IsChosen && saved.Languages.Single(language => language.Name == "Breton").IsChosen);
+        Assert.Contains("N° 12", Assert.Single(main.Works.Items).Details, StringComparison.Ordinal);
+
+        saved.WorkFormat = HardwareEditorViewModel.WorkFormats[2];
+        Assert.False(saved.ShowsCondition);
+        saved.Languages[0].IsChosen = false;
+        Assert.True(main.Works.HasUnsavedChanges);
+        await main.Works.SaveCommand.ExecuteAsync(null);
+        await WaitUntilAsync(() => !main.Works.HasUnsavedChanges);
+        Assert.Null(main.Works.Editor!.Condition?.Value);
+
+        main.SelectedTab = 1;
+        await WaitUntilAsync(() => page.Editor is { HasRelatedWorks: true });
+        Assert.Contains("Joystick", Assert.Single(page.Editor!.RelatedWorks), StringComparison.Ordinal);
     }
 
     [AvaloniaFact]
@@ -819,11 +869,124 @@ public sealed class HardwarePageTests : IDisposable
         page.Table.Selected = page.Table.Rows.Single(row => (string?)row.Cells[TableColumn.Name] == "ZX81");
         grid.Focus();
         window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
-        await WaitUntilAsync(() => page.Editor?.Name == "ZX81" && page.Selected?.Title == "ZX81");
-        Assert.False(page.ShowsTable);
+        await WaitUntilAsync(() => page.Editor?.Name == "ZX81" && page.IsEditingRow);
+        Assert.True(page.ShowsTable);
 
         DataGridColumnHeader Header(TableColumn column) => grid.GetVisualDescendants().OfType<DataGridColumnHeader>()
             .Single(item => item.Content as string == TableLabels.ColumnLabel(column, HardwareKind.Machine));
+    }
+
+    [AvaloniaFact]
+    public async Task The_selected_row_is_edited_beside_the_list()
+    {
+        var (window, page) = await OpenAsync();
+        foreach (var name in new[] { "Amiga 500", "Commodore 64", "ZX81" })
+        {
+            await AddAsync(page, editor => editor.Name = name);
+        }
+
+        page.ShowsTable = true;
+        await WaitUntilAsync(() => page.Table.Rows.Count == 3);
+        Assert.False(page.ShowsPane);
+        Assert.False(page.EditRowCommand.CanExecute(null));
+
+        Select("Commodore 64");
+        Assert.False(page.ShowsPane);
+        await page.EditRowCommand.ExecuteAsync(null);
+        Assert.True(page is { ShowsTable: true, ShowsPane: true, Editor.Name: "Commodore 64" });
+
+        // Une autre ligne remplace la fiche, sauf pendant une saisie.
+        Select("ZX81");
+        await WaitUntilAsync(() => page.Editor?.Name == "ZX81");
+        page.Editor!.Location = "Grenier";
+        window.UpdateLayout();
+        var grid = window.GetVisualDescendants().OfType<DataGrid>().Single(grid => grid.IsEffectivelyVisible);
+        Assert.False(grid.IsEffectivelyEnabled);
+        Assert.False(page.CloseRowCommand.CanExecute(null));
+        Screenshot.Save(window, "liste-modifier.png");
+
+        await page.SaveCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Get("Hardware_Saved"), page.Message);
+        Assert.True(page is { ShowsTable: true, IsEditingRow: true, Editor.Name: "ZX81" });
+        Assert.Equal("Grenier", page.Table.Selected?.Cells[TableColumn.Location]);
+        Assert.True(grid.IsEffectivelyEnabled);
+
+        page.CloseRowCommand.Execute(null);
+        window.UpdateLayout();
+        Assert.False(page.ShowsPane);
+        Assert.True(grid.Bounds.Width > 1000);
+
+        // Un objet supprimé referme sa fiche.
+        await page.EditRowCommand.ExecuteAsync(null);
+        page.AskDeleteCommand.Execute(null);
+        await page.ConfirmCommand.ExecuteAsync(null);
+        await WaitUntilAsync(() => page.Table.Rows.Count == 2 && !page.IsEditingRow);
+        Assert.Equal(Texts.Get("Hardware_Deleted"), page.Message);
+
+        // La vue Fiches montre l'objet modifié en dernier.
+        Select("Amiga 500");
+        await page.EditRowCommand.ExecuteAsync(null);
+        page.ShowsTable = false;
+        await WaitUntilAsync(() => page.Selected?.Title == "Amiga 500");
+        Assert.False(page.IsEditingRow);
+
+        void Select(string name) =>
+            page.Table.Selected = page.Table.Rows.Single(row => (string?)row.Cells[TableColumn.Name] == name);
+    }
+
+    [AvaloniaFact]
+    public async Task The_list_shows_the_main_photo_first_when_chosen()
+    {
+        var (window, page) = await OpenAsync();
+        await AddAsync(page, editor => editor.Name = "Amiga 500");
+        await page.CreateCommand.ExecuteAsync(null);
+        page.Editor!.Name = "ZX81";
+        _platform.FilesToPick = [Photo("face.png")];
+        await page.AddPhotosCommand.ExecuteAsync(null);
+        await page.SaveCommand.ExecuteAsync(null);
+
+        page.ShowsTable = true;
+        await WaitUntilAsync(() => page.Table.Rows.Count == 2);
+        window.UpdateLayout();
+        var grid = window.GetVisualDescendants().OfType<DataGrid>().Single(grid => grid.IsEffectivelyVisible);
+        Assert.False(page.Table.ShowsPhoto);
+        Assert.DoesNotContain(grid.Columns, column => column is DataGridTemplateColumn);
+        var columns = page.Table.Columns;
+
+        page.Table.ShowsPhoto = true;
+        window.UpdateLayout();
+        Assert.IsType<DataGridTemplateColumn>(grid.Columns[0]);
+        await WaitUntilAsync(() => PhotoOf("ZX81").Source is not null);
+        Assert.Null(PhotoOf("Amiga 500").Source);
+        Screenshot.Save(window, "liste-photo.png");
+
+        // Une colonne glissée tout à gauche reste derrière la photo.
+        var header = grid.GetVisualDescendants().OfType<DataGridColumnHeader>()
+            .Single(item => item.Content as string == TableLabels.ColumnLabel(TableColumn.Year, HardwareKind.Machine));
+        var start = header.TranslatePoint(new Point(header.Bounds.Width / 2, header.Bounds.Height / 2), window)!.Value;
+        var end = grid.TranslatePoint(new Point(5, header.Bounds.Height / 2), window)!.Value;
+        window.MouseMove(start);
+        window.MouseDown(start, MouseButton.Left);
+        window.MouseMove(start - new Point(30, 0), RawInputModifiers.LeftMouseButton);
+        window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+        window.MouseUp(end, MouseButton.Left);
+        window.UpdateLayout();
+        Assert.Equal(0, grid.Columns.Single(column => column is DataGridTemplateColumn).DisplayIndex);
+        Assert.Equal(columns.Count, page.Table.Columns.Count);
+
+        var reopened = new HardwareTableViewModel(
+            HardwareKind.Machine, _services.GetRequiredService<ITableExchange>(), _services.GetRequiredService<IPreferences>());
+        Assert.True(reopened.ShowsPhoto);
+        Assert.Equal(page.Table.Columns, reopened.Columns);
+
+        page.Table.ResetColumnsCommand.Execute(null);
+        window.UpdateLayout();
+        Assert.False(page.Table.ShowsPhoto);
+        Assert.Equal(columns, page.Table.Columns);
+        Assert.DoesNotContain(grid.Columns, column => column is DataGridTemplateColumn);
+
+        Image PhotoOf(string name) => grid.GetVisualDescendants().OfType<Image>()
+            .Single(image => image.IsEffectivelyVisible && image.DataContext is TableRow row && (string?)row.Cells[TableColumn.Name] == name);
     }
 
     [AvaloniaFact]
@@ -877,7 +1040,7 @@ public sealed class HardwarePageTests : IDisposable
             editor.Seller = "Camille";
         });
         var tables = main.Tables;
-        main.SelectedTab = 4;
+        main.SelectedTab = 5;
         window.UpdateLayout();
         Screenshot.Save(window, "tableaux.png");
 
@@ -936,7 +1099,7 @@ public sealed class HardwarePageTests : IDisposable
         _platform.PathToPick = Path.Combine(_folder, "photos");
         await main.Collection.MoveFilesCommand.ExecuteAsync(null);
         Assert.Equal(_platform.PathToPick, main.Collection.Paths.Files);
-        main.SelectedTab = 5;
+        main.SelectedTab = 6;
         main.SelectedSettings = 3;
         window.UpdateLayout();
         Screenshot.Save(window, "emplacements.png");
@@ -947,7 +1110,7 @@ public sealed class HardwarePageTests : IDisposable
     {
         var (window, _) = await OpenAsync();
         var main = _services.GetRequiredService<MainViewModel>();
-        main.SelectedTab = 5;
+        main.SelectedTab = 6;
         main.SelectedSettings = 5;
         main.Server.NewName = "Visiteur";
         main.Server.NewRole = main.Server.Roles[1];
@@ -1101,7 +1264,7 @@ public sealed class HardwarePageTests : IDisposable
         {
             foreach (var (format, expected) in new[] { ("MM/dd/yyyy", "05/06/2019"), ("yyyy-MM-dd", "2019-05-06"), ("dd/MM/yyyy", "06/05/2019"), (null, "06.05.2019") })
             {
-                main.SelectedTab = 5;
+                main.SelectedTab = 6;
                 Dispatcher.UIThread.RunJobs();
                 main.Settings.DateFormat = SettingsViewModel.DateFormatChoices.Single(choice => choice.Value == format);
                 main.SelectedTab = records;
@@ -1143,7 +1306,7 @@ public sealed class HardwarePageTests : IDisposable
         Assert.Equal(Texts.Get("Import_WrongPassword"), main.Import.Message);
         main.Import.Password = "une phrase assez longue";
         await main.Import.VerifyCommand.ExecuteAsync(null);
-        Assert.Equal(Texts.Format("Import_Confirm", 1, 0, 0), main.Import.Question);
+        Assert.Equal(Texts.Format("Import_Confirm", 1, 0, 0, 0), main.Import.Question);
         Assert.Equal(2, page.Items.Count);
         main.Dispose();
         await main.Import.ReplaceCommand.ExecuteAsync(null);
@@ -1151,7 +1314,7 @@ public sealed class HardwarePageTests : IDisposable
         await main.Import.ChooseCommand.ExecuteAsync(null);
         main.Import.Password = "une phrase assez longue";
         await main.Import.VerifyCommand.ExecuteAsync(null);
-        main.SelectedTab = 4;
+        main.SelectedTab = 5;
         OpenDatabasePage(window);
         window.UpdateLayout();
         Screenshot.Save(window, "import.png");
@@ -1303,6 +1466,7 @@ public sealed class HardwarePageTests : IDisposable
         editor.Processor = "Motorola 68000";
         editor.Memory = "512 Ko";
         editor.Working = HardwareEditorViewModel.WorkingStates[1];
+        editor.Rarity = HardwareEditorViewModel.Rarities.Single(choice => choice.Label == "Très rare");
         editor.Condition = editor.Conditions[3];
         editor.HasOriginalBox = true;
         editor.BoxCondition = editor.Conditions[5];
@@ -1351,7 +1515,7 @@ public sealed class HardwarePageTests : IDisposable
         var main = (MainViewModel)window.DataContext!;
         var settings = _services.GetRequiredService<AppSettings>();
         var search = main.Settings.WebSearch;
-        (main.SelectedTab, main.SelectedSettings, search.Input) = (5, 1, "tvly-essai");
+        (main.SelectedTab, main.SelectedSettings, search.Input) = (6, 1, "tvly-essai");
         Assert.False(search.SaveCommand.CanExecute(null));
         search.HasAccepted = true;
         Assert.True(search.SaveCommand.CanExecute(null));
@@ -1404,7 +1568,7 @@ public sealed class HardwarePageTests : IDisposable
         var (window, _) = await OpenAsync();
         var main = (MainViewModel)window.DataContext!;
         var settings = _services.GetRequiredService<AppSettings>();
-        (main.SelectedTab, main.SelectedSettings) = (5, 1);
+        (main.SelectedTab, main.SelectedSettings) = (6, 1);
         var prompts = main.Settings.Prompts;
         prompts.Prompt = PromptsViewModel.Prompts.Single(choice => choice.Value == AiPrompt.Fill);
         Assert.False(prompts.SaveCommand.CanExecute(null));
@@ -1439,7 +1603,7 @@ public sealed class HardwarePageTests : IDisposable
         var (window, _) = await OpenAsync();
         var main = (MainViewModel)window.DataContext!;
         var settings = _services.GetRequiredService<AppSettings>();
-        (main.SelectedTab, main.SelectedSettings) = (5, 1);
+        (main.SelectedTab, main.SelectedSettings) = (6, 1);
         window.UpdateLayout();
         var models = main.Settings.Embedded;
         Assert.True(main.Settings.IsEmbedded);
@@ -1469,7 +1633,7 @@ public sealed class HardwarePageTests : IDisposable
         {
             main.SelectedTab = 1;
             library.LastPlacement = new ModelPlacement("essai.gguf", card, layers, 43);
-            (main.SelectedTab, main.SelectedSettings) = (5, 1);
+            (main.SelectedTab, main.SelectedSettings) = (6, 1);
             window.UpdateLayout();
             Assert.Contains(expected, window.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Name == "PlacementText").Text, StringComparison.Ordinal);
         }

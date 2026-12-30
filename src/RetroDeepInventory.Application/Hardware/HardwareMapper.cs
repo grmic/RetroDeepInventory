@@ -19,6 +19,11 @@ internal static class HardwareMapper
         SoftwareType = model.SoftwareType?.Name,
         SoftwareGenre = model.SoftwareGenre?.Name,
         Platform = model.Platform?.Name,
+        WorkType = model.WorkType?.Name,
+        Authors = model.Authors,
+        Edition = model.Edition,
+        PageCount = model.PageCount,
+        Dimensions = model.Dimensions,
         Connector = model.Connector,
         Processor = model.Processor,
         Memory = model.Memory,
@@ -49,9 +54,14 @@ internal static class HardwareMapper
         IsMegaRom = item.IsMegaRom,
         SoftwareVersion = item.SoftwareVersion,
         SoftwareLanguage = item.SoftwareLanguage,
+        WorkFormat = item.WorkFormat,
+        IsComplete = item.IsComplete,
+        MissingParts = item.MissingParts,
+        Languages = item.Languages,
         SerialNumber = item.SerialNumber,
         Owner = item.Owner,
         Working = item.Working,
+        Rarity = item.Rarity,
         ConditionId = item.ConditionId,
         HasOriginalBox = item.HasOriginalBox,
         BoxConditionId = item.BoxConditionId,
@@ -98,10 +108,10 @@ internal static class HardwareMapper
 
     public static void Apply(
         HardwareDraft draft, HardwareModel model, Guid? manufacturerId, Func<string?, Guid?> findFamily, Guid? categoryId, Guid? peripheralTypeId,
-        Guid? softwareTypeId, Guid? softwareGenreId, Guid? platformId)
+        Guid? softwareTypeId, Guid? softwareGenreId, Guid? platformId, Guid? workTypeId)
     {
         model.Name = draft.Name!.Trim();
-        model.NormalizedKey = ReferenceEntry.Normalize(draft.Name);
+        model.NormalizedKey = HardwareModel.KeyOf(draft.Kind, draft.Name, draft.Edition);
         model.Manufacturer = null;
         model.ManufacturerId = manufacturerId;
         model.Year = draft.Year;
@@ -117,6 +127,13 @@ internal static class HardwareMapper
         model.SoftwareGenreId = softwareGenreId;
         model.Platform = null;
         model.PlatformId = platformId;
+        var isWork = draft.Kind == HardwareKind.Work;
+        model.WorkType = null;
+        model.WorkTypeId = workTypeId;
+        model.Authors = isWork ? Clean(draft.Authors) : null;
+        model.Edition = isWork ? Clean(draft.Edition) : null;
+        model.PageCount = isWork ? draft.PageCount : null;
+        model.Dimensions = isWork ? Clean(draft.Dimensions) : null;
         model.Connector = draft.Kind == HardwareKind.Peripheral ? Clean(draft.Connector) : null;
         model.Processor = Clean(draft.Processor);
         model.Memory = Clean(draft.Memory);
@@ -156,6 +173,7 @@ internal static class HardwareMapper
         Dictionary<Guid, StoredFile> newFiles)
     {
         var isSoftware = draft.Kind == HardwareKind.Software;
+        var isWork = draft.Kind == HardwareKind.Work;
         var item = new HardwareItem
         {
             Id = existing?.Id ?? Guid.CreateVersion7(),
@@ -175,10 +193,17 @@ internal static class HardwareMapper
             IsMegaRom = draft.IsMegaRom,
             SoftwareVersion = isSoftware ? Clean(draft.SoftwareVersion) : null,
             SoftwareLanguage = isSoftware ? Clean(draft.SoftwareLanguage) : null,
+            WorkFormat = isWork ? draft.WorkFormat : null,
+            IsComplete = isWork ? draft.IsComplete : null,
+            MissingParts = isWork && draft.IsComplete == false ? Clean(draft.MissingParts) : null,
+            Languages = isWork ? WorkLanguages.Join([draft.Languages]) : null,
             SerialNumber = Clean(draft.SerialNumber),
             Owner = Clean(draft.Owner),
             Working = draft.Working,
-            ConditionId = draft.ConditionId,
+            Rarity = draft.Rarity,
+
+            // Un fichier ne s'use pas.
+            ConditionId = isWork && draft.WorkFormat == WorkFormat.Digital ? null : draft.ConditionId,
             HasOriginalBox = draft.HasOriginalBox,
             BoxConditionId = draft.HasOriginalBox ? draft.BoxConditionId : null,
             HasOriginalManual = draft.HasOriginalManual,

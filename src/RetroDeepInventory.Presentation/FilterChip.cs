@@ -30,6 +30,7 @@ public sealed record FilterChip(string Label, HardwareFilter Without)
         {
             HardwareKind.Machine => TableColumn.Category,
             HardwareKind.Peripheral => TableColumn.PeripheralType,
+            HardwareKind.Work => TableColumn.WorkType,
             _ => TableColumn.SoftwareType,
         };
         AddValue(kind == HardwareKind.Software ? TableColumn.Platform : TableColumn.Family, filter.Family, filter with { Family = null });

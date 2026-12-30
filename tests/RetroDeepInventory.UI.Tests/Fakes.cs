@@ -199,6 +199,9 @@ internal sealed class NoTables : ITableExchange
         HardwareKind kind, HardwareFilter filter, bool includesSold, TableTexts texts, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<TableRow>>([]);
 
+    public Task<byte[]?> ReadPhotoAsync(TableRow row, int maxSide, CancellationToken cancellationToken) =>
+        Task.FromResult<byte[]?>(null);
+
     public Task WriteRecordAsync(Stream destination, RecordRequest request, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 

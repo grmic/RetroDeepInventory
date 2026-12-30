@@ -3,10 +3,12 @@ using System.ComponentModel;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Presentation;
@@ -15,6 +17,10 @@ namespace RetroDeepInventory.UI.Hardware;
 
 public sealed partial class HardwareTableView : UserControl
 {
+    private const double PhotoWidth = 72;
+    private const double PhotoHeight = 54;
+    private const double PhotoMargin = 4;
+
     private HardwareTableViewModel? _table;
     private bool _isKeepingLayout;
 
@@ -34,7 +40,7 @@ public sealed partial class HardwareTableView : UserControl
     }
 
     /// <summary>Double-clic ou touche Entrée sur une ligne.</summary>
-    public event EventHandler<TableRow>? OpenRequested;
+    public event EventHandler? OpenRequested;
 
     protected override void OnDataContextChanged(EventArgs e)
     {
@@ -47,9 +53,21 @@ public sealed partial class HardwareTableView : UserControl
 
     private void OnTablePropertyChanged(object? sender, PropertyChangedEventArgs change)
     {
-        if (change.PropertyName == nameof(HardwareTableViewModel.Columns) && !_isKeepingLayout)
+        if (change.PropertyName is nameof(HardwareTableViewModel.Columns) or nameof(HardwareTableViewModel.ShowsPhoto) && !_isKeepingLayout)
         {
             ShowColumns();
+        }
+
+        // Après un enregistrement, la liste est relue : la ligne choisie reste à l'écran.
+        if (change.PropertyName == nameof(HardwareTableViewModel.Selected) && _table?.Selected is { } row)
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (ReferenceEquals(_table?.Selected, row))
+                {
+                    Grid.ScrollIntoView(row, null);
+                }
+            });
         }
     }
 
@@ -64,15 +82,25 @@ public sealed partial class HardwareTableView : UserControl
 
     private void RequestOpen()
     {
-        if (_table?.Selected is { } row)
+        if (_table?.Selected is not null)
         {
-            OpenRequested?.Invoke(this, row);
+            OpenRequested?.Invoke(this, EventArgs.Empty);
         }
     }
 
     private void ShowColumns()
     {
         Grid.Columns.Clear();
+        var showsPhoto = _table is { ShowsPhoto: true };
+
+        // Figée, la photo reste devant : aucune colonne ne peut être glissée avant elle.
+        Grid.FrozenColumnCount = showsPhoto ? 1 : 0;
+        Grid.RowHeight = showsPhoto ? PhotoHeight + (2 * PhotoMargin) : double.NaN;
+        if (showsPhoto)
+        {
+            Grid.Columns.Add(CreatePhotoColumn(_table!));
+        }
+
         foreach (var column in _table?.Columns ?? [])
         {
             Grid.Columns.Add(new DataGridTextColumn
@@ -88,12 +116,45 @@ public sealed partial class HardwareTableView : UserControl
         }
     }
 
+    private static DataGridTemplateColumn CreatePhotoColumn(HardwareTableViewModel table) => new()
+    {
+        Header = Texts.Get("Table_Photo"),
+        CanUserSort = false,
+        CanUserReorder = false,
+        CanUserResize = false,
+        Width = new DataGridLength(PhotoWidth + (2 * PhotoMargin)),
+        CellTemplate = new FuncDataTemplate<TableRow>((_, _) => new RowPhoto(table)
+        {
+            Width = PhotoWidth,
+            Height = PhotoHeight,
+            Margin = new Thickness(PhotoMargin),
+        }),
+    };
+
     private void KeepLayout()
     {
         _isKeepingLayout = true;
-        _table?.KeepLayout(Grid.Columns.OrderBy(column => column.DisplayIndex)
+        _table?.KeepLayout(Grid.Columns.Where(column => column.Tag is TableColumn).OrderBy(column => column.DisplayIndex)
             .Select(column => ((TableColumn)column.Tag!, column.ActualWidth)));
         _isKeepingLayout = false;
+    }
+
+    /// <summary>Photo de la ligne. La grille réutilise ses lignes : la photo suit la fiche montrée.</summary>
+    private sealed class RowPhoto(HardwareTableViewModel table) : Image
+    {
+        protected override async void OnDataContextChanged(EventArgs e)
+        {
+            base.OnDataContextChanged(e);
+            Source = null;
+            if (DataContext is TableRow row)
+            {
+                var photo = await table.FindPhotoAsync(row);
+                if (ReferenceEquals(DataContext, row))
+                {
+                    Source = photo;
+                }
+            }
+        }
     }
 
     private sealed class CellText(TableColumn column) : IValueConverter
@@ -107,7 +168,7 @@ public sealed partial class HardwareTableView : UserControl
 
     private sealed class CellComparer(TableColumn column) : IComparer
     {
-        public int Compare(object? x, object? y) => TableCells.Order.Compare(Read(x), Read(y));
+        public int Compare(object? x, object? y) => TableCells.OrderOf(column).Compare(Read(x), Read(y));
 
         private object? Read(object? row) => (row as TableRow)?.Cells.GetValueOrDefault(column);
     }

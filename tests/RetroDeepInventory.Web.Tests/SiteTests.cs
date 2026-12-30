@@ -226,9 +226,9 @@ public sealed class SiteTests : IAsyncLifetime
     public async Task The_list_view_is_kept_sorted_and_has_chosen_columns()
     {
         await _site.StartAsync();
-        foreach (var (name, year) in new[] { ("Amiga 500", 1987), ("ZX81", 1981), ("MO5", 1984) })
+        foreach (var (name, year, rarity) in new[] { ("Amiga 500", 1987, Rarity.No), ("ZX81", 1981, Rarity.VeryRare), ("MO5", 1984, Rarity.Unobtainable) })
         {
-            await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = name, Year = year, Processor = $"Puce {year}" });
+            await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = name, Year = year, Processor = $"Puce {year}", Rarity = rarity });
         }
 
         using var browser = await _site.SignInAsync("Zem");
@@ -245,10 +245,41 @@ public sealed class SiteTests : IAsyncLifetime
         Assert.DoesNotContain("Puce", await browser.ReadAsync("/machines"), StringComparison.Ordinal);
         await browser.PostAsync("/machines", "/affichage", ("genre", "Machine"), ("colonnes", "Processor"), ("colonnes", "inconnue"));
         Assert.Contains("Puce 1984", await browser.ReadAsync("/machines"), StringComparison.Ordinal);
+        await browser.PostAsync("/machines", "/affichage", ("genre", "Machine"), ("colonnes", "Rarity"));
+        Assert.Contains("Très rare", await browser.ReadAsync("/machines"), StringComparison.Ordinal);
+        Assert.Equal(["MO5", "ZX81", "Amiga 500"], await NamesAsync("/machines?tri=-Rarity"));
         await browser.PostAsync("/machines", "/affichage", ("genre", "Machine"), ("defaut", "1"));
         Assert.DoesNotContain("Puce", await browser.ReadAsync("/machines"), StringComparison.Ordinal);
         await browser.PostAsync("/machines", "/affichage", ("vue", "fiches"));
         Assert.DoesNotContain("<table", await browser.ReadAsync("/machines"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_list_view_shows_the_main_photo_first_when_chosen()
+    {
+        await _site.StartAsync();
+        await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "ZX81" });
+        var main = new AttachmentDraft(Guid.CreateVersion7(), AttachmentKind.Photo, "face.png", true, null, Source("face.png", Picture()));
+        var other = new AttachmentDraft(Guid.CreateVersion7(), AttachmentKind.Photo, "dos.png", false, null, Source("dos.png", Picture()));
+        var id = await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "Amiga 500", Attachments = [other, main] });
+
+        using var browser = await _site.SignInAsync("Visiteur");
+        await browser.PostAsync("/machines", "/affichage", ("vue", "liste"));
+        Assert.DoesNotContain("<img", await TableAsync(), StringComparison.Ordinal);
+
+        await browser.PostAsync("/machines", "/affichage", ("genre", "Machine"), ("colonnes", "Photo"), ("colonnes", "Processor"));
+        var table = await TableAsync();
+        Assert.Equal(1, table.Split("<img").Length - 1);
+        Assert.Contains($"/fiche/{id}/photo/{main.Id}?mini=true", table, StringComparison.Ordinal);
+        Assert.True(table.IndexOf("class=\"photo\"", StringComparison.Ordinal) < table.IndexOf("tri=-Name", StringComparison.Ordinal));
+        Assert.Contains("tri=Processor", table, StringComparison.Ordinal);
+        Assert.DoesNotContain("tri=Photo", table, StringComparison.Ordinal);
+
+        await browser.PostAsync("/machines", "/affichage", ("genre", "Machine"), ("defaut", "1"));
+        Assert.DoesNotContain("<img", await TableAsync(), StringComparison.Ordinal);
+
+        async Task<string> TableAsync() =>
+            new AngleSharp.Html.Parser.HtmlParser().ParseDocument(await browser.ReadAsync("/machines")).QuerySelector("table")!.OuterHtml;
     }
 
     [Fact]

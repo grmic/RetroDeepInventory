@@ -2,6 +2,7 @@
 @page "/machines"
 @page "/peripheriques"
 @page "/logiciels"
+@page "/ouvrages"
 @inject ICollectionReader Reader
 @inject AiDesk Desk
 <PageTitle>@TableLabels.TitleOf(_kind)</PageTitle>
@@ -56,6 +57,7 @@
         <input type="hidden" name="retour" value="@Address" />
         <input type="hidden" name="genre" value="@_kind" />
         <div class="fields">
+          <label class="check"><input type="checkbox" name="colonnes" value="@ListView.Photo" checked="@_showsPhoto" />@Texts.Get("Table_Photo")</label>
           @foreach (var column in _possible)
           {
             <label class="check"><input type="checkbox" name="colonnes" value="@column" checked="@_columns.Contains(column)" />@LabelOf(column)</label>
@@ -119,6 +121,10 @@ else
     <table>
       <thead>
         <tr>
+          @if (_showsPhoto)
+          {
+            <th scope="col" class="photo">@Texts.Get("Table_Photo")</th>
+          }
           @foreach (var column in _columns)
           {
             <th scope="col" aria-sort="@(column != _sort ? null : _isDescending ? "descending" : "ascending")"><a href="@SortAddress(column)">@LabelOf(column)</a></th>
@@ -129,6 +135,15 @@ else
         @foreach (var row in _rows.Take(_shown))
         {
           <tr>
+            @if (_showsPhoto)
+            {
+              <td class="photo">
+                @if (row.MainPhotoId is { } photo)
+                {
+                  <a href="/fiche/@row.Id" tabindex="-1" aria-hidden="true"><img src="/fiche/@row.Id/photo/@photo?mini=true" alt="" loading="lazy" width="72" height="54" /></a>
+                }
+              </td>
+            }
             <th scope="row"><a href="/fiche/@row.Id">@TableCells.Write(row.Cells[TableColumn.Name])</a></th>
             @foreach (var column in _columns.Skip(1))
             {
@@ -175,6 +190,7 @@ else
   private int _shown;
   private int _count;
   private bool _showsTable;
+  private bool _showsPhoto;
   private bool _isDescending;
   private TableColumn _sort;
   private IReadOnlyList<HardwareSummary> _items = [];
@@ -185,6 +201,7 @@ else
   internal static readonly IReadOnlyList<(HardwareKind Kind, string Path)> Paths =
   [
     (HardwareKind.Machine, "/machines"), (HardwareKind.Peripheral, "/peripheriques"), (HardwareKind.Software, "/logiciels"),
+    (HardwareKind.Work, "/ouvrages"),
   ];
 
   [CascadingParameter]
@@ -250,6 +267,7 @@ else
 
     _possible = [.. ListView.ColumnsFor(_kind, seesPersonalData).Skip(1)];
     _columns = ListView.Chosen(Context, _kind, seesPersonalData);
+    _showsPhoto = ListView.ShowsPhoto(Context, _kind);
     (_sort, _isDescending) = ListView.SortOf(Sort, _columns);
     var rows = await Reader.ListAsync(_kind, _filter, includesSold, seesPersonalData, TableLabels.For(_kind), Context.RequestAborted);
     _rows = ListView.Arrange(rows, Sort, _columns);
@@ -260,7 +278,7 @@ else
   {
     item.IsSold ? Texts.Get("Hardware_Sold") : null,
     item.LentTo is null ? null : Texts.Format("Hardware_LentTo", item.LentTo),
-    item.Manufacturer, item.Category, item.Genre, item.WorksWith, item.Medium, item.Condition,
+    item.Manufacturer, item.Category, item.Edition, item.Genre, item.WorksWith, item.Medium, item.Condition,
     item.Working == WorkingState.Unknown ? null : HardwareLabels.WorkingLabel(item.Working),
   }.Where(text => !string.IsNullOrEmpty(text)));
 }

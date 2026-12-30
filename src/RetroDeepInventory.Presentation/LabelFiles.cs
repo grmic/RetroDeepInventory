@@ -14,11 +14,11 @@ public static class LabelFiles
         return new Label(row.Cells[TableColumn.Name] as string ?? string.Empty, DetailOf(row), new Uri(server, $"/fiche/{row.Id}"));
     }
 
-    /// <summary>Fabricant, plate-forme d'un logiciel et année. Aucune donnée personnelle.</summary>
+    /// <summary>Édition d'un ouvrage, fabricant ou éditeur, plate-forme d'un logiciel et année. Aucune donnée personnelle.</summary>
     public static string? DetailOf(TableRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        return string.Join(" · ", new[] { TableColumn.Manufacturer, TableColumn.Platform, TableColumn.Year }
+        return string.Join(" · ", new[] { TableColumn.Edition, TableColumn.Manufacturer, TableColumn.Platform, TableColumn.Year }
             .Select(column => Convert.ToString(row.Cells.GetValueOrDefault(column), CultureInfo.CurrentCulture))
             .Where(text => !string.IsNullOrWhiteSpace(text)));
     }

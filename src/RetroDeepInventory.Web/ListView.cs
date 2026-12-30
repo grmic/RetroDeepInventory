@@ -12,6 +12,10 @@ internal static class ListView
     public const string Table = "liste";
     public const string Cards = "fiches";
     public const string Sort = "tri";
+
+    /// <summary>Case de la photo principale. Ce n'est pas une donnée de la fiche : elle ne se trie pas.</summary>
+    public const string Photo = "Photo";
+
     private const string ViewCookie = "__Host-vue";
     private const char Separator = '.';
 
@@ -40,6 +44,10 @@ internal static class ListView
         return [.. known.Where(column => column == TableColumn.Name || (kept ?? [.. TableColumns.Usual(kind)]).Contains(column))];
     }
 
+    /// <summary>Photo principale devant le nom, si elle est choisie.</summary>
+    public static bool ShowsPhoto(HttpContext context, HardwareKind kind) =>
+        context.Request.Cookies[ColumnCookie(kind)]?.Split(Separator).Contains(Photo) == true;
+
     /// <summary>Colonne de tri demandée et son sens. Une colonne inconnue ou cachée donne le nom.</summary>
     public static (TableColumn Column, bool IsDescending) SortOf(string? text, IReadOnlyList<TableColumn> columns) =>
         (Enum.TryParse<TableColumn>(text?.TrimStart('-'), out var column) && columns.Contains(column) ? column : TableColumn.Name, text is ['-', ..]);
@@ -47,7 +55,7 @@ internal static class ListView
     public static IReadOnlyList<TableRow> Arrange(IReadOnlyList<TableRow> rows, string? sort, IReadOnlyList<TableColumn> columns)
     {
         var (column, isDescending) = SortOf(sort, columns);
-        return [.. isDescending ? rows.OrderByDescending(row => row.Cells[column], TableCells.Order) : rows.OrderBy(row => row.Cells[column], TableCells.Order)];
+        return [.. isDescending ? rows.OrderByDescending(row => row.Cells[column], TableCells.OrderOf(column)) : rows.OrderBy(row => row.Cells[column], TableCells.OrderOf(column))];
     }
 
     public static void Keep(HttpContext context, IFormCollection form)
@@ -69,7 +77,9 @@ internal static class ListView
             return;
         }
 
-        var chosen = TableColumns.For(kind).Where(column => form["colonnes"].Contains(column.ToString())).Prepend(TableColumn.Name).Distinct();
+        var chosen = TableColumns.For(kind).Where(column => form["colonnes"].Contains(column.ToString())).Prepend(TableColumn.Name).Distinct()
+            .Select(column => column.ToString());
+        chosen = form["colonnes"].Contains(Photo) ? chosen.Prepend(Photo) : chosen;
         context.Response.Cookies.Append(ColumnCookie(kind), string.Join(Separator, chosen), Lasting);
     }
 

@@ -49,6 +49,10 @@ public static class StarterLists
 
     public static IReadOnlyList<string> SoftwareGenres => AppLanguage.IsEnglish ? GenreNames.English : GenreNames.French;
 
+    public static IReadOnlyList<string> WorkTypes => AppLanguage.IsEnglish
+        ? ["Book", "Catalogue", "Data sheet", "Document", "Magazine", "Manual", "Poster", "Schematic"]
+        : ["Catalogue", "Document", "Fiche technique", "Livre", "Magazine", "Manuel", "Poster", "Schéma"];
+
     public static IReadOnlyList<string> Platforms =>
     [
         "Acorn Electron", "Amiga", "Amstrad CPC", "Amstrad PCW", "Apple II", "Atari 2600", AppLanguage.IsEnglish ? "Atari 8-bit" : "Atari 8 bits",

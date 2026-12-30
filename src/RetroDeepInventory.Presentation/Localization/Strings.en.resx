@@ -300,6 +300,24 @@
   <data name="Hardware_Notes" xml:space="preserve">
     <value>Notes</value>
   </data>
+  <data name="Hardware_Rarity" xml:space="preserve">
+    <value>Rarity</value>
+  </data>
+  <data name="Rarity_No" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="Rarity_Yes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="Rarity_Rare" xml:space="preserve">
+    <value>Rare</value>
+  </data>
+  <data name="Rarity_VeryRare" xml:space="preserve">
+    <value>Very rare</value>
+  </data>
+  <data name="Rarity_Unobtainable" xml:space="preserve">
+    <value>Impossible to find</value>
+  </data>
   <data name="Hardware_NotSpecified" xml:space="preserve">
     <value>Not specified</value>
   </data>
@@ -748,7 +766,7 @@
     <value>Checking…</value>
   </data>
   <data name="Import_Confirm" xml:space="preserve">
-    <value>The file is valid. Machines: {0}. Peripherals: {1}. Software: {2}. Replace your current collection?</value>
+    <value>The file is valid. Machines: {0}. Peripherals: {1}. Software: {2}. Books and documents: {3}. Replace your current collection?</value>
   </data>
   <data name="Import_UnsavedChanges" xml:space="preserve">
     <value>A record has unsaved changes. Save or discard them before replacing the collection.</value>
@@ -1056,8 +1074,11 @@
   <data name="List_Reset" xml:space="preserve">
     <value>Default columns</value>
   </data>
+  <data name="List_CloseRecord" xml:space="preserve">
+    <value>Close record</value>
+  </data>
   <data name="List_Hint" xml:space="preserve">
-    <value>Click a heading to sort. Drag its edge to change the width, or the heading to move the column. Double-click a row to open its record.</value>
+    <value>Click a heading to sort. Drag its edge to change the width, or the heading to move the column. Double-click a row to open its record beside the list.</value>
   </data>
   <data name="Record_Export" xml:space="preserve">
     <value>Export the record…</value>
@@ -2649,5 +2670,92 @@ Give it to this person. It will not be shown again, and they will have to replac
   </data>
   <data name="WebSearch_Done" xml:space="preserve">
     <value>Search made with Tavily: "{0}".</value>
+  </data>
+  <data name="Works_Title" xml:space="preserve">
+    <value>Books and documents</value>
+  </data>
+  <data name="Works_Count" xml:space="preserve">
+    <value>Books and documents: {0}</value>
+  </data>
+  <data name="Work_Section" xml:space="preserve">
+    <value>Publication</value>
+  </data>
+  <data name="Work_Name" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="Work_Type" xml:space="preserve">
+    <value>Type (book, data sheet, poster…)</value>
+  </data>
+  <data name="Work_Authors" xml:space="preserve">
+    <value>Authors</value>
+  </data>
+  <data name="Work_Edition" xml:space="preserve">
+    <value>Issue or edition</value>
+  </data>
+  <data name="Work_Reference" xml:space="preserve">
+    <value>ISBN or reference</value>
+  </data>
+  <data name="Work_PageCount" xml:space="preserve">
+    <value>Number of pages</value>
+  </data>
+  <data name="Work_Dimensions" xml:space="preserve">
+    <value>Dimensions</value>
+  </data>
+  <data name="Work_UsualDimensions" xml:space="preserve">
+    <value>A5|A4|A3|A2|A1|A0</value>
+  </data>
+  <data name="Work_Format" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="Work_Paper" xml:space="preserve">
+    <value>Paper</value>
+  </data>
+  <data name="Work_Digital" xml:space="preserve">
+    <value>Digital</value>
+  </data>
+  <data name="Work_Languages" xml:space="preserve">
+    <value>Languages</value>
+  </data>
+  <data name="Work_OtherLanguages" xml:space="preserve">
+    <value>Other languages, separated by a comma</value>
+  </data>
+  <data name="Work_Complete" xml:space="preserve">
+    <value>Complete</value>
+  </data>
+  <data name="Work_MissingParts" xml:space="preserve">
+    <value>What is missing</value>
+  </data>
+  <data name="Work_MissingPartsWeb" xml:space="preserve">
+    <value>What is missing, if it is incomplete</value>
+  </data>
+  <data name="Work_Specs" xml:space="preserve">
+    <value>Other details</value>
+  </data>
+  <data name="Work_SpecsNote" xml:space="preserve">
+    <value>This information is shared by every copy of the same publication.</value>
+  </data>
+  <data name="Work_Machines" xml:space="preserve">
+    <value>Related machines</value>
+  </data>
+  <data name="Work_MachinesNote" xml:space="preserve">
+    <value>Add one row per machine that this publication covers. Without a model, every model of this machine is covered.</value>
+  </data>
+  <data name="Work_AddMachine" xml:space="preserve">
+    <value>Add a machine</value>
+  </data>
+  <data name="Work_Related" xml:space="preserve">
+    <value>Books and documents in your collection about this machine</value>
+  </data>
+  <data name="WorkTypes_Title" xml:space="preserve">
+    <value>Types of publication</value>
+  </data>
+  <data name="WorkTypes_Hint" xml:space="preserve">
+    <value>Book, data sheet, magazine, poster…</value>
+  </data>
+  <data name="Hardware_NewWorkType" xml:space="preserve">
+    <value>The publication type “{0}” does not exist yet.</value>
+  </data>
+  <data name="Problem_InvalidPageCount" xml:space="preserve">
+    <value>The number of pages must be between 1 and {0}.</value>
   </data>
 </root>
