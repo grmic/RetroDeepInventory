@@ -284,6 +284,7 @@ internal static partial class ChatPrompts
         Add("Connecteur", record.Connector);
         Add("Langage intégré", record.BuiltInLanguage);
         Add("Clavier", record.KeyboardLayout);
+        Add("Pile ou batterie", record.Battery);
         Add("Support", record.Medium);
         Add("Format", record.MediumFormat);
         Add("Puce sonore SCC", record.HasSccChip ? "oui" : null);

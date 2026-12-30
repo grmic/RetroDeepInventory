@@ -435,6 +435,9 @@
   <data name="Hardware_Keyboard" xml:space="preserve">
     <value>Keyboard (empty if there is none)</value>
   </data>
+  <data name="Hardware_Battery" xml:space="preserve">
+    <value>Battery (empty if there is none)</value>
+  </data>
   <data name="Hardware_Function" xml:space="preserve">
     <value>Function</value>
   </data>
@@ -899,6 +902,9 @@
   </data>
   <data name="Table_Keyboard" xml:space="preserve">
     <value>Keyboard</value>
+  </data>
+  <data name="Table_Battery" xml:space="preserve">
+    <value>Battery</value>
   </data>
   <data name="Table_PurchaseCurrency" xml:space="preserve">
     <value>Purchase currency</value>
@@ -1511,6 +1517,9 @@
   </data>
   <data name="Backup_RestoreNote" xml:space="preserve">
     <value>To go back to a version: “Export and import”, “Database”, then import the .zip file. A safety copy is also made before each import and each database update. These copies do not count towards the number of versions.</value>
+  </data>
+  <data name="Hardware_UsualBatteries" xml:space="preserve">
+    <value>CR2032|CR2025|CR2016|LR44|LR03 (AAA)|LR6 (AA)|LR14 (C)|LR20 (D)|6LR61 (9 V)|Lithium 3.6 V (½ AA)|NiCd 3.6 V (soldered)|NiMH 3.6 V (soldered)|NiCd pack|NiMH pack|Li-ion pack|Lead-acid battery|Clock with built-in battery (Dallas)</value>
   </data>
   <data name="Hardware_UsualConnectors" xml:space="preserve">
     <value>DE-9 (Atari/Commodore joystick)|DE-9 (RS-232 serial)|DB-25 (RS-232 serial)|DB-25 (parallel)|Centronics 36-pin|5-pin DIN|6-pin DIN (Commodore serial)|8-pin Mini-DIN|PS/2|ADB|SCSI|3.5 mm jack|RCA|SCART|VGA|Cartridge port|USB</value>

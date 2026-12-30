@@ -35,6 +35,7 @@ internal static class HardwareMapper
     {
         Id = item.Id,
         KeyboardLayout = item.KeyboardLayout,
+        Battery = item.Battery,
         Reference = item.Reference,
         Medium = item.Medium?.Name,
         MediumCount = item.MediumCount,
@@ -155,6 +156,7 @@ internal static class HardwareMapper
             Id = existing?.Id ?? Guid.CreateVersion7(),
             ModelId = modelId,
             KeyboardLayout = Clean(draft.KeyboardLayout),
+            Battery = Clean(draft.Battery),
             Reference = Clean(draft.Reference),
             MediumId = mediumId,
             MediumCount = isSoftware ? draft.MediumCount : null,

@@ -46,6 +46,7 @@ public sealed record HardwareSuggestions(
     IReadOnlyList<string> Accessories,
     IReadOnlyList<string> AccessoryFunctions,
     IReadOnlyList<string> KeyboardLayouts,
+    IReadOnlyList<string> Batteries,
     IReadOnlyList<string> ModelNames,
     IReadOnlyList<string> Borrowers,
     IReadOnlyList<string> LoanPurposes,

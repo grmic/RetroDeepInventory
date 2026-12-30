@@ -95,6 +95,7 @@ public static class TableLabels
         TableColumn.Specs => "Table_Specs",
         TableColumn.Compatibilities => "Hardware_Compatibility",
         TableColumn.KeyboardLayout => "Table_Keyboard",
+        TableColumn.Battery => "Table_Battery",
         TableColumn.Medium => "Software_Medium",
         TableColumn.MediumCount => "Software_MediumCount",
         TableColumn.MediumFormat => "Software_MediumFormat",

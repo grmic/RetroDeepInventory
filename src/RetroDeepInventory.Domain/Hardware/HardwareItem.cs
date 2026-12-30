@@ -20,6 +20,9 @@ public sealed class HardwareItem
     /// <summary>Disposition du clavier de cet exemplaire : AZERTY, QWERTY, QWERTZ. Vide sans clavier.</summary>
     public string? KeyboardLayout { get; set; }
 
+    /// <summary>Type de pile ou de batterie de cet exemplaire : « CR2032 », « 4 × LR6 (AA) ». Il peut changer après une réparation.</summary>
+    public string? Battery { get; set; }
+
     /// <summary>Référence du fabricant ou de l'éditeur, écrite sur l'objet ou sa boîte. Elle change parfois d'un exemplaire à l'autre.</summary>
     public string? Reference { get; set; }
 

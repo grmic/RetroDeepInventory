@@ -103,6 +103,9 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     private string? _keyboardLayout;
 
     [ObservableProperty]
+    private string? _battery;
+
+    [ObservableProperty]
     private string? _serialNumber;
 
     [ObservableProperty]
@@ -208,6 +211,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         Suggestions = suggestions;
         KeyboardLayouts =
             [.. UsualKeyboardLayouts.Union(suggestions.KeyboardLayouts, StringComparer.CurrentCultureIgnoreCase)];
+        Batteries = [.. Texts.List("Hardware_UsualBatteries").Union(suggestions.Batteries, StringComparer.CurrentCultureIgnoreCase)];
         Connectors = [.. Texts.List("Hardware_UsualConnectors").Union(suggestions.Connectors, StringComparer.CurrentCultureIgnoreCase)];
         SoftwareLanguages = [.. Texts.List("Software_UsualLanguages").Union(suggestions.SoftwareLanguages, StringComparer.CurrentCultureIgnoreCase)];
         UpkeepTasks = [.. Texts.List("Upkeep_UsualTasks").Union(suggestions.UpkeepTasks, StringComparer.CurrentCultureIgnoreCase)];
@@ -222,6 +226,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         FillModel(draft);
         _filledModel = draft.Id is null ? null : draft.ModelKey;
         KeyboardLayout = draft.KeyboardLayout;
+        Battery = draft.Battery;
         Medium = draft.Medium;
         MediumCount = draft.MediumCount;
         MediumFormat = draft.MediumFormat;
@@ -415,6 +420,8 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     public IReadOnlyList<string> KeyboardLayouts { get; }
 
+    public IReadOnlyList<string> Batteries { get; }
+
     public IReadOnlyList<string> Connectors { get; }
 
     public IReadOnlyList<string> SoftwareLanguages { get; }
@@ -502,6 +509,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         Compatibilities = [.. Compatibilities.Select(row => new CompatibilityDraft(
             Clean(row.Family), Clean(row.Machine), Clean(row.Note)))],
         KeyboardLayout = Clean(KeyboardLayout),
+        Battery = Clean(Battery),
         Medium = Clean(Medium),
         MediumCount = MediumCount is { } count ? decimal.ToInt32(count) : null,
         MediumFormat = Clean(MediumFormat),

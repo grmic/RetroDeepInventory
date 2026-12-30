@@ -55,6 +55,7 @@ public sealed class TableTests : IAsyncLifetime
             Category = "Micro-ordinateur",
             Specs = [new("Puce sonore", "SID: 6581"), new("Poids", "1,8 kg")],
             KeyboardLayout = "QWERTZ",
+            Battery = "NiCd 3,6 V (soudée)",
             Working = WorkingState.PartlyWorking,
             ConditionId = state.Id,
             HasOriginalBox = true,

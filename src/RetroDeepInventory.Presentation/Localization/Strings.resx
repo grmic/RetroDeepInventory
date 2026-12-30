@@ -435,6 +435,9 @@
   <data name="Hardware_Keyboard" xml:space="preserve">
     <value>Clavier (vide s’il n’y en a pas)</value>
   </data>
+  <data name="Hardware_Battery" xml:space="preserve">
+    <value>Pile ou batterie (vide s’il n’y en a pas)</value>
+  </data>
   <data name="Hardware_Function" xml:space="preserve">
     <value>Fonction</value>
   </data>
@@ -899,6 +902,9 @@
   </data>
   <data name="Table_Keyboard" xml:space="preserve">
     <value>Clavier</value>
+  </data>
+  <data name="Table_Battery" xml:space="preserve">
+    <value>Pile ou batterie</value>
   </data>
   <data name="Table_PurchaseCurrency" xml:space="preserve">
     <value>Monnaie de l’achat</value>
@@ -1511,6 +1517,9 @@
   </data>
   <data name="Backup_RestoreNote" xml:space="preserve">
     <value>Pour revenir à une version : « Export et import », « Base de données », puis importe le fichier .zip. Une copie de sécurité est aussi faite avant chaque import et chaque mise à jour de la base. Ces copies ne comptent pas dans le nombre de versions.</value>
+  </data>
+  <data name="Hardware_UsualBatteries" xml:space="preserve">
+    <value>CR2032|CR2025|CR2016|LR44|LR03 (AAA)|LR6 (AA)|LR14 (C)|LR20 (D)|6LR61 (9 V)|Lithium 3,6 V (½ AA)|NiCd 3,6 V (soudée)|NiMH 3,6 V (soudée)|Bloc NiCd|Bloc NiMH|Bloc Li-ion|Batterie au plomb|Horloge avec pile intégrée (Dallas)</value>
   </data>
   <data name="Hardware_UsualConnectors" xml:space="preserve">
     <value>DE-9 (manette Atari/Commodore)|DE-9 (série RS-232)|DB-25 (série RS-232)|DB-25 (parallèle)|Centronics 36 broches|DIN 5 broches|DIN 6 broches (série Commodore)|Mini-DIN 8 broches|PS/2|ADB|SCSI|Jack 3,5 mm|RCA|Péritel (SCART)|VGA|Port cartouche|USB</value>

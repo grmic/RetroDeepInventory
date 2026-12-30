@@ -166,6 +166,7 @@ internal static class RecordForm
                 (true, Typed("mode-emploi", "Hardware_Manual", FieldType.Check)),
                 (true, State("etat-mode-emploi", "Hardware_ManualCondition")),
                 (!isSoftware, Of("clavier", "Hardware_Keyboard", Join(UsualKeyboardLayouts, known.KeyboardLayouts))),
+                (!isSoftware, Of("pile", "Hardware_Battery", Join(Texts.List("Hardware_UsualBatteries"), known.Batteries))),
                 (isSoftware, Of("support", "Software_Medium", known.Media)),
                 (isSoftware, Typed("nombre-supports", "Software_MediumCount", FieldType.Whole)),
                 (isSoftware, Of("format", "Software_MediumFormat", known.MediumFormats) with { Groups = MediaCatalog.FormatsByMedium }),
@@ -261,6 +262,7 @@ internal static class RecordForm
         values.Set("mode-emploi", draft.HasOriginalManual);
         values.Set("etat-mode-emploi", draft.ManualConditionId);
         values.Set("clavier", draft.KeyboardLayout);
+        values.Set("pile", draft.Battery);
         values.Set("support", draft.Medium);
         values.Set("nombre-supports", draft.MediumCount);
         values.Set("format", draft.MediumFormat);
@@ -364,6 +366,7 @@ internal static class RecordForm
             HasOriginalManual = hasManual,
             ManualConditionId = hasManual ? values.Id("etat-mode-emploi") : null,
             KeyboardLayout = values.Text("clavier"),
+            Battery = values.Text("pile"),
             Medium = values.Text("support"),
             MediumCount = values.Whole("nombre-supports"),
             MediumFormat = values.Text("format"),

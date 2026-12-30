@@ -282,8 +282,10 @@ public sealed class ImportTests : IAsyncLifetime
         return content.ToArray();
     }
 
-    /// <summary>Défait la dernière mise à jour. SQLite n'enlève pas une colonne liée à une autre table : le lien sort d'abord du texte de la table.</summary>
+    /// <summary>Défait les deux dernières mises à jour. SQLite n'enlève pas une colonne liée à une autre table : le lien sort d'abord du texte de la table.</summary>
     private const string WithoutManual = """
+        ALTER TABLE HardwareItems DROP COLUMN Battery;
+        DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%Batteries';
         DROP INDEX IX_HardwareItems_ManualConditionId;
         PRAGMA writable_schema = ON;
         UPDATE sqlite_master SET sql = replace(sql,

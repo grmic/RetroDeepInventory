@@ -350,6 +350,9 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Battery")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid?>("BoxConditionId")
                         .HasColumnType("TEXT");
 
