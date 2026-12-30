@@ -21,6 +21,7 @@ public class HardwareValidatorTests
         { DraftProblem.InvalidEstimate, Valid with { Estimates = [new(Day, null, null, "CHF", "CH", null, null)] } },
         { DraftProblem.InvalidCountry, Valid with { Estimates = [new(Day, 1, null, "CHF", "Suisse", null, null)] } },
         { DraftProblem.InvalidAccessory, Valid with { Accessories = [new("Câble", 0, true, null, null)] } },
+        { DraftProblem.InvalidStorage, Valid with { Storages = [new("Disque dur", "IDE", "120 Go"), new(null, " ", null)] } },
         { DraftProblem.NotAnMsxCartridge, Valid with { IsMegaRom = true } },
         { DraftProblem.InvalidCompatibility, Valid with { Compatibilities = [new(" ", null, "seule")] } },
         { DraftProblem.InvalidFault, Valid with { Faults = [new(Day, " ", "essai", null, false)] } },

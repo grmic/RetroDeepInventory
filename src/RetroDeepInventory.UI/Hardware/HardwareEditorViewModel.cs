@@ -103,6 +103,12 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     private string? _keyboardLayout;
 
     [ObservableProperty]
+    private string? _graphicsCard;
+
+    [ObservableProperty]
+    private string? _operatingSystem;
+
+    [ObservableProperty]
     private string? _battery;
 
     [ObservableProperty]
@@ -261,6 +267,11 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         Suggestions = suggestions;
         KeyboardLayouts =
             [.. UsualKeyboardLayouts.Union(suggestions.KeyboardLayouts, StringComparer.CurrentCultureIgnoreCase)];
+        GraphicsCards = [.. Texts.List("Hardware_UsualGraphicsCards").Union(suggestions.GraphicsCards, StringComparer.CurrentCultureIgnoreCase)];
+        OperatingSystems = [.. Texts.List("Hardware_UsualOperatingSystems").Union(suggestions.OperatingSystems, StringComparer.CurrentCultureIgnoreCase)];
+        StorageTypes = [.. Texts.List("Hardware_UsualStorageTypes").Union(suggestions.StorageTypes, StringComparer.CurrentCultureIgnoreCase)];
+        StorageInterfaces = [.. Texts.List("Hardware_UsualStorageInterfaces").Union(suggestions.StorageInterfaces, StringComparer.CurrentCultureIgnoreCase)];
+        StorageCapacities = [.. Texts.List("Hardware_UsualCapacities").Union(suggestions.StorageCapacities, StringComparer.CurrentCultureIgnoreCase)];
         Batteries = [.. Texts.List("Hardware_UsualBatteries").Union(suggestions.Batteries, StringComparer.CurrentCultureIgnoreCase)];
         SupplyVoltages = [.. Texts.List("Hardware_UsualVoltages").Union(suggestions.SupplyVoltages, StringComparer.CurrentCultureIgnoreCase)];
         SupplyConnectors = [.. Texts.List("Hardware_UsualSupplyConnectors").Union(suggestions.SupplyConnectors, StringComparer.CurrentCultureIgnoreCase)];
@@ -282,6 +293,8 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         FillModel(draft);
         _filledModel = draft.Name is null ? null : draft.ModelKey;
         KeyboardLayout = draft.KeyboardLayout;
+        GraphicsCard = draft.GraphicsCard;
+        OperatingSystem = draft.OperatingSystem;
         Battery = draft.Battery;
         BatteryCount = draft.BatteryCount;
         HasSupply = draft.HasSupply;
@@ -368,6 +381,11 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
             });
         }
 
+        foreach (var storage in draft.Storages)
+        {
+            Storages.Add(new StorageRow { Type = storage.Type, Interface = storage.Interface, Capacity = storage.Capacity });
+        }
+
         foreach (var accessory in draft.Accessories)
         {
             Accessories.Add(new AccessoryRow
@@ -414,6 +432,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         Track(Faults);
         Track(Upkeeps);
         Track(Loans);
+        Track(Storages);
         Track(Accessories);
         Track(Estimates);
         Track(Photos);
@@ -529,6 +548,16 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     public IReadOnlyList<string> KeyboardLayouts { get; }
 
+    public IReadOnlyList<string> GraphicsCards { get; }
+
+    public IReadOnlyList<string> OperatingSystems { get; }
+
+    public IReadOnlyList<string> StorageTypes { get; }
+
+    public IReadOnlyList<string> StorageInterfaces { get; }
+
+    public IReadOnlyList<string> StorageCapacities { get; }
+
     public IReadOnlyList<string> Batteries { get; }
 
     public IReadOnlyList<string> SupplyVoltages { get; }
@@ -581,6 +610,8 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     public IReadOnlyList<string> UpkeepTasks { get; }
 
     public ObservableCollection<LoanRow> Loans { get; } = [];
+
+    public ObservableCollection<StorageRow> Storages { get; } = [];
 
     public ObservableCollection<AccessoryRow> Accessories { get; } = [];
 
@@ -636,6 +667,8 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         Compatibilities = [.. Compatibilities.Select(row => new CompatibilityDraft(
             Clean(row.Family), Clean(row.Machine), Clean(row.Note)))],
         KeyboardLayout = Clean(KeyboardLayout),
+        GraphicsCard = Clean(GraphicsCard),
+        OperatingSystem = Clean(OperatingSystem),
         Battery = Clean(Battery),
         BatteryCount = BatteryCount is { } batteries ? decimal.ToInt32(batteries) : null,
         HasSupply = HasSupply,
@@ -699,6 +732,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
                 Clean(BuyerContact),
                 Clean(SaleNote))
             : null,
+        Storages = [.. Storages.Select(row => new StorageDraft(Clean(row.Type), Clean(row.Interface), Clean(row.Capacity)))],
         Accessories = [.. Accessories.Select(row => new AccessoryDraft(
             Clean(row.Name), decimal.ToInt32(row.Quantity ?? 0), row.IsPresent, row.IsPresent ? row.Condition?.Value : null, Clean(row.Note),
             Clean(row.Function), Clean(row.Characteristics), Clean(row.UsedWith)))],
@@ -827,6 +861,12 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     [RelayCommand]
     private void RemoveLoan(LoanRow row) => Loans.Remove(row);
+
+    [RelayCommand]
+    private void AddStorage() => Storages.Add(new StorageRow());
+
+    [RelayCommand]
+    private void RemoveStorage(StorageRow row) => Storages.Remove(row);
 
     [RelayCommand]
     private void AddAccessory() => Accessories.Add(new AccessoryRow { Condition = Conditions[0] });

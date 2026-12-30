@@ -47,7 +47,8 @@ Drop-down lists suggest values, but you can always type something else. If a val
 | Model | Name, manufacturer, reference written on the item or its box, machine (Commodore, MSX, Atari…), category, year |
 | Technical sheet | Processor, memory, display, sound, ports and other specifications |
 | Record dates | Entry date and update date. The software fills them in when you save, and you can change them |
-| Your item | Working state, condition, original box and manual with their condition, keyboard, rarity (No, Yes, Rare, Very rare, Impossible to find), serial number, location, owner |
+| Your item | Working state, condition, original box and manual with their condition, keyboard, a machine's graphics card and operating system, rarity (No, Yes, Rare, Very rare, Impossible to find), serial number, location, owner |
+| Storage | For a machine or peripheral: its disks and drives, one per line, with the type, interface and capacity. For example, a 120 GB IDE hard disk and a 50 GB SCSI hard disk |
 | Battery and power supply | For a machine or peripheral: battery type, number of batteries, and the charger or power supply with its voltage, connector and reference. Tick "Available" if you have it |
 | Accessories and cables | What comes with the item, what it is for, and what is missing |
 | Purchase and estimated price | Price paid, seller, and your estimates. Buttons open a price search in your browser |
@@ -114,6 +115,7 @@ With the built-in AI, or LM Studio or Ollama on your computer, these requests do
 
 - The main photo can be included in Excel, LibreOffice and HTML tables.
 - A database export can be encrypted with a password of at least 12 characters. **Without that password, nobody can open the file again, not even you.**
+- In the "Storage" column of a CSV, write the type, interface and capacity separated by `>`, and the disks separated by `|`: `Hard disk > IDE > 120 GB | Hard disk > SCSI > 50 GB`.
 - A CSV is fully checked before the import. If it contains an error, nothing is created and the errors are listed. Importing the same file twice creates duplicates. The limit is 20 MB and 10,000 lines.
 - **Importing a database replaces your collection.** A copy of the old one is kept in the backup folder.
 

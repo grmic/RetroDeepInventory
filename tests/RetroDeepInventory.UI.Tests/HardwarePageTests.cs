@@ -1532,6 +1532,12 @@ public sealed class HardwarePageTests : IDisposable
         editor.Accessories[1].Characteristics = "DB23 vers péritel, 2 m";
         editor.Accessories[1].UsedWith = "Moniteur 1084";
         editor.KeyboardLayout = "QWERTZ";
+        editor.GraphicsCard = "Picasso II";
+        editor.OperatingSystem = "Workbench 1.3";
+        editor.AddStorageCommand.Execute(null);
+        (editor.Storages[0].Type, editor.Storages[0].Interface, editor.Storages[0].Capacity) = ("Disque dur", "IDE", "120 Go");
+        editor.AddStorageCommand.Execute(null);
+        (editor.Storages[1].Type, editor.Storages[1].Interface, editor.Storages[1].Capacity) = ("Disque dur", "SCSI", "50 Go");
         editor.Battery = "LR6 (AA)";
         editor.BatteryCount = 4;
         editor.HasSupply = true;

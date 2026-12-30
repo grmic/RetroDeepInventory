@@ -40,6 +40,8 @@ internal static class HardwareMapper
     {
         Id = item.Id,
         KeyboardLayout = item.KeyboardLayout,
+        GraphicsCard = item.GraphicsCard,
+        OperatingSystem = item.OperatingSystem,
         Battery = item.Battery,
         BatteryCount = item.BatteryCount,
         HasSupply = item.HasSupply,
@@ -96,6 +98,8 @@ internal static class HardwareMapper
         Sale = item.Sale is { } sale
             ? new SaleDraft(sale.SoldOn, sale.Price, sale.Fees, sale.Currency, sale.Buyer, sale.Contact, sale.Note)
             : null,
+        Storages = [.. item.Storages.OrderBy(storage => storage.Order)
+            .Select(storage => new StorageDraft(storage.Type, storage.Interface, storage.Capacity))],
         Accessories = [.. item.Accessories.OrderBy(accessory => accessory.Order).Select(accessory => new AccessoryDraft(
             accessory.Name, accessory.Quantity, accessory.IsPresent, accessory.ConditionId, accessory.Note,
             accessory.Function, accessory.Characteristics, accessory.UsedWith))],
@@ -179,6 +183,8 @@ internal static class HardwareMapper
             Id = existing?.Id ?? Guid.CreateVersion7(),
             ModelId = modelId,
             KeyboardLayout = Clean(draft.KeyboardLayout),
+            GraphicsCard = Clean(draft.GraphicsCard),
+            OperatingSystem = Clean(draft.OperatingSystem),
             Battery = Clean(draft.Battery),
             BatteryCount = draft.BatteryCount,
             HasSupply = draft.HasSupply,
@@ -265,6 +271,14 @@ internal static class HardwareMapper
                 Note = Clean(sale.Note),
             }
             : null;
+        item.Storages.AddRange(draft.Storages.Select((storage, index) => new StorageDevice
+        {
+            ItemId = item.Id,
+            Order = index,
+            Type = Clean(storage.Type),
+            Interface = Clean(storage.Interface),
+            Capacity = Clean(storage.Capacity),
+        }));
         item.Accessories.AddRange(draft.Accessories.Select((accessory, index) => new Accessory
         {
             ItemId = item.Id,

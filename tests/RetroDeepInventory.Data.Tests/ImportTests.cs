@@ -283,8 +283,12 @@ public sealed class ImportTests : IAsyncLifetime
         return content.ToArray();
     }
 
-    /// <summary>Défait les trois dernières mises à jour. SQLite n'enlève pas une colonne liée à une autre table : le lien sort d'abord du texte de la table.</summary>
+    /// <summary>Défait les quatre dernières mises à jour. SQLite n'enlève pas une colonne liée à une autre table : le lien sort d'abord du texte de la table.</summary>
     private const string WithoutManual = """
+        DROP TABLE StorageDevices;
+        ALTER TABLE HardwareItems DROP COLUMN GraphicsCard;
+        ALTER TABLE HardwareItems DROP COLUMN OperatingSystem;
+        DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%StorageGraphicsAndSystem';
         DROP INDEX IX_HardwareModels_Kind_NormalizedKey_ManufacturerId_WorkTypeId;
         DROP INDEX IX_HardwareModels_WorkTypeId;
         PRAGMA writable_schema = ON;

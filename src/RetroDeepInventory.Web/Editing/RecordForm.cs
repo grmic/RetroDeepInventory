@@ -191,6 +191,8 @@ internal static class RecordForm
                 (!isWork, Typed("mode-emploi", "Hardware_Manual", FieldType.Check)),
                 (!isWork, State("etat-mode-emploi", "Hardware_ManualCondition")),
                 (isDevice, Of("clavier", "Hardware_Keyboard", Join(UsualKeyboardLayouts, known.KeyboardLayouts))),
+                (isMachine, Of("carte-graphique", "Hardware_GraphicsCard", Join(Texts.List("Hardware_UsualGraphicsCards"), known.GraphicsCards))),
+                (isMachine, Of("systeme", "Hardware_OperatingSystem", Join(Texts.List("Hardware_UsualOperatingSystems"), known.OperatingSystems))),
                 (isSoftware, Of("support", "Software_Medium", known.Media)),
                 (isSoftware, Typed("nombre-supports", "Software_MediumCount", FieldType.Whole)),
                 (isSoftware, Of("format", "Software_MediumFormat", known.MediumFormats) with { Groups = MediaCatalog.FormatsByMedium }),
@@ -215,6 +217,13 @@ internal static class RecordForm
             ],
             .. !isDevice ? Array.Empty<Section>() :
             [
+                new(Texts.Get("Hardware_Storage"),
+                    [
+                        Of("type", "Hardware_StorageType", Join(Texts.List("Hardware_UsualStorageTypes"), known.StorageTypes)),
+                        Of("interface", "Hardware_StorageInterface", Join(Texts.List("Hardware_UsualStorageInterfaces"), known.StorageInterfaces)),
+                        Of("capacite", "Hardware_StorageCapacity", Join(Texts.List("Hardware_UsualCapacities"), known.StorageCapacities)),
+                    ],
+                    List: "stockage", Add: Texts.Get("Hardware_AddStorage")),
                 new(Texts.Get("Hardware_Power"),
                 [
                     Of("pile", "Hardware_Battery", Join(Texts.List("Hardware_UsualBatteries"), known.Batteries)),
@@ -325,6 +334,8 @@ internal static class RecordForm
         values.Set("mode-emploi", draft.HasOriginalManual);
         values.Set("etat-mode-emploi", draft.ManualConditionId);
         values.Set("clavier", draft.KeyboardLayout);
+        values.Set("carte-graphique", draft.GraphicsCard);
+        values.Set("systeme", draft.OperatingSystem);
         values.Set("pile", draft.Battery);
         values.Set("nombre-piles", draft.BatteryCount);
         values.Set("alimentation", draft.HasSupply);
@@ -363,6 +374,7 @@ internal static class RecordForm
         values.SetRows("panne", draft.Faults, row =>
             [("date", row.Date), ("probleme", row.Problem), ("essais", row.Attempts), ("solution", row.Solution), ("reparee", row.IsResolved)]);
         values.SetRows("entretien", draft.Upkeeps, row => [("travail", row.Task), ("prevu", row.PlannedOn), ("fait", row.DoneOn), ("remarque", row.Note)]);
+        values.SetRows("stockage", draft.Storages, row => [("type", row.Type), ("interface", row.Interface), ("capacite", row.Capacity)]);
         values.SetRows("accessoire", draft.Accessories, row =>
         [
             ("nom", row.Name), ("quantite", row.Quantity), ("present", row.IsPresent), ("etat", row.ConditionId), ("fonction", row.Function),
@@ -449,6 +461,8 @@ internal static class RecordForm
             HasOriginalManual = hasManual,
             ManualConditionId = hasManual ? values.Id("etat-mode-emploi") : null,
             KeyboardLayout = values.Text("clavier"),
+            GraphicsCard = values.Text("carte-graphique"),
+            OperatingSystem = values.Text("systeme"),
             Battery = values.Text("pile"),
             BatteryCount = values.Whole("nombre-piles"),
             HasSupply = values.IsChecked("alimentation"),
@@ -474,6 +488,7 @@ internal static class RecordForm
                 values.Date(key("date")) ?? today, values.Text(key("probleme")), values.Text(key("essais")), values.Text(key("solution")), values.IsChecked(key("reparee")))),
             Upkeeps = Rows("entretien", key => new UpkeepDraft(
                 values.Text(key("travail")), values.Date(key("prevu")), values.Date(key("fait")), values.Text(key("remarque")))),
+            Storages = Rows("stockage", key => new StorageDraft(values.Text(key("type")), values.Text(key("interface")), values.Text(key("capacite")))),
             Accessories = Rows("accessoire", key =>
             {
                 var isPresent = values.IsChecked(key("present"));

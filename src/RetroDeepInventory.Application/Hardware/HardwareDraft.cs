@@ -79,6 +79,10 @@ public sealed record HardwareDraft
 
     public string? KeyboardLayout { get; init; }
 
+    public string? GraphicsCard { get; init; }
+
+    public string? OperatingSystem { get; init; }
+
     public string? Battery { get; init; }
 
     public int? BatteryCount { get; init; }
@@ -163,6 +167,8 @@ public sealed record HardwareDraft
 
     public SaleDraft? Sale { get; init; }
 
+    public IReadOnlyList<StorageDraft> Storages { get; init; } = [];
+
     public IReadOnlyList<AccessoryDraft> Accessories { get; init; } = [];
 
     public IReadOnlyList<EstimateDraft> Estimates { get; init; } = [];
@@ -243,6 +249,12 @@ public sealed record LoanDraft
 /// <param name="Note">Remarque.</param>
 public sealed record SaleDraft(
     DateOnly SoldOn, decimal? Price, decimal? Fees, string? Currency, string? Buyer, string? Contact, string? Note);
+
+/// <summary>Disque ou lecteur monté dans l'appareil. Un seul champ rempli suffit.</summary>
+/// <param name="Type">Disque dur, SSD, lecteur de disquettes.</param>
+/// <param name="Interface">IDE, SCSI, SATA.</param>
+/// <param name="Capacity">Capacité avec son unité.</param>
+public sealed record StorageDraft(string? Type, string? Interface, string? Capacity);
 
 /// <summary>Accessoire fourni : souris, alimentation, câble.</summary>
 /// <param name="Name">Nom.</param>

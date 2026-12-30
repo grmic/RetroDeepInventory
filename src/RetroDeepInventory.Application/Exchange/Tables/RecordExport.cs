@@ -18,6 +18,10 @@ public enum RecordText
     UpkeepTask,
     PlannedOn,
     DoneOn,
+    Storages,
+    StorageType,
+    StorageInterface,
+    StorageCapacity,
     Accessories,
     AccessoryName,
     Quantity,
@@ -62,7 +66,7 @@ internal static class RecordExport
     /// <summary>Colonnes remplacées par une liste complète.</summary>
     private static readonly TableColumn[] Detailed =
     [
-        TableColumn.Accessories, TableColumn.Upkeep, TableColumn.LentTo, TableColumn.EstimateDate, TableColumn.EstimateLow, TableColumn.EstimateHigh,
+        TableColumn.Storage, TableColumn.Accessories, TableColumn.Upkeep, TableColumn.LentTo, TableColumn.EstimateDate, TableColumn.EstimateLow, TableColumn.EstimateHigh,
         TableColumn.EstimateCurrency,
     ];
 
@@ -118,6 +122,10 @@ internal static class RecordExport
         Section Create(RecordText title, RecordText[] headers, IEnumerable<object?[]> rows) =>
             new(texts[title], [.. headers.Select(header => texts[header])], [.. rows]);
 
+        yield return Create(
+            RecordText.Storages,
+            [RecordText.StorageType, RecordText.StorageInterface, RecordText.StorageCapacity],
+            draft.Storages.Select(row => new object?[] { row.Type, row.Interface, row.Capacity }));
         var accessories = draft.Accessories.Select(row => new object?[]
         {
             row.Name, row.Quantity, Answer(row.IsPresent), State(row.ConditionId), row.Function, row.Characteristics, row.UsedWith, row.Note,

@@ -47,7 +47,8 @@ Les listes déroulantes proposent des choix, mais tu peux toujours écrire autre
 | Modèle | Nom, fabricant, référence écrite sur l'objet ou sa boîte, machine (Commodore, MSX, Atari…), catégorie, année |
 | Fiche technique | Processeur, mémoire, affichage, son, ports et autres caractéristiques |
 | Dates de la fiche | Date de saisie et date de mise à jour. Le logiciel les remplit à l'enregistrement, et tu peux les changer |
-| Ton exemplaire | Fonctionnement, état, boîte et mode d'emploi d'origine avec leur état, clavier, rareté (Non, Oui, Rare, Très rare, Introuvable), numéro de série, emplacement, propriétaire |
+| Ton exemplaire | Fonctionnement, état, boîte et mode d'emploi d'origine avec leur état, clavier, carte graphique et système d'exploitation d'une machine, rareté (Non, Oui, Rare, Très rare, Introuvable), numéro de série, emplacement, propriétaire |
+| Stockage | Pour une machine ou un périphérique : ses disques et lecteurs, un par ligne, avec le type, l'interface et la capacité. Par exemple un disque dur IDE de 120 Go et un disque dur SCSI de 50 Go |
 | Pile et alimentation | Pour une machine ou un périphérique : type de pile ou de batterie, nombre de piles, et le chargeur ou l'alimentation avec sa tension, son connecteur et sa référence. Coche « Disponible » si tu l'as |
 | Accessoires et câbles | Ce qui va avec l'objet, sa fonction, et ce qui manque |
 | Achat et prix estimé | Prix payé, vendeur, et tes estimations. Des boutons ouvrent une recherche de prix dans ton navigateur |
@@ -114,6 +115,7 @@ Avec l'IA intégrée, LM Studio ou Ollama sur ton ordinateur, ces demandes ne so
 
 - La photo principale peut être dans les tableaux Excel, LibreOffice et HTML.
 - Un export de la base peut être chiffré par un mot de passe d'au moins 12 caractères. **Sans ce mot de passe, personne ne peut rouvrir le fichier, pas même toi.**
+- Dans la colonne « Stockage » d'un CSV, écris le type, l'interface et la capacité séparés par `>`, et les disques séparés par `|` : `Disque dur > IDE > 120 Go | Disque dur > SCSI > 50 Go`.
 - Un CSV est vérifié en entier avant l'import. S'il contient une erreur, rien n'est créé et la liste des erreurs s'affiche. Importer deux fois le même fichier crée des doublons. La limite est de 20 Mo et de 10 000 lignes.
 - **Importer une base remplace ta collection.** Une copie de l'ancienne est gardée dans le dossier des sauvegardes.
 

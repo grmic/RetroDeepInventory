@@ -113,6 +113,18 @@ public sealed partial class LoanRow : ObservableObject
     public bool IsReturned => ReturnedOn is not null;
 }
 
+public sealed partial class StorageRow : ObservableObject
+{
+    [ObservableProperty]
+    private string? _type;
+
+    [ObservableProperty]
+    private string? _interface;
+
+    [ObservableProperty]
+    private string? _capacity;
+}
+
 public sealed partial class AccessoryRow : ObservableObject
 {
     [ObservableProperty]

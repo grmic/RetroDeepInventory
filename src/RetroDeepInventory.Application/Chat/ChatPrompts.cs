@@ -307,6 +307,13 @@ internal static partial class ChatPrompts
         Add("Connecteur", record.Connector);
         Add("Langage intégré", record.BuiltInLanguage);
         Add("Clavier", record.KeyboardLayout);
+        Add("Carte graphique", record.GraphicsCard);
+        Add("Système d'exploitation", record.OperatingSystem);
+        foreach (var storage in record.Storages)
+        {
+            Add("Stockage", string.Join(", ", new[] { storage.Type, storage.Interface, storage.Capacity }.Where(text => !string.IsNullOrWhiteSpace(text))));
+        }
+
         Add("Pile ou batterie", record.Battery);
         Add("Nombre de piles", record.BatteryCount?.ToString(System.Globalization.CultureInfo.InvariantCulture));
         Add("Chargeur ou alimentation disponible", PowerSupply.IsDescribed(record) ? record.HasSupply ? "oui" : "non" : null);

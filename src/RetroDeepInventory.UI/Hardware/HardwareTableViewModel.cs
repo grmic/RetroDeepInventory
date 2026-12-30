@@ -227,7 +227,7 @@ public sealed partial class HardwareTableViewModel : ObservableObject
 
     private static double DefaultWidth(TableColumn column) => column switch
     {
-        TableColumn.Name or TableColumn.Specs or TableColumn.Accessories or TableColumn.Modifications or TableColumn.Notes => 220,
+        TableColumn.Name or TableColumn.Specs or TableColumn.Storage or TableColumn.Accessories or TableColumn.Modifications or TableColumn.Notes => 220,
         _ => 140,
     };
 }

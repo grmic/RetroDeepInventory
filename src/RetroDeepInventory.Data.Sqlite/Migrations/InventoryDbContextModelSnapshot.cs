@@ -365,6 +365,9 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Property<DateOnly?>("EnteredOn")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("GraphicsCard")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("HasOriginalBox")
                         .HasColumnType("INTEGER");
 
@@ -414,6 +417,9 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Notes")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OperatingSystem")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Owner")
@@ -698,6 +704,33 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.HasKey("ItemId");
 
                     b.ToTable("Sales", (string)null);
+                });
+
+            modelBuilder.Entity("RetroDeepInventory.Domain.Hardware.StorageDevice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Capacity")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Interface")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Type")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId");
+
+                    b.ToTable("StorageDevices", (string)null);
                 });
 
             modelBuilder.Entity("RetroDeepInventory.Domain.Hardware.Upkeep", b =>
@@ -1138,6 +1171,15 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("RetroDeepInventory.Domain.Hardware.StorageDevice", b =>
+                {
+                    b.HasOne("RetroDeepInventory.Domain.Hardware.HardwareItem", null)
+                        .WithMany("Storages")
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("RetroDeepInventory.Domain.Hardware.Upkeep", b =>
                 {
                     b.HasOne("RetroDeepInventory.Domain.Hardware.HardwareItem", null)
@@ -1165,6 +1207,8 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Navigation("Loans");
 
                     b.Navigation("Sale");
+
+                    b.Navigation("Storages");
 
                     b.Navigation("Upkeeps");
                 });
