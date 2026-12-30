@@ -94,6 +94,17 @@
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Location}"><ui:SuggestionBox Text="{Binding Location, Mode=TwoWay}" ItemsSource="{Binding Suggestions.Locations}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxListName}" /></HeaderedContentControl>
       </UniformGrid>
       <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Modifications}" IsVisible="{Binding IsDevice}"><TextBox Text="{Binding Modifications}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxLongText}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70" /></HeaderedContentControl>
+      <StackPanel IsVisible="{Binding IsDevice}">
+        <TextBlock Name="PowerSection" Classes="section" Text="{l:Tr Hardware_Power}" />
+        <UniformGrid Columns="2">
+          <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Battery}"><ui:SuggestionBox Text="{Binding Battery, Mode=TwoWay}" ItemsSource="{Binding Batteries}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+          <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_BatteryCount}"><NumericUpDown Value="{Binding BatteryCount}" Minimum="1" Maximum="{x:Static vm:HardwareEditorViewModel.MaxQuantity}" FormatString="0" ShowButtonSpinner="False" /></HeaderedContentControl>
+          <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Supply}"><CheckBox Name="SupplyCheck" IsChecked="{Binding HasSupply}" Content="{l:Tr Hardware_HasSupply}" /></HeaderedContentControl>
+          <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_SupplyReference}"><TextBox Text="{Binding SupplyReference}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+          <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_SupplyVoltage}"><ui:SuggestionBox Text="{Binding SupplyVoltage, Mode=TwoWay}" ItemsSource="{Binding SupplyVoltages}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+          <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_SupplyConnector}"><ui:SuggestionBox Text="{Binding SupplyConnector, Mode=TwoWay}" ItemsSource="{Binding SupplyConnectors}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+        </UniformGrid>
+      </StackPanel>
       <StackPanel IsVisible="{Binding ShowsFaults}">
         <TextBlock Classes="section" Text="{l:Tr Hardware_Faults}" />
         <Button Content="{l:Tr Hardware_AddFault}" Command="{Binding AddFaultCommand}" Margin="0,0,0,12" />

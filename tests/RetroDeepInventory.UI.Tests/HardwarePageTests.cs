@@ -819,11 +819,124 @@ public sealed class HardwarePageTests : IDisposable
         page.Table.Selected = page.Table.Rows.Single(row => (string?)row.Cells[TableColumn.Name] == "ZX81");
         grid.Focus();
         window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
-        await WaitUntilAsync(() => page.Editor?.Name == "ZX81" && page.Selected?.Title == "ZX81");
-        Assert.False(page.ShowsTable);
+        await WaitUntilAsync(() => page.Editor?.Name == "ZX81" && page.IsEditingRow);
+        Assert.True(page.ShowsTable);
 
         DataGridColumnHeader Header(TableColumn column) => grid.GetVisualDescendants().OfType<DataGridColumnHeader>()
             .Single(item => item.Content as string == TableLabels.ColumnLabel(column, HardwareKind.Machine));
+    }
+
+    [AvaloniaFact]
+    public async Task The_selected_row_is_edited_beside_the_list()
+    {
+        var (window, page) = await OpenAsync();
+        foreach (var name in new[] { "Amiga 500", "Commodore 64", "ZX81" })
+        {
+            await AddAsync(page, editor => editor.Name = name);
+        }
+
+        page.ShowsTable = true;
+        await WaitUntilAsync(() => page.Table.Rows.Count == 3);
+        Assert.False(page.ShowsPane);
+        Assert.False(page.EditRowCommand.CanExecute(null));
+
+        Select("Commodore 64");
+        Assert.False(page.ShowsPane);
+        await page.EditRowCommand.ExecuteAsync(null);
+        Assert.True(page is { ShowsTable: true, ShowsPane: true, Editor.Name: "Commodore 64" });
+
+        // Une autre ligne remplace la fiche, sauf pendant une saisie.
+        Select("ZX81");
+        await WaitUntilAsync(() => page.Editor?.Name == "ZX81");
+        page.Editor!.Location = "Grenier";
+        window.UpdateLayout();
+        var grid = window.GetVisualDescendants().OfType<DataGrid>().Single(grid => grid.IsEffectivelyVisible);
+        Assert.False(grid.IsEffectivelyEnabled);
+        Assert.False(page.CloseRowCommand.CanExecute(null));
+        Screenshot.Save(window, "liste-modifier.png");
+
+        await page.SaveCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Get("Hardware_Saved"), page.Message);
+        Assert.True(page is { ShowsTable: true, IsEditingRow: true, Editor.Name: "ZX81" });
+        Assert.Equal("Grenier", page.Table.Selected?.Cells[TableColumn.Location]);
+        Assert.True(grid.IsEffectivelyEnabled);
+
+        page.CloseRowCommand.Execute(null);
+        window.UpdateLayout();
+        Assert.False(page.ShowsPane);
+        Assert.True(grid.Bounds.Width > 1000);
+
+        // Un objet supprimé referme sa fiche.
+        await page.EditRowCommand.ExecuteAsync(null);
+        page.AskDeleteCommand.Execute(null);
+        await page.ConfirmCommand.ExecuteAsync(null);
+        await WaitUntilAsync(() => page.Table.Rows.Count == 2 && !page.IsEditingRow);
+        Assert.Equal(Texts.Get("Hardware_Deleted"), page.Message);
+
+        // La vue Fiches montre l'objet modifié en dernier.
+        Select("Amiga 500");
+        await page.EditRowCommand.ExecuteAsync(null);
+        page.ShowsTable = false;
+        await WaitUntilAsync(() => page.Selected?.Title == "Amiga 500");
+        Assert.False(page.IsEditingRow);
+
+        void Select(string name) =>
+            page.Table.Selected = page.Table.Rows.Single(row => (string?)row.Cells[TableColumn.Name] == name);
+    }
+
+    [AvaloniaFact]
+    public async Task The_list_shows_the_main_photo_first_when_chosen()
+    {
+        var (window, page) = await OpenAsync();
+        await AddAsync(page, editor => editor.Name = "Amiga 500");
+        await page.CreateCommand.ExecuteAsync(null);
+        page.Editor!.Name = "ZX81";
+        _platform.FilesToPick = [Photo("face.png")];
+        await page.AddPhotosCommand.ExecuteAsync(null);
+        await page.SaveCommand.ExecuteAsync(null);
+
+        page.ShowsTable = true;
+        await WaitUntilAsync(() => page.Table.Rows.Count == 2);
+        window.UpdateLayout();
+        var grid = window.GetVisualDescendants().OfType<DataGrid>().Single(grid => grid.IsEffectivelyVisible);
+        Assert.False(page.Table.ShowsPhoto);
+        Assert.DoesNotContain(grid.Columns, column => column is DataGridTemplateColumn);
+        var columns = page.Table.Columns;
+
+        page.Table.ShowsPhoto = true;
+        window.UpdateLayout();
+        Assert.IsType<DataGridTemplateColumn>(grid.Columns[0]);
+        await WaitUntilAsync(() => PhotoOf("ZX81").Source is not null);
+        Assert.Null(PhotoOf("Amiga 500").Source);
+        Screenshot.Save(window, "liste-photo.png");
+
+        // Une colonne glissée tout à gauche reste derrière la photo.
+        var header = grid.GetVisualDescendants().OfType<DataGridColumnHeader>()
+            .Single(item => item.Content as string == TableLabels.ColumnLabel(TableColumn.Year, HardwareKind.Machine));
+        var start = header.TranslatePoint(new Point(header.Bounds.Width / 2, header.Bounds.Height / 2), window)!.Value;
+        var end = grid.TranslatePoint(new Point(5, header.Bounds.Height / 2), window)!.Value;
+        window.MouseMove(start);
+        window.MouseDown(start, MouseButton.Left);
+        window.MouseMove(start - new Point(30, 0), RawInputModifiers.LeftMouseButton);
+        window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+        window.MouseUp(end, MouseButton.Left);
+        window.UpdateLayout();
+        Assert.Equal(0, grid.Columns.Single(column => column is DataGridTemplateColumn).DisplayIndex);
+        Assert.Equal(columns.Count, page.Table.Columns.Count);
+
+        var reopened = new HardwareTableViewModel(
+            HardwareKind.Machine, _services.GetRequiredService<ITableExchange>(), _services.GetRequiredService<IPreferences>());
+        Assert.True(reopened.ShowsPhoto);
+        Assert.Equal(page.Table.Columns, reopened.Columns);
+
+        page.Table.ResetColumnsCommand.Execute(null);
+        window.UpdateLayout();
+        Assert.False(page.Table.ShowsPhoto);
+        Assert.Equal(columns, page.Table.Columns);
+        Assert.DoesNotContain(grid.Columns, column => column is DataGridTemplateColumn);
+
+        Image PhotoOf(string name) => grid.GetVisualDescendants().OfType<Image>()
+            .Single(image => image.IsEffectivelyVisible && image.DataContext is TableRow row && (string?)row.Cells[TableColumn.Name] == name);
     }
 
     [AvaloniaFact]
@@ -1316,6 +1429,12 @@ public sealed class HardwarePageTests : IDisposable
         editor.Accessories[1].Characteristics = "DB23 vers péritel, 2 m";
         editor.Accessories[1].UsedWith = "Moniteur 1084";
         editor.KeyboardLayout = "QWERTZ";
+        editor.Battery = "LR6 (AA)";
+        editor.BatteryCount = 4;
+        editor.HasSupply = true;
+        editor.SupplyVoltage = "9 V alternatif (CA)";
+        editor.SupplyConnector = "DIN 7 broches";
+        editor.SupplyReference = "PSU 251053-01";
         editor.PurchasePrice = 120;
         editor.AddEstimateCommand.Execute(null);
         editor.Estimates[0].Low = 150;

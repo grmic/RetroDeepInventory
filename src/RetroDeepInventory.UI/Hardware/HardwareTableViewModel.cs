@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RetroDeepInventory.Application.Exchange.Tables;
@@ -20,9 +21,16 @@ public sealed partial class HardwareTableViewModel : ObservableObject
     public const double MinColumnWidth = 40;
     private const double MaxColumnWidth = 2000;
 
+    /// <summary>Le double de la taille affichée, pour rester net sur un écran Retina.</summary>
+    private const int PhotoSide = 144;
+
+    /// <summary>Une photo de téléphone ouverte prend beaucoup de mémoire : pas trop à la fois, pour toutes les pages.</summary>
+    private static readonly SemaphoreSlim PhotosAtOnce = new(3);
+
     private readonly HardwareKind _kind;
     private readonly ITableExchange _tables;
     private readonly IPreferences _preferences;
+    private readonly Dictionary<string, Task<Bitmap?>> _photos = [];
     private int _loadNumber;
     private bool _isChoosing;
 
@@ -32,12 +40,17 @@ public sealed partial class HardwareTableViewModel : ObservableObject
     [ObservableProperty]
     private IReadOnlyList<ListColumn> _columns;
 
+    /// <summary>Photo principale devant les autres colonnes. Elle ne se trie pas et ne se déplace pas.</summary>
+    [ObservableProperty]
+    private bool _showsPhoto;
+
     public HardwareTableViewModel(HardwareKind kind, ITableExchange tables, IPreferences preferences)
     {
         _kind = kind;
         _tables = tables;
         _preferences = preferences;
         _columns = ReadLayout(preferences.Find(LayoutKey)) ?? DefaultLayout();
+        _showsPhoto = preferences.Find(PhotoKey) == bool.TrueString;
 
         // Le nom reste toujours affiché : sans lui, une ligne ne dit pas de quel objet elle parle.
         Choices = [.. TableColumns.For(kind).Where(column => column != TableColumn.Name)
@@ -55,6 +68,52 @@ public sealed partial class HardwareTableViewModel : ObservableObject
 
     private string LayoutKey => $"colonnes.{_kind}";
 
+    private string PhotoKey => $"photo.{_kind}";
+
+    partial void OnShowsPhotoChanged(bool value) => _preferences.Save(PhotoKey, value.ToString());
+
+    /// <summary>Photo principale réduite. Chaque photo n'est lue qu'une fois, quand sa ligne devient visible.</summary>
+    public Task<Bitmap?> FindPhotoAsync(TableRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (row.MainPhoto is not { } name)
+        {
+            return Task.FromResult<Bitmap?>(null);
+        }
+
+        if (!_photos.TryGetValue(name, out var photo))
+        {
+            _photos[name] = photo = ReadPhotoAsync(row);
+        }
+
+        return photo;
+    }
+
+    private async Task<Bitmap?> ReadPhotoAsync(TableRow row)
+    {
+        await PhotosAtOnce.WaitAsync();
+        try
+        {
+            if (await _tables.ReadPhotoAsync(row, PhotoSide) is not { } content)
+            {
+                return null;
+            }
+
+            using var source = new MemoryStream(content);
+            return new Bitmap(source);
+        }
+#pragma warning disable CA1031 // Une image illisible laisse seulement sa case vide.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            return null;
+        }
+        finally
+        {
+            PhotosAtOnce.Release();
+        }
+    }
+
     public async Task LoadAsync(HardwareFilter filter, bool includesSold)
     {
         // Une recherche lente ne doit pas remplacer le résultat d'une plus récente.
@@ -67,10 +126,17 @@ public sealed partial class HardwareTableViewModel : ObservableObject
 
         // Une liste identique reste en place : elle garde sa position.
         if (Rows.Count == rows.Count && Rows.Zip(rows).All(pair =>
-            pair.First.Id == pair.Second.Id && pair.First.Cells.Count == pair.Second.Cells.Count
+            pair.First.Id == pair.Second.Id && pair.First.MainPhoto == pair.Second.MainPhoto && pair.First.Cells.Count == pair.Second.Cells.Count
             && pair.First.Cells.All(cell => pair.Second.Cells.TryGetValue(cell.Key, out var value) && Equals(cell.Value, value))))
         {
             return;
+        }
+
+        // Les photos des fiches retirées ne restent pas en mémoire.
+        var shown = rows.Select(row => row.MainPhoto).ToHashSet();
+        foreach (var name in _photos.Keys.Where(name => !shown.Contains(name)).ToList())
+        {
+            _photos.Remove(name);
         }
 
         var selected = Selected?.Id;
@@ -97,6 +163,7 @@ public sealed partial class HardwareTableViewModel : ObservableObject
     [RelayCommand]
     private void ResetColumns()
     {
+        ShowsPhoto = false;
         Columns = DefaultLayout();
         SaveLayout();
         ShowChoices();

@@ -48,6 +48,7 @@ Les listes déroulantes proposent des choix, mais tu peux toujours écrire autre
 | Fiche technique | Processeur, mémoire, affichage, son, ports et autres caractéristiques |
 | Dates de la fiche | Date de saisie et date de mise à jour. Le logiciel les remplit à l'enregistrement, et tu peux les changer |
 | Ton exemplaire | Fonctionnement, état, boîte et mode d'emploi d'origine avec leur état, clavier, numéro de série, emplacement, propriétaire |
+| Pile et alimentation | Pour une machine ou un périphérique : type de pile ou de batterie, nombre de piles, et le chargeur ou l'alimentation avec sa tension, son connecteur et sa référence. Coche « Disponible » si tu l'as |
 | Accessoires et câbles | Ce qui va avec l'objet, sa fonction, et ce qui manque |
 | Achat et prix estimé | Prix payé, vendeur, et tes estimations. Des boutons ouvrent une recherche de prix dans ton navigateur |
 | Photos et documents | Photos, factures, manuels |
@@ -65,7 +66,7 @@ La fiche technique est commune à tous les exemplaires du même modèle. Si tu a
 ![Vue Liste](../images/list.fr.png)
 
 - **Par mots** : écris dans « Rechercher ». La liste se réduit pendant la saisie.
-- **Vue « Fiches » ou « Liste »** : dans la vue « Liste », « Colonnes… » choisit ce qui s'affiche. Clique sur un titre pour trier, fais glisser son bord pour changer la largeur, ou le titre pour déplacer la colonne. Un double-clic ouvre la fiche.
+- **Vue « Fiches » ou « Liste »** : dans la vue « Liste », « Colonnes… » choisit ce qui s'affiche. Coche « Photo » pour voir la photo principale de chaque objet dans la première colonne. Clique sur un titre pour trier, fais glisser son bord pour changer la largeur, ou le titre pour déplacer la colonne. Pour modifier un objet, choisis sa ligne puis « Modifier », ou double-clique dessus : sa fiche s'ouvre à côté de la liste et suit la ligne choisie. « Fermer la fiche » rend toute la place à la liste.
 - **Objets vendus** : ils sont cachés. Coche « Afficher aussi les objets vendus » pour les voir.
 - **Par phrase** : avec une IA choisie, écris par exemple « mes Commodore d'avant 1985 qui marchent mais sans boîte », puis clique sur « Chercher avec l'IA ». Les critères compris s'affichent, et chacun se retire d'un clic. Les résultats viennent toujours de ta collection. Un synonyme absent de tes listes, comme « écran » pour « Moniteur », n'est pas reconnu.
 

@@ -394,7 +394,7 @@ internal sealed class HardwareService(
         item.Model!.Name, item.Model.Manufacturer?.Name, item.Model.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture),
         item.Model.Family?.Name, item.Model.Category?.Name, item.Model.PeripheralType?.Name, item.Model.SoftwareType?.Name, item.Model.SoftwareGenre?.Name,
         item.Model.Platform?.Name, item.Medium?.Name, item.MediumFormat, item.HasSccChip ? "SCC" : null, item.IsMegaRom ? "MegaROM" : null, item.SoftwareVersion, item.SoftwareLanguage, item.Model.Connector, item.Model.Processor,
-        item.Condition?.Name, item.Location?.Name, item.KeyboardLayout, item.Reference, item.SerialNumber, item.Owner, item.Seller, item.Sale?.Buyer, item.Sale?.Note, item.Modifications, item.Notes,
+        item.Condition?.Name, item.Location?.Name, item.KeyboardLayout, item.Battery, item.SupplyVoltage, item.SupplyConnector, item.SupplyReference, item.Reference, item.SerialNumber, item.Owner, item.Seller, item.Sale?.Buyer, item.Sale?.Note, item.Modifications, item.Notes,
         .. item.Model.Compatibilities.SelectMany(row => new[] { row.Family?.Name, row.MachineName }),
         .. item.Faults.SelectMany(row => new[] { row.Problem, row.Attempts, row.Solution }),
         .. item.Upkeeps.SelectMany(row => new[] { row.Task, row.Note }),
