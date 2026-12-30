@@ -754,11 +754,69 @@ public sealed class HardwarePageTests : IDisposable
         page.Table.Selected = page.Table.Rows.Single(row => (string?)row.Cells[TableColumn.Name] == "ZX81");
         grid.Focus();
         window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
-        await WaitUntilAsync(() => page.Editor?.Name == "ZX81" && page.Selected?.Title == "ZX81");
-        Assert.False(page.ShowsTable);
+        await WaitUntilAsync(() => page.Editor?.Name == "ZX81" && page.IsEditingRow);
+        Assert.True(page.ShowsTable);
 
         DataGridColumnHeader Header(TableColumn column) => grid.GetVisualDescendants().OfType<DataGridColumnHeader>()
             .Single(item => item.Content as string == TableLabels.ColumnLabel(column, HardwareKind.Machine));
+    }
+
+    [AvaloniaFact]
+    public async Task The_selected_row_is_edited_beside_the_list()
+    {
+        var (window, page) = await OpenAsync();
+        foreach (var name in new[] { "Amiga 500", "Commodore 64", "ZX81" })
+        {
+            await AddAsync(page, editor => editor.Name = name);
+        }
+
+        page.ShowsTable = true;
+        await WaitUntilAsync(() => page.Table.Rows.Count == 3);
+        Assert.False(page.ShowsPane);
+        Assert.False(page.EditRowCommand.CanExecute(null));
+
+        Select("Commodore 64");
+        Assert.False(page.ShowsPane);
+        await page.EditRowCommand.ExecuteAsync(null);
+        Assert.True(page is { ShowsTable: true, ShowsPane: true, Editor.Name: "Commodore 64" });
+
+        // Une autre ligne remplace la fiche, sauf pendant une saisie.
+        Select("ZX81");
+        await WaitUntilAsync(() => page.Editor?.Name == "ZX81");
+        page.Editor!.Location = "Grenier";
+        window.UpdateLayout();
+        var grid = window.GetVisualDescendants().OfType<DataGrid>().Single(grid => grid.IsEffectivelyVisible);
+        Assert.False(grid.IsEffectivelyEnabled);
+        Assert.False(page.CloseRowCommand.CanExecute(null));
+        Screenshot.Save(window, "liste-modifier.png");
+
+        await page.SaveCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Get("Hardware_Saved"), page.Message);
+        Assert.True(page is { ShowsTable: true, IsEditingRow: true, Editor.Name: "ZX81" });
+        Assert.Equal("Grenier", page.Table.Selected?.Cells[TableColumn.Location]);
+        Assert.True(grid.IsEffectivelyEnabled);
+
+        page.CloseRowCommand.Execute(null);
+        window.UpdateLayout();
+        Assert.False(page.ShowsPane);
+        Assert.True(grid.Bounds.Width > 1000);
+
+        // Un objet supprimé referme sa fiche.
+        await page.EditRowCommand.ExecuteAsync(null);
+        page.AskDeleteCommand.Execute(null);
+        await page.ConfirmCommand.ExecuteAsync(null);
+        await WaitUntilAsync(() => page.Table.Rows.Count == 2 && !page.IsEditingRow);
+        Assert.Equal(Texts.Get("Hardware_Deleted"), page.Message);
+
+        // La vue Fiches montre l'objet modifié en dernier.
+        Select("Amiga 500");
+        await page.EditRowCommand.ExecuteAsync(null);
+        page.ShowsTable = false;
+        await WaitUntilAsync(() => page.Selected?.Title == "Amiga 500");
+        Assert.False(page.IsEditingRow);
+
+        void Select(string name) =>
+            page.Table.Selected = page.Table.Rows.Single(row => (string?)row.Cells[TableColumn.Name] == name);
     }
 
     [AvaloniaFact]

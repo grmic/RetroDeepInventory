@@ -51,17 +51,22 @@
       <search:SmartSearchView Name="SmartSearch" DataContext="{Binding SmartSearch}" />
     </StackPanel>
 
-    <Grid Grid.Row="1" RowDefinitions="*,Auto" RowSpacing="8" IsVisible="{Binding ShowsTable}">
-      <vm:HardwareTableView Name="Table" DataContext="{Binding Table}" />
-      <StackPanel Grid.Row="1" Spacing="8">
-        <TextBlock Text="{Binding Message}" TextWrapping="Wrap"
-                   IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        <TextBlock Text="{l:Tr List_Hint}" Opacity="0.7" TextWrapping="Wrap" />
-      </StackPanel>
-    </Grid>
-
-    <Grid Grid.Row="1" ColumnDefinitions="300,*" ColumnSpacing="24" IsVisible="{Binding !ShowsTable}">
-      <ListBox Name="ItemsList" IsEnabled="{Binding CanBrowse}" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}">
+    <Grid Name="Panes" Grid.Row="1" ColumnDefinitions="300,24,*">
+      <Grid RowDefinitions="*,Auto" RowSpacing="8" IsVisible="{Binding ShowsTable}">
+        <vm:HardwareTableView Name="Table" DataContext="{Binding Table}"
+                              IsEnabled="{Binding $parent[vm:HardwarePageView].((vm:HardwarePageViewModel)DataContext).CanBrowse}" />
+        <StackPanel Grid.Row="1" Spacing="8" IsVisible="{Binding !ShowsPane}">
+          <TextBlock Text="{Binding Message}" TextWrapping="Wrap"
+                     IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <Button Name="EditRowButton" Content="{l:Tr Web_Edit}" Command="{Binding EditRowCommand}" />
+            <TextBlock Grid.Column="1" Text="{l:Tr List_Hint}" Opacity="0.7" TextWrapping="Wrap" VerticalAlignment="Center" />
+          </Grid>
+        </StackPanel>
+      </Grid>
+      <GridSplitter Name="PaneSplitter" Grid.Column="1" Width="6" Background="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                    IsVisible="{Binding IsEditingRow}" />
+      <ListBox Name="ItemsList" IsVisible="{Binding !ShowsTable}" IsEnabled="{Binding CanBrowse}" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:HardwareListItem">
             <StackPanel Spacing="2">
@@ -71,7 +76,7 @@
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
-      <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="12">
+      <Grid Grid.Column="2" RowDefinitions="Auto,*,Auto" RowSpacing="12" IsVisible="{Binding ShowsPane}">
         <look:FillView DataContext="{Binding Fill}" IsVisible="{Binding $parent[vm:HardwarePageView].((vm:HardwarePageViewModel)DataContext).ShowsEditor}" />
         <chat:ChatView Grid.RowSpan="3" DataContext="{Binding Chat}" IsVisible="{Binding IsOpen}" />
         <vm:HardwareEditorView Grid.Row="1" DataContext="{Binding Editor}" IsVisible="{Binding $parent[vm:HardwarePageView].((vm:HardwarePageViewModel)DataContext).ShowsEditor}" />
@@ -86,7 +91,7 @@
             <Button Grid.Column="1" Content="{Binding ConfirmLabel}" Command="{Binding ConfirmCommand}" />
             <Button Grid.Column="2" Content="{l:Tr Common_Cancel}" Command="{Binding CancelQuestionCommand}" />
           </Grid>
-          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasEditor}"
+          <WrapPanel ItemSpacing="8" LineSpacing="8" IsVisible="{Binding HasEditor}"
                       IsEnabled="{Binding Question, Converter={x:Static ObjectConverters.IsNull}}">
             <Button Name="SaveButton" Content="{l:Tr Common_Save}" Command="{Binding SaveCommand}" Classes="accent" HotKey="Ctrl+S" />
             <Button Content="{l:Tr Common_Cancel}" Command="{Binding CancelCommand}" />
@@ -107,7 +112,8 @@
                 </Flyout>
               </Button.Flyout>
             </Button>
-          </StackPanel>
+            <Button Name="CloseRowButton" Content="{l:Tr List_CloseRecord}" Command="{Binding CloseRowCommand}" IsVisible="{Binding IsEditingRow}" />
+          </WrapPanel>
         </StackPanel>
       </Grid>
     </Grid>

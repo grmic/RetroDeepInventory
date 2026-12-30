@@ -65,7 +65,7 @@ The technical sheet is shared by all items of the same model. If you own two Com
 ![List view](../images/list.en.png)
 
 - **By words**: type in "Search". The list narrows as you type.
-- **"Records" or "List" view**: in the "List" view, "Columns…" chooses what is shown. Tick "Photo" to see the main photo of each item in the first column. Click a heading to sort, drag its edge to resize it, or drag the heading to move the column. Double-click to open a record.
+- **"Records" or "List" view**: in the "List" view, "Columns…" chooses what is shown. Tick "Photo" to see the main photo of each item in the first column. Click a heading to sort, drag its edge to resize it, or drag the heading to move the column. To edit an item, select its row then "Edit", or double-click it: its record opens beside the list and follows the selected row. "Close record" gives the space back to the list.
 - **Sold items**: they are hidden. Tick "Also show sold items" to see them.
 - **By sentence**: once an AI is chosen, type for example "my Commodores from before 1985 that work but have no box", then click "Search with AI". The criteria it understood are shown, and a click removes any of them. Results always come from your collection. A synonym that is not in your lists, such as "screen" for "Monitor", is not recognised.
 

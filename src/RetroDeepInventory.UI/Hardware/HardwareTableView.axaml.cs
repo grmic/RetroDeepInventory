@@ -8,6 +8,7 @@ using Avalonia.Data;
 using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Presentation;
@@ -39,7 +40,7 @@ public sealed partial class HardwareTableView : UserControl
     }
 
     /// <summary>Double-clic ou touche Entrée sur une ligne.</summary>
-    public event EventHandler<TableRow>? OpenRequested;
+    public event EventHandler? OpenRequested;
 
     protected override void OnDataContextChanged(EventArgs e)
     {
@@ -56,6 +57,18 @@ public sealed partial class HardwareTableView : UserControl
         {
             ShowColumns();
         }
+
+        // Après un enregistrement, la liste est relue : la ligne choisie reste à l'écran.
+        if (change.PropertyName == nameof(HardwareTableViewModel.Selected) && _table?.Selected is { } row)
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (ReferenceEquals(_table?.Selected, row))
+                {
+                    Grid.ScrollIntoView(row, null);
+                }
+            });
+        }
     }
 
     private void OnGridKeyDown(object? sender, KeyEventArgs change)
@@ -69,9 +82,9 @@ public sealed partial class HardwareTableView : UserControl
 
     private void RequestOpen()
     {
-        if (_table?.Selected is { } row)
+        if (_table?.Selected is not null)
         {
-            OpenRequested?.Invoke(this, row);
+            OpenRequested?.Invoke(this, EventArgs.Empty);
         }
     }
 

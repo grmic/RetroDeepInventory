@@ -1017,8 +1017,11 @@
   <data name="List_Reset" xml:space="preserve">
     <value>Colonnes par défaut</value>
   </data>
+  <data name="List_CloseRecord" xml:space="preserve">
+    <value>Fermer la fiche</value>
+  </data>
   <data name="List_Hint" xml:space="preserve">
-    <value>Clique sur un titre pour trier. Fais glisser son bord pour changer la largeur, ou le titre pour déplacer la colonne. Un double-clic sur une ligne ouvre sa fiche.</value>
+    <value>Clique sur un titre pour trier. Fais glisser son bord pour changer la largeur, ou le titre pour déplacer la colonne. Un double-clic sur une ligne ouvre sa fiche à côté.</value>
   </data>
   <data name="Record_Export" xml:space="preserve">
     <value>Exporter la fiche…</value>

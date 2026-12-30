@@ -72,7 +72,13 @@ public sealed partial class HardwarePageViewModel(
 
     /// <summary>Vue Liste à la place des fiches.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsPane))]
     private bool _showsTable = preferences.Find(ViewKeyOf(kind)) == TableView;
+
+    /// <summary>La fiche de la ligne choisie est ouverte à côté de la vue Liste.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsPane))]
+    private bool _isEditingRow;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(RecordNote))]
@@ -89,7 +95,7 @@ public sealed partial class HardwarePageViewModel(
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasEditor), nameof(ShowsEditor), nameof(CanBrowse), nameof(CanExportRecord))]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(CancelCommand), nameof(CreateCommand), nameof(AskDeleteCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(CancelCommand), nameof(CreateCommand), nameof(AskDeleteCommand), nameof(EditRowCommand), nameof(CloseRowCommand))]
     private HardwareEditorViewModel? _editor;
 
     [ObservableProperty]
@@ -114,7 +120,10 @@ public sealed partial class HardwarePageViewModel(
 
     public SmartSearchViewModel SmartSearch => field ??= Watch(smartSearch);
 
-    public HardwareTableViewModel Table { get; } = new(kind, tables, preferences);
+    public HardwareTableViewModel Table => field ??= Watch(new HardwareTableViewModel(kind, tables, preferences));
+
+    /// <summary>La fiche est toujours là dans la vue Fiches, et seulement à la demande dans la vue Liste.</summary>
+    public bool ShowsPane => !ShowsTable || IsEditingRow;
 
     /// <summary>L'export lit la base : la fiche doit d'abord être enregistrée.</summary>
     public bool CanExportRecord => Editor is { IsNew: false, IsDirty: false };
@@ -137,6 +146,8 @@ public sealed partial class HardwarePageViewModel(
 
     /// <summary>Une fiche modifiée doit être enregistrée ou annulée avant d'en ouvrir une autre.</summary>
     public bool CanBrowse => !HasUnsavedChanges;
+
+    private bool CanEditRow => CanBrowse && Table.Selected is not null;
 
     private bool CanCancel => Editor is { IsDirty: true } or { IsNew: true };
 
@@ -203,12 +214,27 @@ public sealed partial class HardwarePageViewModel(
 
     partial void OnShowsTableChanged(bool value) => _ = GuardAsync(async () =>
     {
+        IsEditingRow = false;
         preferences.Save(ViewKeyOf(kind), value ? TableView : "fiches");
         await LoadListAsync(Editor?.Id);
     });
 
-    [RelayCommand]
-    private Task OpenRowAsync(TableRow row) => ShowAsync(row.Id);
+    /// <summary>Ouvre la fiche de la ligne choisie, sans quitter la vue Liste.</summary>
+    [RelayCommand(CanExecute = nameof(CanEditRow))]
+    private Task EditRowAsync() => GuardAsync(async () =>
+    {
+        if (Table.Selected is not { } row)
+        {
+            return;
+        }
+
+        Message = null;
+        await OpenAsync(row.Id);
+        IsEditingRow = HasEditor;
+    });
+
+    [RelayCommand(CanExecute = nameof(CanBrowse))]
+    private void CloseRow() => IsEditingRow = false;
 
     /// <summary>Ouvre une fiche depuis un autre écran. Une fiche modifiée reste ouverte.</summary>
     public Task ShowAsync(Guid id) => HasUnsavedChanges ? Task.CompletedTask : GuardAsync(async () =>
@@ -262,10 +288,31 @@ public sealed partial class HardwarePageViewModel(
     partial void OnEditorChanged(HardwareEditorViewModel? oldValue, HardwareEditorViewModel? newValue)
     {
         CancelQuestion();
+        IsEditingRow &= newValue is not null;
         fill.Follow(newValue);
         chat.Follow(newValue);
         oldValue?.PropertyChanged -= OnEditorPropertyChanged;
         newValue?.PropertyChanged += OnEditorPropertyChanged;
+    }
+
+    private HardwareTableViewModel Watch(HardwareTableViewModel watched)
+    {
+        watched.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName != nameof(HardwareTableViewModel.Selected))
+            {
+                return;
+            }
+
+            EditRowCommand.NotifyCanExecuteChanged();
+
+            // Fiche ouverte à côté : elle suit la ligne choisie.
+            if (IsEditingRow && CanEditRow && watched.Selected!.Id != Editor?.Id)
+            {
+                EditRowCommand.Execute(null);
+            }
+        };
+        return watched;
     }
 
     private ChatViewModel Watch(ChatViewModel watched)
@@ -299,6 +346,8 @@ public sealed partial class HardwarePageViewModel(
             OnPropertyChanged(nameof(CanBrowse));
             OnPropertyChanged(nameof(CanExportRecord));
             SaveCommand.NotifyCanExecuteChanged();
+            EditRowCommand.NotifyCanExecuteChanged();
+            CloseRowCommand.NotifyCanExecuteChanged();
             CancelCommand.NotifyCanExecuteChanged();
             CreateCommand.NotifyCanExecuteChanged();
         }

@@ -1017,8 +1017,11 @@
   <data name="List_Reset" xml:space="preserve">
     <value>Default columns</value>
   </data>
+  <data name="List_CloseRecord" xml:space="preserve">
+    <value>Close record</value>
+  </data>
   <data name="List_Hint" xml:space="preserve">
-    <value>Click a heading to sort. Drag its edge to change the width, or the heading to move the column. Double-click a row to open its record.</value>
+    <value>Click a heading to sort. Drag its edge to change the width, or the heading to move the column. Double-click a row to open its record beside the list.</value>
   </data>
   <data name="Record_Export" xml:space="preserve">
     <value>Export the record…</value>
