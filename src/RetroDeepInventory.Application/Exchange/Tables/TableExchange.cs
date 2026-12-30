@@ -42,7 +42,7 @@ internal sealed class TableExchange(
         var items = await store.ListAsync(request.Kind, cancellationToken);
         var rows = items
             .Where(item => request.IncludesSold || item.Sale is null)
-            .Select(item => (Draft: HardwareMapper.ToDraft(item), Photo: MainPhotoOf(item)))
+            .Select(item => (Draft: HardwareMapper.ToDraft(item), Photo: MainPhotoOf(item)?.StoredName))
             .OrderBy(row => row.Draft.Name, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(row => row.Draft.Id)
             .ToList();
@@ -80,11 +80,19 @@ internal sealed class TableExchange(
             .Where(found => (includesSold || !found.IsSold) && drafts.ContainsKey(found.Id))
             .Select(found => new TableRow(
                 found.Id, columns.ToDictionary(column => column, column => TableColumns.Read(column, drafts[found.Id].Draft, context)),
-                drafts[found.Id].Photo))];
+                drafts[found.Id].Photo?.StoredName, drafts[found.Id].Photo?.Id))];
     }
 
-    private static string? MainPhotoOf(HardwareItem item) => item.Attachments
-        .Where(file => file.Kind == AttachmentKind.Photo).OrderByDescending(file => file.IsMain).ThenBy(file => file.Order).FirstOrDefault()?.StoredName;
+    private static Attachment? MainPhotoOf(HardwareItem item) => item.Attachments
+        .Where(file => file.Kind == AttachmentKind.Photo).OrderByDescending(file => file.IsMain).ThenBy(file => file.Order).FirstOrDefault();
+
+    public Task<byte[]?> ReadPhotoAsync(TableRow row, int maxSide, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return row.MainPhoto is { } photo && files.FindPath(photo) is { } path
+            ? Task.Run(() => resizer.ToJpeg(path, maxSide)?.Content, cancellationToken)
+            : Task.FromResult<byte[]?>(null);
+    }
 
     public async Task WriteRecordAsync(Stream destination, RecordRequest request, CancellationToken cancellationToken)
     {
@@ -112,7 +120,7 @@ internal sealed class TableExchange(
             .Where(column => !request.WithoutPersonalData || TableColumns.GroupOf(column) is null).ToList();
         await WriteAsync(
             destination, request.Texts, columns, [[.. columns.Select(column => TableColumns.Read(column, draft, context))]],
-            request.WithoutPersonalData ? [] : [MainPhotoOf(item)], request.Format, cancellationToken);
+            request.WithoutPersonalData ? [] : [MainPhotoOf(item)?.StoredName], request.Format, cancellationToken);
         audit.Write(AuditAction.RecordExported, draft.Name, request.Format.ToString());
     }
 

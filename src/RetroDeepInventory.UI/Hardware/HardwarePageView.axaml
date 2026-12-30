@@ -27,13 +27,16 @@
             <Flyout Placement="BottomEdgeAlignedRight">
               <StackPanel Spacing="8">
                 <ScrollViewer MaxHeight="420">
-                  <ItemsControl ItemsSource="{Binding Table.Choices}">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="ex:ColumnRow">
-                        <CheckBox IsChecked="{Binding IsChosen}" Content="{Binding Label}" Margin="0,0,16,0" />
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
+                  <StackPanel>
+                    <CheckBox Name="PhotoCheck" IsChecked="{Binding Table.ShowsPhoto}" Content="{l:Tr Table_Photo}" Margin="0,0,16,0" />
+                    <ItemsControl ItemsSource="{Binding Table.Choices}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="ex:ColumnRow">
+                          <CheckBox IsChecked="{Binding IsChosen}" Content="{Binding Label}" Margin="0,0,16,0" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
                 </ScrollViewer>
                 <Button Content="{l:Tr List_Reset}" Command="{Binding Table.ResetColumnsCommand}" />
               </StackPanel>

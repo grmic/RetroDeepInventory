@@ -762,6 +762,61 @@ public sealed class HardwarePageTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task The_list_shows_the_main_photo_first_when_chosen()
+    {
+        var (window, page) = await OpenAsync();
+        await AddAsync(page, editor => editor.Name = "Amiga 500");
+        await page.CreateCommand.ExecuteAsync(null);
+        page.Editor!.Name = "ZX81";
+        _platform.FilesToPick = [Photo("face.png")];
+        await page.AddPhotosCommand.ExecuteAsync(null);
+        await page.SaveCommand.ExecuteAsync(null);
+
+        page.ShowsTable = true;
+        await WaitUntilAsync(() => page.Table.Rows.Count == 2);
+        window.UpdateLayout();
+        var grid = window.GetVisualDescendants().OfType<DataGrid>().Single(grid => grid.IsEffectivelyVisible);
+        Assert.False(page.Table.ShowsPhoto);
+        Assert.DoesNotContain(grid.Columns, column => column is DataGridTemplateColumn);
+        var columns = page.Table.Columns;
+
+        page.Table.ShowsPhoto = true;
+        window.UpdateLayout();
+        Assert.IsType<DataGridTemplateColumn>(grid.Columns[0]);
+        await WaitUntilAsync(() => PhotoOf("ZX81").Source is not null);
+        Assert.Null(PhotoOf("Amiga 500").Source);
+        Screenshot.Save(window, "liste-photo.png");
+
+        // Une colonne glissée tout à gauche reste derrière la photo.
+        var header = grid.GetVisualDescendants().OfType<DataGridColumnHeader>()
+            .Single(item => item.Content as string == TableLabels.ColumnLabel(TableColumn.Year, HardwareKind.Machine));
+        var start = header.TranslatePoint(new Point(header.Bounds.Width / 2, header.Bounds.Height / 2), window)!.Value;
+        var end = grid.TranslatePoint(new Point(5, header.Bounds.Height / 2), window)!.Value;
+        window.MouseMove(start);
+        window.MouseDown(start, MouseButton.Left);
+        window.MouseMove(start - new Point(30, 0), RawInputModifiers.LeftMouseButton);
+        window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+        window.MouseUp(end, MouseButton.Left);
+        window.UpdateLayout();
+        Assert.Equal(0, grid.Columns.Single(column => column is DataGridTemplateColumn).DisplayIndex);
+        Assert.Equal(columns.Count, page.Table.Columns.Count);
+
+        var reopened = new HardwareTableViewModel(
+            HardwareKind.Machine, _services.GetRequiredService<ITableExchange>(), _services.GetRequiredService<IPreferences>());
+        Assert.True(reopened.ShowsPhoto);
+        Assert.Equal(page.Table.Columns, reopened.Columns);
+
+        page.Table.ResetColumnsCommand.Execute(null);
+        window.UpdateLayout();
+        Assert.False(page.Table.ShowsPhoto);
+        Assert.Equal(columns, page.Table.Columns);
+        Assert.DoesNotContain(grid.Columns, column => column is DataGridTemplateColumn);
+
+        Image PhotoOf(string name) => grid.GetVisualDescendants().OfType<Image>()
+            .Single(image => image.IsEffectivelyVisible && image.DataContext is TableRow row && (string?)row.Cells[TableColumn.Name] == name);
+    }
+
+    [AvaloniaFact]
     public async Task The_open_record_is_exported_once_saved()
     {
         var (window, page) = await OpenAsync();

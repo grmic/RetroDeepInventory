@@ -252,6 +252,34 @@ public sealed class SiteTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_list_view_shows_the_main_photo_first_when_chosen()
+    {
+        await _site.StartAsync();
+        await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "ZX81" });
+        var main = new AttachmentDraft(Guid.CreateVersion7(), AttachmentKind.Photo, "face.png", true, null, Source("face.png", Picture()));
+        var other = new AttachmentDraft(Guid.CreateVersion7(), AttachmentKind.Photo, "dos.png", false, null, Source("dos.png", Picture()));
+        var id = await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "Amiga 500", Attachments = [other, main] });
+
+        using var browser = await _site.SignInAsync("Visiteur");
+        await browser.PostAsync("/machines", "/affichage", ("vue", "liste"));
+        Assert.DoesNotContain("<img", await TableAsync(), StringComparison.Ordinal);
+
+        await browser.PostAsync("/machines", "/affichage", ("genre", "Machine"), ("colonnes", "Photo"), ("colonnes", "Processor"));
+        var table = await TableAsync();
+        Assert.Equal(1, table.Split("<img").Length - 1);
+        Assert.Contains($"/fiche/{id}/photo/{main.Id}?mini=true", table, StringComparison.Ordinal);
+        Assert.True(table.IndexOf("class=\"photo\"", StringComparison.Ordinal) < table.IndexOf("tri=-Name", StringComparison.Ordinal));
+        Assert.Contains("tri=Processor", table, StringComparison.Ordinal);
+        Assert.DoesNotContain("tri=Photo", table, StringComparison.Ordinal);
+
+        await browser.PostAsync("/machines", "/affichage", ("genre", "Machine"), ("defaut", "1"));
+        Assert.DoesNotContain("<img", await TableAsync(), StringComparison.Ordinal);
+
+        async Task<string> TableAsync() =>
+            new AngleSharp.Html.Parser.HtmlParser().ParseDocument(await browser.ReadAsync("/machines")).QuerySelector("table")!.OuterHtml;
+    }
+
+    [Fact]
     public async Task A_visitor_never_sees_or_finds_personal_data()
     {
         await _site.StartAsync();
