@@ -34,6 +34,7 @@ public sealed class EditTests : IAsyncLifetime
         Assert.DoesNotContain("/modifier", page, StringComparison.Ordinal);
         Assert.DoesNotContain("type=\"file\"", page, StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.Forbidden, (await browser.GetAsync($"/fiche/{id}/modifier")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await browser.GetAsync($"/fiche/{id}/dupliquer")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await browser.GetAsync("/nouvelle-fiche/machines")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await browser.PostAsync("/mot-de-passe", $"/fiche/{id}/modifier", ("_handler", "fiche"), ("nom", "X"))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await browser.PostAsync("/mot-de-passe", $"/fiche/{id}/supprimer")).StatusCode);
@@ -63,6 +64,32 @@ public sealed class EditTests : IAsyncLifetime
         Assert.Equal(
             Json(before with { Notes = null, PurchasePrice = null, Loans = [], Faults = [] }),
             Json(after with { Notes = null, PurchasePrice = null, Loans = [], Faults = [] }));
+    }
+
+    [Theory]
+    [InlineData(HardwareKind.Machine)]
+    [InlineData(HardwareKind.Peripheral)]
+    [InlineData(HardwareKind.Software)]
+    [InlineData(HardwareKind.Work)]
+    public async Task A_duplicate_leaves_out_what_belongs_to_the_first_item(HardwareKind kind)
+    {
+        var first = await AddAsync(await FullAsync(kind));
+        var source = (await Hardware.GetAsync(first, None))!;
+        using var browser = await _site.SignInAsync("Zem");
+        var page = $"/fiche/{first}/dupliquer";
+        Assert.Contains($"href=\"{page}\"", await browser.ReadAsync($"/fiche/{first}"), StringComparison.Ordinal);
+        await browser.ReadAsync(page);
+        Assert.Single(await Hardware.SearchAsync(kind, null, None));
+
+        var saved = await browser.SubmitAsync(page, null, ("notes", "Le second"));
+        var id = Assert.Single(await Hardware.SearchAsync(kind, null, None), item => item.Id != first).Id;
+        await AssertSavedAsync(saved, id);
+        var copy = (await Hardware.GetAsync(id, None))!;
+        Assert.Equal(
+            Json(source.Duplicate() with { Notes = "Le second" }),
+            Json(copy with { Id = null, EnteredOn = null, UpdatedOn = null }));
+        Assert.Equal(Json(source), Json(await Hardware.GetAsync(first, None)));
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"/fiche/{Guid.NewGuid()}/dupliquer")).StatusCode);
     }
 
     [Fact]

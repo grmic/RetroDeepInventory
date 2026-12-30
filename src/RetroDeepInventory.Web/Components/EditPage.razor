@@ -1,4 +1,5 @@
 @page "/fiche/{Id:guid}/modifier"
+@page "/fiche/{Source:guid}/dupliquer"
 @page "/nouvelle-fiche/{Group}"
 @attribute [Authorize(Policy = nameof(AccountRights.Edit))]
 @attribute [RequestSizeLimit(Site.MaxFormSize)]
@@ -17,6 +18,10 @@ else
   <PageTitle>@Title</PageTitle>
   <p><a href="@BackAddress">@Texts.Get("Common_Cancel")</a></p>
   <h1>@Title</h1>
+  @if (Source is not null)
+  {
+    <p role="status">@Texts.Get("Hardware_Duplicated")</p>
+  }
   <form method="post" @formname="fiche" @onsubmit="SaveAsync">
     <AntiforgeryToken />
     <input type="hidden" name="empreinte" value="@_version" />
@@ -205,6 +210,10 @@ else
   [Parameter]
   public Guid? Id { get; set; }
 
+  // Fiche à copier dans une nouvelle fiche.
+  [Parameter]
+  public Guid? Source { get; set; }
+
   [Parameter]
   public string? Group { get; set; }
 
@@ -220,13 +229,17 @@ else
 
   private string Title => _original?.Name ?? Texts.Get("Web_NewRecord");
 
-  private string BackAddress => Id is { } id ? $"/fiche/{id}" : $"/{Group}";
+  private string BackAddress => (Id ?? Source) is { } id ? $"/fiche/{id}" : $"/{Group}";
 
   protected override async Task OnInitializedAsync()
   {
     if (Id is { } id)
     {
       _original = await Service.GetAsync(id, Context.RequestAborted);
+    }
+    else if (Source is { } source)
+    {
+      _original = (await Service.GetAsync(source, Context.RequestAborted))?.Duplicate();
     }
     else if (CollectionPage.Paths.FirstOrDefault(entry => entry.Path == $"/{Group}") is { Path: not null } entry)
     {

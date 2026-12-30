@@ -114,7 +114,10 @@ public sealed partial class HardwareTableViewModel : ObservableObject
         }
     }
 
-    public async Task LoadAsync(HardwareFilter filter, bool includesSold)
+    /// <param name="filter">Lignes à montrer.</param>
+    /// <param name="includesSold">Montre aussi les objets vendus.</param>
+    /// <param name="selectId">Ligne à choisir, ou vide pour garder la même.</param>
+    public async Task LoadAsync(HardwareFilter filter, bool includesSold, Guid? selectId = null)
     {
         // Une recherche lente ne doit pas remplacer le résultat d'une plus récente.
         var number = ++_loadNumber;
@@ -139,7 +142,7 @@ public sealed partial class HardwareTableViewModel : ObservableObject
             _photos.Remove(name);
         }
 
-        var selected = Selected?.Id;
+        var selected = selectId ?? Selected?.Id;
         Rows.Clear();
         foreach (var row in rows)
         {

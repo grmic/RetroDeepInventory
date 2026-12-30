@@ -27,6 +27,7 @@ else
   {
     <div class="actions">
       <a class="button" href="/fiche/@Id/modifier">@Texts.Get("Web_Edit")</a>
+      <a class="button" href="/fiche/@Id/dupliquer">@Texts.Get("Hardware_Duplicate")</a>
       @if (Me.Can(AccountRights.TalkToAi))
       {
         <a class="button" href="@AiPages.ChatPath(Id)">@Texts.Get("Chat_Open")</a>

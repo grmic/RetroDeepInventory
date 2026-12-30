@@ -55,6 +55,8 @@ Les listes déroulantes proposent des choix, mais tu peux toujours écrire autre
 
 La fiche technique est commune à tous les exemplaires du même modèle. Si tu as deux Commodore 64, crée deux fiches de même nom et de même fabricant : chacune garde son état, ses photos et son prix.
 
+Pour aller plus vite, ouvre la première fiche et clique sur « Dupliquer » : une nouvelle fiche s'ouvre, déjà remplie. Elle n'est ajoutée à la collection que si tu l'enregistres. Le numéro de série, l'achat, les pannes, les entretiens, les prêts, la vente, les photos et les documents ne sont pas repris, car ils appartiennent au premier objet.
+
 **Périphériques.** Indique le type, le connecteur et les machines ou modèles compatibles. La fiche d'une machine montre ensuite les périphériques et logiciels compatibles de ta collection.
 
 **Logiciels.** Indique la plate-forme (MSX, Amiga…), le type, le genre et le support, avec le nombre, le format et la capacité. Une cartouche MSX peut aussi avoir une puce sonore SCC ou être une MegaROM. Le même nom peut exister sur plusieurs plates-formes.

@@ -96,7 +96,7 @@ public sealed partial class HardwarePageViewModel(
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasEditor), nameof(ShowsEditor), nameof(ShowsFill), nameof(CanBrowse), nameof(CanExportRecord))]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(CancelCommand), nameof(CreateCommand), nameof(AskDeleteCommand), nameof(EditRowCommand), nameof(CloseRowCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(CancelCommand), nameof(CreateCommand), nameof(DuplicateCommand), nameof(AskDeleteCommand), nameof(EditRowCommand), nameof(CloseRowCommand))]
     private HardwareEditorViewModel? _editor;
 
     [ObservableProperty]
@@ -355,6 +355,7 @@ public sealed partial class HardwarePageViewModel(
             CloseRowCommand.NotifyCanExecuteChanged();
             CancelCommand.NotifyCanExecuteChanged();
             CreateCommand.NotifyCanExecuteChanged();
+            DuplicateCommand.NotifyCanExecuteChanged();
         }
     }
 
@@ -365,6 +366,28 @@ public sealed partial class HardwarePageViewModel(
         ShowsTable = false;
         Selected = null;
         Editor = await CreateEditorAsync(new HardwareDraft { Kind = kind });
+    });
+
+    /// <summary>Ouvre une copie de la fiche. Elle n'entre dans la collection qu'une fois enregistrée.</summary>
+    [RelayCommand(CanExecute = nameof(CanExportRecord))]
+    private Task DuplicateAsync() => GuardAsync(async () =>
+    {
+        if (Editor is not { } source)
+        {
+            return;
+        }
+
+        var copy = await CreateEditorAsync(source.ToDraft().Duplicate());
+
+        // La personne a pu commencer à écrire ou ouvrir une autre fiche entre-temps.
+        if (Editor != source || source.IsDirty)
+        {
+            return;
+        }
+
+        Selected = null;
+        Editor = copy;
+        Message = Texts.Get("Hardware_Duplicated");
     });
 
     [RelayCommand(CanExecute = nameof(HasUnsavedChanges))]
@@ -553,7 +576,8 @@ public sealed partial class HardwarePageViewModel(
         }, Items.Count);
         if (ShowsTable)
         {
-            await Table.LoadAsync(filter, includesSold);
+            // La fiche ouverte à côté peut être une copie qui vient d'être enregistrée : sa ligne devient la ligne choisie.
+            await Table.LoadAsync(filter, includesSold, IsEditingRow ? selectId : null);
         }
     }
 

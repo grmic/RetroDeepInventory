@@ -330,6 +330,12 @@
   <data name="Hardware_Missing" xml:space="preserve">
     <value>This record no longer exists.</value>
   </data>
+  <data name="Hardware_Duplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="Hardware_Duplicated" xml:space="preserve">
+    <value>Copy not saved yet. The serial number, purchase, faults, maintenance, loans, sale, photos and documents are not copied.</value>
+  </data>
   <data name="Hardware_ConfirmDelete" xml:space="preserve">
     <value>Delete this record, its photos and its documents?</value>
   </data>
