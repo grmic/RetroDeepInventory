@@ -132,6 +132,7 @@ public sealed class HardwareTests : IAsyncLifetime
             SupplyConnector = "DIN 7 broches",
             SupplyReference = "PSU 251053-01",
             Working = WorkingState.Working,
+            Rarity = Rarity.Unobtainable,
             ConditionId = states[3].Id,
             HasOriginalBox = true,
             BoxConditionId = states[4].Id,
@@ -160,6 +161,7 @@ public sealed class HardwareTests : IAsyncLifetime
         Assert.NotNull(loaded);
         Assert.Equal("Commodore", loaded.Family);
         Assert.Equal("QWERTZ", loaded.KeyboardLayout);
+        Assert.Equal(Rarity.Unobtainable, loaded.Rarity);
         Assert.Equal(("CR2032", 4), (loaded.Battery, loaded.BatteryCount));
         Assert.Equal(
             (true, draft.SupplyVoltage, draft.SupplyConnector, draft.SupplyReference),

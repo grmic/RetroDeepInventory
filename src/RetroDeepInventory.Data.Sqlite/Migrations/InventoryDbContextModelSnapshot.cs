@@ -419,6 +419,9 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Property<decimal?>("PurchasePrice")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("Rarity")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Reference")
                         .HasColumnType("TEXT");
 

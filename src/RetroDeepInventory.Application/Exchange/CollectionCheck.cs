@@ -18,6 +18,7 @@ internal static class CollectionCheck
             var isConsistent = problems.Count == 0
                 && Enum.IsDefined(item.Model!.Kind)
                 && Enum.IsDefined(item.Working)
+                && Enum.IsDefined(item.Rarity)
                 && item.Model.NormalizedKey == ReferenceEntry.Normalize(item.Model.Name)
                 && item.Attachments.TrueForAll(file => Enum.IsDefined(file.Kind) && AttachmentRules.IsStoredName(file.StoredName));
             if (!isConsistent)

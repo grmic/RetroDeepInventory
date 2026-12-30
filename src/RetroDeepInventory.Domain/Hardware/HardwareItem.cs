@@ -8,6 +8,16 @@ public enum WorkingState
     NotWorking = 3,
 }
 
+public enum Rarity
+{
+    NotSpecified = 0,
+    No = 1,
+    Yes = 2,
+    Rare = 3,
+    VeryRare = 4,
+    Unobtainable = 5,
+}
+
 /// <summary>Exemplaire possédé : une machine, un périphérique ou un logiciel précis de la collection.</summary>
 public sealed class HardwareItem
 {
@@ -68,6 +78,9 @@ public sealed class HardwareItem
     public string? SerialNumber { get; set; }
 
     public WorkingState Working { get; set; }
+
+    /// <summary>Avis du propriétaire sur la rareté de cet exemplaire. Une édition ou une boîte complète peut être plus rare que le modèle.</summary>
+    public Rarity Rarity { get; set; }
 
     public Guid? ConditionId { get; set; }
 

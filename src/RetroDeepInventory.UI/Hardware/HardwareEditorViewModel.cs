@@ -139,6 +139,9 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     private Choice<WorkingState>? _working;
 
     [ObservableProperty]
+    private Choice<Rarity>? _rarity;
+
+    [ObservableProperty]
     private Choice<Guid?>? _condition;
 
     [ObservableProperty]
@@ -261,6 +264,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         SerialNumber = draft.SerialNumber;
         Owner = draft.Owner;
         Working = WorkingStates.First(choice => choice.Value == draft.Working);
+        Rarity = Rarities.First(choice => choice.Value == draft.Rarity);
         Condition = ConditionChoice(draft.ConditionId);
         HasOriginalBox = draft.HasOriginalBox;
         BoxCondition = ConditionChoice(draft.BoxConditionId);
@@ -378,6 +382,9 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         .. new[] { WorkingState.Unknown, WorkingState.Working, WorkingState.PartlyWorking, WorkingState.NotWorking }
             .Select(state => new Choice<WorkingState>(state, HardwareLabels.WorkingLabel(state))),
     ];
+
+    public static IReadOnlyList<Choice<Rarity>> Rarities { get; } =
+        [.. Enum.GetValues<Rarity>().Select(rarity => new Choice<Rarity>(rarity, HardwareLabels.RarityLabel(rarity)))];
 
     public static IReadOnlyList<Choice<string>> Countries { get; } =
     [
@@ -552,6 +559,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         SerialNumber = Clean(SerialNumber),
         Owner = Clean(Owner),
         Working = Working?.Value ?? WorkingState.Unknown,
+        Rarity = Rarity?.Value ?? default,
         ConditionId = Condition?.Value,
         HasOriginalBox = HasOriginalBox,
         BoxConditionId = HasOriginalBox ? BoxCondition?.Value : null,

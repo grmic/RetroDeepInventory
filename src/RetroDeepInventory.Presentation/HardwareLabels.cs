@@ -15,6 +15,16 @@ public static class HardwareLabels
         _ => "Working_Unknown",
     });
 
+    public static string RarityLabel(Rarity rarity) => Texts.Get(rarity switch
+    {
+        Rarity.No => "Rarity_No",
+        Rarity.Yes => "Rarity_Yes",
+        Rarity.Rare => "Rarity_Rare",
+        Rarity.VeryRare => "Rarity_VeryRare",
+        Rarity.Unobtainable => "Rarity_Unobtainable",
+        _ => "Hardware_NotSpecified",
+    });
+
     public static string CountryLabel(string country) => Texts.Get($"Country_{country}");
 
     public static string Describe(NewEntry entry)

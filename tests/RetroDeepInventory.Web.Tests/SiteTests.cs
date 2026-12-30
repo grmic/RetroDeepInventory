@@ -226,9 +226,9 @@ public sealed class SiteTests : IAsyncLifetime
     public async Task The_list_view_is_kept_sorted_and_has_chosen_columns()
     {
         await _site.StartAsync();
-        foreach (var (name, year) in new[] { ("Amiga 500", 1987), ("ZX81", 1981), ("MO5", 1984) })
+        foreach (var (name, year, rarity) in new[] { ("Amiga 500", 1987, Rarity.No), ("ZX81", 1981, Rarity.VeryRare), ("MO5", 1984, Rarity.Unobtainable) })
         {
-            await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = name, Year = year, Processor = $"Puce {year}" });
+            await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = name, Year = year, Processor = $"Puce {year}", Rarity = rarity });
         }
 
         using var browser = await _site.SignInAsync("Zem");
@@ -245,6 +245,9 @@ public sealed class SiteTests : IAsyncLifetime
         Assert.DoesNotContain("Puce", await browser.ReadAsync("/machines"), StringComparison.Ordinal);
         await browser.PostAsync("/machines", "/affichage", ("genre", "Machine"), ("colonnes", "Processor"), ("colonnes", "inconnue"));
         Assert.Contains("Puce 1984", await browser.ReadAsync("/machines"), StringComparison.Ordinal);
+        await browser.PostAsync("/machines", "/affichage", ("genre", "Machine"), ("colonnes", "Rarity"));
+        Assert.Contains("Très rare", await browser.ReadAsync("/machines"), StringComparison.Ordinal);
+        Assert.Equal(["MO5", "ZX81", "Amiga 500"], await NamesAsync("/machines?tri=-Rarity"));
         await browser.PostAsync("/machines", "/affichage", ("genre", "Machine"), ("defaut", "1"));
         Assert.DoesNotContain("Puce", await browser.ReadAsync("/machines"), StringComparison.Ordinal);
         await browser.PostAsync("/machines", "/affichage", ("vue", "fiches"));

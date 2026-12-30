@@ -97,6 +97,8 @@ public sealed record HardwareDraft
 
     public WorkingState Working { get; init; }
 
+    public Rarity Rarity { get; init; }
+
     public Guid? ConditionId { get; init; }
 
     public bool HasOriginalBox { get; init; }

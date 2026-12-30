@@ -107,7 +107,7 @@ public sealed partial class HardwareTableView : UserControl
 
     private sealed class CellComparer(TableColumn column) : IComparer
     {
-        public int Compare(object? x, object? y) => TableCells.Order.Compare(Read(x), Read(y));
+        public int Compare(object? x, object? y) => TableCells.OrderOf(column).Compare(Read(x), Read(y));
 
         private object? Read(object? row) => (row as TableRow)?.Cells.GetValueOrDefault(column);
     }

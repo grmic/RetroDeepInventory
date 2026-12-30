@@ -1303,6 +1303,7 @@ public sealed class HardwarePageTests : IDisposable
         editor.Processor = "Motorola 68000";
         editor.Memory = "512 Ko";
         editor.Working = HardwareEditorViewModel.WorkingStates[1];
+        editor.Rarity = HardwareEditorViewModel.Rarities.Single(choice => choice.Label == "Très rare");
         editor.Condition = editor.Conditions[3];
         editor.HasOriginalBox = true;
         editor.BoxCondition = editor.Conditions[5];

@@ -173,6 +173,8 @@ internal static class RecordForm
                 (isSoftware, Typed("megarom", "Web_MegaRom", FieldType.Check)),
                 (isSoftware, Of("version", "Software_Version")),
                 (isSoftware, Of("langue", "Software_Language", Join(Texts.List("Software_UsualLanguages"), known.SoftwareLanguages))),
+                (true, new Field("rarete", Texts.Get("Hardware_Rarity"), FieldType.Choice, Choices:
+                    [.. Enum.GetValues<Rarity>().Select(rarity => KeyValuePair.Create(rarity.ToString(), HardwareLabels.RarityLabel(rarity)))])),
                 (true, Of("serie", isSoftware ? "Software_Serial" : "Hardware_Serial")),
                 (true, Of("proprietaire", "Hardware_Owner", known.Owners)),
                 (true, Of("emplacement", "Hardware_Location", known.Locations)),
@@ -267,6 +269,7 @@ internal static class RecordForm
         values.Set("langage", draft.BuiltInLanguage);
         values.Set("ports", draft.Ports);
         values.Set("fonctionnement", draft.Working.ToString());
+        values.Set("rarete", draft.Rarity.ToString());
         values.Set("etat", draft.ConditionId);
         values.Set("boite", draft.HasOriginalBox);
         values.Set("etat-boite", draft.BoxConditionId);
@@ -376,6 +379,7 @@ internal static class RecordForm
             Compatibilities = Rows("compatible", key => new CompatibilityDraft(
                 values.Text(key("famille")), values.Text(key("machine")), values.Text(key("remarque")))),
             Working = Enum.TryParse<WorkingState>(values.Text("fonctionnement"), out var working) && Enum.IsDefined(working) ? working : WorkingState.Unknown,
+            Rarity = Enum.TryParse<Rarity>(values.Text("rarete"), out var rarity) && Enum.IsDefined(rarity) ? rarity : Rarity.NotSpecified,
             ConditionId = values.Id("etat"),
             HasOriginalBox = hasBox,
             BoxConditionId = hasBox ? values.Id("etat-boite") : null,

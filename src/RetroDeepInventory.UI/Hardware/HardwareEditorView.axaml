@@ -89,6 +89,7 @@
         </HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Software_Version}" IsVisible="{Binding IsSoftware}"><TextBox Text="{Binding SoftwareVersion}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Software_Language}" IsVisible="{Binding IsSoftware}"><ui:SuggestionBox Text="{Binding SoftwareLanguage, Mode=TwoWay}" ItemsSource="{Binding SoftwareLanguages}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Rarity}"><ComboBox Name="RarityBox" SelectedItem="{Binding Rarity}" ItemsSource="{x:Static vm:HardwareEditorViewModel.Rarities}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{Binding SerialLabel}"><TextBox Text="{Binding SerialNumber}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Owner}"><ui:SuggestionBox Text="{Binding Owner, Mode=TwoWay}" ItemsSource="{Binding Suggestions.Owners}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Location}"><ui:SuggestionBox Text="{Binding Location, Mode=TwoWay}" ItemsSource="{Binding Suggestions.Locations}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxListName}" /></HeaderedContentControl>
