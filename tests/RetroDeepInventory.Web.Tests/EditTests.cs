@@ -330,8 +330,8 @@ public sealed class EditTests : IAsyncLifetime
         };
         return kind switch
         {
-            HardwareKind.Machine => draft with { Family = "Atari", Category = "Ordinateur", Processor = "68000", Memory = "1 Mo", Display = "640×400", Sound = "YM2149", Ports = "MIDI\nRS-232", BuiltInLanguage = "BASIC", KeyboardLayout = "QWERTZ", Battery = "CR2032", BatteryCount = 4, HasSupply = true, SupplyVoltage = "9 V alternatif (CA)", SupplyConnector = "DIN 7 broches", SupplyReference = "PSU 251053-01", Modifications = "TOS 2.06" },
-            HardwareKind.Peripheral => draft with { Family = "Atari", PeripheralType = "Lecteur", Connector = "DB-25", Display = "Voyant", Sound = "Aucun", Ports = "DMA", KeyboardLayout = "AZERTY", Battery = "LR6 (AA)", BatteryCount = 6, SupplyVoltage = "12 V continu (CC)", Modifications = "Gotek", Compatibilities = [new("Atari", "520 ST", "Câble")] },
+            HardwareKind.Machine => draft with { Family = "Atari", Category = "Ordinateur", Processor = "68000", Memory = "1 Mo", Display = "640×400", Sound = "YM2149", Ports = "MIDI\nRS-232", BuiltInLanguage = "BASIC", KeyboardLayout = "QWERTZ", GraphicsCard = "ATI Rage 128", OperatingSystem = "Mac OS 9", Storages = [new("Disque dur", "IDE", "120 Go"), new("Disque dur", "SCSI", "50 Go")], Battery = "CR2032", BatteryCount = 4, HasSupply = true, SupplyVoltage = "9 V alternatif (CA)", SupplyConnector = "DIN 7 broches", SupplyReference = "PSU 251053-01", Modifications = "TOS 2.06" },
+            HardwareKind.Peripheral => draft with { Family = "Atari", PeripheralType = "Lecteur", Connector = "DB-25", Display = "Voyant", Sound = "Aucun", Ports = "DMA", KeyboardLayout = "AZERTY", Storages = [new("Lecteur Zip", null, "100 Mo")], Battery = "LR6 (AA)", BatteryCount = 6, SupplyVoltage = "12 V continu (CC)", Modifications = "Gotek", Compatibilities = [new("Atari", "520 ST", "Câble")] },
             HardwareKind.Work => draft with
             {
                 WorkType = "Magazine", Edition = "N° 12", Authors = "A. Dupont, B. Martin", PageCount = 96, Dimensions = "A4", WorkFormat = WorkFormat.Paper,

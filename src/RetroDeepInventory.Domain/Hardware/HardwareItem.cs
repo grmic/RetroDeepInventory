@@ -30,6 +30,12 @@ public sealed class HardwareItem
     /// <summary>Disposition du clavier de cet exemplaire : AZERTY, QWERTY, QWERTZ. Vide sans clavier.</summary>
     public string? KeyboardLayout { get; set; }
 
+    /// <summary>Carte graphique ajoutée à cet exemplaire. La puce d'origine et l'écran sont dans l'affichage du modèle.</summary>
+    public string? GraphicsCard { get; set; }
+
+    /// <summary>Système d'exploitation installé sur cet exemplaire : « MS-DOS 6.22 », « Workbench 1.3 ».</summary>
+    public string? OperatingSystem { get; set; }
+
     /// <summary>Type de pile ou de batterie de cet exemplaire : « CR2032 », « 4 × LR6 (AA) ». Il peut changer après une réparation.</summary>
     public string? Battery { get; set; }
 
@@ -155,11 +161,32 @@ public sealed class HardwareItem
     /// <summary>Vide tant que l'exemplaire fait partie de la collection.</summary>
     public Sale? Sale { get; set; }
 
+    public List<StorageDevice> Storages { get; init; } = [];
+
     public List<Accessory> Accessories { get; init; } = [];
 
     public List<Estimate> Estimates { get; init; } = [];
 
     public List<Attachment> Attachments { get; init; } = [];
+}
+
+/// <summary>Disque ou lecteur monté dans cet exemplaire. Un ordinateur peut en avoir plusieurs, de types différents.</summary>
+public sealed class StorageDevice
+{
+    public Guid Id { get; init; } = Guid.CreateVersion7();
+
+    public Guid ItemId { get; set; }
+
+    public int Order { get; set; }
+
+    /// <summary>Disque dur, SSD, lecteur de disquettes.</summary>
+    public string? Type { get; init; }
+
+    /// <summary>Ce qui le relie à l'appareil : IDE, SCSI, SATA.</summary>
+    public string? Interface { get; init; }
+
+    /// <summary>Capacité avec son unité : « 120 Go ».</summary>
+    public string? Capacity { get; init; }
 }
 
 /// <summary>Accessoire fourni avec l'objet, ou qui manque : alimentation, câble, manuel.</summary>

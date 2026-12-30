@@ -13,6 +13,7 @@ public enum DraftProblem
     InvalidCountry,
     InvalidEstimate,
     InvalidAccessory,
+    InvalidStorage,
     InvalidMediumCount,
     InvalidPageCount,
     InvalidBatteryCount,
@@ -66,11 +67,12 @@ public static class HardwareValidator
             {
                 draft.Name, draft.MediumFormat, draft.Authors, draft.Edition, draft.Dimensions, draft.Languages,
                 draft.SoftwareVersion, draft.SoftwareLanguage, draft.Connector, draft.Processor, draft.Memory, draft.Display,
-                draft.Sound, draft.BuiltInLanguage, draft.KeyboardLayout, draft.Battery, draft.SupplyVoltage, draft.SupplyConnector, draft.SupplyReference, draft.Reference, draft.SerialNumber, draft.Owner, draft.Seller,
+                draft.Sound, draft.BuiltInLanguage, draft.KeyboardLayout, draft.GraphicsCard, draft.OperatingSystem, draft.Battery, draft.SupplyVoltage, draft.SupplyConnector, draft.SupplyReference, draft.Reference, draft.SerialNumber, draft.Owner, draft.Seller,
                 draft.Sale?.Buyer, draft.Sale?.Contact,
             }
                 .Concat(draft.Specs.Select(spec => spec.Name))
                 .Concat(draft.Compatibilities.Select(compatibility => compatibility.Machine))
+                .Concat(draft.Storages.SelectMany(storage => new[] { storage.Type, storage.Interface, storage.Capacity }))
                 .Concat(draft.Accessories.SelectMany(accessory => new[] { accessory.Name, accessory.Function, accessory.UsedWith }))
                 .Concat(draft.Loans.SelectMany(loan => new[] { loan.Borrower, loan.Contact, loan.Purpose, loan.Place }))
                 .Concat(draft.Upkeeps.Select(upkeep => upkeep.Task))
@@ -120,6 +122,9 @@ public static class HardwareValidator
                 !string.IsNullOrWhiteSpace(accessory.Name) && accessory.Quantity is >= 1 and <= MaxQuantity),
             DraftProblem.InvalidAccessory);
         Require(
+            draft.Storages.All(storage => new[] { storage.Type, storage.Interface, storage.Capacity }.Any(text => !string.IsNullOrWhiteSpace(text))),
+            DraftProblem.InvalidStorage);
+        Require(
             draft.Estimates.All(estimate => estimate.Low is { } low && IsPrice(low)
                 && (estimate.High is null || (IsPrice(estimate.High.Value) && estimate.High >= low))),
             DraftProblem.InvalidEstimate);
@@ -130,7 +135,7 @@ public static class HardwareValidator
         Require(
             new[]
             {
-                draft.Specs.Count, draft.Compatibilities.Count, draft.Faults.Count, draft.Accessories.Count,
+                draft.Specs.Count, draft.Compatibilities.Count, draft.Faults.Count, draft.Accessories.Count, draft.Storages.Count,
                 draft.Upkeeps.Count, draft.Loans.Count, draft.Estimates.Count, draft.Attachments.Count,
             }
                 .All(count => count <= MaxRows),

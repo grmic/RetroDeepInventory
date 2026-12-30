@@ -2764,4 +2764,43 @@ Give it to this person. It will not be shown again, and they will have to replac
   <data name="Problem_InvalidPageCount" xml:space="preserve">
     <value>The number of pages must be between 1 and {0}.</value>
   </data>
+  <data name="Hardware_GraphicsCard" xml:space="preserve">
+    <value>Graphics card</value>
+  </data>
+  <data name="Hardware_Storage" xml:space="preserve">
+    <value>Storage</value>
+  </data>
+  <data name="Hardware_StorageType" xml:space="preserve">
+    <value>Storage type</value>
+  </data>
+  <data name="Hardware_StorageInterface" xml:space="preserve">
+    <value>Interface (IDE, SCSI…)</value>
+  </data>
+  <data name="Hardware_StorageCapacity" xml:space="preserve">
+    <value>Capacity</value>
+  </data>
+  <data name="Hardware_AddStorage" xml:space="preserve">
+    <value>Add a disk or drive</value>
+  </data>
+  <data name="Problem_InvalidStorage" xml:space="preserve">
+    <value>Each storage entry needs a type, an interface or a capacity.</value>
+  </data>
+  <data name="Hardware_UsualGraphicsCards" xml:space="preserve">
+    <value>Hercules|CGA|EGA|VGA|SVGA|3dfx Voodoo|3dfx Voodoo 2|3dfx Voodoo 3|ATI Mach64|ATI Rage 128|ATI Radeon|Cirrus Logic GD5428|Matrox Millennium|Matrox Mystique|NVIDIA RIVA 128|NVIDIA RIVA TNT2|NVIDIA GeForce 256|S3 Trio64|S3 ViRGE|Tseng Labs ET4000</value>
+  </data>
+  <data name="Hardware_UsualStorageTypes" xml:space="preserve">
+    <value>Hard disk|SSD|CompactFlash card|SD card|3.5-inch floppy drive|5.25-inch floppy drive|Floppy emulator|CD-ROM drive|CD writer|DVD drive|Zip drive|Cassette drive|Tape drive</value>
+  </data>
+  <data name="Hardware_UsualStorageInterfaces" xml:space="preserve">
+    <value>IDE|SCSI|SATA|MFM (ST-506)|RLL (ST-506)|ESDI|ACSI|PCMCIA|Floppy (34 pins)|Parallel port|USB</value>
+  </data>
+  <data name="Hardware_UsualCapacities" xml:space="preserve">
+    <value>360 KB|720 KB|1.44 MB|10 MB|20 MB|40 MB|80 MB|120 MB|250 MB|500 MB|1 GB|2 GB|4 GB|8 GB|20 GB|40 GB|80 GB|120 GB|250 GB</value>
+  </data>
+  <data name="Hardware_OperatingSystem" xml:space="preserve">
+    <value>Operating system</value>
+  </data>
+  <data name="Hardware_UsualOperatingSystems" xml:space="preserve">
+    <value>MS-DOS 3.3|MS-DOS 5.0|MS-DOS 6.22|PC-DOS|DR-DOS|FreeDOS|CP/M|MSX-DOS|TOS|AmigaOS|GEOS|RISC OS|Mac OS 7|Mac OS 8|Mac OS 9|Mac OS X|Windows 3.1|Windows 95|Windows 98|Windows Me|Windows NT 4.0|Windows 2000|Windows XP|OS/2|BeOS|NeXTSTEP|Linux|Unix</value>
+  </data>
 </root>

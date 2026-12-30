@@ -2764,4 +2764,43 @@ Transmets-le à cette personne. Il ne sera plus affiché, et elle devra le rempl
   <data name="Problem_InvalidPageCount" xml:space="preserve">
     <value>Le nombre de pages doit être entre 1 et {0}.</value>
   </data>
+  <data name="Hardware_GraphicsCard" xml:space="preserve">
+    <value>Carte graphique</value>
+  </data>
+  <data name="Hardware_Storage" xml:space="preserve">
+    <value>Stockage</value>
+  </data>
+  <data name="Hardware_StorageType" xml:space="preserve">
+    <value>Type de stockage</value>
+  </data>
+  <data name="Hardware_StorageInterface" xml:space="preserve">
+    <value>Interface (IDE, SCSI…)</value>
+  </data>
+  <data name="Hardware_StorageCapacity" xml:space="preserve">
+    <value>Capacité</value>
+  </data>
+  <data name="Hardware_AddStorage" xml:space="preserve">
+    <value>Ajouter un disque ou un lecteur</value>
+  </data>
+  <data name="Problem_InvalidStorage" xml:space="preserve">
+    <value>Chaque stockage doit avoir un type, une interface ou une capacité.</value>
+  </data>
+  <data name="Hardware_UsualGraphicsCards" xml:space="preserve">
+    <value>Hercules|CGA|EGA|VGA|SVGA|3dfx Voodoo|3dfx Voodoo 2|3dfx Voodoo 3|ATI Mach64|ATI Rage 128|ATI Radeon|Cirrus Logic GD5428|Matrox Millennium|Matrox Mystique|NVIDIA RIVA 128|NVIDIA RIVA TNT2|NVIDIA GeForce 256|S3 Trio64|S3 ViRGE|Tseng Labs ET4000</value>
+  </data>
+  <data name="Hardware_UsualStorageTypes" xml:space="preserve">
+    <value>Disque dur|SSD|Carte CompactFlash|Carte SD|Lecteur de disquettes 3,5 pouces|Lecteur de disquettes 5,25 pouces|Émulateur de disquettes|Lecteur de CD-ROM|Graveur de CD|Lecteur de DVD|Lecteur Zip|Lecteur de cassettes|Lecteur de bandes</value>
+  </data>
+  <data name="Hardware_UsualStorageInterfaces" xml:space="preserve">
+    <value>IDE|SCSI|SATA|MFM (ST-506)|RLL (ST-506)|ESDI|ACSI|PCMCIA|Disquette (34 broches)|Port parallèle|USB</value>
+  </data>
+  <data name="Hardware_UsualCapacities" xml:space="preserve">
+    <value>360 Ko|720 Ko|1,44 Mo|10 Mo|20 Mo|40 Mo|80 Mo|120 Mo|250 Mo|500 Mo|1 Go|2 Go|4 Go|8 Go|20 Go|40 Go|80 Go|120 Go|250 Go</value>
+  </data>
+  <data name="Hardware_OperatingSystem" xml:space="preserve">
+    <value>Système d’exploitation</value>
+  </data>
+  <data name="Hardware_UsualOperatingSystems" xml:space="preserve">
+    <value>MS-DOS 3.3|MS-DOS 5.0|MS-DOS 6.22|PC-DOS|DR-DOS|FreeDOS|CP/M|MSX-DOS|TOS|AmigaOS|GEOS|RISC OS|Mac OS 7|Mac OS 8|Mac OS 9|Mac OS X|Windows 3.1|Windows 95|Windows 98|Windows Me|Windows NT 4.0|Windows 2000|Windows XP|OS/2|BeOS|NeXTSTEP|Linux|Unix</value>
+  </data>
 </root>

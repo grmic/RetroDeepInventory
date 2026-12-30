@@ -38,6 +38,9 @@ public enum TableColumn
     Specs,
     Compatibilities,
     KeyboardLayout,
+    GraphicsCard,
+    OperatingSystem,
+    Storage,
     Battery,
     BatteryCount,
     HasSupply,
@@ -141,6 +144,11 @@ public static partial class TableColumns
             (draft, text) => draft with { Compatibilities = [.. Split(text).Select(ToCompatibility)] },
             null, Peripheral, Software, Work),
         [TableColumn.KeyboardLayout] = new(draft => draft.KeyboardLayout, (draft, text) => draft with { KeyboardLayout = text }, null, Machine, Peripheral),
+        [TableColumn.GraphicsCard] = new(draft => draft.GraphicsCard, (draft, text) => draft with { GraphicsCard = text }, null, Machine),
+        [TableColumn.OperatingSystem] = new(draft => draft.OperatingSystem, (draft, text) => draft with { OperatingSystem = text }, null, Machine),
+        [TableColumn.Storage] = new(
+            draft => Join(draft.Storages.Select(row => $"{row.Type} > {row.Interface} > {row.Capacity}".TrimEnd(' ', '>'))),
+            (draft, text) => draft with { Storages = [.. Split(text).Select(ToStorage)] }, null, Machine, Peripheral),
         [TableColumn.Battery] = new(draft => draft.Battery, (draft, text) => draft with { Battery = text }, null, Machine, Peripheral),
         [TableColumn.BatteryCount] = new(draft => draft.BatteryCount, (draft, text) => draft with { BatteryCount = ToInteger(text) }, null, Machine, Peripheral),
         [TableColumn.HasSupply] = new(
@@ -335,6 +343,12 @@ public static partial class TableColumns
     {
         var parts = text.Split('>', 2, StringSplitOptions.TrimEntries);
         return new CompatibilityDraft(Clean(parts[0]), parts.Length > 1 ? Clean(parts[1]) : null, null);
+    }
+
+    private static StorageDraft ToStorage(string text)
+    {
+        var parts = text.Split('>', 3, StringSplitOptions.TrimEntries);
+        return new StorageDraft(Clean(parts[0]), parts.Length > 1 ? Clean(parts[1]) : null, parts.Length > 2 ? Clean(parts[2]) : null);
     }
 
     private static AccessoryDraft ToAccessory(string text, CellContext context)

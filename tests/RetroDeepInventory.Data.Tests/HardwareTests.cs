@@ -154,6 +154,9 @@ public sealed class HardwareTests : IAsyncLifetime
             Reference = "RC-742",
             Owner = "Alix",
             KeyboardLayout = "QWERTZ",
+            GraphicsCard = " 3dfx Voodoo 2 ",
+            OperatingSystem = " MS-DOS 6.22 ",
+            Storages = [new("Disque dur", "IDE", "120 Go"), new("Disque dur", "SCSI", "50 Go")],
             Battery = " CR2032 ",
             BatteryCount = 4,
             HasSupply = true,
@@ -191,6 +194,12 @@ public sealed class HardwareTests : IAsyncLifetime
         Assert.Equal("Commodore", loaded.Family);
         Assert.Equal("QWERTZ", loaded.KeyboardLayout);
         Assert.Equal(Rarity.Unobtainable, loaded.Rarity);
+        Assert.Equal(("3dfx Voodoo 2", "MS-DOS 6.22"), (loaded.GraphicsCard, loaded.OperatingSystem));
+        Assert.Equal(draft.Storages, loaded.Storages);
+        Assert.Single(await Service.SearchAsync(HardwareKind.Machine, "voodoo scsi dos", None));
+        var known = await Service.GetSuggestionsAsync(None);
+        Assert.Equal(["IDE", "SCSI"], known.StorageInterfaces);
+        Assert.Equal(["Disque dur"], known.StorageTypes);
         Assert.Equal(("CR2032", 4), (loaded.Battery, loaded.BatteryCount));
         Assert.Equal(
             (true, draft.SupplyVoltage, draft.SupplyConnector, draft.SupplyReference),
@@ -215,13 +224,14 @@ public sealed class HardwareTests : IAsyncLifetime
         Assert.Equal(Png, await File.ReadAllBytesAsync(path!, None));
 
         // Deux enregistrements de suite ne doublent rien, et retirer la boîte efface son état.
-        var edited = loaded with { HasOriginalBox = false, HasOriginalManual = false, Accessories = [], Attachments = [] };
+        var edited = loaded with { HasOriginalBox = false, HasOriginalManual = false, Accessories = [], Storages = [loaded.Storages[1]], Attachments = [] };
         Assert.Equal(saved.Id, (await Service.SaveAsync(edited, false, None)).Id);
         Assert.True((await Service.SaveAsync(edited, false, None)).IsOutdated);
         Assert.Equal(saved.Id, (await Service.SaveAsync(edited with { Version = null }, false, None)).Id);
         var again = await Service.GetAsync(saved.Id.Value, None);
         Assert.Null(again!.BoxConditionId);
         Assert.Null(again.ManualConditionId);
+        Assert.Equal([draft.Storages[1]], again.Storages);
         Assert.Empty(again.Accessories);
         Assert.Single(again.Faults);
         Assert.Single(again.Specs);

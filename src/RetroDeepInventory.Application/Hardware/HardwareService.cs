@@ -407,11 +407,12 @@ internal sealed class HardwareService(
         item.Model.Family?.Name, item.Model.Category?.Name, item.Model.PeripheralType?.Name, item.Model.SoftwareType?.Name, item.Model.SoftwareGenre?.Name,
         item.Model.Platform?.Name, item.Medium?.Name, item.MediumFormat, item.HasSccChip ? "SCC" : null, item.IsMegaRom ? "MegaROM" : null, item.SoftwareVersion, item.SoftwareLanguage, item.Model.Connector, item.Model.Processor,
         item.Model.WorkType?.Name, item.Model.Authors, item.Model.Edition, item.Model.Dimensions, item.Languages, item.MissingParts,
-        item.Condition?.Name, item.Location?.Name, item.KeyboardLayout, item.Battery, item.SupplyVoltage, item.SupplyConnector, item.SupplyReference, item.Reference, item.SerialNumber, item.Owner, item.Seller, item.Sale?.Buyer, item.Sale?.Note, item.Modifications, item.Notes,
+        item.Condition?.Name, item.Location?.Name, item.KeyboardLayout, item.GraphicsCard, item.OperatingSystem, item.Battery, item.SupplyVoltage, item.SupplyConnector, item.SupplyReference, item.Reference, item.SerialNumber, item.Owner, item.Seller, item.Sale?.Buyer, item.Sale?.Note, item.Modifications, item.Notes,
         .. item.Model.Compatibilities.SelectMany(row => new[] { row.Family?.Name, row.MachineName }),
         .. item.Faults.SelectMany(row => new[] { row.Problem, row.Attempts, row.Solution }),
         .. item.Upkeeps.SelectMany(row => new[] { row.Task, row.Note }),
         .. item.Loans.SelectMany(row => new[] { row.Borrower, row.Purpose, row.Place, row.Note }),
+        .. item.Storages.SelectMany(row => new[] { row.Type, row.Interface, row.Capacity }),
         .. item.Accessories.SelectMany(row => new[] { row.Name, row.Function, row.Characteristics, row.UsedWith }),
         .. item.Attachments.SelectMany(attachment => new[] { attachment.FileName, attachment.Caption }),
     ];

@@ -72,6 +72,7 @@ public static class HardwareLabels
         DraftProblem.InvalidMediumCount => Texts.Format("Problem_InvalidMediumCount", HardwareValidator.MaxQuantity),
         DraftProblem.InvalidPageCount => Texts.Format("Problem_InvalidPageCount", HardwareValidator.MaxPages),
         DraftProblem.InvalidAccessory => Texts.Get("Problem_InvalidAccessory"),
+        DraftProblem.InvalidStorage => Texts.Get("Problem_InvalidStorage"),
         DraftProblem.InvalidFault => Texts.Get("Problem_InvalidFault"),
         DraftProblem.UpkeepTaskRequired => Texts.Get("Problem_UpkeepTaskRequired"),
         DraftProblem.BorrowerRequired => Texts.Get("Problem_BorrowerRequired"),

@@ -59,6 +59,7 @@ internal sealed class SqliteHardwareStore(IDbContextFactory<InventoryDbContext> 
         await context.Set<Sale>().Where(row => row.ItemId == item.Id).ExecuteDeleteAsync(cancellationToken);
         await context.Set<Fault>().Where(row => row.ItemId == item.Id).ExecuteDeleteAsync(cancellationToken);
         await context.Set<Upkeep>().Where(row => row.ItemId == item.Id).ExecuteDeleteAsync(cancellationToken);
+        await context.Set<StorageDevice>().Where(row => row.ItemId == item.Id).ExecuteDeleteAsync(cancellationToken);
         await context.Set<Accessory>().Where(row => row.ItemId == item.Id).ExecuteDeleteAsync(cancellationToken);
         await context.Set<Estimate>().Where(row => row.ItemId == item.Id).ExecuteDeleteAsync(cancellationToken);
         await context.Set<Attachment>().Where(row => row.ItemId == item.Id).ExecuteDeleteAsync(cancellationToken);
@@ -83,6 +84,7 @@ internal sealed class SqliteHardwareStore(IDbContextFactory<InventoryDbContext> 
             context.Add(item.Sale);
         }
 
+        context.AddRange(item.Storages);
         context.AddRange(item.Accessories);
         context.AddRange(item.Estimates);
         context.AddRange(item.Attachments);
@@ -146,6 +148,11 @@ internal sealed class SqliteHardwareStore(IDbContextFactory<InventoryDbContext> 
             Accessories: await DistinctAsync(context.Set<Accessory>().Select(accessory => accessory.Name)),
             AccessoryFunctions: await DistinctAsync(context.Set<Accessory>().Select(accessory => accessory.Function)),
             KeyboardLayouts: await DistinctAsync(items.Select(item => item.KeyboardLayout)),
+            GraphicsCards: await DistinctAsync(items.Select(item => item.GraphicsCard)),
+            OperatingSystems: await DistinctAsync(items.Select(item => item.OperatingSystem)),
+            StorageTypes: await DistinctAsync(context.Set<StorageDevice>().Select(storage => storage.Type)),
+            StorageInterfaces: await DistinctAsync(context.Set<StorageDevice>().Select(storage => storage.Interface)),
+            StorageCapacities: await DistinctAsync(context.Set<StorageDevice>().Select(storage => storage.Capacity)),
             Batteries: await DistinctAsync(items.Select(item => item.Battery)),
             SupplyVoltages: await DistinctAsync(items.Select(item => item.SupplyVoltage)),
             SupplyConnectors: await DistinctAsync(items.Select(item => item.SupplyConnector)),
