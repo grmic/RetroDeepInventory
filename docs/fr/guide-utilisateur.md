@@ -48,6 +48,7 @@ Les listes déroulantes proposent des choix, mais tu peux toujours écrire autre
 | Fiche technique | Processeur, mémoire, affichage, son, ports et autres caractéristiques |
 | Dates de la fiche | Date de saisie et date de mise à jour. Le logiciel les remplit à l'enregistrement, et tu peux les changer |
 | Ton exemplaire | Fonctionnement, état, boîte et mode d'emploi d'origine avec leur état, clavier, numéro de série, emplacement, propriétaire |
+| Pile et alimentation | Pour une machine ou un périphérique : type de pile ou de batterie, nombre de piles, et le chargeur ou l'alimentation avec sa tension, son connecteur et sa référence. Coche « Disponible » si tu l'as |
 | Accessoires et câbles | Ce qui va avec l'objet, sa fonction, et ce qui manque |
 | Achat et prix estimé | Prix payé, vendeur, et tes estimations. Des boutons ouvrent une recherche de prix dans ton navigateur |
 | Photos et documents | Photos, factures, manuels |

@@ -178,6 +178,18 @@ internal static class RecordForm
                 (true, Of("emplacement", "Hardware_Location", known.Locations)),
                 (!isSoftware, Typed("modifications", "Hardware_Modifications", FieldType.LongText)),
                 (true, Typed("notes", "Hardware_Notes", FieldType.LongText)))),
+            .. isSoftware ? Array.Empty<Section>() :
+            [
+                new(Texts.Get("Hardware_Power"),
+                [
+                    Of("pile", "Hardware_Battery", Join(Texts.List("Hardware_UsualBatteries"), known.Batteries)),
+                    Typed("nombre-piles", "Hardware_BatteryCount", FieldType.Whole),
+                    Typed("alimentation", "Table_HasSupply", FieldType.Check),
+                    Of("alimentation-reference", "Hardware_SupplyReference"),
+                    Of("alimentation-tension", "Hardware_SupplyVoltage", Join(Texts.List("Hardware_UsualVoltages"), known.SupplyVoltages)),
+                    Of("alimentation-connecteur", "Hardware_SupplyConnector", Join(Texts.List("Hardware_UsualSupplyConnectors"), known.SupplyConnectors)),
+                ]),
+            ],
             new(Texts.Get("Hardware_Faults"),
                 [
                     Typed("date", "Hardware_FaultDate", FieldType.Date, today), Typed("probleme", "Hardware_FaultProblem", FieldType.LongText),
@@ -261,6 +273,12 @@ internal static class RecordForm
         values.Set("mode-emploi", draft.HasOriginalManual);
         values.Set("etat-mode-emploi", draft.ManualConditionId);
         values.Set("clavier", draft.KeyboardLayout);
+        values.Set("pile", draft.Battery);
+        values.Set("nombre-piles", draft.BatteryCount);
+        values.Set("alimentation", draft.HasSupply);
+        values.Set("alimentation-reference", draft.SupplyReference);
+        values.Set("alimentation-tension", draft.SupplyVoltage);
+        values.Set("alimentation-connecteur", draft.SupplyConnector);
         values.Set("support", draft.Medium);
         values.Set("nombre-supports", draft.MediumCount);
         values.Set("format", draft.MediumFormat);
@@ -364,6 +382,12 @@ internal static class RecordForm
             HasOriginalManual = hasManual,
             ManualConditionId = hasManual ? values.Id("etat-mode-emploi") : null,
             KeyboardLayout = values.Text("clavier"),
+            Battery = values.Text("pile"),
+            BatteryCount = values.Whole("nombre-piles"),
+            HasSupply = values.IsChecked("alimentation"),
+            SupplyReference = values.Text("alimentation-reference"),
+            SupplyVoltage = values.Text("alimentation-tension"),
+            SupplyConnector = values.Text("alimentation-connecteur"),
             Medium = values.Text("support"),
             MediumCount = values.Whole("nombre-supports"),
             MediumFormat = values.Text("format"),
