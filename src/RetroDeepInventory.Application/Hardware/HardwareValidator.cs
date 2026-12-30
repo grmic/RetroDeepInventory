@@ -14,6 +14,7 @@ public enum DraftProblem
     InvalidEstimate,
     InvalidAccessory,
     InvalidMediumCount,
+    InvalidPageCount,
     InvalidBatteryCount,
     InvalidFault,
     UpkeepTaskRequired,
@@ -33,6 +34,7 @@ public static class HardwareValidator
     public const int MaxLongText = 20_000;
     public const int MaxRows = 500;
     public const int MaxQuantity = 999;
+    public const int MaxPages = 100_000;
     public const decimal MaxPrice = 10_000_000;
 
     /// <summary>Le premier calculateur commercial date de 1820 : l'arithmomètre.</summary>
@@ -55,14 +57,14 @@ public static class HardwareValidator
 
         Require(!string.IsNullOrWhiteSpace(draft.Name), DraftProblem.NameRequired);
         Require(
-            new[] { draft.Manufacturer, draft.Family, draft.Category, draft.PeripheralType, draft.SoftwareType, draft.SoftwareGenre, draft.Platform, draft.Medium, draft.Location }
+            new[] { draft.Manufacturer, draft.Family, draft.Category, draft.PeripheralType, draft.SoftwareType, draft.SoftwareGenre, draft.Platform, draft.WorkType, draft.Medium, draft.Location }
                 .Concat(draft.Compatibilities.Select(compatibility => compatibility.Family))
                 .All(name => string.IsNullOrWhiteSpace(name) || ReferenceEntry.IsValidName(name)),
             DraftProblem.InvalidListName);
         Require(
             new[]
             {
-                draft.Name, draft.MediumFormat,
+                draft.Name, draft.MediumFormat, draft.Authors, draft.Edition, draft.Dimensions, draft.Languages,
                 draft.SoftwareVersion, draft.SoftwareLanguage, draft.Connector, draft.Processor, draft.Memory, draft.Display,
                 draft.Sound, draft.BuiltInLanguage, draft.KeyboardLayout, draft.Battery, draft.SupplyVoltage, draft.SupplyConnector, draft.SupplyReference, draft.Reference, draft.SerialNumber, draft.Owner, draft.Seller,
                 draft.Sale?.Buyer, draft.Sale?.Contact,
@@ -77,7 +79,7 @@ public static class HardwareValidator
                 .All(text => text is null || text.Length <= MaxShortText),
             DraftProblem.TextTooLong);
         Require(
-            new[] { draft.Ports, draft.Modifications, draft.Notes, draft.Sale?.Note }
+            new[] { draft.Ports, draft.Modifications, draft.MissingParts, draft.Notes, draft.Sale?.Note }
                 .Concat(draft.Specs.Select(spec => spec.Value))
                 .Concat(draft.Compatibilities.Select(compatibility => compatibility.Note))
                 .Concat(draft.Faults.SelectMany(fault => new[] { fault.Problem, fault.Attempts, fault.Solution }))
@@ -89,6 +91,7 @@ public static class HardwareValidator
             DraftProblem.TextTooLong);
         Require(draft.Year is null || (draft.Year >= MinYear && draft.Year <= MaxYear), DraftProblem.InvalidYear);
         Require(draft.MediumCount is null or (>= 1 and <= MaxQuantity), DraftProblem.InvalidMediumCount);
+        Require(draft.PageCount is null or (>= 1 and <= MaxPages), DraftProblem.InvalidPageCount);
         Require(draft.BatteryCount is null or (>= 1 and <= MaxQuantity), DraftProblem.InvalidBatteryCount);
         Require(draft.PurchasePrice is null || IsPrice(draft.PurchasePrice.Value), DraftProblem.InvalidPrice);
         Require(draft.PurchasePrice is null || IsCurrency(draft.PurchaseCurrency), DraftProblem.InvalidCurrency);

@@ -8,7 +8,7 @@ public static class AttachmentRules
     public static IReadOnlyList<string> PhotoExtensions { get; } = [".jpg", ".jpeg", ".png", ".webp"];
 
     public static IReadOnlyList<string> DocumentExtensions { get; } =
-        [".pdf", ".txt", ".md", ".csv", ".rtf", ".odt", ".ods", ".docx", ".xlsx", ".jpg", ".jpeg", ".png", ".webp"];
+        [".pdf", ".epub", ".txt", ".md", ".csv", ".rtf", ".odt", ".ods", ".docx", ".xlsx", ".jpg", ".jpeg", ".png", ".webp"];
 
     /// <summary>Photos d'iPhone. Elles deviennent des JPEG à l'ajout, et ne sont jamais gardées telles quelles.</summary>
     public static IReadOnlyList<string> HeicExtensions { get; } = [".heic", ".heif"];

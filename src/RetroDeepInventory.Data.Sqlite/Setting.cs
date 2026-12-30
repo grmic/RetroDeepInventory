@@ -14,6 +14,8 @@ internal sealed class Setting
 
     public const string StarterManufacturersAdded = "starter-manufacturers-added";
 
+    public const string StarterWorkTypesAdded = "starter-work-types-added";
+
     public required string Key { get; init; }
 
     public required string Value { get; set; }

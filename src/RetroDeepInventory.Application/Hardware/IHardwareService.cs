@@ -8,7 +8,7 @@ namespace RetroDeepInventory.Application.Hardware;
 public sealed record HardwareSummary(
     Guid Id, string Name, string? Manufacturer, string? Family, string? Category, string? Condition, WorkingState Working,
     string? LentTo = null, bool IsSold = false, string? Medium = null, string? WorksWith = null, string? DueUpkeep = null,
-    string? Genre = null, Guid? PhotoId = null);
+    string? Genre = null, Guid? PhotoId = null, string? Edition = null);
 
 /// <summary>Modèle connu : le choisir remplit la fiche technique.</summary>
 public sealed record KnownModel(string Name, string? Manufacturer, HardwareDraft Template)
@@ -46,6 +46,7 @@ public enum NewEntryList
     SoftwareGenre,
     Platform,
     Medium,
+    WorkType,
 }
 
 /// <summary>Nom absent d'une liste, à confirmer avant de le créer.</summary>
@@ -71,7 +72,7 @@ public sealed record SaveResult
 
 public interface IHardwareService
 {
-    /// <param name="kind">Machines, périphériques ou logiciels.</param>
+    /// <param name="kind">Machines, périphériques, logiciels ou ouvrages.</param>
     /// <param name="text">Mots à trouver tous, sans tenir compte des majuscules ni des accents.</param>
     /// <param name="cancellationToken">Annulation.</param>
     Task<IReadOnlyList<HardwareSummary>> SearchAsync(
@@ -94,7 +95,7 @@ public interface IHardwareService
 
     Task<IReadOnlyList<KnownModel>> GetKnownModelsAsync(HardwareKind kind, CancellationToken cancellationToken = default);
 
-    /// <summary>Périphériques ou logiciels de la collection qui fonctionnent avec cette machine.</summary>
+    /// <summary>Périphériques et logiciels de la collection qui fonctionnent avec cette machine, ou ouvrages qui en parlent.</summary>
     Task<IReadOnlyList<HardwareSummary>> FindCompatibleAsync(
         Guid machineId, HardwareKind kind, CancellationToken cancellationToken = default);
 

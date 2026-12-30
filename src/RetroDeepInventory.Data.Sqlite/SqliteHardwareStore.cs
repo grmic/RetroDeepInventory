@@ -35,6 +35,7 @@ internal sealed class SqliteHardwareStore(IDbContextFactory<InventoryDbContext> 
             .Include(model => model.SoftwareType)
             .Include(model => model.SoftwareGenre)
             .Include(model => model.Platform)
+            .Include(model => model.WorkType)
             .Include(model => model.Specs)
             .Include(model => model.Compatibilities).ThenInclude(row => row.Family)
             .ToListAsync(cancellationToken);
@@ -128,6 +129,11 @@ internal sealed class SqliteHardwareStore(IDbContextFactory<InventoryDbContext> 
             SoftwareTypes: await DistinctAsync(context.SoftwareTypes.Select(entry => entry.Name)),
             SoftwareGenres: await DistinctAsync(context.SoftwareGenres.Select(entry => entry.Name)),
             Platforms: await DistinctAsync(context.Platforms.Select(entry => entry.Name)),
+            WorkTypes: await DistinctAsync(context.WorkTypes.Select(entry => entry.Name)),
+            Authors: await DistinctAsync(models.Select(model => model.Authors)),
+            Dimensions: await DistinctAsync(models.Select(model => model.Dimensions)),
+            WorkLanguages: [.. (await DistinctAsync(items.Select(item => item.Languages))).SelectMany(WorkLanguages.Split)
+                .Distinct(StringComparer.CurrentCultureIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase)],
             Media: await DistinctAsync(context.SoftwareMedia.Select(entry => entry.Name)),
             MediumFormats: await DistinctAsync(items.Select(item => item.MediumFormat)),
             SoftwareLanguages: await DistinctAsync(items.Select(item => item.SoftwareLanguage)),

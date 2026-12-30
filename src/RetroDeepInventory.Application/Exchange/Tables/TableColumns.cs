@@ -19,6 +19,15 @@ public enum TableColumn
     SoftwareType,
     SoftwareGenre,
     Platform,
+    WorkType,
+    Authors,
+    Edition,
+    PageCount,
+    Dimensions,
+    WorkFormat,
+    Languages,
+    IsComplete,
+    MissingParts,
     Connector,
     Processor,
     Memory,
@@ -88,6 +97,7 @@ public static partial class TableColumns
     private const HardwareKind Machine = HardwareKind.Machine;
     private const HardwareKind Peripheral = HardwareKind.Peripheral;
     private const HardwareKind Software = HardwareKind.Software;
+    private const HardwareKind Work = HardwareKind.Work;
     private static readonly string[] DateFormats = ["yyyy-MM-dd", "d.M.yyyy", "d/M/yyyy"];
 
     private static readonly Dictionary<TableColumn, Rule> Rules = new()
@@ -101,6 +111,20 @@ public static partial class TableColumns
         [TableColumn.SoftwareType] = new(draft => draft.SoftwareType, (draft, text) => draft with { SoftwareType = text }, null, Software),
         [TableColumn.SoftwareGenre] = new(draft => draft.SoftwareGenre, (draft, text) => draft with { SoftwareGenre = text }, null, Software),
         [TableColumn.Platform] = new(draft => draft.Platform, (draft, text) => draft with { Platform = text }, null, Software),
+        [TableColumn.WorkType] = new(draft => draft.WorkType, (draft, text) => draft with { WorkType = text }, null, Work),
+        [TableColumn.Authors] = new(draft => draft.Authors, (draft, text) => draft with { Authors = text }, null, Work),
+        [TableColumn.Edition] = new(draft => draft.Edition, (draft, text) => draft with { Edition = text }, null, Work),
+        [TableColumn.PageCount] = new(draft => draft.PageCount, (draft, text) => draft with { PageCount = ToInteger(text) }, null, Work),
+        [TableColumn.Dimensions] = new(draft => draft.Dimensions, (draft, text) => draft with { Dimensions = text }, null, Work),
+        [TableColumn.WorkFormat] = new(
+            (draft, context) => draft.WorkFormat is { } format ? context.Texts.WorkFormats[format] : null,
+            (draft, text, context) => draft with { WorkFormat = Find(context.Texts.WorkFormats, text) }, null, Work),
+        [TableColumn.Languages] = new(draft => draft.Languages, (draft, text) => draft with { Languages = WorkLanguages.Join([text]) }, null, Work),
+        [TableColumn.IsComplete] = new(
+            (draft, context) => draft.IsComplete is { } isComplete ? YesOrNo(isComplete, context) : null,
+            (draft, text, context) => draft with { IsComplete = ToBoolean(text, context) }, null, Work),
+        [TableColumn.MissingParts] = new(
+            draft => draft.MissingParts, (draft, text) => draft with { MissingParts = text }, PersonalData.FreeTexts, Work),
         [TableColumn.Connector] = new(draft => draft.Connector, (draft, text) => draft with { Connector = text }, null, Peripheral),
         [TableColumn.Processor] = new(draft => draft.Processor, (draft, text) => draft with { Processor = text }, null, Machine),
         [TableColumn.Memory] = new(draft => draft.Memory, (draft, text) => draft with { Memory = text }, null, Machine),
@@ -114,7 +138,7 @@ public static partial class TableColumns
         [TableColumn.Compatibilities] = new(
             draft => Join(draft.Compatibilities.Select(row => row.Machine is null ? row.Family : $"{row.Family} > {row.Machine}".Trim())),
             (draft, text) => draft with { Compatibilities = [.. Split(text).Select(ToCompatibility)] },
-            null, Peripheral, Software),
+            null, Peripheral, Software, Work),
         [TableColumn.KeyboardLayout] = new(draft => draft.KeyboardLayout, (draft, text) => draft with { KeyboardLayout = text }, null, Machine, Peripheral),
         [TableColumn.Battery] = new(draft => draft.Battery, (draft, text) => draft with { Battery = text }, null, Machine, Peripheral),
         [TableColumn.BatteryCount] = new(draft => draft.BatteryCount, (draft, text) => draft with { BatteryCount = ToInteger(text) }, null, Machine, Peripheral),
@@ -136,29 +160,29 @@ public static partial class TableColumns
         [TableColumn.SoftwareVersion] = new(draft => draft.SoftwareVersion, (draft, text) => draft with { SoftwareVersion = text }, null, Software),
         [TableColumn.SoftwareLanguage] = new(draft => draft.SoftwareLanguage, (draft, text) => draft with { SoftwareLanguage = text }, null, Software),
         [TableColumn.Reference] = new(draft => draft.Reference, (draft, text) => draft with { Reference = text }),
-        [TableColumn.SerialNumber] = new(draft => draft.SerialNumber, (draft, text) => draft with { SerialNumber = text }, PersonalData.SerialNumbers),
+        [TableColumn.SerialNumber] = new(draft => draft.SerialNumber, (draft, text) => draft with { SerialNumber = text }, PersonalData.SerialNumbers, Machine, Peripheral, Software),
         [TableColumn.Working] = new(
             (draft, context) => context.Texts.Working[draft.Working],
-            (draft, text, context) => draft with { Working = Find(context.Texts.Working, text) }),
+            (draft, text, context) => draft with { Working = Find(context.Texts.Working, text) }, null, Machine, Peripheral, Software),
         [TableColumn.Condition] = new(
             (draft, context) => ConditionName(draft.ConditionId, context),
             (draft, text, context) => draft with { ConditionId = ConditionId(text, context) }),
         [TableColumn.HasOriginalBox] = new(
             (draft, context) => YesOrNo(draft.HasOriginalBox, context),
-            (draft, text, context) => draft with { HasOriginalBox = ToBoolean(text, context) }),
+            (draft, text, context) => draft with { HasOriginalBox = ToBoolean(text, context) }, null, Machine, Peripheral, Software),
         [TableColumn.BoxCondition] = new(
             (draft, context) => ConditionName(draft.BoxConditionId, context),
-            (draft, text, context) => draft with { BoxConditionId = ConditionId(text, context) }),
+            (draft, text, context) => draft with { BoxConditionId = ConditionId(text, context) }, null, Machine, Peripheral, Software),
         [TableColumn.HasOriginalManual] = new(
             (draft, context) => YesOrNo(draft.HasOriginalManual, context),
-            (draft, text, context) => draft with { HasOriginalManual = ToBoolean(text, context) }),
+            (draft, text, context) => draft with { HasOriginalManual = ToBoolean(text, context) }, null, Machine, Peripheral, Software),
         [TableColumn.ManualCondition] = new(
             (draft, context) => ConditionName(draft.ManualConditionId, context),
-            (draft, text, context) => draft with { ManualConditionId = ConditionId(text, context) }),
+            (draft, text, context) => draft with { ManualConditionId = ConditionId(text, context) }, null, Machine, Peripheral, Software),
         [TableColumn.Accessories] = new(
             (draft, context) => Join(draft.Accessories.Select(row =>
                 $"{(row.Quantity > 1 ? $"{row.Quantity} x " : null)}{row.Name}{(row.IsPresent ? null : $" ({context.Texts.Absent})")}")),
-            (draft, text, context) => draft with { Accessories = [.. Split(text).Select(part => ToAccessory(part, context))] }),
+            (draft, text, context) => draft with { Accessories = [.. Split(text).Select(part => ToAccessory(part, context))] }, null, Machine, Peripheral, Software),
         [TableColumn.Modifications] = new(
             draft => draft.Modifications, (draft, text) => draft with { Modifications = text }, PersonalData.FreeTexts, Machine, Peripheral),
         [TableColumn.Owner] = new(draft => draft.Owner, (draft, text) => draft with { Owner = text }, PersonalData.People),
@@ -215,6 +239,11 @@ public static partial class TableColumns
             TableColumn.Name, TableColumn.Manufacturer, TableColumn.PeripheralType, TableColumn.Connector, TableColumn.Condition,
             TableColumn.Working, TableColumn.Location,
         ],
+        HardwareKind.Work =>
+        [
+            TableColumn.Name, TableColumn.WorkType, TableColumn.Edition, TableColumn.Authors, TableColumn.Manufacturer, TableColumn.Year,
+            TableColumn.WorkFormat, TableColumn.Languages, TableColumn.Condition, TableColumn.IsComplete, TableColumn.Location,
+        ],
         _ =>
         [
             TableColumn.Name, TableColumn.Platform, TableColumn.Manufacturer, TableColumn.SoftwareType, TableColumn.SoftwareGenre,
@@ -266,13 +295,13 @@ public static partial class TableColumns
         ReferenceEntry.Normalize(text) == ReferenceEntry.Normalize(context.Texts.Yes)
         || (ReferenceEntry.Normalize(text) == ReferenceEntry.Normalize(context.Texts.No) ? false : throw new FormatException());
 
-    private static WorkingState Find(IReadOnlyDictionary<WorkingState, string> labels, string text)
+    private static T Find<T>(IReadOnlyDictionary<T, string> labels, string text)
     {
-        foreach (var (state, label) in labels)
+        foreach (var (value, label) in labels)
         {
             if (ReferenceEntry.Normalize(label) == ReferenceEntry.Normalize(text))
             {
-                return state;
+                return value;
             }
         }
 

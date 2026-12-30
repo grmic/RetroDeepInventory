@@ -15,6 +15,8 @@ public static class HardwareLabels
         _ => "Working_Unknown",
     });
 
+    public static string FormatLabel(WorkFormat format) => Texts.Get(format == WorkFormat.Paper ? "Work_Paper" : "Work_Digital");
+
     public static string CountryLabel(string country) => Texts.Get($"Country_{country}");
 
     public static string Describe(NewEntry entry)
@@ -29,6 +31,7 @@ public static class HardwareLabels
                 NewEntryList.SoftwareType => "Hardware_NewSoftwareType",
                 NewEntryList.SoftwareGenre => "Hardware_NewSoftwareGenre",
                 NewEntryList.Platform => "Hardware_NewPlatform",
+                NewEntryList.WorkType => "Hardware_NewWorkType",
                 NewEntryList.Medium => "Hardware_NewMedium",
                 _ => "Hardware_NewPeripheralType",
             },
@@ -57,6 +60,7 @@ public static class HardwareLabels
         DraftProblem.InvalidEstimate => Texts.Get("Problem_InvalidEstimate"),
         DraftProblem.InvalidBatteryCount => Texts.Format("Problem_InvalidBatteryCount", HardwareValidator.MaxQuantity),
         DraftProblem.InvalidMediumCount => Texts.Format("Problem_InvalidMediumCount", HardwareValidator.MaxQuantity),
+        DraftProblem.InvalidPageCount => Texts.Format("Problem_InvalidPageCount", HardwareValidator.MaxPages),
         DraftProblem.InvalidAccessory => Texts.Get("Problem_InvalidAccessory"),
         DraftProblem.InvalidFault => Texts.Get("Problem_InvalidFault"),
         DraftProblem.UpkeepTaskRequired => Texts.Get("Problem_UpkeepTaskRequired"),

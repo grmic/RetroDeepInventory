@@ -8,7 +8,7 @@ public enum WorkingState
     NotWorking = 3,
 }
 
-/// <summary>Exemplaire possédé : une machine, un périphérique ou un logiciel précis de la collection.</summary>
+/// <summary>Exemplaire possédé : une machine, un périphérique, un logiciel ou un ouvrage précis de la collection.</summary>
 public sealed class HardwareItem
 {
     public Guid Id { get; init; } = Guid.CreateVersion7();
@@ -63,6 +63,19 @@ public sealed class HardwareItem
 
     /// <summary>Langue du logiciel et de son manuel. Vide pour un appareil.</summary>
     public string? SoftwareLanguage { get; set; }
+
+    /// <summary>Papier ou numérique. Vide si ce n'est pas précisé, ou pour un autre objet qu'un ouvrage.</summary>
+    public WorkFormat? WorkFormat { get; set; }
+
+    /// <summary>L'ouvrage a toutes ses pages. Vide si ce n'est pas précisé.</summary>
+    public bool? IsComplete { get; set; }
+
+    /// <summary>Ce qui manque à un ouvrage incomplet.</summary>
+    [PersonalData(PersonalData.FreeTexts)]
+    public string? MissingParts { get; set; }
+
+    /// <summary>Langues d'un ouvrage, séparées par une virgule.</summary>
+    public string? Languages { get; set; }
 
     [PersonalData(PersonalData.SerialNumbers)]
     public string? SerialNumber { get; set; }

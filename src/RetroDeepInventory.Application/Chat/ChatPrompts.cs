@@ -246,6 +246,7 @@ internal static partial class ChatPrompts
         {
             HardwareKind.Machine => "machine",
             HardwareKind.Peripheral => "périphérique",
+            HardwareKind.Work => "ouvrage (livre ou document)",
             _ => "logiciel",
         });
         Add("Nom", record.Name);
@@ -253,9 +254,22 @@ internal static partial class ChatPrompts
         Add("Référence", record.Reference);
         Add("Année", record.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture));
         Add("Famille", record.Family);
-        Add("Catégorie", record.Category ?? record.PeripheralType ?? record.SoftwareType);
+        Add("Catégorie", record.Category ?? record.PeripheralType ?? record.SoftwareType ?? record.WorkType);
         Add("Genre", record.SoftwareGenre);
         Add("Plate-forme", record.Platform);
+        Add("Auteurs", record.Authors);
+        Add("Édition ou numéro", record.Edition);
+        Add("Nombre de pages", record.PageCount?.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Add("Dimensions", record.Dimensions);
+        Add("Format de l'ouvrage", record.WorkFormat switch
+        {
+            WorkFormat.Paper => "papier",
+            WorkFormat.Digital => "numérique",
+            _ => null,
+        });
+        Add("Langues", record.Languages);
+        Add("Complet", record.IsComplete is { } isComplete ? isComplete ? "oui" : "non" : null);
+        Add("Ce qui manque", record.MissingParts);
         Add("Fonctionnement", record.Working switch
         {
             WorkingState.Working => "fonctionne",
@@ -295,7 +309,7 @@ internal static partial class ChatPrompts
         Add("Puce sonore SCC", record.HasSccChip ? "oui" : null);
         Add("MegaROM", record.IsMegaRom ? "oui" : null);
         Add("Version", record.SoftwareVersion);
-        Add("Compatible avec", string.Join(", ", record.Compatibilities.Select(row => row.Machine ?? row.Family)));
+        Add(record.Kind == HardwareKind.Work ? "Machines concernées" : "Compatible avec", string.Join(", ", record.Compatibilities.Select(row => row.Machine ?? row.Family)));
         foreach (var spec in record.Specs)
         {
             Add(spec.Name ?? string.Empty, spec.Value);

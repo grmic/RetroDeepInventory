@@ -28,6 +28,8 @@ public sealed record TableTexts
 
     public required IReadOnlyDictionary<WorkingState, string> Working { get; init; }
 
+    public required IReadOnlyDictionary<WorkFormat, string> WorkFormats { get; init; }
+
     public required string Yes { get; init; }
 
     public required string No { get; init; }

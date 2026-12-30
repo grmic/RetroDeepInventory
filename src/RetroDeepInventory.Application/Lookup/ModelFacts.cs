@@ -68,6 +68,9 @@ public static class FactFields
             FactField.Manufacturer, FactField.Year, FactField.Family, FactField.PeripheralType, FactField.Connector, FactField.Display,
             FactField.Sound, FactField.Ports,
         ],
+
+        // Aucune recherche ne remplit encore la fiche d'un ouvrage.
+        HardwareKind.Work => [],
         _ => [FactField.Manufacturer, FactField.Year, FactField.SoftwareType, FactField.SoftwareGenre],
     };
 

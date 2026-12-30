@@ -6,6 +6,15 @@ public enum HardwareKind
     Machine = 1,
     Peripheral = 2,
     Software = 3,
+
+    /// <summary>Livre, fiche technique, magazine, poster.</summary>
+    Work = 4,
+}
+
+public enum WorkFormat
+{
+    Paper = 1,
+    Digital = 2,
 }
 
 /// <summary>Ce qui est commun à tous les exemplaires identiques, par exemple « Commodore 64 ».</summary>
@@ -24,7 +33,7 @@ public sealed class HardwareModel
 
     /// <summary>
     /// Forme comparable du nom, unique par type d'objet et par fabricant. Un logiciel peut la partager entre plusieurs plates-formes :
-    /// Pac-Man sur MSX et Pac-Man sur Commodore 64 sont deux modèles.
+    /// Pac-Man sur MSX et Pac-Man sur Commodore 64 sont deux modèles. Celle d'un ouvrage contient aussi son édition : voir <see cref="KeyOf"/>.
     /// </summary>
     public required string NormalizedKey { get; set; }
 
@@ -59,6 +68,22 @@ public sealed class HardwareModel
 
     public SoftwareGenre? SoftwareGenre { get; set; }
 
+    /// <summary>Livre, magazine, poster. Vide pour les autres objets.</summary>
+    public Guid? WorkTypeId { get; set; }
+
+    public WorkType? WorkType { get; set; }
+
+    /// <summary>Auteurs d'un ouvrage.</summary>
+    public string? Authors { get; set; }
+
+    /// <summary>Édition d'un livre ou numéro d'un magazine : deux numéros du même titre sont deux modèles.</summary>
+    public string? Edition { get; set; }
+
+    public int? PageCount { get; set; }
+
+    /// <summary>Dimensions d'un ouvrage, par exemple « A2 » ou « 21 × 29,7 cm ».</summary>
+    public string? Dimensions { get; set; }
+
     /// <summary>Prise qui relie le périphérique à la machine. Vide pour une machine.</summary>
     public string? Connector { get; set; }
 
@@ -78,6 +103,12 @@ public sealed class HardwareModel
 
     /// <summary>Familles et machines compatibles. Vide pour une machine.</summary>
     public List<Compatibility> Compatibilities { get; init; } = [];
+
+    /// <summary>Forme comparable du nom, suivie de l'édition d'un ouvrage.</summary>
+    public static string KeyOf(HardwareKind kind, string name, string? edition) =>
+        kind == HardwareKind.Work && !string.IsNullOrWhiteSpace(edition)
+            ? $"{ReferenceEntry.Normalize(name)}\n{ReferenceEntry.Normalize(edition)}"
+            : ReferenceEntry.Normalize(name);
 
     /// <returns>
     /// Vrai si cet objet fonctionne avec la machine : par ses compatibilités ou, pour un logiciel qui ne nomme aucune machine,

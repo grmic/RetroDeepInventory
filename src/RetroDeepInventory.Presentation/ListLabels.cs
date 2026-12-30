@@ -16,6 +16,7 @@ public static class ListLabels
         nameof(SoftwareType) => Texts.Get("SoftwareTypes_Title"),
         nameof(SoftwareGenre) => Texts.Get("SoftwareGenres_Title"),
         nameof(Platform) => Texts.Get("Platforms_Title"),
+        nameof(WorkType) => Texts.Get("WorkTypes_Title"),
         nameof(SoftwareMedium) => Texts.Get("SoftwareMedia_Title"),
         nameof(Condition) => Texts.Get("Conditions_Title"),
         nameof(Location) => Texts.Get("Locations_Title"),

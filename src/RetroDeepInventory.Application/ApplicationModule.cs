@@ -24,6 +24,7 @@ public static class ApplicationModule
         .AddReferenceList(name => new Category(name))
         .AddReferenceList(name => new PeripheralType(name))
         .AddReferenceList(name => new SoftwareType(name))
+        .AddReferenceList(name => new WorkType(name))
         .AddReferenceList(name => new SoftwareGenre(name))
         .AddReferenceList(name => new Platform(name))
         .AddReferenceList(name => new SoftwareMedium(name))

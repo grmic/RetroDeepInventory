@@ -14,6 +14,8 @@ internal static class FileSignature
         ".heic" or ".heif" => start.Length >= 12 && start[4..8].SequenceEqual("ftyp"u8) && IsHeifBrand(start[8..12]),
         ".pdf" => start.IndexOf("%PDF-"u8) >= 0,
         ".rtf" => start.StartsWith("{\\rtf"u8),
+        // Un EPUB est un fichier ZIP dont la première entrée, « mimetype », annonce le type.
+        ".epub" => start.StartsWith("PK\u0003\u0004"u8) && start.IndexOf("mimetypeapplication/epub+zip"u8) >= 0,
         ".odt" or ".ods" or ".docx" or ".xlsx" => start.StartsWith("PK\u0003\u0004"u8),
         ".txt" or ".md" or ".csv" => IsText(start),
         _ => false,

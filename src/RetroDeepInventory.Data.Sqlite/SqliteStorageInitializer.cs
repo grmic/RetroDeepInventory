@@ -33,7 +33,7 @@ internal sealed class SqliteStorageInitializer(
             context.PeripheralTypes.AddRange(StarterLists.PeripheralTypes.Select(name => new PeripheralType(name))
                 .Where(entry => !knownTypes.Contains(entry.NormalizedName))),
             cancellationToken);
-        await AddSoftwareListsAsync(context, cancellationToken);
+        await AddLaterListsAsync(context, cancellationToken);
 
         var knownManufacturers = await context.Manufacturers.Select(entry => entry.NormalizedName).ToListAsync(cancellationToken);
         await AddOnceAsync(context, Setting.StarterManufacturersAdded, () =>
@@ -43,7 +43,7 @@ internal sealed class SqliteStorageInitializer(
     }
 
     /// <summary>Une base commencée dans une langue reçoit ces listes dans la même langue, même si l'interface en a changé.</summary>
-    private static async Task AddSoftwareListsAsync(InventoryDbContext context, CancellationToken cancellationToken)
+    private static async Task AddLaterListsAsync(InventoryDbContext context, CancellationToken cancellationToken)
     {
         var categories = await context.Categories.Select(entry => entry.NormalizedName).ToListAsync(cancellationToken);
         var knownTypes = await context.SoftwareTypes.Select(entry => entry.NormalizedName).ToListAsync(cancellationToken);
@@ -69,6 +69,10 @@ internal sealed class SqliteStorageInitializer(
             context.SoftwareMedia.AddRange(AppLanguage.In(language, () => StarterLists.Media).Select(name => new SoftwareMedium(name))
                 .Where(entry => !knownMedia.Contains(entry.NormalizedName)));
         }, cancellationToken);
+
+        await AddOnceAsync(context, Setting.StarterWorkTypesAdded, () =>
+            context.WorkTypes.AddRange(AppLanguage.In(language, () => StarterLists.WorkTypes).Select(name => new WorkType(name))),
+            cancellationToken);
     }
 
     /// <summary>Garde une copie de la base avant de changer sa structure.</summary>

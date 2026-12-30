@@ -83,6 +83,7 @@ internal sealed partial class NaturalSearch(IHardwareStore store, IReferenceList
         {
             HardwareKind.Machine => known.Categories,
             HardwareKind.Peripheral => known.PeripheralTypes,
+            HardwareKind.Work => known.WorkTypes,
             _ => known.SoftwareTypes,
         };
 
@@ -128,8 +129,12 @@ internal sealed partial class NaturalSearch(IHardwareStore store, IReferenceList
             }
         }
 
-        Ask(WorkingCues, WorkingField, [.. States.Keys]);
-        Ask(BoxCues, BoxField, [Yes, No]);
+        if (kind != HardwareKind.Work)
+        {
+            Ask(WorkingCues, WorkingField, [.. States.Keys]);
+            Ask(BoxCues, BoxField, [Yes, No]);
+        }
+
         if (usesPersonalData)
         {
             Ask(LentCues, LentField, [Yes, No]);
@@ -179,6 +184,7 @@ internal sealed partial class NaturalSearch(IHardwareStore store, IReferenceList
         {
             HardwareKind.Machine => "ordinateurs et consoles anciens",
             HardwareKind.Peripheral => "périphériques d'ordinateurs anciens",
+            HardwareKind.Work => "livres, magazines et documents sur les ordinateurs anciens",
             _ => "logiciels et jeux anciens",
         };
         var text = AiPrompts.Write(AiPrompts.Write(prompt, AiPrompts.Things, things), AiPrompts.Criteria, string.Join('\n', rules), isRequired: true);

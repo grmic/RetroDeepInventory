@@ -46,6 +46,8 @@ public sealed class VerifiedImport : IDisposable
 
     public int Software => Items.Count(item => item.Model!.Kind == HardwareKind.Software);
 
+    public int Works => Items.Count(item => item.Model!.Kind == HardwareKind.Work);
+
     internal string DatabasePath { get; }
 
     internal string FilesFolder => Path.Combine(_folder, "fichiers");

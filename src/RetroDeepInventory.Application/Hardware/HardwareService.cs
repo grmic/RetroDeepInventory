@@ -20,6 +20,7 @@ internal sealed class HardwareService(
     IReferenceListStore<SoftwareGenre> softwareGenres,
     IReferenceListStore<Platform> platforms,
     IReferenceListStore<SoftwareMedium> media,
+    IReferenceListStore<WorkType> workTypes,
     IReferenceListStore<Location> locations,
     IAttachmentStore files,
     IAuditLog audit,
@@ -96,6 +97,7 @@ internal sealed class HardwareService(
         var softwareTypeName = draft.Kind == HardwareKind.Software ? draft.SoftwareType : null;
         var genreName = draft.Kind == HardwareKind.Software ? draft.SoftwareGenre : null;
         var platformName = draft.Kind == HardwareKind.Software ? draft.Platform : null;
+        var workTypeName = draft.Kind == HardwareKind.Work ? draft.WorkType : null;
         var mediumName = draft.Kind == HardwareKind.Software ? draft.Medium : null;
         var knownFamilies = (await families.ListAsync(cancellationToken)).ToDictionary(entry => entry.NormalizedName);
         var newFamilies = FamilyNames(draft)
@@ -108,6 +110,7 @@ internal sealed class HardwareService(
         var softwareType = await FindAsync(softwareTypes, softwareTypeName, cancellationToken);
         var softwareGenre = await FindAsync(softwareGenres, genreName, cancellationToken);
         var platform = await FindAsync(platforms, platformName, cancellationToken);
+        var workType = await FindAsync(workTypes, workTypeName, cancellationToken);
         var medium = await FindAsync(media, mediumName, cancellationToken);
         if (!createMissingEntries)
         {
@@ -140,6 +143,11 @@ internal sealed class HardwareService(
             if (platform is null && !string.IsNullOrWhiteSpace(platformName))
             {
                 toConfirm.Add(new NewEntry(NewEntryList.Platform, platformName.Trim()));
+            }
+
+            if (workType is null && !string.IsNullOrWhiteSpace(workTypeName))
+            {
+                toConfirm.Add(new NewEntry(NewEntryList.WorkType, workTypeName.Trim()));
             }
 
             if (medium is null && !string.IsNullOrWhiteSpace(mediumName))
@@ -176,11 +184,12 @@ internal sealed class HardwareService(
             softwareType ??= await CreateAsync(softwareTypes, softwareTypeName, name => new SoftwareType(name), cancellationToken);
             softwareGenre ??= await CreateAsync(softwareGenres, genreName, name => new SoftwareGenre(name), cancellationToken);
             platform ??= await CreateAsync(platforms, platformName, name => new Platform(name), cancellationToken);
+            workType ??= await CreateAsync(workTypes, workTypeName, name => new WorkType(name), cancellationToken);
             medium ??= await CreateAsync(media, mediumName, name => new SoftwareMedium(name), cancellationToken);
             var location = await FindAsync(locations, draft.Location, cancellationToken)
                 ?? await CreateAsync(locations, draft.Location, name => new Location(name), cancellationToken);
 
-            var model = await ResolveModelAsync(draft, manufacturer?.Id, platform?.Id, existing, cancellationToken);
+            var model = await ResolveModelAsync(draft, manufacturer?.Id, platform?.Id, workType?.Id, existing, cancellationToken);
             HardwareMapper.Apply(
                 draft,
                 model,
@@ -190,7 +199,8 @@ internal sealed class HardwareService(
                 peripheralType?.Id,
                 softwareType?.Id,
                 softwareGenre?.Id,
-                platform?.Id);
+                platform?.Id,
+                workType?.Id);
             var item = HardwareMapper.ToItem(draft, model.Id, location?.Id, medium?.Id, existing, newFiles);
             await store.SaveAsync(model, item, cancellationToken);
 
@@ -306,11 +316,12 @@ internal sealed class HardwareService(
     /// sinon en crée un autre pour ne pas renommer les autres exemplaires.
     /// </summary>
     private async Task<HardwareModel> ResolveModelAsync(
-        HardwareDraft draft, Guid? manufacturerId, Guid? platformId, HardwareItem? existing, CancellationToken cancellationToken)
+        HardwareDraft draft, Guid? manufacturerId, Guid? platformId, Guid? workTypeId, HardwareItem? existing, CancellationToken cancellationToken)
     {
-        var key = ReferenceEntry.Normalize(draft.Name!);
+        var key = HardwareModel.KeyOf(draft.Kind, draft.Name!, draft.Edition);
         var models = await store.ListModelsAsync(draft.Kind, cancellationToken);
-        if (models.FirstOrDefault(model => model.NormalizedKey == key && model.ManufacturerId == manufacturerId && model.PlatformId == platformId) is { } known)
+        if (models.FirstOrDefault(model => model.NormalizedKey == key && model.ManufacturerId == manufacturerId
+                && model.PlatformId == platformId && model.WorkTypeId == workTypeId) is { } known)
         {
             return known;
         }
@@ -373,13 +384,13 @@ internal sealed class HardwareService(
         item.Model!.Name,
         item.Model.Manufacturer?.Name,
         item.Model.Family?.Name,
-        item.Model.Category?.Name ?? item.Model.PeripheralType?.Name ?? item.Model.SoftwareType?.Name,
+        item.Model.Category?.Name ?? item.Model.PeripheralType?.Name ?? item.Model.SoftwareType?.Name ?? item.Model.WorkType?.Name,
         item.Condition?.Name,
         item.Working,
         item.Loans.Where(loan => loan.ReturnedOn is null).MaxBy(loan => loan.LentOn)?.Borrower,
         item.Sale is not null,
         item.MediumCount > 1 && item.Medium is not null ? $"{item.MediumCount} x {item.Medium.Name}" : item.Medium?.Name,
-        item.Model.Kind == HardwareKind.Software
+        item.Model.Kind is HardwareKind.Software or HardwareKind.Work
             ? string.Join(", ", item.Model.Compatibilities.OrderBy(row => row.Order).Select(row => row.MachineName ?? row.Family?.Name)
                 .Prepend(item.Model.Platform?.Name).OfType<string>().Distinct(StringComparer.CurrentCultureIgnoreCase))
             : null,
@@ -387,13 +398,15 @@ internal sealed class HardwareService(
             ? item.Upkeeps.Where(row => row.IsDue(DateOnly.FromDateTime(DateTime.Today))).OrderBy(row => row.PlannedOn).ThenBy(row => row.Order).FirstOrDefault()?.Task
             : null,
         item.Model.SoftwareGenre?.Name,
-        item.Attachments.Where(file => file.Kind == AttachmentKind.Photo).OrderByDescending(file => file.IsMain).ThenBy(file => file.Order).FirstOrDefault()?.Id);
+        item.Attachments.Where(file => file.Kind == AttachmentKind.Photo).OrderByDescending(file => file.IsMain).ThenBy(file => file.Order).FirstOrDefault()?.Id,
+        item.Model.Edition);
 
     private static IEnumerable<string?> SearchableTexts(HardwareItem item) =>
     [
         item.Model!.Name, item.Model.Manufacturer?.Name, item.Model.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture),
         item.Model.Family?.Name, item.Model.Category?.Name, item.Model.PeripheralType?.Name, item.Model.SoftwareType?.Name, item.Model.SoftwareGenre?.Name,
         item.Model.Platform?.Name, item.Medium?.Name, item.MediumFormat, item.HasSccChip ? "SCC" : null, item.IsMegaRom ? "MegaROM" : null, item.SoftwareVersion, item.SoftwareLanguage, item.Model.Connector, item.Model.Processor,
+        item.Model.WorkType?.Name, item.Model.Authors, item.Model.Edition, item.Model.Dimensions, item.Languages, item.MissingParts,
         item.Condition?.Name, item.Location?.Name, item.KeyboardLayout, item.Battery, item.SupplyVoltage, item.SupplyConnector, item.SupplyReference, item.Reference, item.SerialNumber, item.Owner, item.Seller, item.Sale?.Buyer, item.Sale?.Note, item.Modifications, item.Notes,
         .. item.Model.Compatibilities.SelectMany(row => new[] { row.Family?.Name, row.MachineName }),
         .. item.Faults.SelectMany(row => new[] { row.Problem, row.Attempts, row.Solution }),
