@@ -81,7 +81,7 @@ The technical sheet is shared by all items of the same model. If you own two Com
 The AI and the Internet are optional. The AI is chosen once in ["Settings", "AI"](administrator-guide.md#choose-an-ai).
 
 - **Fill in from the Internet** reads a Wikipedia article and suggests values. Internet access is off at first: the software asks for your permission the first time.
-- **Fill in with AI** asks the chosen model. If Internet access is allowed, the AI reads the Wikipedia article first. Otherwise it answers from memory and is wrong more often.
+- **Fill in with AI** asks the chosen model. If Internet access is allowed, the AI reads the Wikipedia article first. Otherwise it answers from memory and is wrong more often. From memory, it fills in only the empty fields, and suggests nothing if it does not know the item well. Enter the manufacturer, the machine and the category first: they help it recognise the item.
 - **Chat with the AI** answers questions about a saved record. A question that names no item is about the open record. In a fault, "Ask the AI for help" helps to find the cause. The AI turns down topics unrelated to the collection or to computing. With Wikipedia ticked, it receives the start of the article and the passages related to your question. If a search key is saved, also tick "Search elsewhere on the Internet if Wikipedia is not enough": the AI searches if the article or its first answer does not give what you ask. The pages it read appear below its answer, and the question sent to Tavily above the input box. To force a search, write "search the Internet" in your question.
 
 Tick only the values you accept, then check the record and save it. **The AI can be wrong**: always check, especially before working on an open device.
@@ -89,7 +89,7 @@ Tick only the values you accept, then check the record and save it. **The AI can
 | Function | What is sent |
 |---|---|
 | Fill in from the Internet | To Wikipedia: the name and the manufacturer |
-| Fill in with AI | To the AI: the name, the manufacturer and the suggested values |
+| Fill in with AI | To the AI: the name, the manufacturer, the technical values already in the record and the suggested values |
 | Search with AI | To the AI: your sentence |
 | Search elsewhere on the Internet | To Tavily: the name, manufacturer and platform of the item, with words from your question. So do not write anything private in a question |
 | Chat with the AI | To the AI: your question, the technical sheet, modifications, accessories and faults. Never prices, people, places, the serial number or notes |

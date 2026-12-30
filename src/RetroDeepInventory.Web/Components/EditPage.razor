@@ -242,7 +242,7 @@ else
       _message = _request.Message;
       _finding = _request.Finding;
       _proposals = FindProposals();
-      if (_finding?.Sheet is not null && _proposals.Count == 0)
+      if (_finding?.Sheet is { IsUnknown: false } && _proposals.Count == 0)
       {
         _message = Texts.Get("Fill_NothingNew");
       }
@@ -313,6 +313,7 @@ else
     var query = new FactQuery(_original!.Kind, _values.Text("nom")!, _values.Text("fabricant"))
     {
       Choices = _known.Choices,
+      Known = FactQuery.KnownFrom(_original.Kind, field => _values.Text(RecordForm.NameOf(field))),
     };
     var index = way == "article" ? _values.Whole("article") : null;
     var request = Desk.Fill(

@@ -1167,6 +1167,9 @@
   <data name="Fill_FromMemory" xml:space="preserve">
     <value>The AI answered from memory and can be wrong. Check each value before accepting it.</value>
   </data>
+  <data name="Fill_Unknown" xml:space="preserve">
+    <value>The AI does not know this item well enough to answer from memory. Try “Fill in from the Internet” or type the values.</value>
+  </data>
   <data name="Fill_FromArticle" xml:space="preserve">
     <value>The AI read the Wikipedia article. Check the values before accepting them.</value>
   </data>

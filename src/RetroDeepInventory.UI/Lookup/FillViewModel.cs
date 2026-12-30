@@ -197,6 +197,12 @@ public sealed partial class FillViewModel(
     private void Show(HardwareEditorViewModel editor, FactSheet sheet, string? note, CancellationToken cancellation)
     {
         cancellation.ThrowIfCancellationRequested();
+        if (sheet.IsUnknown)
+        {
+            Message = Texts.Get("Fill_Unknown");
+            return;
+        }
+
         foreach (var (field, value) in sheet.Facts)
         {
             var current = FactValues.Read(editor, field);
@@ -234,6 +240,7 @@ public sealed partial class FillViewModel(
             await action(editor, new FactQuery(kind, editor.Name.Trim(), editor.Manufacturer?.Trim())
             {
                 Choices = editor.Suggestions.Choices,
+                Known = FactQuery.KnownFrom(kind, field => FactValues.Read(editor, field)),
             }, work.Token);
         }
         catch (OperationCanceledException) when (work.IsCancellationRequested)

@@ -78,6 +78,7 @@ internal sealed partial class AiDesk(
             request.GoBack(Texts.Get(
                 found.Sheet is null ? found.Pages.Count == 0 ? "Fill_NoPage" : "Fill_ChoosePage"
                 : !isAi ? "Fill_Check"
+                : found.Sheet.IsUnknown ? "Fill_Unknown"
                 : found.Page is null ? "Fill_FromMemory" : "Fill_FromArticle"));
         });
     }

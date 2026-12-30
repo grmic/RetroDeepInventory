@@ -82,11 +82,13 @@ public sealed class AiTests : IAsyncLifetime
     {
         var id = await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "FS-A1", Memory = "64 Ko" });
         (_site.Ai.Fields["Processor"], _site.Ai.Fields["Memory"]) = ("Z80", "128 Ko");
+        _site.Get<AppSettings>().AllowsInternet = true;
+        _site.Internet.Pages.Add(new WebPage("fr", "FS-A1", new Uri("https://fr.wikipedia.org/wiki/FS-A1"), IsLikely: true));
         using var browser = await _site.SignInAsync("Zem");
         var edit = $"/fiche/{id}/modifier";
         var (address, page) = await browser.FollowAsync(await browser.SubmitAsync(edit, null, ("notes", "Pas encore enregistré"), ("remplir", "ia")));
         Assert.StartsWith($"{edit}?demande=", address, StringComparison.Ordinal);
-        Assert.Contains("L’IA a répondu de mémoire", page, StringComparison.Ordinal);
+        Assert.Contains("L’IA a lu l’article", page, StringComparison.Ordinal);
         Assert.Contains("Pas encore enregistré", page, StringComparison.Ordinal);
         Assert.Null((await Hardware.GetAsync(id, None))!.Processor);
 
@@ -100,6 +102,26 @@ public sealed class AiTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, (await browser.SubmitAsync(address, form, ("remplir", null))).StatusCode);
         var saved = (await Hardware.GetAsync(id, None))!;
         Assert.Equal(("Z80", "64 Ko", "Pas encore enregistré"), (saved.Processor, saved.Memory, saved.Notes));
+    }
+
+    [Fact]
+    public async Task From_memory_the_ai_fills_only_empty_fields_of_an_item_it_knows()
+    {
+        var id = await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "FS-A1", Memory = "64 Ko" });
+        (_site.Ai.Fields["Processor"], _site.Ai.Fields["Memory"]) = ("Z80", "128 Ko");
+        using var browser = await _site.SignInAsync("Zem");
+        var edit = $"/fiche/{id}/modifier";
+        _site.Ai.Fields["certitude"] = "inconnu";
+        var (_, unknown) = await browser.FollowAsync(await browser.SubmitAsync(edit, null, ("remplir", "ia")));
+        Assert.Contains("L’IA ne connaît pas assez cet objet", unknown, StringComparison.Ordinal);
+        Assert.DoesNotContain("proposition.", unknown, StringComparison.Ordinal);
+
+        _site.Ai.Fields["certitude"] = "connu";
+        var (_, known) = await browser.FollowAsync(await browser.SubmitAsync(edit, null, ("remplir", "ia")));
+        Assert.Contains("L’IA a répondu de mémoire", known, StringComparison.Ordinal);
+        Assert.Contains("Z80", known, StringComparison.Ordinal);
+        Assert.DoesNotContain("128 Ko", known, StringComparison.Ordinal);
+        Assert.Contains(_site.Ai.Received, text => text.Contains("Mémoire : 64 Ko", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -702,6 +702,30 @@ public sealed class HardwarePageTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task An_item_unknown_to_the_ai_is_said_and_the_ai_reads_the_record()
+    {
+        var (window, page) = await OpenAsync();
+        var main = (MainViewModel)window.DataContext!;
+        await AddAsync(page, editor =>
+        {
+            editor.Name = "PB-300";
+            editor.Manufacturer = "Casio";
+            editor.Processor = " HD61913 ";
+        });
+        main.Settings.Server = SettingsViewModel.Servers.First(server => server.Value == AppSettings.LmStudioAddress);
+        await main.Settings.FindModelsCommand.ExecuteAsync(null);
+        window.UpdateLayout();
+        main.Settings.Model = "qwen";
+        _ai.Answer.SetResult(new FactSheet(new Dictionary<FactField, string>()) { IsUnknown = true });
+
+        await page.Fill.FillFromAiCommand.ExecuteAsync(null);
+
+        Assert.Equal(Texts.Get("Fill_Unknown"), page.Fill.Message);
+        Assert.False(page.Fill.HasProposals);
+        Assert.Equal(("Casio", "HD61913"), (_ai.Known![FactField.Manufacturer], _ai.Known[FactField.Processor]));
+    }
+
+    [AvaloniaFact]
     public async Task The_list_sorts_resizes_and_remembers_its_columns()
     {
         var (window, page) = await OpenAsync();
