@@ -131,6 +131,7 @@ public static class TableLabels
         TableColumn.SerialNumber => "Hardware_Serial",
         TableColumn.Working => "Hardware_Working",
         TableColumn.Rarity => "Hardware_Rarity",
+        TableColumn.IsPersonal => "Hardware_Personal",
         TableColumn.Condition => "Hardware_Condition",
         TableColumn.HasOriginalBox => "Hardware_Box",
         TableColumn.BoxCondition => "Hardware_BoxCondition",

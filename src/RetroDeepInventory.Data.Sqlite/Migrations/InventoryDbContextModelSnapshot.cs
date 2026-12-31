@@ -389,6 +389,9 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Property<bool?>("IsOriginalCopy")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsPersonal")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("KeyboardLayout")
                         .HasColumnType("TEXT");
 

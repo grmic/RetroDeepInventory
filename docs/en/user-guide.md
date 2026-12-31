@@ -113,6 +113,7 @@ With the built-in AI, or LM Studio or Ollama on your computer, these requests do
 | Share the collection | "Database", "Protect my data (sharing)". Each group of data is kept, anonymised or excluded |
 | Add many items at once | "Tables", "Save a template…", fill in that CSV, then "Choose a CSV…" |
 
+- **Personal record**: tick this box at the top of a record, or below the notes in the browser, to treat the whole record as personal data. It is then left out of tables, unless you use "Include personal records". In "Database", the "Personal records" line lets you keep or exclude them. A message says how many records were left out. You can still export the record on its own, but not "Without personal data". Automatic backups keep them.
 - The main photo can be included in Excel, LibreOffice and HTML tables.
 - A database export can be encrypted with a password of at least 12 characters. **Without that password, nobody can open the file again, not even you.**
 - In the "Storage" column of a CSV, write the type, interface and capacity separated by `>`, and the disks separated by `|`: `Hard disk > IDE > 120 GB | Hard disk > SCSI > 50 GB`.
@@ -123,13 +124,13 @@ With the built-in AI, or LM Studio or Ollama on your computer, these requests do
 
 A label shows the item's name, manufacturer, year and a QR code. A phone that reads the code opens the record in its browser.
 
-1. Open "Export and import", "Labels", and tick the items.
+1. Open "Export and import", "Labels", and tick the items. "All" does not take personal records: tick them one by one.
 2. Choose Word or LibreOffice, then your A4 sheet: 63.5 × 33.9 mm (24 per page), 63.5 × 38.1 mm (21), 70 × 37 mm (24), 99.1 × 38.1 mm (14) or 99.1 × 57 mm (10).
 3. If the sheet is partly used, enter the first free label.
 4. Check the web server address, then click "Export…".
 5. Print at 100%, without "fit to page". Try it on plain paper first.
 
-In the browser, "Labels with a QR code" does the same for the records on screen.
+In the browser, "Labels with a QR code" does the same for the records on screen, except personal records: ask for their label from the record itself.
 
 For the code to work, the [web server](administrator-guide.md#open-web-access) must be running and the phone must be on the same network. If the computer's name or the port changes, labels already in place stop working.
 
@@ -140,8 +141,8 @@ For the code to work, the [web server](administrator-guide.md#open-web-access) m
 Ask the administrator for the address, your account name and your temporary password. At the first sign-in, you choose your own password, with at least 12 characters.
 
 - **Browser warning**: it is normal on the first visit when the server uses the certificate created by the software. Check that the address is the one the administrator gave you before you continue.
-- **What you can do depends on your role**: a missing button is an action your role does not allow. A read-only account does not see personal data.
-- **Exporting** downloads the records on screen, with the current search and sorting.
+- **What you can do depends on your role**: a missing button is an action your role does not allow. A read-only account sees neither personal data nor personal records.
+- **Exporting** downloads the records on screen, with the current search and sorting. Personal records are left out unless you include them.
 - **AI conversations**: if your account cannot edit records, they disappear when the server stops.
 - **Record changed elsewhere**: if someone changed the record after you opened it, nothing is saved. Open it again to see the changes.
 - **In the desktop software**, a record changed in a browser appears within a few seconds. What you are typing stays in place. A page already open in a browser must be reloaded.

@@ -132,6 +132,35 @@ public sealed class ExportTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_personal_record_is_kept_or_leaves_no_trace()
+    {
+        var hardware = _database.Get<IHardwareService>();
+        var shared = new HardwareDraft { Kind = HardwareKind.Machine, Name = "Modele-partage", Manufacturer = "Fabricant-partage" };
+        var secret = new HardwareDraft
+        {
+            Kind = HardwareKind.Machine,
+            Name = "Modele-cache",
+            Manufacturer = "Fabricant-cache",
+            Specs = [new("Puce", "detail-cache")],
+            IsPersonal = true,
+            Attachments = [new(Guid.NewGuid(), AttachmentKind.Photo, "cache.png", true, null, new AttachmentSource("cache.png", () => Task.FromResult<Stream>(new MemoryStream(Png))))],
+        };
+        foreach (var draft in new[] { shared, shared with { IsPersonal = true, Reference = "exemplaire-cache" }, secret })
+        {
+            Assert.NotNull((await hardware.SaveAsync(draft, true, None)).Id);
+        }
+
+        var full = await ExportAsync(_ => PersonalDataTreatment.Keep);
+        Assert.Equal(2, full.Files.Count);
+        Assert.All(["Modele-cache", "Fabricant-cache", "detail-cache", "exemplaire-cache"], text => Assert.Contains(text, full.Text, StringComparison.Ordinal));
+
+        var reduced = await ExportAsync(group => group == PersonalData.Records ? PersonalDataTreatment.Exclude : PersonalDataTreatment.Keep, 2);
+        Assert.Single(reduced.Files);
+        Assert.DoesNotContain("cache", reduced.Text, StringComparison.OrdinalIgnoreCase);
+        Assert.All(["Modele-partage", "Fabricant-partage", "Commodore 64"], text => Assert.Contains(text, reduced.Text, StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Anonymized_people_keep_the_same_neutral_name()
     {
         var export = await ExportAsync(_ => PersonalDataTreatment.Anonymize);
@@ -189,11 +218,11 @@ public sealed class ExportTests : IAsyncLifetime
         Assert.Equal(notPersonal.Order(StringComparer.Ordinal), unclassified.Order(StringComparer.Ordinal));
     }
 
-    private async Task<Export> ExportAsync(Func<PersonalData, PersonalDataTreatment> treatment)
+    private async Task<Export> ExportAsync(Func<PersonalData, PersonalDataTreatment> treatment, int excludedRecords = 0)
     {
         using var content = new MemoryStream();
         var options = new ExportOptions(Enum.GetValues<PersonalData>().ToDictionary(group => group, treatment), "Personne {0}");
-        Assert.Equal(0, (await _database.Get<ICollectionExport>().WriteAsync(content, options, null, None)).MissingFiles);
+        Assert.Equal(new ExportResult(0, excludedRecords), await _database.Get<ICollectionExport>().WriteAsync(content, options, null, None));
 
         using var archive = new ZipArchive(content);
         var files = archive.Entries.Where(entry => entry.FullName.StartsWith("fichiers/", StringComparison.Ordinal)).Select(Read).ToList();

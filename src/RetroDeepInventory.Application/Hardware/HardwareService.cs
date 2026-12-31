@@ -399,7 +399,8 @@ internal sealed class HardwareService(
             : null,
         item.Model.SoftwareGenre?.Name,
         item.Attachments.Where(file => file.Kind == AttachmentKind.Photo).OrderByDescending(file => file.IsMain).ThenBy(file => file.Order).FirstOrDefault()?.Id,
-        item.Model.Edition);
+        item.Model.Edition,
+        item.IsPersonal);
 
     private static IEnumerable<string?> SearchableTexts(HardwareItem item) =>
     [

@@ -22,6 +22,9 @@ public enum PersonalData
 
     /// <summary>Conversations avec l'IA, qui peuvent parler de tout ce qui précède.</summary>
     Conversations,
+
+    /// <summary>Fiches que l'utilisateur a marquées comme personnelles : elles sont retirées en entier.</summary>
+    Records,
 }
 
 /// <summary>

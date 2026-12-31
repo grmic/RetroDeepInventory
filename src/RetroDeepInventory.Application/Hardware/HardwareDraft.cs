@@ -132,6 +132,9 @@ public sealed record HardwareDraft
 
     public Rarity Rarity { get; init; }
 
+    /// <summary>Toute la fiche est une donnée personnelle.</summary>
+    public bool IsPersonal { get; init; }
+
     public Guid? ConditionId { get; init; }
 
     public bool HasOriginalBox { get; init; }

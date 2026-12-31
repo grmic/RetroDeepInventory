@@ -14,7 +14,7 @@ internal sealed class OverviewReader(IHardwareStore store) : IOverviewReader
         foreach (var kind in Enum.GetValues<HardwareKind>())
         {
             var items = await store.ListAsync(kind, cancellationToken);
-            all.AddRange(seesPersonalData ? items : items.Select(PersonalDataEraser.Erase));
+            all.AddRange(seesPersonalData ? items : PersonalDataEraser.Erase(items));
         }
 
         var owned = all.Where(item => item.Sale is null).ToList();

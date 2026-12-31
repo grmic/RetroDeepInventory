@@ -268,6 +268,34 @@ public sealed class TableTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_personal_record_is_left_out_unless_it_is_included()
+    {
+        var id = (await Hardware.SaveAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "Machine secrete", IsPersonal = true }, true, None)).Id!.Value;
+        Assert.NotNull((await Hardware.SaveAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "Machine visible" }, true, None)).Id);
+
+        async Task<(int LeftOut, byte[] Content)> WriteAsync(bool includesPersonal)
+        {
+            using var output = new MemoryStream();
+            var request = new TableRequest(HardwareKind.Machine, TableFormat.Csv, TableColumns.For(HardwareKind.Machine), false, Labels) { IncludesPersonal = includesPersonal };
+            return (await Tables.WriteAsync(output, request, None), output.ToArray());
+        }
+
+        var (leftOut, reduced) = await WriteAsync(false);
+        Assert.Equal(1, leftOut);
+        Assert.DoesNotContain("secrete", Encoding.UTF8.GetString(reduced), StringComparison.Ordinal);
+        Assert.Contains("Machine visible", Encoding.UTF8.GetString(reduced), StringComparison.Ordinal);
+
+        (leftOut, var full) = await WriteAsync(true);
+        Assert.Equal(0, leftOut);
+        var content = await Tables.ReadAsync(new MemoryStream(full), HardwareKind.Machine, Labels, None);
+        Assert.Empty(content.Issues);
+        Assert.Equal([("Machine secrete", true), ("Machine visible", false)], content.Rows.Select(row => (row.Name!, row.IsPersonal)));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Tables.WriteRecordAsync(
+            Stream.Null, new RecordRequest(id, TableFormat.Csv, WithoutPersonalData: true, Labels, new Dictionary<RecordText, string>()), None));
+    }
+
+    [Fact]
     public async Task Each_platform_and_each_copy_has_its_own_row()
     {
         var csv = "Name;Platform;Medium;Year\nPac-Man;MSX;Cartouche;1984\nPac-Man;Commodore 64;Cassette;1983\nPac-Man;MSX;Cartouche;\n";

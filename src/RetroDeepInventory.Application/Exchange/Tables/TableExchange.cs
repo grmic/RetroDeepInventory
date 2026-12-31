@@ -34,14 +34,14 @@ internal sealed class TableExchange(
     // Titres de la colonne « Machine » dans les fichiers écrits par les premières versions.
     private static readonly string[] OldMachineTitles = ["Famille", "Family"];
 
-    public async Task WriteAsync(Stream destination, TableRequest request, CancellationToken cancellationToken)
+    public async Task<int> WriteAsync(Stream destination, TableRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentNullException.ThrowIfNull(request);
         var context = await CreateContextAsync(request.Texts, cancellationToken);
-        var items = await store.ListAsync(request.Kind, cancellationToken);
+        var items = (await store.ListAsync(request.Kind, cancellationToken)).Where(item => request.IncludesSold || item.Sale is null).ToList();
         var rows = items
-            .Where(item => request.IncludesSold || item.Sale is null)
+            .Where(item => request.IncludesPersonal || !item.IsPersonal)
             .Select(item => (Draft: HardwareMapper.ToDraft(item), Photo: MainPhotoOf(item)?.StoredName))
             .OrderBy(row => row.Draft.Name, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(row => row.Draft.Id)
@@ -51,6 +51,7 @@ internal sealed class TableExchange(
             [.. rows.Select(row => (IReadOnlyList<object?>)[.. request.Columns.Select(column => TableColumns.Read(column, row.Draft, context))])],
             request.WithPhotos ? [.. rows.Select(row => row.Photo)] : [], request.Format, cancellationToken);
         audit.Write(AuditAction.TableExported, request.Texts.Title, request.Format.ToString());
+        return items.Count - rows.Count;
     }
 
     public async Task WriteRowsAsync(
@@ -80,7 +81,7 @@ internal sealed class TableExchange(
             .Where(found => (includesSold || !found.IsSold) && drafts.ContainsKey(found.Id))
             .Select(found => new TableRow(
                 found.Id, columns.ToDictionary(column => column, column => TableColumns.Read(column, drafts[found.Id].Draft, context)),
-                drafts[found.Id].Photo?.StoredName, drafts[found.Id].Photo?.Id))];
+                drafts[found.Id].Photo?.StoredName, drafts[found.Id].Photo?.Id, found.IsPersonal))];
     }
 
     private static Attachment? MainPhotoOf(HardwareItem item) => item.Attachments
@@ -100,6 +101,11 @@ internal sealed class TableExchange(
         ArgumentNullException.ThrowIfNull(request);
         var context = await CreateContextAsync(request.Texts, cancellationToken);
         var item = await store.FindAsync(request.Id, cancellationToken) ?? throw new InvalidOperationException("Cette fiche n'existe plus.");
+        if (item.IsPersonal && request.WithoutPersonalData)
+        {
+            throw new InvalidOperationException("Toute cette fiche est personnelle.");
+        }
+
         var draft = HardwareMapper.ToDraft(item);
         if (request.Format is TableFormat.Html or TableFormat.Pdf or TableFormat.Text)
         {

@@ -36,21 +36,16 @@ internal sealed class CollectionReader(
     {
         // Effacer avant de chercher : une recherche ne doit pas confirmer le nom d'un vendeur caché.
         var items = await store.ListAsync(kind, cancellationToken);
-        return seesPersonalData ? items : [.. items.Select(PersonalDataEraser.Erase)];
+        return seesPersonalData ? items : [.. PersonalDataEraser.Erase(items)];
     }
 
     public async Task<RecordView?> OpenAsync(
         Guid id, bool seesPersonalData, Func<HardwareKind, RecordTexts> texts, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(texts);
-        if (await store.FindAsync(id, cancellationToken) is not { } item)
+        if (await FindAsync(id, seesPersonalData, cancellationToken) is not { } item)
         {
             return null;
-        }
-
-        if (!seesPersonalData)
-        {
-            PersonalDataEraser.Erase(item);
         }
 
         var kind = item.Model!.Kind;
@@ -63,13 +58,15 @@ internal sealed class CollectionReader(
             [.. item.Attachments.Where(file => file.Kind == AttachmentKind.Photo).OrderByDescending(file => file.IsMain).ThenBy(file => file.Order)
                 .Select(file => new PhotoLink(file.Id, file.Caption))],
             [.. item.Attachments.Where(file => file.Kind == AttachmentKind.Document).OrderBy(file => file.Order)
-                .Select(file => new DocumentLink(file.Id, file.FileName, file.Caption))]);
+                .Select(file => new DocumentLink(file.Id, file.FileName, file.Caption))],
+            item.IsPersonal);
     }
 
     public async Task<HardwareDraft?> ReadDraftAsync(Guid id, bool seesPersonalData, CancellationToken cancellationToken) =>
-        await store.FindAsync(id, cancellationToken) is { } item
-            ? HardwareMapper.ToDraft(seesPersonalData ? item : PersonalDataEraser.Erase(item))
-            : null;
+        await FindAsync(id, seesPersonalData, cancellationToken) is { } item ? HardwareMapper.ToDraft(item) : null;
+
+    private async Task<HardwareItem?> FindAsync(Guid id, bool seesPersonalData, CancellationToken cancellationToken) =>
+        await store.FindAsync(id, cancellationToken) is not { } item ? null : seesPersonalData ? item : PersonalDataEraser.Erase(item);
 
     public async Task<DocumentFile?> FindDocumentAsync(Guid itemId, Guid documentId, bool seesPersonalData, CancellationToken cancellationToken)
     {
@@ -79,10 +76,10 @@ internal sealed class CollectionReader(
         return document is not null && files.FindPath(document.StoredName) is { } path ? new DocumentFile(path, document.FileName) : null;
     }
 
-    public async Task<byte[]?> ReadPhotoAsync(Guid itemId, Guid photoId, int maxSide, CancellationToken cancellationToken)
+    public async Task<byte[]?> ReadPhotoAsync(Guid itemId, Guid photoId, int maxSide, bool seesPersonalData, CancellationToken cancellationToken)
     {
         // Un document n'est jamais servi par cette voie : une facture peut être une image.
-        var item = await store.FindAsync(itemId, cancellationToken);
+        var item = await FindAsync(itemId, seesPersonalData, cancellationToken);
         var photo = item?.Attachments.Find(file => file.Id == photoId && file.Kind == AttachmentKind.Photo);
         if (photo is null || files.FindPath(photo.StoredName) is not { } path)
         {

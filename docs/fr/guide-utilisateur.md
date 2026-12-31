@@ -113,6 +113,7 @@ Avec l'IA intégrée, LM Studio ou Ollama sur ton ordinateur, ces demandes ne so
 | Partager la collection | « Base de données », « Protéger mes données (partage) ». Chaque groupe de données se garde, s'anonymise ou s'exclut |
 | Ajouter beaucoup d'objets d'un coup | « Tableaux », « Enregistrer un modèle… », remplis ce CSV, puis « Choisir un CSV… » |
 
+- **Fiche personnelle** : coche cette case en haut d'une fiche, ou sous les notes dans le navigateur, pour considérer toute la fiche comme une donnée personnelle. Elle est alors exclue des tableaux, sauf avec « Inclure les fiches personnelles ». Dans « Base de données », la ligne « Fiches personnelles » permet de les garder ou de les exclure. Un message dit combien de fiches ont été laissées de côté. Tu peux toujours exporter la fiche seule, mais pas « Sans données personnelles ». Les sauvegardes automatiques les gardent.
 - La photo principale peut être dans les tableaux Excel, LibreOffice et HTML.
 - Un export de la base peut être chiffré par un mot de passe d'au moins 12 caractères. **Sans ce mot de passe, personne ne peut rouvrir le fichier, pas même toi.**
 - Dans la colonne « Stockage » d'un CSV, écris le type, l'interface et la capacité séparés par `>`, et les disques séparés par `|` : `Disque dur > IDE > 120 Go | Disque dur > SCSI > 50 Go`.
@@ -123,13 +124,13 @@ Avec l'IA intégrée, LM Studio ou Ollama sur ton ordinateur, ces demandes ne so
 
 Une étiquette porte le nom de l'objet, son fabricant, son année et un code QR. Un téléphone qui lit ce code ouvre la fiche dans son navigateur.
 
-1. Ouvre « Export et import », « Étiquettes », et coche les objets.
+1. Ouvre « Export et import », « Étiquettes », et coche les objets. « Tous » ne prend pas les fiches personnelles : coche-les une par une.
 2. Choisis Word ou LibreOffice, puis ta planche A4 : 63,5 × 33,9 mm (24 par page), 63,5 × 38,1 mm (21), 70 × 37 mm (24), 99,1 × 38,1 mm (14) ou 99,1 × 57 mm (10).
 3. Si la planche est entamée, indique la première étiquette libre.
 4. Vérifie l'adresse du serveur web, puis clique sur « Exporter… ».
 5. Imprime à 100 %, sans « ajuster à la page ». Fais un premier essai sur du papier ordinaire.
 
-Dans le navigateur, « Étiquettes avec code QR » fait la même chose pour les fiches affichées.
+Dans le navigateur, « Étiquettes avec code QR » fait la même chose pour les fiches affichées, sauf les fiches personnelles : demande leur étiquette depuis leur fiche.
 
 Pour que le code fonctionne, le [serveur web](guide-administrateur.md#ouvrir-laccès-web) doit être démarré et le téléphone doit être sur le même réseau. Si l'ordinateur change de nom ou si le port change, les étiquettes déjà collées ne marchent plus.
 
@@ -140,8 +141,8 @@ Pour que le code fonctionne, le [serveur web](guide-administrateur.md#ouvrir-lac
 Demande à l'administrateur l'adresse, ton nom de compte et ton mot de passe provisoire. À la première connexion, tu choisis ton propre mot de passe, d'au moins 12 caractères.
 
 - **Avertissement du navigateur** : il est normal à la première visite si le serveur utilise le certificat créé par le logiciel. Vérifie que l'adresse est bien celle donnée par l'administrateur avant de continuer.
-- **Ce que tu peux faire dépend de ton rôle** : un bouton absent est une action que ton rôle ne permet pas. Un compte de lecture ne voit pas les données personnelles.
-- **Exporter** télécharge les fiches affichées, avec la recherche et le tri en cours.
+- **Ce que tu peux faire dépend de ton rôle** : un bouton absent est une action que ton rôle ne permet pas. Un compte de lecture ne voit ni les données personnelles, ni les fiches personnelles.
+- **Exporter** télécharge les fiches affichées, avec la recherche et le tri en cours. Les fiches personnelles sont laissées de côté, sauf si tu les inclus.
 - **Conversations avec l'IA** : si ton compte ne peut pas modifier les fiches, elles disparaissent à l'arrêt du serveur.
 - **Fiche modifiée ailleurs** : si quelqu'un a changé la fiche depuis que tu l'as ouverte, rien n'est enregistré. Ouvre-la de nouveau pour voir les changements.
 - **Dans le logiciel**, une fiche modifiée dans un navigateur apparaît en quelques secondes. Une saisie en cours reste en place. Une page déjà ouverte dans un navigateur, elle, doit être rechargée.

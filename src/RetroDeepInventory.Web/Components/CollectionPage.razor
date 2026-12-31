@@ -96,14 +96,22 @@
           {
             <label class="check"><input type="checkbox" name="@ExportPages.WithoutPersonalData" value="true" />@Texts.Get("Table_WithoutPersonalData")</label>
           }
+          @if (_personalCount > 0)
+          {
+            <label class="check"><input type="checkbox" name="@ExportPages.IncludesPersonal" value="true" />@Texts.Get("Table_IncludesPersonal")</label>
+          }
         </div>
         <p class="note">@Texts.Format("Web_ExportNote", _count)</p>
+        @if (_personalCount > 0)
+        {
+          <p class="note">@Texts.Format("Web_PersonalNote", _personalCount)</p>
+        }
         <p class="actions"><button class="main">@Texts.Get("Web_Download")</button></p>
       </form>
     </details>
-    @if (_count > 0)
+    @if (_count > _personalCount)
     {
-      <LabelForm Action="@LabelPages.ListPath(PagePath)" Criteria="ExportCriteria" />
+      <LabelForm Action="@LabelPages.ListPath(PagePath)" Criteria="ExportCriteria" PersonalCount="_personalCount" />
     }
   }
 </div>
@@ -189,6 +197,7 @@ else
   private HardwareKind _kind;
   private int _shown;
   private int _count;
+  private int _personalCount;
   private bool _showsTable;
   private bool _showsPhoto;
   private bool _isDescending;
@@ -262,6 +271,7 @@ else
       var found = await Reader.FindAsync(_kind, _filter, seesPersonalData, Context.RequestAborted);
       _items = [.. found.Where(item => includesSold || !item.IsSold)];
       _count = _items.Count;
+      _personalCount = _items.Count(item => item.IsPersonal);
       return;
     }
 
@@ -272,6 +282,7 @@ else
     var rows = await Reader.ListAsync(_kind, _filter, includesSold, seesPersonalData, TableLabels.For(_kind), Context.RequestAborted);
     _rows = ListView.Arrange(rows, Sort, _columns);
     _count = _rows.Count;
+    _personalCount = _rows.Count(row => row.IsPersonal);
   }
 
   private static string Details(HardwareSummary item) => string.Join(" · ", new[]

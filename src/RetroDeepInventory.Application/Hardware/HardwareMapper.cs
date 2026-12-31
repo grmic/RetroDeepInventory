@@ -65,6 +65,7 @@ internal static class HardwareMapper
         Owner = item.Owner,
         Working = item.Working,
         Rarity = item.Rarity,
+        IsPersonal = item.IsPersonal,
         ConditionId = item.ConditionId,
         HasOriginalBox = item.HasOriginalBox,
         BoxConditionId = item.BoxConditionId,
@@ -209,6 +210,7 @@ internal static class HardwareMapper
             Owner = Clean(draft.Owner),
             Working = draft.Working,
             Rarity = draft.Rarity,
+            IsPersonal = draft.IsPersonal,
 
             // Un fichier ne s'use pas.
             ConditionId = isWork && draft.WorkFormat == WorkFormat.Digital ? null : draft.ConditionId,

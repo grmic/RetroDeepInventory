@@ -6,6 +6,10 @@
       <input type="hidden" name="@key" value="@value" />
     }
     <p class="note">@Texts.Get("Labels_Hint")</p>
+    @if (PersonalCount > 0)
+    {
+      <p class="note">@Texts.Format("Labels_PersonalLeftOut", PersonalCount)</p>
+    }
     <div class="fields">
       <label><span>@Texts.Get("Table_Format")</span>
         <select name="@LabelPages.Format">
@@ -41,6 +45,9 @@
 
   [Parameter]
   public IEnumerable<KeyValuePair<string, string>> Criteria { get; set; } = [];
+
+  [Parameter]
+  public int PersonalCount { get; set; }
 
   [CascadingParameter]
   private HttpContext Context { get; set; } = null!;

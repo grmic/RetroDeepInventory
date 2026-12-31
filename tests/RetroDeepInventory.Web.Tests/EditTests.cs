@@ -318,6 +318,7 @@ public sealed class EditTests : IAsyncLifetime
             Owner = "Alix",
             Working = WorkingState.PartlyWorking,
             Rarity = Rarity.VeryRare,
+            IsPersonal = true,
             ConditionId = good,
             HasOriginalBox = true,
             BoxConditionId = bad,

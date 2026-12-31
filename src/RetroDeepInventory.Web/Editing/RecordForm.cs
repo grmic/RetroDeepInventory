@@ -211,7 +211,8 @@ internal static class RecordForm
                 (true, Of("proprietaire", "Hardware_Owner", known.Owners)),
                 (true, Of("emplacement", "Hardware_Location", known.Locations)),
                 (isDevice, Typed("modifications", "Hardware_Modifications", FieldType.LongText)),
-                (true, Typed("notes", "Hardware_Notes", FieldType.LongText)))),
+                (true, Typed("notes", "Hardware_Notes", FieldType.LongText)),
+                (true, Typed("fiche-personnelle", "Hardware_PersonalWeb", FieldType.Check)))),
             .. !isWork ? Array.Empty<Section>() :
             [
                 new(Texts.Get("Work_Languages"),
@@ -361,6 +362,7 @@ internal static class RecordForm
         values.Set("emplacement", draft.Location);
         values.Set("modifications", draft.Modifications);
         values.Set("notes", draft.Notes);
+        values.Set("fiche-personnelle", draft.IsPersonal);
         values.Set("saisie", draft.EnteredOn);
         values.Set("mise-a-jour", draft.UpdatedOn);
         values.Set("achat-prix", draft.PurchasePrice);
@@ -489,6 +491,7 @@ internal static class RecordForm
             Location = values.Text("emplacement"),
             Modifications = values.Text("modifications"),
             Notes = values.Text("notes"),
+            IsPersonal = values.IsChecked("fiche-personnelle"),
             EnteredOn = values.Date("saisie"),
             UpdatedOn = values.Date("mise-a-jour"),
             Faults = Rows("panne", key => new FaultDraft(

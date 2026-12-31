@@ -2806,4 +2806,34 @@ Transmets-le à cette personne. Il ne sera plus affiché, et elle devra le rempl
   <data name="Hardware_UsualOperatingSystems" xml:space="preserve">
     <value>MS-DOS 3.3|MS-DOS 5.0|MS-DOS 6.22|PC-DOS|DR-DOS|FreeDOS|CP/M|MSX-DOS|TOS|AmigaOS|GEOS|RISC OS|Mac OS 7|Mac OS 8|Mac OS 9|Mac OS X|Windows 3.1|Windows 95|Windows 98|Windows Me|Windows NT 4.0|Windows 2000|Windows XP|OS/2|BeOS|NeXTSTEP|Linux|Unix</value>
   </data>
+  <data name="Hardware_Personal" xml:space="preserve">
+    <value>Fiche personnelle</value>
+  </data>
+  <data name="Hardware_PersonalWeb" xml:space="preserve">
+    <value>Fiche personnelle : exclue des listes exportées et cachée aux comptes qui ne voient pas les données personnelles</value>
+  </data>
+  <data name="Hardware_PersonalNote" xml:space="preserve">
+    <value>Cette fiche est exclue des listes exportées, sauf si tu l’inclus, et cachée aux comptes web qui ne voient pas les données personnelles.</value>
+  </data>
+  <data name="Record_AllPersonal" xml:space="preserve">
+    <value>Toute cette fiche est personnelle : décoche « Sans données personnelles » pour l’exporter.</value>
+  </data>
+  <data name="Table_IncludesPersonal" xml:space="preserve">
+    <value>Inclure les fiches personnelles</value>
+  </data>
+  <data name="Export_Records" xml:space="preserve">
+    <value>Fiches personnelles</value>
+  </data>
+  <data name="Export_RecordsDetails" xml:space="preserve">
+    <value>Fiches où « Fiche personnelle » est coché. Exclure les retire en entier, avec leurs photos.</value>
+  </data>
+  <data name="Export_PersonalLeftOut" xml:space="preserve">
+    <value>Fiches personnelles laissées de côté : {0}.</value>
+  </data>
+  <data name="Web_PersonalNote" xml:space="preserve">
+    <value>Fiches personnelles parmi elles : {0}. Elles sont laissées de côté, sauf si tu les inclus. « Sans données personnelles » les retire toujours.</value>
+  </data>
+  <data name="Labels_PersonalLeftOut" xml:space="preserve">
+    <value>Fiches personnelles sans étiquette : {0}. Demande leur étiquette depuis leur fiche.</value>
+  </data>
 </root>

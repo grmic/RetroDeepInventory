@@ -187,7 +187,7 @@ internal static class Site
         site.MapGet("/fiche/{id:guid}/photo/{photo:guid}", async (
             Guid id, Guid photo, bool? mini, ICollectionReader reader, HttpContext context, CancellationToken cancellationToken) =>
         {
-            if (await reader.ReadPhotoAsync(id, photo, mini == true ? ThumbnailSide : PhotoSide, cancellationToken) is not { } content)
+            if (await reader.ReadPhotoAsync(id, photo, mini == true ? ThumbnailSide : PhotoSide, Session.Current(context)!.SeesPersonalData, cancellationToken) is not { } content)
             {
                 return Results.NotFound();
             }
