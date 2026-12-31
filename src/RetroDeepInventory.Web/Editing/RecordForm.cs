@@ -165,7 +165,7 @@ internal static class RecordForm
         if (!isMachine)
         {
             sections.Add(new(Texts.Get(isWork ? "Work_Machines" : "Hardware_Compatibility"),
-                [Of("famille", "Hardware_Family", known.Families), Of("machine", "Hardware_CompatibleMachine", NamesOf(machines)), Typed("remarque", "Hardware_Note", FieldType.LongText)],
+                [Of("famille", "Hardware_Family", known.Families), Of("machine", "Hardware_CompatibleMachine", known.MachineNames), Typed("remarque", "Hardware_Note", FieldType.LongText)],
                 Texts.Get(isWork ? "Work_MachinesNote" : "Hardware_CompatibilityNote"), "compatible", Texts.Get(isWork ? "Work_AddMachine" : "Hardware_AddCompatibility")));
         }
 

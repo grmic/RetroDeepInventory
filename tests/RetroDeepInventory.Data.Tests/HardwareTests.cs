@@ -423,6 +423,26 @@ public sealed class HardwareTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Models_typed_in_a_compatibility_are_proposed_afterwards()
+    {
+        await Service.SaveAsync(C64, false, None);
+        await Service.SaveAsync(
+            new HardwareDraft
+            {
+                Kind = HardwareKind.Peripheral,
+                Name = "Lecteur",
+                Compatibilities = [new("Sony", "HB-75", null), new("Commodore", C64.Name!.ToUpperInvariant(), null), new("Atari", null, null)],
+            },
+            true, None);
+        await Service.SaveAsync(new HardwareDraft { Kind = HardwareKind.Software, Name = "Jeu", Compatibilities = [new("Sony", "hb-75", null)] }, true, None);
+
+        var names = (await Service.GetSuggestionsAsync(None)).MachineNames;
+        Assert.Equal(2, names.Count);
+        Assert.Contains(C64.Name, names);
+        Assert.Contains("HB-75", names, StringComparer.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task Renaming_a_manufacturer_updates_its_records()
     {
         var id = (await Service.SaveAsync(C64, false, None)).Id!.Value;

@@ -25,6 +25,7 @@ public interface IHardwareStore
 }
 
 /// <summary>Valeurs déjà saisies, pour l'auto-complétion.</summary>
+/// <param name="MachineNames">Machines de la collection et modèles déjà saisis dans une compatibilité.</param>
 public sealed record HardwareSuggestions(
     IReadOnlyList<string> Manufacturers,
     IReadOnlyList<string> UsedManufacturers,
@@ -59,6 +60,7 @@ public sealed record HardwareSuggestions(
     IReadOnlyList<string> SupplyVoltages,
     IReadOnlyList<string> SupplyConnectors,
     IReadOnlyList<string> ModelNames,
+    IReadOnlyList<string> MachineNames,
     IReadOnlyList<string> Borrowers,
     IReadOnlyList<string> LoanPurposes,
     IReadOnlyList<string> UpkeepTasks,
