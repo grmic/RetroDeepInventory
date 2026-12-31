@@ -49,7 +49,7 @@ public static class JournalLabels
         {
             AuditAction.SettingChanged => (SettingLabel(entry.Target), ValueLabel(entry.Target, entry.Detail)),
             AuditAction.RecordChanged => (entry.Target, Join(", ", entry.Detail?.Split(',').Select(FieldLabel))),
-            AuditAction.EntryAdded or AuditAction.EntryRenamed or AuditAction.EntryDeleted => (entry.Target, ListLabels.TitleOf(entry.Detail)),
+            AuditAction.EntryAdded or AuditAction.EntryRenamed or AuditAction.EntryChanged or AuditAction.EntryDeleted => (entry.Target, ListLabels.TitleOf(entry.Detail)),
             AuditAction.RoleSaved => (entry.Target, Enum.TryParse<AccountRights>(entry.Detail, out var rights) ? RightsLabel(rights) : entry.Detail),
             AuditAction.SignInRefused => (entry.Target, entry.Detail switch
             {
@@ -72,6 +72,7 @@ public static class JournalLabels
         AuditAction.RecordDeleted => "Audit_RecordDeleted",
         AuditAction.EntryAdded => "Audit_EntryAdded",
         AuditAction.EntryRenamed => "Audit_EntryRenamed",
+        AuditAction.EntryChanged => "Audit_EntryChanged",
         AuditAction.EntryDeleted => "Audit_EntryDeleted",
         AuditAction.RecordExported => "Audit_RecordExported",
         AuditAction.TableExported => "Audit_TableExported",

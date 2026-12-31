@@ -33,6 +33,8 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
 
     public DbSet<HardwareItem> HardwareItems => Set<HardwareItem>();
 
+    public DbSet<SavedQuery> SavedQueries => Set<SavedQuery>();
+
     public DbSet<Setting> Settings => Set<Setting>();
 
     /// <summary>Exemplaires avec toutes leurs données liées.</summary>
@@ -71,6 +73,8 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
         ConfigureReferenceList<SoftwareMedium>(modelBuilder, "SoftwareMedia");
         ConfigureReferenceList<Condition>(modelBuilder, "Conditions");
         ConfigureReferenceList<Location>(modelBuilder, "Locations");
+        ConfigureReferenceList<SavedQuery>(modelBuilder, "SavedQueries");
+        modelBuilder.Entity<SavedQuery>().Property(entry => entry.Query).HasMaxLength(SavedQuery.MaxQueryLength);
         modelBuilder.Entity<Setting>().HasKey(setting => setting.Key);
         modelBuilder.Entity<HardwareModel>(ConfigureModel);
         modelBuilder.Entity<HardwareItem>(ConfigureItem);

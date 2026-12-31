@@ -168,6 +168,13 @@ internal sealed class SqliteImport(IDbContextFactory<InventoryDbContext> context
         entries.AddRange(await clean.SoftwareMedia.AsNoTracking().ToListAsync(cancellationToken));
         entries.AddRange(await clean.Conditions.AsNoTracking().ToListAsync(cancellationToken));
         entries.AddRange(await clean.Locations.AsNoTracking().ToListAsync(cancellationToken));
+        var queries = await clean.SavedQueries.AsNoTracking().ToListAsync(cancellationToken);
+        entries.AddRange(queries);
+        if (queries.Exists(entry => !SavedQuery.IsValidQuery(entry.Query)))
+        {
+            throw new ImportRejectedException(ImportProblem.UnsafeContent, "Requête invalide.");
+        }
+
         if (entries.Exists(entry =>
             !ReferenceEntry.IsValidName(entry.Name) || entry.NormalizedName != ReferenceEntry.Normalize(entry.Name)))
         {

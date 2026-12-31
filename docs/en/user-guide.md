@@ -105,6 +105,20 @@ As you type, a list suggests the fields, then the values in your collection. The
 - A sale field, such as `sold`, also shows sold items.
 - **Language**: the words follow the language of the interface. English is always accepted. In the browser, a bookmark is shown in the language of the person who opens it.
 
+### Keep a query
+
+The "★" button in the search box opens "My queries":
+
+1. Write your query, then click "★".
+2. Give it a name and click "Save the shown query".
+3. To run it again, click "★", then its name.
+
+- A name already in use replaces the old query.
+- The list is the same for machines, peripherals, software, and books and documents. A query that does not suit the open page is greyed out, and its tooltip says why.
+- Queries are kept in your collection, so they are in its backups too. They change language with the interface.
+- The database export removes them as soon as you leave out or anonymise personal data, because a query can name a person or a place. Only conversations with the AI do not count.
+- **In the browser**: "My queries" is above the list. You need the right to edit records to add or delete one. An account that cannot see personal data does not see queries that mention it, or those with free words after "|".
+
 ## Follow the life of an item
 
 - **Fault**: "Describe a fault" keeps the date, the problem, what you already tried and the solution. Tick "Repaired" when it is fixed.

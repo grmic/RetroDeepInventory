@@ -13,6 +13,7 @@ public enum AuditAction
     RecordDeleted,
     EntryAdded,
     EntryRenamed,
+    EntryChanged,
     EntryDeleted,
     RecordExported,
     TableExported,

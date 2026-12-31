@@ -12,6 +12,7 @@ using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Application.Overview;
 using RetroDeepInventory.Application.ReferenceLists;
+using RetroDeepInventory.Application.Search.Queries;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Domain;
@@ -20,7 +21,7 @@ using RetroDeepInventory.Web.Ai;
 namespace RetroDeepInventory.Web;
 
 internal sealed class WebServer(
-    IAccountService accounts, ICollectionReader reader, IOverviewReader overview, ITableExchange tables, IHardwareService hardware, IReferenceListService<Condition> conditions, CertificateStore certificates, AiDesk desk, SettingsDesk settingsDesk, AppSettings settings, IAuditLog audit, IJournalFiles journals, ILoggerFactory logging) : IWebServer, IAsyncDisposable, IDisposable
+    IAccountService accounts, ICollectionReader reader, IOverviewReader overview, ITableExchange tables, IHardwareService hardware, ISavedQueries savedQueries, IReferenceListService<Condition> conditions, CertificateStore certificates, AiDesk desk, SettingsDesk settingsDesk, AppSettings settings, IAuditLog audit, IJournalFiles journals, ILoggerFactory logging) : IWebServer, IAsyncDisposable, IDisposable
 {
     /// <summary>Seules les pages de modification acceptent davantage.</summary>
     private const long MaxRequestSize = 64 * 1024;
@@ -72,6 +73,7 @@ internal sealed class WebServer(
             builder.Services.AddSingleton(overview);
             builder.Services.AddSingleton(tables);
             builder.Services.AddSingleton(hardware);
+            builder.Services.AddSingleton(savedQueries);
             builder.Services.AddSingleton(conditions);
             builder.Services.AddSingleton(desk);
             builder.Services.AddSingleton(settingsDesk);

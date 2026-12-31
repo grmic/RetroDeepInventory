@@ -1,6 +1,7 @@
 using System.Text;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Application.Search.Queries;
@@ -28,7 +29,7 @@ public sealed class CollectionQuery : IEquatable<CollectionQuery>
 
     /// <summary>Sépare la requête des mots à chercher : « ? machine:MSX | konami ».</summary>
     internal const char WordsMark = '|';
-    public const int MaxLength = 1000;
+    public const int MaxLength = SavedQuery.MaxQueryLength;
     private readonly QueryNode? _root;
     private readonly IReadOnlyList<QuerySort> _sort;
 

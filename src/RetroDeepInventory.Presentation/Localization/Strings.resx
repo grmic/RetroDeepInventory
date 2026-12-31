@@ -3220,4 +3220,34 @@ Après « | », écris des mots à chercher dans toute la fiche.</value>
   <data name="Query_InvalidSort" xml:space="preserve">
     <value>Écris le tri à la fin, hors des parenthèses : « {0}:{1}- ». Trois tris au plus.</value>
   </data>
+  <data name="Query_Saved" xml:space="preserve">
+    <value>Mes requêtes</value>
+  </data>
+  <data name="Query_SavedHint" xml:space="preserve">
+    <value>Garde ici les requêtes que tu utilises souvent. Elles servent à toutes les parties de la collection.</value>
+  </data>
+  <data name="Query_SavedEmpty" xml:space="preserve">
+    <value>Aucune requête enregistrée. Écris une requête qui commence par « ? », puis donne-lui un nom.</value>
+  </data>
+  <data name="Query_SavedName" xml:space="preserve">
+    <value>Nom de la requête</value>
+  </data>
+  <data name="Query_SaveShown" xml:space="preserve">
+    <value>Enregistrer la requête affichée</value>
+  </data>
+  <data name="Query_Added" xml:space="preserve">
+    <value>La requête « {0} » est enregistrée.</value>
+  </data>
+  <data name="Query_Replaced" xml:space="preserve">
+    <value>La requête « {0} » existait déjà. Elle est remplacée.</value>
+  </data>
+  <data name="Query_Delete" xml:space="preserve">
+    <value>Supprimer la requête « {0} »</value>
+  </data>
+  <data name="Query_Deleted" xml:space="preserve">
+    <value>La requête « {0} » est supprimée.</value>
+  </data>
+  <data name="Audit_EntryChanged" xml:space="preserve">
+    <value>Choix modifié</value>
+  </data>
 </root>

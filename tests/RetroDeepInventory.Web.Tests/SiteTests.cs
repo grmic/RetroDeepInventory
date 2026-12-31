@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using RetroDeepInventory.Application.Accounts;
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.Search.Queries;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Domain.Hardware;
@@ -400,6 +401,41 @@ public sealed class SiteTests : IAsyncLifetime
         Assert.DoesNotContain("<strong>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("<code>emplacement", page, StringComparison.Ordinal);
         Assert.Contains("<strong>HB-75", await visitor.ReadAsync(await AskAsync(visitor, "? machine:msx et année<1985")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Queries_are_kept_by_an_editor_and_used_by_all()
+    {
+        await _site.StartAsync();
+        await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "HB-75", Family = "MSX" });
+        using var owner = await _site.SignInAsync("Zem");
+        owner.Speak("fr");
+        const string Shown = "/machines?requete=machine:MSX";
+        async Task<string> KeepAsync(string name, string query) => await owner.ReadAsync((await owner.PostAsync(
+            Shown, "/requetes", ("page", "/machines"), ("requete", query), ("nom", name))).Headers.Location!.OriginalString);
+
+        Assert.Contains("La requête « Mes <b>MSX</b> » est enregistrée.", WebUtility.HtmlDecode(await KeepAsync("Mes <b>MSX</b>", "? machine:MSX et pas prix")), StringComparison.Ordinal);
+        await KeepAsync("SECRET", "? emplacement:cave");
+        var page = await KeepAsync("Tous les MSX", "? machine:MSX");
+        Assert.Contains("SECRET", page, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsync(Shown, "/requetes", ("page", "/machines"), ("requete", "? machin"), ("nom", "Faux"))).StatusCode);
+
+        // Un compte sans droit de modification s'en sert, sans voir celles qui citent une donnée personnelle.
+        using var visitor = await _site.SignInAsync("Visiteur");
+        page = await visitor.ReadAsync("/machines");
+        Assert.Contains("Tous les MSX", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("SECRET", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("MSX</b>", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("/supprimer", page, StringComparison.Ordinal);
+        Assert.NotEqual(HttpStatusCode.BadRequest, (await visitor.PostAsync("/machines", "/requetes", ("page", "/machines"), ("requete", "? photo"), ("nom", "Intrus"))).StatusCode);
+
+        var queries = _site.Get<ISavedQueries>();
+        var kept = await queries.ListAsync(None);
+        Assert.Equal(["Mes <b>MSX</b>", "SECRET", "Tous les MSX"], kept.Select(entry => entry.Name));
+        await visitor.PostAsync("/machines", $"/requetes/{kept[2].Id}/supprimer", ("retour", "/machines"));
+        Assert.Equal(3, (await queries.ListAsync(None)).Count);
+        await owner.PostAsync(Shown, $"/requetes/{kept[2].Id}/supprimer", ("retour", Shown));
+        Assert.Equal(2, (await queries.ListAsync(None)).Count);
     }
 
     [Fact]

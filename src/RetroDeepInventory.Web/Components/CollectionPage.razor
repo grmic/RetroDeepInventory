@@ -5,6 +5,7 @@
 @page "/ouvrages"
 @inject ICollectionReader Reader
 @inject AiDesk Desk
+@inject ISavedQueries Saved
 <PageTitle>@TableLabels.TitleOf(_kind)</PageTitle>
 <h1>@TableLabels.TitleOf(_kind)</h1>
 @if (Me.Can(AccountRights.Edit))
@@ -54,6 +55,63 @@
     </dl>
   </div>
 </details>
+@if (_saved.Count > 0 || Me.Can(AccountRights.Edit))
+{
+  <details class="query" open="@(_outcome is not null)">
+    <summary>@Texts.Get("Query_Saved")</summary>
+    <div class="card">
+      @if (_outcome is { } outcome)
+      {
+        <p role="status">@QueryLabels.Describe(outcome, SavedName ?? string.Empty)</p>
+      }
+      @if (_saved.Count == 0)
+      {
+        <p>@Texts.Get("Query_SavedEmpty")</p>
+      }
+      <ul class="saved">
+        @foreach (var line in _saved)
+        {
+          <li>
+            <span>
+              @if (line.Filter is { } filter)
+              {
+                <a href="@FilterAddress.Write(PagePath, filter, null, false)">@line.Name</a>
+              }
+              else
+              {
+                <span>@line.Name</span>
+              }
+              <code>@line.Text</code>
+              @if (line.Problem is not null)
+              {
+                <small>@line.Problem</small>
+              }
+            </span>
+            @if (Me.Can(AccountRights.Edit))
+            {
+              <form method="post" action="@SavedQueryPages.Path/@line.Id/supprimer">
+                <AntiforgeryToken />
+                <input type="hidden" name="retour" value="@FilterAddress.Write(PagePath, _filter, Sentence, Sold == true)" />
+                <button aria-label="@line.DeleteLabel">@Texts.Get("Common_Delete")</button>
+              </form>
+            }
+          </li>
+        }
+      </ul>
+      @if (_filter.Query is not null && Me.Can(AccountRights.Edit))
+      {
+        <form class="search" method="post" action="@SavedQueryPages.Path">
+          <AntiforgeryToken />
+          <input type="hidden" name="page" value="@PagePath" />
+          <input type="hidden" name="requete" value="@QueryLabels.Write(_filter)" />
+          <input type="hidden" name="vendus" value="@(Sold == true ? "true" : "")" />
+          <input type="text" name="@SavedQueryPages.Name" required maxlength="@ReferenceEntry.MaxNameLength" aria-label="@Texts.Get("Query_SavedName")" placeholder="@Texts.Get("Query_SavedName")" />
+          <button class="main">@Texts.Get("Query_SaveShown")</button>
+        </form>
+      }
+    </div>
+  </details>
+}
 @if (Sentence is not null || HasCriteria)
 {
   <div class="chips">
@@ -224,6 +282,8 @@ else
   private string? _message;
   private string? _refusedQuery;
   private HardwareKind _kind;
+  private SavedQueryOutcome? _outcome;
+  private IReadOnlyList<SavedQueryLine> _saved = [];
   private int _shown;
   private int _count;
   private int _personalCount;
@@ -259,6 +319,12 @@ else
 
   [SupplyParameterFromQuery(Name = ListView.Sort)]
   private string? Sort { get; set; }
+
+  [SupplyParameterFromQuery(Name = SavedQueryPages.Outcome)]
+  private string? SavedOutcome { get; set; }
+
+  [SupplyParameterFromQuery(Name = SavedQueryPages.Name)]
+  private string? SavedName { get; set; }
 
   private Account Me => Session.Current(Context)!;
 
@@ -298,6 +364,8 @@ else
     _shown = Math.Max(PageSize, Shown ?? 0);
     var account = Session.Current(Context)!;
     var seesPersonalData = account.SeesPersonalData;
+    _saved = QueryLabels.LinesOf(await Saved.ListAsync(Context.RequestAborted), _kind, seesPersonalData);
+    _outcome = Enum.TryParse<SavedQueryOutcome>(SavedOutcome, out var outcome) && Enum.IsDefined(outcome) ? outcome : null;
     try
     {
       _filter = FilterAddress.Read(Context.Request.Query, _kind, seesPersonalData);

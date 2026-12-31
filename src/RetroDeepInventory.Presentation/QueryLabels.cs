@@ -3,6 +3,7 @@ using System.Globalization;
 using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Search;
 using RetroDeepInventory.Application.Search.Queries;
+using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Presentation;
@@ -13,12 +14,30 @@ namespace RetroDeepInventory.Presentation;
 /// <param name="Values">Genre de valeur, ou valeurs possibles.</param>
 public sealed record QueryFieldHelp(string Words, string Label, string? Values);
 
+/// <summary>Requête gardée, prête à afficher.</summary>
+/// <param name="Id">Identifiant.</param>
+/// <param name="Name">Nom choisi par la personne.</param>
+/// <param name="Text">Texte à mettre dans le champ de recherche, dans la langue de l'interface.</param>
+/// <param name="Filter">Requête lue, ou <see langword="null"/> si elle ne convient pas à cette partie de la collection.</param>
+/// <param name="Problem">Ce qui empêche de l'utiliser ici.</param>
+public sealed record SavedQueryLine(Guid Id, string Name, string Text, HardwareFilter? Filter, string? Problem)
+{
+    public bool IsUsable => Filter is not null;
+
+    public string Tip => Problem is null ? Text : $"{Text}\n{Problem}";
+
+    public string DeleteLabel => Texts.Format("Query_Delete", Name);
+}
+
 /// <summary>
 /// Mots et messages des requêtes. Chaque langue donne les siens dans son fichier de textes, séparés par « ; » : le premier
 /// est affiché, les autres sont acceptés. L'anglais est accepté dans toutes les langues.
 /// </summary>
 public static class QueryLabels
 {
+    /// <summary>Bouton des requêtes gardées.</summary>
+    public const string Star = "★";
+
     private const char Separator = ';';
     private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en");
     private static readonly ConcurrentDictionary<string, QueryVocabulary> Known = new();
@@ -162,6 +181,45 @@ public static class QueryLabels
         return filter.Query is { } query
             ? $"{CollectionQuery.Prefix} {query.ToDisplay(Words)}{(filter.Words is { } words ? $" | {words}" : null)}"
             : filter.Words;
+    }
+
+    /// <summary>Requêtes gardées, lues pour une partie de la collection.</summary>
+    /// <param name="saved">Requêtes de la collection.</param>
+    /// <param name="kind">Partie de la collection.</param>
+    /// <param name="seesPersonalData">
+    /// Sans cela, seules restent celles qui servent ici et n'ont pas de mots libres : le nom et le texte des autres pourraient citer une donnée personnelle.
+    /// </param>
+    public static IReadOnlyList<SavedQueryLine> LinesOf(IEnumerable<SavedQuery> saved, HardwareKind kind, bool seesPersonalData = true) =>
+        [.. saved.Select(entry => LineOf(entry, kind, seesPersonalData)).Where(line => seesPersonalData || line.Filter is { Words: null })];
+
+    public static string Describe(SavedQueryOutcome outcome, string name) => outcome switch
+    {
+        SavedQueryOutcome.Added => Texts.Format("Query_Added", name.Trim()),
+        SavedQueryOutcome.Replaced => Texts.Format("Query_Replaced", name.Trim()),
+        SavedQueryOutcome.TooLong => Texts.Format("Query_TooLong", CollectionQuery.MaxLength),
+        _ => Texts.Format("List_InvalidName", ReferenceEntry.MaxNameLength),
+    };
+
+    private static SavedQueryLine LineOf(SavedQuery entry, HardwareKind kind, bool seesPersonalData)
+    {
+        var text = $"{CollectionQuery.Prefix} {entry.Query}";
+        string? problem = null;
+
+        // Une requête d'une autre partie de la collection s'affiche quand même dans la langue de l'interface.
+        foreach (var candidate in Enum.GetValues<HardwareKind>().OrderBy(other => other != kind))
+        {
+            try
+            {
+                var filter = CollectionQuery.Read(text, candidate, Words, seesPersonalData);
+                return new SavedQueryLine(entry.Id, entry.Name, filter.Query is null ? text : Write(filter)!, candidate == kind ? filter : null, problem);
+            }
+            catch (QueryException refused)
+            {
+                problem ??= Describe(refused, kind, seesPersonalData);
+            }
+        }
+
+        return new SavedQueryLine(entry.Id, entry.Name, text, null, problem);
     }
 
     public static IReadOnlyList<string> ExamplesFor(HardwareKind kind, bool seesPersonalData = true)

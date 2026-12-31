@@ -37,6 +37,7 @@ public sealed partial class HardwarePageViewModel(
     FillViewModel fill,
     ChatViewModel chat,
     SmartSearchViewModel smartSearch,
+    ISavedQueries savedQueries,
     IPlatformServices platform,
     ILogger logger) : ObservableObject
 {
@@ -60,12 +61,25 @@ public sealed partial class HardwarePageViewModel(
 
     /// <summary>Mots à chercher, ou requête si le texte commence par « ? ».</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SmartSearchCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SmartSearchCommand), nameof(SaveQueryCommand))]
     private string? _searchText;
 
     /// <summary>Ce qui empêche de lire la requête.</summary>
     [ObservableProperty]
     private string? _queryMessage;
+
+    /// <summary>Nom à donner à la requête affichée.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveQueryCommand))]
+    private string? _queryName;
+
+    /// <summary>Résultat de la dernière action sur les requêtes gardées.</summary>
+    [ObservableProperty]
+    private string? _savedQueryMessage;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNoSavedQuery))]
+    private IReadOnlyList<SavedQueryLine> _savedQueries = [];
 
     /// <summary>Les appareils vendus sont gardés, mais ne comptent plus dans la collection.</summary>
     [ObservableProperty]
@@ -134,6 +148,8 @@ public sealed partial class HardwarePageViewModel(
     /// <summary>Exemples de requêtes, à essayer d'un clic.</summary>
     public IReadOnlyList<string> QueryExamples { get; } = QueryLabels.ExamplesFor(kind);
 
+    public bool HasNoSavedQuery => SavedQueries.Count == 0;
+
     public IReadOnlyList<QueryFieldHelp> QueryFields { get; } = QueryLabels.FieldsFor(kind);
 
     public HardwareTableViewModel Table => field ??= Watch(new HardwareTableViewModel(kind, tables, preferences));
@@ -171,6 +187,8 @@ public sealed partial class HardwarePageViewModel(
 
     /// <summary>L'application lit elle-même une requête : l'IA n'a rien à y comprendre.</summary>
     private bool CanAskAi => !CollectionQuery.IsQuery(SearchText);
+
+    private bool CanSaveQuery => CollectionQuery.IsQuery(SearchText) && !string.IsNullOrWhiteSpace(QueryName);
 
     private bool CanEditRow => CanBrowse && Table.Selected is not null;
 
@@ -249,6 +267,44 @@ public sealed partial class HardwarePageViewModel(
 
     [RelayCommand]
     private void TryQuery(string example) => SearchText = example;
+
+    /// <summary>Relit les requêtes gardées : une autre page ou le navigateur a pu les changer.</summary>
+    [RelayCommand]
+    private Task OpenSavedQueriesAsync() => GuardAsync(async () =>
+    {
+        SavedQueryMessage = null;
+        await LoadSavedQueriesAsync();
+    });
+
+    [RelayCommand(CanExecute = nameof(CanSaveQuery))]
+    private Task SaveQueryAsync() => GuardAsync(async () =>
+    {
+        try
+        {
+            var name = QueryName!;
+            var outcome = await savedQueries.SaveAsync(name, CollectionQuery.Read(SearchText!, kind, QueryLabels.Words));
+            SavedQueryMessage = QueryLabels.Describe(outcome, name);
+            if (outcome is SavedQueryOutcome.Added or SavedQueryOutcome.Replaced)
+            {
+                QueryName = null;
+                await LoadSavedQueriesAsync();
+            }
+        }
+        catch (QueryException refused)
+        {
+            SavedQueryMessage = QueryLabels.Describe(refused, kind);
+        }
+    });
+
+    [RelayCommand]
+    private Task DeleteQueryAsync(SavedQueryLine line) => GuardAsync(async () =>
+    {
+        await savedQueries.DeleteAsync(line.Id);
+        await LoadSavedQueriesAsync();
+        SavedQueryMessage = Texts.Format("Query_Deleted", line.Name);
+    });
+
+    private async Task LoadSavedQueriesAsync() => SavedQueries = QueryLabels.LinesOf(await savedQueries.ListAsync(), kind);
 
     /// <summary>Champs, mots du langage ou valeurs de la collection qui conviennent à l'endroit du curseur.</summary>
     public async Task<(QueryCaret Caret, IReadOnlyList<QuerySuggestion> Choices)?> SuggestAsync(string? text, int caret)

@@ -20,6 +20,7 @@ public static class ListLabels
         nameof(SoftwareMedium) => Texts.Get("SoftwareMedia_Title"),
         nameof(Condition) => Texts.Get("Conditions_Title"),
         nameof(Location) => Texts.Get("Locations_Title"),
+        nameof(SavedQuery) => Texts.Get("Query_Saved"),
         _ => list,
     };
 
