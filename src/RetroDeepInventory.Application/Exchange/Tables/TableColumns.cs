@@ -54,6 +54,7 @@ public enum TableColumn
     IsMegaRom,
     SoftwareVersion,
     SoftwareLanguage,
+    IsOriginalCopy,
     SerialNumber,
     Working,
     Condition,
@@ -168,6 +169,9 @@ public static partial class TableColumns
             (draft, text, context) => draft with { IsMegaRom = ToBoolean(text, context) }, null, Software),
         [TableColumn.SoftwareVersion] = new(draft => draft.SoftwareVersion, (draft, text) => draft with { SoftwareVersion = text }, null, Software),
         [TableColumn.SoftwareLanguage] = new(draft => draft.SoftwareLanguage, (draft, text) => draft with { SoftwareLanguage = text }, null, Software),
+        [TableColumn.IsOriginalCopy] = new(
+            (draft, context) => draft.IsOriginalCopy is { } isOriginal ? YesOrNo(isOriginal, context) : null,
+            (draft, text, context) => draft with { IsOriginalCopy = ToBoolean(text, context) }, null, Software),
         [TableColumn.Reference] = new(draft => draft.Reference, (draft, text) => draft with { Reference = text }),
         [TableColumn.SerialNumber] = new(draft => draft.SerialNumber, (draft, text) => draft with { SerialNumber = text }, PersonalData.SerialNumbers, Machine, Peripheral, Software),
         [TableColumn.Working] = new(

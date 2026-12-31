@@ -834,6 +834,9 @@
   <data name="Software_Language" xml:space="preserve">
     <value>Langue</value>
   </data>
+  <data name="Software_OriginalCopy" xml:space="preserve">
+    <value>Copie originale</value>
+  </data>
   <data name="Software_Compatible" xml:space="preserve">
     <value>Logiciels compatibles dans ta collection</value>
   </data>

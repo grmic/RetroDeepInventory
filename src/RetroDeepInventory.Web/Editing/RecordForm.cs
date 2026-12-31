@@ -68,7 +68,14 @@ internal static class RecordForm
     private static readonly string[] UsualKeyboardLayouts = ["AZERTY", "QWERTY", "QWERTZ"];
 
     /// <summary>Réponse « Non » d'un choix à trois valeurs, dont la première est vide.</summary>
-    private const string Incomplete = "non";
+    private const string No = "non";
+
+    private static IReadOnlyList<KeyValuePair<string, string>> YesOrNo =>
+        [new(string.Empty, Texts.Get("Hardware_NotSpecified")), new(FormValues.Checked, Texts.Get("Table_Yes")), new(No, Texts.Get("Table_No"))];
+
+    private static string? TextOf(bool? answer) => answer switch { true => FormValues.Checked, false => No, _ => null };
+
+    private static bool? ToAnswer(string? text) => text switch { FormValues.Checked => true, No => false, _ => null };
 
     /// <summary>Début du nom de la case d'une langue.</summary>
     private const string Language = "langue-";
@@ -177,10 +184,7 @@ internal static class RecordForm
                         new(string.Empty, Texts.Get("Hardware_NotSpecified")),
                         .. Enum.GetValues<WorkFormat>().Select(format => KeyValuePair.Create(format.ToString(), HardwareLabels.FormatLabel(format))),
                     ])),
-                (isWork, new Field("complet", Texts.Get("Work_Complete"), FieldType.Choice, Choices:
-                    [
-                        new(string.Empty, Texts.Get("Hardware_NotSpecified")), new(FormValues.Checked, Texts.Get("Table_Yes")), new(Incomplete, Texts.Get("Table_No")),
-                    ])),
+                (isWork, new Field("complet", Texts.Get("Work_Complete"), FieldType.Choice, Choices: YesOrNo)),
                 (isWork, Typed("manque", "Work_MissingPartsWeb", FieldType.LongText)),
                 (!isWork, new Field("fonctionnement", Texts.Get("Hardware_Working"), FieldType.Choice, Choices:
                     [.. new[] { WorkingState.Unknown, WorkingState.Working, WorkingState.PartlyWorking, WorkingState.NotWorking }
@@ -200,6 +204,7 @@ internal static class RecordForm
                 (isSoftware, Typed("megarom", "Web_MegaRom", FieldType.Check)),
                 (isSoftware, Of("version", "Software_Version")),
                 (isSoftware, Of("langue", "Software_Language", Join(Texts.List("Software_UsualLanguages"), known.SoftwareLanguages))),
+                (isSoftware, new Field("copie-originale", Texts.Get("Software_OriginalCopy"), FieldType.Choice, Choices: YesOrNo)),
                 (true, new Field("rarete", Texts.Get("Hardware_Rarity"), FieldType.Choice, Choices:
                     [.. Enum.GetValues<Rarity>().Select(rarity => KeyValuePair.Create(rarity.ToString(), HardwareLabels.RarityLabel(rarity)))])),
                 (!isWork, Of("serie", isSoftware ? "Software_Serial" : "Hardware_Serial")),
@@ -312,7 +317,7 @@ internal static class RecordForm
         values.Set("pages", draft.PageCount);
         values.Set("dimensions", draft.Dimensions);
         values.Set("format-ouvrage", draft.WorkFormat?.ToString());
-        values.Set("complet", draft.IsComplete switch { true => FormValues.Checked, false => Incomplete, _ => null });
+        values.Set("complet", TextOf(draft.IsComplete));
         values.Set("manque", draft.MissingParts);
         foreach (var language in WorkLanguages.Split(draft.Languages))
         {
@@ -349,6 +354,7 @@ internal static class RecordForm
         values.Set("megarom", draft.IsMegaRom);
         values.Set("version", draft.SoftwareVersion);
         values.Set("langue", draft.SoftwareLanguage);
+        values.Set("copie-originale", TextOf(draft.IsOriginalCopy));
         values.Set("reference", draft.Reference);
         values.Set("serie", draft.SerialNumber);
         values.Set("proprietaire", draft.Owner);
@@ -435,8 +441,8 @@ internal static class RecordForm
             PageCount = values.Whole("pages"),
             Dimensions = values.Text("dimensions"),
             WorkFormat = Enum.TryParse<WorkFormat>(values.Text("format-ouvrage"), out var format) && Enum.IsDefined(format) ? format : null,
-            IsComplete = values.Text("complet") switch { FormValues.Checked => true, Incomplete => false, _ => null },
-            MissingParts = values.Text("complet") == Incomplete ? values.Text("manque") : null,
+            IsComplete = ToAnswer(values.Text("complet")),
+            MissingParts = values.Text("complet") == No ? values.Text("manque") : null,
             Languages = WorkLanguages.Join(
             [
                 .. sections.SelectMany(section => section.Fields)
@@ -476,6 +482,7 @@ internal static class RecordForm
             IsMegaRom = values.IsChecked("megarom"),
             SoftwareVersion = values.Text("version"),
             SoftwareLanguage = values.Text("langue"),
+            IsOriginalCopy = ToAnswer(values.Text("copie-originale")),
             Reference = values.Text("reference"),
             SerialNumber = values.Text("serie"),
             Owner = values.Text("proprietaire"),

@@ -79,6 +79,9 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     private string? _softwareLanguage;
 
     [ObservableProperty]
+    private Choice<bool?>? _isOriginalCopy;
+
+    [ObservableProperty]
     private string? _connector;
 
     [ObservableProperty]
@@ -308,8 +311,9 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         IsMsxCartridge = MsxCartridge.Is(draft);
         SoftwareVersion = draft.SoftwareVersion;
         SoftwareLanguage = draft.SoftwareLanguage;
+        IsOriginalCopy = YesOrNo.First(choice => choice.Value == draft.IsOriginalCopy);
         WorkFormat = WorkFormats.First(choice => choice.Value == draft.WorkFormat);
-        IsComplete = Completions.First(choice => choice.Value == draft.IsComplete);
+        IsComplete = YesOrNo.First(choice => choice.Value == draft.IsComplete);
         MissingParts = draft.MissingParts;
         OtherLanguages = WorkLanguages.Join(languages.Except(Languages.Select(choice => choice.Name), StringComparer.CurrentCultureIgnoreCase));
         Reference = draft.Reference;
@@ -458,7 +462,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         .. Enum.GetValues<WorkFormat>().Select(format => new Choice<WorkFormat?>(format, HardwareLabels.FormatLabel(format))),
     ];
 
-    public static IReadOnlyList<Choice<bool?>> Completions { get; } =
+    public static IReadOnlyList<Choice<bool?>> YesOrNo { get; } =
         [new(null, Texts.Get("Hardware_NotSpecified")), new(true, Texts.Get("Table_Yes")), new(false, Texts.Get("Table_No"))];
 
     public static IReadOnlyList<Choice<string>> Countries { get; } =
@@ -678,6 +682,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         IsMegaRom = IsMegaRom,
         SoftwareVersion = Clean(SoftwareVersion),
         SoftwareLanguage = Clean(SoftwareLanguage),
+        IsOriginalCopy = IsOriginalCopy?.Value,
         Reference = Clean(Reference),
         WorkFormat = WorkFormat?.Value,
         IsComplete = IsComplete?.Value,
