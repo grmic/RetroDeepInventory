@@ -177,6 +177,14 @@ public sealed class EditTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_model_typed_in_a_compatibility_is_proposed_for_the_next_record()
+    {
+        await AddAsync(new HardwareDraft { Kind = HardwareKind.Peripheral, Name = "Lecteur", Compatibilities = [new("Sony", "HB-75", null)] });
+        using var browser = await _site.SignInAsync("Zem");
+        Assert.Contains("<option value=\"HB-75\">", await browser.ReadAsync("/nouvelle-fiche/logiciels"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_work_is_entered_in_the_browser()
     {
         using var browser = await _site.SignInAsync("Zem");

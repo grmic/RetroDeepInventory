@@ -157,6 +157,10 @@ internal sealed class SqliteHardwareStore(IDbContextFactory<InventoryDbContext> 
             SupplyVoltages: await DistinctAsync(items.Select(item => item.SupplyVoltage)),
             SupplyConnectors: await DistinctAsync(items.Select(item => item.SupplyConnector)),
             ModelNames: await DistinctAsync(models.Select(model => model.Name)),
+            // Le nom donné dans la collection passe avant celui d'une compatibilité (« Amiga 500 » plutôt que « amiga 500 »).
+            MachineNames: [.. (await DistinctAsync(models.Where(model => model.Kind == HardwareKind.Machine).Select(model => model.Name)))
+                .Concat(await DistinctAsync(context.Set<Compatibility>().Select(row => row.MachineName)))
+                .DistinctBy(ReferenceEntry.Normalize).Order(StringComparer.CurrentCultureIgnoreCase)],
             Borrowers: await DistinctAsync(context.Set<Loan>().Select(loan => loan.Borrower)),
             LoanPurposes: await DistinctAsync(context.Set<Loan>().Select(loan => loan.Purpose)),
             UpkeepTasks: await DistinctAsync(context.Set<Upkeep>().Select(upkeep => upkeep.Task)),

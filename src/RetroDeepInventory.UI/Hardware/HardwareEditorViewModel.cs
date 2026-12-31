@@ -263,7 +263,6 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         CompatiblePeripherals = compatiblePeripherals;
         CompatibleSoftware = compatibleSoftware;
         RelatedWorks = relatedWorks;
-        MachineNames = NamesOf(machines);
         Suggestions = suggestions;
         KeyboardLayouts =
             [.. UsualKeyboardLayouts.Union(suggestions.KeyboardLayouts, StringComparer.CurrentCultureIgnoreCase)];
@@ -574,9 +573,6 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     /// <summary>Formats du support choisi, par exemple ceux des disquettes 3 pouces.</summary>
     public IReadOnlyList<string> MediumFormats => MediaCatalog.FormatsOf(Medium, Suggestions.MediumFormats);
-
-    /// <summary>Machines connues, proposées pour la compatibilité d'un périphérique ou d'un logiciel.</summary>
-    public IReadOnlyList<string> MachineNames { get; }
 
     /// <summary>Périphériques de la collection qui fonctionnent avec cette machine.</summary>
     public IReadOnlyList<string> CompatiblePeripherals { get; }

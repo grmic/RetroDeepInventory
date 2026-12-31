@@ -247,6 +247,15 @@ public sealed class HardwarePageTests : IDisposable
         Screenshot.Save(window, "peripherique.png");
         Assert.False(main.Peripherals.HasUnsavedChanges);
 
+        // Un modèle absent de la collection est proposé dans la liste de la fiche suivante.
+        await main.Peripherals.CreateCommand.ExecuteAsync(null);
+        main.Peripherals.Editor!.AddCompatibilityCommand.Execute(null);
+        window.UpdateLayout();
+        var models = Assert.Single(window.GetVisualDescendants().OfType<AutoCompleteBox>(), box =>
+            box.IsEffectivelyVisible && ReferenceEquals(box.ItemsSource, main.Peripherals.Editor.Suggestions.MachineNames));
+        Assert.Equal(["Amiga 2000", "Amiga 500"], models.ItemsSource!.Cast<string>());
+        await main.Peripherals.CancelCommand.ExecuteAsync(null);
+
         main.SelectedTab = 1;
         await WaitUntilAsync(() => page.Editor!.HasCompatiblePeripherals);
         Assert.Equal(["Commodore A1010"], page.Editor!.CompatiblePeripherals);
