@@ -386,6 +386,9 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Property<bool>("IsMegaRom")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool?>("IsOriginalCopy")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("KeyboardLayout")
                         .HasColumnType("TEXT");
 

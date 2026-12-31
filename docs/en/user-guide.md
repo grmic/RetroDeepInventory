@@ -60,7 +60,7 @@ To go faster, open the first record and click "Duplicate": a new record opens, a
 
 **Peripherals.** Enter the type, the connector, and the compatible machines or models. A machine's record then shows the compatible peripherals and software in your collection.
 
-**Software.** Enter the platform (MSX, Amiga…), the type, the genre and the media, with their number, format and capacity. An MSX cartridge can also have an SCC sound chip or be a MegaROM. The same title can exist on several platforms.
+**Software.** Enter the platform (MSX, Amiga…), the type, the genre and the media, with their number, format and capacity. An MSX cartridge can also have an SCC sound chip or be a MegaROM. "Original copy" is set to Yes or No: Yes for a copy sold by the publisher, No for a duplicate made later. The same title can exist on several platforms.
 
 **Books and documents.** Books, manuals, data sheets, magazines, posters, catalogues, schematics: enter the title, publisher, type, issue or edition, authors, ISBN or reference, pages, dimensions, format (paper or digital) and languages. "Complete" is set to Yes or No, with what is missing. The condition is not shown for a digital item. Two issues of the same magazine are two different works. If you own a paper book and its PDF, create one record and attach the PDF. With the related machines filled in, the machine's record shows the work (in the software, not in the browser). "Fill in with AI" and "Fill in from the Internet" are not available here.
 

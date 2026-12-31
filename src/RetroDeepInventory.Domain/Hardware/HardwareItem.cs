@@ -80,6 +80,9 @@ public sealed class HardwareItem
     /// <summary>Langue du logiciel et de son manuel. Vide pour un appareil.</summary>
     public string? SoftwareLanguage { get; set; }
 
+    /// <summary>Le logiciel est une copie originale de l'éditeur, pas une duplication. Vide si ce n'est pas précisé, ou pour un autre objet qu'un logiciel.</summary>
+    public bool? IsOriginalCopy { get; set; }
+
     /// <summary>Papier ou numérique. Vide si ce n'est pas précisé, ou pour un autre objet qu'un ouvrage.</summary>
     public WorkFormat? WorkFormat { get; set; }
 

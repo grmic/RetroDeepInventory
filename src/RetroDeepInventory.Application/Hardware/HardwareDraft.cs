@@ -111,6 +111,9 @@ public sealed record HardwareDraft
 
     public string? SoftwareLanguage { get; init; }
 
+    /// <summary>Vide si ce n'est pas précisé.</summary>
+    public bool? IsOriginalCopy { get; init; }
+
     public WorkFormat? WorkFormat { get; init; }
 
     /// <summary>Vide si ce n'est pas précisé.</summary>

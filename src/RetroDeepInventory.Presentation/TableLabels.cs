@@ -126,6 +126,7 @@ public static class TableLabels
         TableColumn.IsMegaRom => "Software_MegaRom",
         TableColumn.SoftwareVersion => "Software_Version",
         TableColumn.SoftwareLanguage => "Software_Language",
+        TableColumn.IsOriginalCopy => "Software_OriginalCopy",
         TableColumn.Reference => kind == HardwareKind.Work ? "Work_Reference" : "Hardware_Reference",
         TableColumn.SerialNumber => "Hardware_Serial",
         TableColumn.Working => "Hardware_Working",

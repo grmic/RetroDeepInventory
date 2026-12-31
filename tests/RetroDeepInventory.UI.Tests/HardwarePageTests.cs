@@ -570,11 +570,15 @@ public sealed class HardwarePageTests : IDisposable
             Assert.True(editor.IsMsxCartridge);
             editor.HasSccChip = true;
             editor.IsMegaRom = true;
+            Assert.Null(editor.IsOriginalCopy!.Value);
+            editor.IsOriginalCopy = HardwareEditorViewModel.YesOrNo[1];
         });
         var editor = main.Software.Editor!;
         Assert.Equal((true, true, true), (editor.IsMsxCartridge, editor.HasSccChip, editor.IsMegaRom));
+        Assert.True(editor.IsOriginalCopy!.Value);
         window.UpdateLayout();
-        window.GetVisualDescendants().OfType<Control>().Single(control => control.Name == "MsxField" && control.IsEffectivelyVisible).BringIntoView();
+        Assert.Single(window.GetVisualDescendants().OfType<Control>(), control => control.Name == "MsxField" && control.IsEffectivelyVisible);
+        window.GetVisualDescendants().OfType<Control>().Single(control => control.Name == "OriginalCopyBox" && control.IsEffectivelyVisible).BringIntoView();
         window.UpdateLayout();
         Screenshot.Save(window, "cartouche-msx.png");
 
@@ -658,7 +662,7 @@ public sealed class HardwarePageTests : IDisposable
             editor.PageCount = 148;
             editor.WorkFormat = HardwareEditorViewModel.WorkFormats[1];
             editor.Condition = editor.Conditions[2];
-            editor.IsComplete = HardwareEditorViewModel.Completions[2];
+            editor.IsComplete = HardwareEditorViewModel.YesOrNo[2];
             Assert.True(editor.ShowsMissingParts);
             editor.MissingParts = "Le poster central";
             editor.Languages[0].IsChosen = true;

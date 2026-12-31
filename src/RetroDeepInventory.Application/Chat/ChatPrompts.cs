@@ -325,6 +325,7 @@ internal static partial class ChatPrompts
         Add("Puce sonore SCC", record.HasSccChip ? "oui" : null);
         Add("MegaROM", record.IsMegaRom ? "oui" : null);
         Add("Version", record.SoftwareVersion);
+        Add("Copie originale", record.IsOriginalCopy is { } isOriginal ? isOriginal ? "oui" : "non" : null);
         Add(record.Kind == HardwareKind.Work ? "Machines concernées" : "Compatible avec", string.Join(", ", record.Compatibilities.Select(row => row.Machine ?? row.Family)));
         foreach (var spec in record.Specs)
         {

@@ -248,6 +248,26 @@ public sealed class TableTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Csv_tells_an_original_copy_from_a_duplicate()
+    {
+        var original = new HardwareDraft { Kind = HardwareKind.Software, Name = "Turrican", IsOriginalCopy = true };
+        foreach (var draft in new[] { original, original with { IsOriginalCopy = false }, original with { IsOriginalCopy = null } })
+        {
+            Assert.NotNull((await Hardware.SaveAsync(draft, true, None)).Id);
+        }
+
+        var machine = await Hardware.SaveAsync(original with { Kind = HardwareKind.Machine }, true, None);
+        Assert.Null((await Hardware.GetAsync(machine.Id!.Value, None))!.IsOriginalCopy);
+
+        using var output = new MemoryStream();
+        await Tables.WriteAsync(
+            output, new TableRequest(HardwareKind.Software, TableFormat.Csv, TableColumns.For(HardwareKind.Software), false, Labels), None);
+        var content = await Tables.ReadAsync(new MemoryStream(output.ToArray()), HardwareKind.Software, Labels, None);
+        Assert.Empty(content.Issues);
+        Assert.Equal([null, false, true], content.Rows.Select(row => row.IsOriginalCopy).Order());
+    }
+
+    [Fact]
     public async Task Each_platform_and_each_copy_has_its_own_row()
     {
         var csv = "Name;Platform;Medium;Year\nPac-Man;MSX;Cartouche;1984\nPac-Man;Commodore 64;Cassette;1983\nPac-Man;MSX;Cartouche;\n";

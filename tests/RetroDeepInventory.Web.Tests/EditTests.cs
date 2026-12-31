@@ -347,7 +347,7 @@ public sealed class EditTests : IAsyncLifetime
                 SerialNumber = null, Working = WorkingState.Unknown, HasOriginalBox = false, BoxConditionId = null, HasOriginalManual = false,
                 ManualConditionId = null, Faults = [], Upkeeps = [], Accessories = [],
             },
-            _ => draft with { SoftwareType = "Jeu", SoftwareGenre = "Tir", Platform = "MSX2", Medium = "Cartouche", MediumCount = 2, MediumFormat = "128 Ko", HasSccChip = true, IsMegaRom = true, SoftwareVersion = "1.0", SoftwareLanguage = "Japonais", Compatibilities = [new("MSX", null, null)] },
+            _ => draft with { SoftwareType = "Jeu", SoftwareGenre = "Tir", Platform = "MSX2", Medium = "Cartouche", MediumCount = 2, MediumFormat = "128 Ko", HasSccChip = true, IsMegaRom = true, SoftwareVersion = "1.0", SoftwareLanguage = "Japonais", IsOriginalCopy = false, Compatibilities = [new("MSX", null, null)] },
         };
     }
 }

@@ -81,7 +81,7 @@
       <TextBlock Classes="section" Text="{l:Tr Hardware_Item}" />
       <UniformGrid Columns="2">
         <HeaderedContentControl Classes="field" Header="{l:Tr Work_Format}" IsVisible="{Binding IsWork}"><ComboBox Name="WorkFormatBox" SelectedItem="{Binding WorkFormat}" ItemsSource="{x:Static vm:HardwareEditorViewModel.WorkFormats}" /></HeaderedContentControl>
-        <HeaderedContentControl Classes="field" Header="{l:Tr Work_Complete}" IsVisible="{Binding IsWork}"><ComboBox SelectedItem="{Binding IsComplete}" ItemsSource="{x:Static vm:HardwareEditorViewModel.Completions}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Work_Complete}" IsVisible="{Binding IsWork}"><ComboBox SelectedItem="{Binding IsComplete}" ItemsSource="{x:Static vm:HardwareEditorViewModel.YesOrNo}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Working}" IsVisible="{Binding !IsWork}"><ComboBox SelectedItem="{Binding Working}" ItemsSource="{x:Static vm:HardwareEditorViewModel.WorkingStates}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Condition}" IsVisible="{Binding ShowsCondition}"><ComboBox Name="ConditionBox" SelectedItem="{Binding Condition}" ItemsSource="{Binding Conditions}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Box}" IsVisible="{Binding !IsWork}"><CheckBox Name="BoxCheck" IsChecked="{Binding HasOriginalBox}" Content="{l:Tr Hardware_HasBox}" /></HeaderedContentControl>
@@ -102,6 +102,7 @@
         </HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Software_Version}" IsVisible="{Binding IsSoftware}"><TextBox Text="{Binding SoftwareVersion}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Software_Language}" IsVisible="{Binding IsSoftware}"><ui:SuggestionBox Text="{Binding SoftwareLanguage, Mode=TwoWay}" ItemsSource="{Binding SoftwareLanguages}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Software_OriginalCopy}" IsVisible="{Binding IsSoftware}"><ComboBox Name="OriginalCopyBox" SelectedItem="{Binding IsOriginalCopy}" ItemsSource="{x:Static vm:HardwareEditorViewModel.YesOrNo}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Rarity}"><ComboBox Name="RarityBox" SelectedItem="{Binding Rarity}" ItemsSource="{x:Static vm:HardwareEditorViewModel.Rarities}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{Binding SerialLabel}" IsVisible="{Binding !IsWork}"><TextBox Text="{Binding SerialNumber}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Owner}"><ui:SuggestionBox Text="{Binding Owner, Mode=TwoWay}" ItemsSource="{Binding Suggestions.Owners}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
