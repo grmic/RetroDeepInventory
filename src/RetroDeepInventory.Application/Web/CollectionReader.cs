@@ -21,15 +21,16 @@ internal sealed class CollectionReader(
     public async Task<IReadOnlyList<HardwareSummary>> FindAsync(
         HardwareKind kind, HardwareFilter filter, bool seesPersonalData, CancellationToken cancellationToken)
     {
-        return HardwareService.Select(await ReadAsync(kind, seesPersonalData, cancellationToken), filter);
+        return HardwareService.Select(
+            await ReadAsync(kind, seesPersonalData, cancellationToken), filter, await conditions.ListAsync(cancellationToken));
     }
 
     public async Task<IReadOnlyList<TableRow>> ListAsync(
         HardwareKind kind, HardwareFilter filter, bool includesSold, bool seesPersonalData, TableTexts texts, CancellationToken cancellationToken)
     {
         var items = await ReadAsync(kind, seesPersonalData, cancellationToken);
-        var context = CellContext.Create(texts, await conditions.ListAsync(cancellationToken));
-        return TableExchange.RowsOf(kind, items, HardwareService.Select(items, filter), includesSold, context);
+        var known = await conditions.ListAsync(cancellationToken);
+        return TableExchange.RowsOf(kind, items, HardwareService.Select(items, filter, known), includesSold, CellContext.Create(texts, known));
     }
 
     private async Task<IReadOnlyList<HardwareItem>> ReadAsync(HardwareKind kind, bool seesPersonalData, CancellationToken cancellationToken)

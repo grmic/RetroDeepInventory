@@ -5,6 +5,7 @@ using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Search;
+using RetroDeepInventory.Application.Search.Queries;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
 
@@ -22,10 +23,14 @@ internal sealed class HardwareService(
     IReferenceListStore<SoftwareMedium> media,
     IReferenceListStore<WorkType> workTypes,
     IReferenceListStore<Location> locations,
+    IReferenceListStore<Condition> conditions,
     IAttachmentStore files,
     IAuditLog audit,
     TimeProvider clock) : IHardwareService, IDisposable
 {
+    /// <summary>Un long texte, comme une note, n'est pas une valeur à proposer.</summary>
+    private const int MaxValueLength = 60;
+
     // Le logiciel et le serveur web enregistrent dans la même base.
     private readonly SemaphoreSlim _saving = new(1);
 
@@ -38,16 +43,39 @@ internal sealed class HardwareService(
         HardwareKind kind, HardwareFilter filter, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(filter);
-        return Select(await store.ListAsync(kind, cancellationToken), filter);
+        return Select(await store.ListAsync(kind, cancellationToken), filter, await conditions.ListAsync(cancellationToken));
     }
 
-    internal static IReadOnlyList<HardwareSummary> Select(IEnumerable<HardwareItem> items, HardwareFilter filter) =>
-        [.. items
-            .Where(item => filter.Matches(item) && SearchText.Matches(filter.Words, SearchableTexts(item)))
-            .Select(Summarize)
-            .OrderBy(summary => summary.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(summary => summary.Manufacturer, StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(summary => summary.Id)];
+    public async Task<IReadOnlyList<string>> ListValuesAsync(HardwareKind kind, QueryField field, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        var items = await store.ListAsync(kind, cancellationToken);
+        var context = QueryField.CreateContext(await conditions.ListAsync(cancellationToken));
+        return [.. items.SelectMany(item => field.Read(HardwareMapper.ToDraft(item), context)).OfType<string>()
+            .Select(text => text.ReplaceLineEndings(" ")).Where(text => text.Length <= MaxValueLength)
+            .Distinct(StringComparer.CurrentCultureIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase)];
+    }
+
+    internal static IReadOnlyList<HardwareSummary> Select(
+        IEnumerable<HardwareItem> items, HardwareFilter filter, IReadOnlyList<Condition> conditions)
+    {
+        var found = items.Where(item => filter.Matches(item) && SearchText.Matches(filter.Words, SearchableTexts(item)));
+        if (filter.Query is not { } query)
+        {
+            return [.. ByName(found.Select(Summarize))];
+        }
+
+        var context = QueryField.CreateContext(conditions);
+        var drafts = found.Select(item => (Item: item, Draft: HardwareMapper.ToDraft(item)))
+            .Where(row => query.Matches(row.Draft, context)).ToDictionary(row => row.Item.Id);
+        var summaries = ByName(drafts.Values.Select(row => Summarize(row.Item)));
+        return [.. query.Arrange(summaries, summary => drafts[summary.Id].Draft, context)];
+    }
+
+    private static IOrderedEnumerable<HardwareSummary> ByName(IEnumerable<HardwareSummary> found) => found
+        .OrderBy(summary => summary.Name, StringComparer.CurrentCultureIgnoreCase)
+        .ThenBy(summary => summary.Manufacturer, StringComparer.CurrentCultureIgnoreCase)
+        .ThenBy(summary => summary.Id);
 
     public async Task<HardwareDraft?> GetAsync(Guid id, CancellationToken cancellationToken)
     {

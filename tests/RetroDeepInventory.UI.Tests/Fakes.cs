@@ -15,6 +15,7 @@ using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.Overview;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Search;
+using RetroDeepInventory.Application.Search.Queries;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Updates;
 using RetroDeepInventory.Application.Web;
@@ -104,6 +105,9 @@ internal sealed class EmptyHardware : IHardwareService
 
     public Task<IReadOnlyList<HardwareSummary>> FindAsync(HardwareKind kind, HardwareFilter filter, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<HardwareSummary>>([]);
+
+    public Task<IReadOnlyList<string>> ListValuesAsync(HardwareKind kind, QueryField field, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<string>>([]);
 
     public Task<HardwareDraft?> GetAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
 

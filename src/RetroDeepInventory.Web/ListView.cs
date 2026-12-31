@@ -52,8 +52,14 @@ internal static class ListView
     public static (TableColumn Column, bool IsDescending) SortOf(string? text, IReadOnlyList<TableColumn> columns) =>
         (Enum.TryParse<TableColumn>(text?.TrimStart('-'), out var column) && columns.Contains(column) ? column : TableColumn.Name, text is ['-', ..]);
 
+    /// <summary>Sans tri demandé, les lignes gardent leur ordre : par nom, ou celui de la requête.</summary>
     public static IReadOnlyList<TableRow> Arrange(IReadOnlyList<TableRow> rows, string? sort, IReadOnlyList<TableColumn> columns)
     {
+        if (string.IsNullOrEmpty(sort))
+        {
+            return rows;
+        }
+
         var (column, isDescending) = SortOf(sort, columns);
         return [.. isDescending ? rows.OrderByDescending(row => row.Cells[column], TableCells.OrderOf(column)) : rows.OrderBy(row => row.Cells[column], TableCells.OrderOf(column))];
     }

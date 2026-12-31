@@ -7,6 +7,7 @@ using RetroDeepInventory.Application.Exchange.Tables;
 using RetroDeepInventory.Application.Journals;
 using RetroDeepInventory.Application.Labels;
 using RetroDeepInventory.Application.Search;
+using RetroDeepInventory.Application.Search.Queries;
 using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Domain.Hardware;
 using RetroDeepInventory.Presentation;
@@ -34,11 +35,19 @@ internal static class LabelPages
         {
             site.MapGet(ListPath(page), async (HttpContext context, ICollectionReader reader) =>
             {
-                var filter = FilterAddress.Read(context.Request.Query);
+                HardwareFilter filter;
+                try
+                {
+                    filter = FilterAddress.Read(context.Request.Query, kind, Session.Current(context)!.SeesPersonalData);
+                }
+                catch (QueryException)
+                {
+                    return Results.BadRequest();
+                }
 
                 // L'étiquette d'une fiche personnelle se demande depuis cette fiche.
                 return Write(context, ListView.Arrange(
-                    [.. (await ListAsync(kind, filter, context.Request.Query[FilterAddress.Sold] == "true" || filter.IsSold == true, context, reader)).Where(row => !row.IsPersonal)],
+                    [.. (await ListAsync(kind, filter, context.Request.Query[FilterAddress.Sold] == "true" || filter.IncludesSold, context, reader)).Where(row => !row.IsPersonal)],
                     context.Request.Query[ListView.Sort],
                     ListView.ColumnsFor(kind, Session.Current(context)!.SeesPersonalData)));
             }).RequireAuthorization(nameof(AccountRights.Export));

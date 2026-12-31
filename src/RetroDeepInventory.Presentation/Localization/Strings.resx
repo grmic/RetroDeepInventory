@@ -2836,4 +2836,388 @@ Transmets-le à cette personne. Il ne sera plus affiché, et elle devra le rempl
   <data name="Labels_PersonalLeftOut" xml:space="preserve">
     <value>Fiches personnelles sans étiquette : {0}. Demande leur étiquette depuis leur fiche.</value>
   </data>
+  <data name="Query_FieldName" xml:space="preserve">
+    <value>nom;titre</value>
+  </data>
+  <data name="Query_FieldManufacturer" xml:space="preserve">
+    <value>fabricant;éditeur;marque</value>
+  </data>
+  <data name="Query_FieldReference" xml:space="preserve">
+    <value>référence;réf;isbn</value>
+  </data>
+  <data name="Query_FieldYear" xml:space="preserve">
+    <value>année;annéesortie</value>
+  </data>
+  <data name="Query_FieldMachine" xml:space="preserve">
+    <value>machine;famille</value>
+  </data>
+  <data name="Query_FieldType" xml:space="preserve">
+    <value>type;catégorie</value>
+  </data>
+  <data name="Query_FieldGenre" xml:space="preserve">
+    <value>genre</value>
+  </data>
+  <data name="Query_FieldPlatform" xml:space="preserve">
+    <value>plateforme</value>
+  </data>
+  <data name="Query_FieldAuthors" xml:space="preserve">
+    <value>auteurs;auteur</value>
+  </data>
+  <data name="Query_FieldEdition" xml:space="preserve">
+    <value>édition;numéro</value>
+  </data>
+  <data name="Query_FieldPages" xml:space="preserve">
+    <value>pages;nombrepages</value>
+  </data>
+  <data name="Query_FieldDimensions" xml:space="preserve">
+    <value>dimensions;taille</value>
+  </data>
+  <data name="Query_FieldFormat" xml:space="preserve">
+    <value>format</value>
+  </data>
+  <data name="Query_FieldLanguage" xml:space="preserve">
+    <value>langue;langues</value>
+  </data>
+  <data name="Query_FieldComplete" xml:space="preserve">
+    <value>complet</value>
+  </data>
+  <data name="Query_FieldMissing" xml:space="preserve">
+    <value>manque;cequimanque</value>
+  </data>
+  <data name="Query_FieldConnector" xml:space="preserve">
+    <value>connecteur</value>
+  </data>
+  <data name="Query_FieldProcessor" xml:space="preserve">
+    <value>processeur;cpu</value>
+  </data>
+  <data name="Query_FieldMemory" xml:space="preserve">
+    <value>mémoire;ram</value>
+  </data>
+  <data name="Query_FieldDisplay" xml:space="preserve">
+    <value>affichage;écran</value>
+  </data>
+  <data name="Query_FieldSound" xml:space="preserve">
+    <value>son</value>
+  </data>
+  <data name="Query_FieldPorts" xml:space="preserve">
+    <value>ports</value>
+  </data>
+  <data name="Query_FieldBuiltIn" xml:space="preserve">
+    <value>langageintégré;langage</value>
+  </data>
+  <data name="Query_FieldSpecs" xml:space="preserve">
+    <value>caractéristiques</value>
+  </data>
+  <data name="Query_FieldCompatible" xml:space="preserve">
+    <value>compatible;compatibleavec</value>
+  </data>
+  <data name="Query_FieldKeyboard" xml:space="preserve">
+    <value>clavier</value>
+  </data>
+  <data name="Query_FieldGraphics" xml:space="preserve">
+    <value>cartegraphique</value>
+  </data>
+  <data name="Query_FieldSystem" xml:space="preserve">
+    <value>système;systèmeexploitation;os</value>
+  </data>
+  <data name="Query_FieldStorage" xml:space="preserve">
+    <value>stockage;disque</value>
+  </data>
+  <data name="Query_FieldBattery" xml:space="preserve">
+    <value>pile;batterie</value>
+  </data>
+  <data name="Query_FieldBatteryCount" xml:space="preserve">
+    <value>nombrepiles;piles</value>
+  </data>
+  <data name="Query_FieldSupply" xml:space="preserve">
+    <value>chargeur;alimentation</value>
+  </data>
+  <data name="Query_FieldVoltage" xml:space="preserve">
+    <value>tension</value>
+  </data>
+  <data name="Query_FieldSupplyConnector" xml:space="preserve">
+    <value>connecteurchargeur</value>
+  </data>
+  <data name="Query_FieldSupplyReference" xml:space="preserve">
+    <value>référencechargeur</value>
+  </data>
+  <data name="Query_FieldMedium" xml:space="preserve">
+    <value>support</value>
+  </data>
+  <data name="Query_FieldMediumCount" xml:space="preserve">
+    <value>nombresupports;supports</value>
+  </data>
+  <data name="Query_FieldMediumFormat" xml:space="preserve">
+    <value>formatsupport;capacité</value>
+  </data>
+  <data name="Query_FieldScc" xml:space="preserve">
+    <value>scc;pucescc</value>
+  </data>
+  <data name="Query_FieldMegaRom" xml:space="preserve">
+    <value>megarom</value>
+  </data>
+  <data name="Query_FieldVersion" xml:space="preserve">
+    <value>version</value>
+  </data>
+  <data name="Query_FieldOriginal" xml:space="preserve">
+    <value>original;copieoriginale</value>
+  </data>
+  <data name="Query_FieldSerial" xml:space="preserve">
+    <value>numérosérie;série</value>
+  </data>
+  <data name="Query_FieldWorking" xml:space="preserve">
+    <value>fonctionnement;marche</value>
+  </data>
+  <data name="Query_FieldCondition" xml:space="preserve">
+    <value>état</value>
+  </data>
+  <data name="Query_FieldRarity" xml:space="preserve">
+    <value>rareté</value>
+  </data>
+  <data name="Query_FieldBox" xml:space="preserve">
+    <value>boîte;boîteorigine</value>
+  </data>
+  <data name="Query_FieldBoxCondition" xml:space="preserve">
+    <value>étatboîte</value>
+  </data>
+  <data name="Query_FieldManual" xml:space="preserve">
+    <value>manuel;modedemploi</value>
+  </data>
+  <data name="Query_FieldManualCondition" xml:space="preserve">
+    <value>étatmanuel;étatmodedemploi</value>
+  </data>
+  <data name="Query_FieldAccessories" xml:space="preserve">
+    <value>accessoires;câbles</value>
+  </data>
+  <data name="Query_FieldModifications" xml:space="preserve">
+    <value>modifications;réparations</value>
+  </data>
+  <data name="Query_FieldOwner" xml:space="preserve">
+    <value>propriétaire</value>
+  </data>
+  <data name="Query_FieldLocation" xml:space="preserve">
+    <value>emplacement;lieu</value>
+  </data>
+  <data name="Query_FieldPrice" xml:space="preserve">
+    <value>prixpayé;prix;prixachat</value>
+  </data>
+  <data name="Query_FieldCurrency" xml:space="preserve">
+    <value>monnaieachat;monnaie</value>
+  </data>
+  <data name="Query_FieldPurchased" xml:space="preserve">
+    <value>dateachat;achat</value>
+  </data>
+  <data name="Query_FieldSeller" xml:space="preserve">
+    <value>vendeur</value>
+  </data>
+  <data name="Query_FieldEstimate" xml:space="preserve">
+    <value>prixestimé;estimation;valeur</value>
+  </data>
+  <data name="Query_FieldEstimateDate" xml:space="preserve">
+    <value>dateestimation</value>
+  </data>
+  <data name="Query_FieldEstimateCurrency" xml:space="preserve">
+    <value>monnaieestimation</value>
+  </data>
+  <data name="Query_FieldFault" xml:space="preserve">
+    <value>panne;pannes</value>
+  </data>
+  <data name="Query_FieldUpkeep" xml:space="preserve">
+    <value>entretien</value>
+  </data>
+  <data name="Query_FieldLent" xml:space="preserve">
+    <value>prêté;prêt</value>
+  </data>
+  <data name="Query_FieldBorrower" xml:space="preserve">
+    <value>emprunteur;prêtéà</value>
+  </data>
+  <data name="Query_FieldSold" xml:space="preserve">
+    <value>vendu;vente</value>
+  </data>
+  <data name="Query_FieldSoldDate" xml:space="preserve">
+    <value>datevente;vendule</value>
+  </data>
+  <data name="Query_FieldSalePrice" xml:space="preserve">
+    <value>prixvente;prixdevente</value>
+  </data>
+  <data name="Query_FieldSaleFees" xml:space="preserve">
+    <value>fraisvente;frais</value>
+  </data>
+  <data name="Query_FieldSaleCurrency" xml:space="preserve">
+    <value>monnaievente</value>
+  </data>
+  <data name="Query_FieldBuyer" xml:space="preserve">
+    <value>acheteur;venduà</value>
+  </data>
+  <data name="Query_FieldNotes" xml:space="preserve">
+    <value>notes;note</value>
+  </data>
+  <data name="Query_FieldPhoto" xml:space="preserve">
+    <value>photo;photos</value>
+  </data>
+  <data name="Query_FieldDocument" xml:space="preserve">
+    <value>document;documents</value>
+  </data>
+  <data name="Query_FieldPersonal" xml:space="preserve">
+    <value>personnelle;fichepersonnelle</value>
+  </data>
+  <data name="Query_FieldEntered" xml:space="preserve">
+    <value>datesaisie;saisie</value>
+  </data>
+  <data name="Query_FieldUpdated" xml:space="preserve">
+    <value>datemiseàjour;miseàjour</value>
+  </data>
+  <data name="Query_ValueYes" xml:space="preserve">
+    <value>oui;vrai</value>
+  </data>
+  <data name="Query_ValueNo" xml:space="preserve">
+    <value>non;faux</value>
+  </data>
+  <data name="Query_ValuePaper" xml:space="preserve">
+    <value>papier</value>
+  </data>
+  <data name="Query_ValueDigital" xml:space="preserve">
+    <value>numérique</value>
+  </data>
+  <data name="Query_ValueUntested" xml:space="preserve">
+    <value>nontesté;inconnu</value>
+  </data>
+  <data name="Query_ValueWorks" xml:space="preserve">
+    <value>fonctionne;oui</value>
+  </data>
+  <data name="Query_ValuePartly" xml:space="preserve">
+    <value>enpartie;fonctionneenpartie;partiellement</value>
+  </data>
+  <data name="Query_ValueBroken" xml:space="preserve">
+    <value>enpanne;non</value>
+  </data>
+  <data name="Query_ValueCommon" xml:space="preserve">
+    <value>non;courant</value>
+  </data>
+  <data name="Query_ValueUncommon" xml:space="preserve">
+    <value>oui</value>
+  </data>
+  <data name="Query_ValueRare" xml:space="preserve">
+    <value>rare</value>
+  </data>
+  <data name="Query_ValueVeryRare" xml:space="preserve">
+    <value>trèsrare</value>
+  </data>
+  <data name="Query_ValueUnobtainable" xml:space="preserve">
+    <value>introuvable</value>
+  </data>
+  <data name="Query_And" xml:space="preserve">
+    <value>et</value>
+  </data>
+  <data name="Query_Or" xml:space="preserve">
+    <value>ou</value>
+  </data>
+  <data name="Query_Not" xml:space="preserve">
+    <value>pas;sans;sauf;non</value>
+  </data>
+  <data name="Query_Sort" xml:space="preserve">
+    <value>tri;trier</value>
+  </data>
+  <data name="Query_Help" xml:space="preserve">
+    <value>Aide des requêtes</value>
+  </data>
+  <data name="Query_HelpIntro" xml:space="preserve">
+    <value>Commence par « ? » pour écrire une requête : un champ, un signe et une valeur. Exemples :</value>
+  </data>
+  <data name="Query_HelpSigns" xml:space="preserve">
+    <value>« : » cherche un texte qui contient la valeur. « = » demande la valeur exacte, « != » le contraire.
+« &lt; », « &gt; », « &lt;= » et « &gt;= » comparent un nombre, une date ou la rareté.
+Un champ seul veut dire qu’il est rempli, ou « oui » : « {0} {1} » trouve les fiches où il est vide.
+« {2} », « {3} », « {0} » et les parenthèses combinent les critères.
+Mets une valeur de plusieurs mots entre guillemets, et une date sous la forme 1985, 1985-06 ou 1985-06-24.
+« {4}:{5}+ » trie en montant, « {4}:{5}- » en descendant.
+Après « | », écris des mots à chercher dans toute la fiche.</value>
+  </data>
+  <data name="Query_HelpFields" xml:space="preserve">
+    <value>Champs</value>
+  </data>
+  <data name="Query_HelpMachine" xml:space="preserve">
+    <value>Machine, plate-forme ou machine compatible</value>
+  </data>
+  <data name="Query_HelpEstimate" xml:space="preserve">
+    <value>Prix estimé, minimum ou maximum</value>
+  </data>
+  <data name="Query_HelpFault" xml:space="preserve">
+    <value>Panne pas encore réparée</value>
+  </data>
+  <data name="Query_HelpLent" xml:space="preserve">
+    <value>Prêté en ce moment</value>
+  </data>
+  <data name="Query_HelpSold" xml:space="preserve">
+    <value>Vendu</value>
+  </data>
+  <data name="Query_HelpPhoto" xml:space="preserve">
+    <value>Avec une photo</value>
+  </data>
+  <data name="Query_HelpDocument" xml:space="preserve">
+    <value>Avec un document</value>
+  </data>
+  <data name="Query_HelpNumber" xml:space="preserve">
+    <value>nombre</value>
+  </data>
+  <data name="Query_HelpDate" xml:space="preserve">
+    <value>date</value>
+  </data>
+  <data name="Query_Kept" xml:space="preserve">
+    <value>La liste montre la dernière requête correcte.</value>
+  </data>
+  <data name="Query_TooLong" xml:space="preserve">
+    <value>La requête est trop longue : {0} caractères au plus.</value>
+  </data>
+  <data name="Query_Empty" xml:space="preserve">
+    <value>Écris une requête, par exemple « {0} ».</value>
+  </data>
+  <data name="Query_UnknownField" xml:space="preserve">
+    <value>« {0} » n’est pas un champ. Une valeur de plusieurs mots se met entre guillemets, et des mots à chercher s’écrivent après « | ».</value>
+  </data>
+  <data name="Query_FieldNotHere" xml:space="preserve">
+    <value>Le champ « {0} » n’existe pas dans cette partie de la collection.</value>
+  </data>
+  <data name="Query_PersonalField" xml:space="preserve">
+    <value>Le champ « {0} » contient des données personnelles, que ton compte ne montre pas.</value>
+  </data>
+  <data name="Query_OperatorNotAllowed" xml:space="preserve">
+    <value>Le signe « {0} » ne convient pas au champ « {1} ».</value>
+  </data>
+  <data name="Query_ValueExpected" xml:space="preserve">
+    <value>Écris une valeur après « {0} ».</value>
+  </data>
+  <data name="Query_InvalidNumber" xml:space="preserve">
+    <value>« {0} » n’est pas un nombre pour « {1} ». Exemple : 1985 ou 49.90.</value>
+  </data>
+  <data name="Query_InvalidDate" xml:space="preserve">
+    <value>« {0} » n’est pas une date pour « {1} ». Exemple : 1985, 1985-06 ou 1985-06-24.</value>
+  </data>
+  <data name="Query_InvalidChoice" xml:space="preserve">
+    <value>« {0} » ne convient pas à « {1} ». Valeurs possibles : {2}.</value>
+  </data>
+  <data name="Query_InvalidText" xml:space="preserve">
+    <value>La valeur de « {0} » n’est pas lisible.</value>
+  </data>
+  <data name="Query_ConditionExpected" xml:space="preserve">
+    <value>Il manque un critère à côté de « {0} ».</value>
+  </data>
+  <data name="Query_UnexpectedText" xml:space="preserve">
+    <value>« {0} » n’est pas à sa place.</value>
+  </data>
+  <data name="Query_UnclosedQuote" xml:space="preserve">
+    <value>Il manque un guillemet à la fin d’une valeur.</value>
+  </data>
+  <data name="Query_UnclosedParenthesis" xml:space="preserve">
+    <value>Il manque une parenthèse à la fin.</value>
+  </data>
+  <data name="Query_TooDeep" xml:space="preserve">
+    <value>Il y a trop de parenthèses les unes dans les autres.</value>
+  </data>
+  <data name="Query_TooManyConditions" xml:space="preserve">
+    <value>La requête a trop de critères.</value>
+  </data>
+  <data name="Query_InvalidSort" xml:space="preserve">
+    <value>Écris le tri à la fin, hors des parenthèses : « {0}:{1}- ». Trois tris au plus.</value>
+  </data>
 </root>

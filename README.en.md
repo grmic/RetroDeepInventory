@@ -64,7 +64,7 @@ Wikipedia receives only the name and manufacturer of the item. To fill in a reco
 dotnet test
 ```
 
-- **Texts:** no text in the screens. French is in `src/RetroDeepInventory.Presentation/Localization/Strings.resx`, English in `Strings.en.resx`. To add a language, add a `Strings.xx.resx` file, its code in `AppLanguage.cs`, its name in `SettingsViewModel.cs` and its lists in `StarterLists.cs`. The tests report missing translations. Code comments, technical log messages and the original AI prompts are in French.
+- **Texts:** no text in the screens. French is in `src/RetroDeepInventory.Presentation/Localization/Strings.resx`, English in `Strings.en.resx`. To add a language, add a `Strings.xx.resx` file, its code in `AppLanguage.cs`, its name in `SettingsViewModel.cs` and its lists in `StarterLists.cs`. The texts `Query_Field…`, `Query_Value…`, `Query_And`, `Query_Or`, `Query_Not` and `Query_Sort` are the words of queries, each a single word, separated by ";": the first is shown, the others are accepted. A test refuses a word with two meanings. The tests report missing translations. Code comments, technical log messages and the original AI prompts are in French.
 - **Database:** after a model change, `dotnet tool restore`, then `dotnet ef migrations add ChangeName --context InventoryDbContext --project src/RetroDeepInventory.Data.Sqlite`. Web accounts have their own database: `--context AccountDbContext --output-dir Accounts/Migrations`.
 - **Packages:** versions are in `Directory.Packages.props` and locked by the `packages.lock.json` files. A known vulnerability fails the build.
 - **Built-in AI:** `RETRODEEPINVENTORY_MODELE=/path/model.gguf dotnet test tests/RetroDeepInventory.EmbeddedAi.Tests` adds a test with a real model.

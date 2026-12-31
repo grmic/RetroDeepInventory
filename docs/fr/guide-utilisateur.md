@@ -75,6 +75,36 @@ Pour aller plus vite, ouvre la première fiche et clique sur « Dupliquer » : u
 - **Objets vendus** : ils sont cachés. Coche « Afficher aussi les objets vendus » pour les voir.
 - **Par phrase** : avec une IA choisie, écris par exemple « mes Commodore d'avant 1985 qui marchent mais sans boîte », puis clique sur « Chercher avec l'IA ». Les critères compris s'affichent, et chacun se retire d'un clic. Les résultats viennent toujours de ta collection. Un synonyme absent de tes listes, comme « écran » pour « Moniteur », n'est pas reconnu.
 
+### Écrire une requête
+
+Une recherche qui commence par « ? » est une requête. Elle est exacte et n'utilise pas l'IA. Par exemple, les MSX sans prix estimé :
+
+```
+? machine:MSX et pas prixestimé
+```
+
+Pendant la saisie, une liste propose les champs, puis les valeurs de ta collection. Les flèches choisissent, Tab ou Entrée écrit, Échap ferme. Le bouton « ? » du champ de recherche montre des exemples à essayer et tous les champs. Dans le navigateur, c'est « Aide des requêtes », et il n'y a pas de propositions pendant la saisie.
+
+| Écriture | Sens | Exemple |
+| --- | --- | --- |
+| `champ:valeur` | contient ce texte, ou est égal à ce nombre, cette date ou ce choix | `fabricant:texas` |
+| `champ=valeur`, `champ!=valeur` | est exactement, n'est pas (un champ vide compte comme différent) | `machine=MSX` |
+| `<` `>` `<=` `>=` | compare un nombre, une date ou la rareté | `année<1985`, `rareté>=rare` |
+| `champ` | est rempli, ou vaut « oui » | `boîte`, `panne` |
+| `pas champ` | est vide, ou ne vaut pas « oui » | `pas photo` |
+| `et`, `ou`, `( )` | combine. Sans mot, c'est « et ». « et » passe avant « ou » | `boîte et (machine:MSX ou machine:Atari)` |
+| `tri:champ+`, `tri:champ-` | trie en montant ou en descendant, à la fin de la requête. Les fiches sans valeur viennent en dernier | `machine:MSX tri:année-` |
+| `\| mots` | cherche aussi des mots dans toute la fiche | `? machine:MSX \| konami` |
+
+- Mets une valeur de plusieurs mots entre guillemets : `fabricant:"Texas Instruments"`.
+- Les majuscules et les accents ne comptent pas.
+- Une date s'écrit `1985`, `1985-06`, `1985-06-24` ou `24.6.1985`.
+- « machine » trouve aussi la plate-forme d'un logiciel et les machines compatibles.
+- « prixestimé » compare le minimum et le maximum de la dernière estimation : un des deux suffit. Les monnaies ne sont pas converties.
+- « panne » ne compte que les pannes pas encore réparées.
+- Un champ de vente, comme `vendu`, montre aussi les objets vendus.
+- **Langue** : les mots suivent la langue de l'interface. L'anglais est toujours accepté : `? machine:MSX and not estimate` marche aussi en français. Dans le navigateur, un favori s'affiche dans la langue de la personne qui l'ouvre.
+
 ## Suivre la vie d'un objet
 
 - **Panne** : « Décrire une panne » garde la date, le problème, les essais déjà faits et la solution. Coche « Réparée » quand c'est réglé.

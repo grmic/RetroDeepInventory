@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using RetroDeepInventory.Application.Accounts;
 using RetroDeepInventory.Application.Exchange.Tables;
+using RetroDeepInventory.Application.Search;
+using RetroDeepInventory.Application.Search.Queries;
 using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Domain.Hardware;
 using RetroDeepInventory.Presentation;
@@ -51,8 +53,17 @@ internal static class ExportPages
             ? ListView.Chosen(context, kind, seesPersonalData)
             : ListView.ColumnsFor(kind, seesPersonalData);
         var columns = possible.Where(column => !query.ContainsKey(WithoutPersonalData) || TableColumns.GroupOf(column) is null).ToList();
-        var filter = FilterAddress.Read(query);
-        var includesSold = query[FilterAddress.Sold] == "true" || filter.IsSold == true;
+        HardwareFilter filter;
+        try
+        {
+            filter = FilterAddress.Read(query, kind, seesPersonalData);
+        }
+        catch (QueryException)
+        {
+            return Results.BadRequest();
+        }
+
+        var includesSold = query[FilterAddress.Sold] == "true" || filter.IncludesSold;
         var texts = TableLabels.For(kind);
         var rows = await reader.ListAsync(kind, filter, includesSold, seesPersonalData, texts, context.RequestAborted);
         if (query.ContainsKey(WithoutPersonalData) || !query.ContainsKey(IncludesPersonal))

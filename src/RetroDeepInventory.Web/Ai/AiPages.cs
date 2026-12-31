@@ -4,6 +4,7 @@ using RetroDeepInventory.Application.Accounts;
 using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.Search;
+using RetroDeepInventory.Application.Search.Queries;
 using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Domain.Hardware;
 using RetroDeepInventory.Presentation;
@@ -57,10 +58,29 @@ internal static class AiPages
         var (kind, page) = CollectionPage.Paths.FirstOrDefault(entry => entry.Path == form["page"], CollectionPage.Paths[0]);
         var includesSold = form["vendus"] == "true";
         var text = form["mots"].ToString().Trim();
+        if (CollectionQuery.IsQuery(text))
+        {
+            return Results.LocalRedirect(AddressOf(text, kind, page, includesSold, Session.Current(context)!.SeesPersonalData));
+        }
+
         text = text[..Math.Min(text.Length, CollectionPage.MaxSearchLength)];
         return Results.LocalRedirect(form["avec"] == "ia" && desk.CanSearch(Session.Current(context)!) && text.Length > 0
             ? AddressOf(desk.Search(Session.Current(context)!, kind, text, page, includesSold))
             : FilterAddress.Write(page, new HardwareFilter { Words = text.Length > 0 ? text : null }, null, includesSold));
+    }
+
+    /// <summary>L'adresse garde la requête sous une forme commune à toutes les langues : un favori marche aussi en anglais.</summary>
+    private static string AddressOf(string query, HardwareKind kind, string page, bool includesSold, bool seesPersonalData)
+    {
+        try
+        {
+            return FilterAddress.Write(page, CollectionQuery.Read(query, kind, QueryLabels.Words, seesPersonalData), null, includesSold);
+        }
+        catch (QueryException)
+        {
+            // Un caractère de trop suffit pour dire que la requête est trop longue.
+            return FilterAddress.WriteRefused(page, query[..Math.Min(query.Length, CollectionQuery.MaxLength + 2)], includesSold);
+        }
     }
 
     private static async Task<IResult> AskAsync(
