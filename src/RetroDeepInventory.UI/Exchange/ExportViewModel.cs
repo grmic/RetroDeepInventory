@@ -55,6 +55,7 @@ public sealed partial class ExportViewModel(ICollectionExport export, IPlatformS
         new(PersonalData.FreeTexts, Texts.Get("Export_Texts"), Texts.Get("Export_TextsDetails")),
         new(PersonalData.Files, Texts.Get("Export_Files"), Texts.Get("Export_FilesDetails")),
         new(PersonalData.Conversations, Texts.Get("Export_Conversations"), Texts.Get("Export_ConversationsDetails"), isKept: false),
+        new(PersonalData.Records, Texts.Get("Export_Records"), Texts.Get("Export_RecordsDetails")),
     ];
 
     [RelayCommand]
@@ -104,9 +105,9 @@ public sealed partial class ExportViewModel(ICollectionExport export, IPlatformS
 
             var result = await export.WriteAsync(destination, options, UsesPassword ? Password : null);
             Password = RepeatedPassword = null;
-            Message = result.MissingFiles == 0
-                ? Texts.Get("Export_Done")
-                : Texts.Format("Export_DoneWithMissing", result.MissingFiles);
+            Message = WithLeftOut(
+                result.MissingFiles == 0 ? Texts.Get("Export_Done") : Texts.Format("Export_DoneWithMissing", result.MissingFiles),
+                result.ExcludedRecords);
         }
 #pragma warning disable CA1031 // Un disque plein ou un dossier protégé ne doit pas fermer l'application.
         catch (Exception exception)
@@ -116,6 +117,10 @@ public sealed partial class ExportViewModel(ICollectionExport export, IPlatformS
             Message = Texts.Get("Export_Failed");
         }
     }
+
+    /// <summary>Dit combien de fiches personnelles manquent : un fichier incomplet ne doit pas surprendre.</summary>
+    internal static string WithLeftOut(string message, int count) =>
+        count == 0 ? message : $"{message} {Texts.Format("Export_PersonalLeftOut", count)}";
 
     [LoggerMessage(LogLevel.Error, "Échec de l'export")]
     private static partial void LogFailure(ILogger logger, Exception exception);

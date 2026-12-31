@@ -42,6 +42,9 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
     private bool _includesSold;
 
     [ObservableProperty]
+    private bool _includesPersonal;
+
+    [ObservableProperty]
     private bool _withPhotos = true;
 
     [ObservableProperty]
@@ -79,7 +82,11 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
     private void ChooseNone() => Choose(_ => false);
 
     [RelayCommand]
-    private void ChooseWithoutPersonalData() => Choose(row => !row.IsPersonal);
+    private void ChooseWithoutPersonalData()
+    {
+        Choose(row => !row.IsPersonal);
+        IncludesPersonal = false;
+    }
 
     private void Choose(Func<ColumnRow, bool> isChosen)
     {
@@ -105,9 +112,14 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
             await using var destination = await platform.CreateFileAsync(TableFiles.NameOf($"{Kind.Label}-{DateTime.Today:yyyy-MM-dd}", Format.Value));
             if (destination is not null)
             {
-                await tables.WriteAsync(
-                    destination, new TableRequest(Kind.Value, Format.Value, columns, IncludesSold, TableLabels.For(Kind.Value)) { WithPhotos = WithPhotos });
-                ExportMessage = Texts.Get("Export_Done");
+                var leftOut = await tables.WriteAsync(
+                    destination,
+                    new TableRequest(Kind.Value, Format.Value, columns, IncludesSold, TableLabels.For(Kind.Value))
+                    {
+                        WithPhotos = WithPhotos,
+                        IncludesPersonal = IncludesPersonal,
+                    });
+                ExportMessage = ExportViewModel.WithLeftOut(Texts.Get("Export_Done"), leftOut);
             }
         }
 #pragma warning disable CA1031 // Un disque plein ou un dossier protégé ne doit pas fermer l'application.

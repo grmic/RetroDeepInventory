@@ -135,7 +135,7 @@ The software and a `server` command can use the same collection. However, stop t
 | See personal data | no | no | yes |
 | Manage settings, accounts and roles | no | no | yes |
 
-- **Personal data**: prices, owners, sellers, buyers, borrowers, locations, serial numbers, notes, faults, loans and documents. "Show or hide personal data" sets it for a single account.
+- **Personal data**: prices, owners, sellers, buyers, borrowers, locations, serial numbers, notes, faults, loans and documents, and any record marked "Personal record". "Show or hide personal data" sets it for a single account.
 - **Create a role**: "Settings", "Roles" in the browser, or the "Roles" part of "Server" in the software. Deleting or filling in also gives the permission to edit, and editing gives the one to see personal data. A change takes effect at once.
 - **Administration** is fixed: it alone manages settings, accounts and roles. At least one active Administration account always remains.
 - **Password**: 12 to 200 characters, and the most common ones are refused. An account created on a page receives a temporary password, to be replaced at the first sign-in.

@@ -48,6 +48,9 @@ public sealed record TableRequest(
 {
     /// <summary>Ajoute la photo principale. Un CSV ou un texte n'en contient jamais.</summary>
     public bool WithPhotos { get; init; }
+
+    /// <summary>Ajoute aussi les fiches marquées personnelles.</summary>
+    public bool IncludesPersonal { get; init; }
 }
 
 /// <summary>Erreur dans une ligne du fichier : une valeur illisible, ou une règle de saisie non respectée.</summary>
@@ -80,7 +83,8 @@ public sealed class TableRejectedException(TableFileProblem problem) : Exception
 /// <param name="Cells">Valeurs.</param>
 /// <param name="MainPhoto">Fichier de la photo principale, ou rien.</param>
 /// <param name="MainPhotoId">Identifiant de cette photo, ou rien.</param>
-public sealed record TableRow(Guid Id, IReadOnlyDictionary<TableColumn, object?> Cells, string? MainPhoto = null, Guid? MainPhotoId = null);
+/// <param name="IsPersonal">Fiche marquée personnelle.</param>
+public sealed record TableRow(Guid Id, IReadOnlyDictionary<TableColumn, object?> Cells, string? MainPhoto = null, Guid? MainPhotoId = null, bool IsPersonal = false);
 
 public interface ITableExchange
 {
@@ -93,6 +97,7 @@ public interface ITableExchange
     Task<byte[]?> ReadPhotoAsync(TableRow row, int maxSide, CancellationToken cancellationToken = default);
 
     /// <summary>Écrit une seule fiche. HTML, PDF et texte contiennent aussi ses listes ; HTML et PDF contiennent ses photos, Excel et LibreOffice la photo principale.</summary>
+    /// <exception cref="InvalidOperationException">La fiche n'existe plus, ou une fiche personnelle est demandée sans données personnelles.</exception>
     Task WriteRecordAsync(Stream destination, RecordRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>Écrit les lignes déjà choisies, dans leur ordre, avec leur photo principale si elle est demandée.</summary>
@@ -100,7 +105,8 @@ public interface ITableExchange
         Stream destination, IReadOnlyList<TableRow> rows, IReadOnlyList<TableColumn> columns, TableFormat format, TableTexts texts, bool withPhotos,
         CancellationToken cancellationToken = default);
 
-    Task WriteAsync(Stream destination, TableRequest request, CancellationToken cancellationToken = default);
+    /// <returns>Nombre de fiches personnelles laissées de côté.</returns>
+    Task<int> WriteAsync(Stream destination, TableRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>Écrit un CSV vide, avec les colonnes que l'import comprend.</summary>
     Task WriteTemplateAsync(

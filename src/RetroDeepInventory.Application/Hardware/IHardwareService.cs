@@ -8,7 +8,7 @@ namespace RetroDeepInventory.Application.Hardware;
 public sealed record HardwareSummary(
     Guid Id, string Name, string? Manufacturer, string? Family, string? Category, string? Condition, WorkingState Working,
     string? LentTo = null, bool IsSold = false, string? Medium = null, string? WorksWith = null, string? DueUpkeep = null,
-    string? Genre = null, Guid? PhotoId = null, string? Edition = null);
+    string? Genre = null, Guid? PhotoId = null, string? Edition = null, bool IsPersonal = false);
 
 /// <summary>Modèle connu : le choisir remplit la fiche technique.</summary>
 public sealed record KnownModel(string Name, string? Manufacturer, HardwareDraft Template)

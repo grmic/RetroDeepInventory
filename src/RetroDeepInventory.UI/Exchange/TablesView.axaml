@@ -30,6 +30,7 @@
       </ItemsControl.ItemTemplate>
     </ItemsControl>
     <CheckBox IsChecked="{Binding IncludesSold}" Content="{l:Tr Table_IncludesSold}" Margin="0,8,0,0" />
+    <CheckBox Name="PersonalRecordsCheck" IsChecked="{Binding IncludesPersonal}" Content="{l:Tr Table_IncludesPersonal}" />
     <CheckBox IsChecked="{Binding WithPhotos}" Content="{l:Tr Table_WithPhotos}" Margin="0,0,0,8" />
     <Button Content="{l:Tr Export_Run}" Command="{Binding ExportCommand}" Classes="accent" />
     <TextBlock Text="{Binding ExportMessage}" TextWrapping="Wrap" Margin="0,12,0,0"

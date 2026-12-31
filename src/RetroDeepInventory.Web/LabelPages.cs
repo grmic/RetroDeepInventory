@@ -35,15 +35,17 @@ internal static class LabelPages
             site.MapGet(ListPath(page), async (HttpContext context, ICollectionReader reader) =>
             {
                 var filter = FilterAddress.Read(context.Request.Query);
+
+                // L'étiquette d'une fiche personnelle se demande depuis cette fiche.
                 return Write(context, ListView.Arrange(
-                    await ListAsync(kind, filter, context.Request.Query[FilterAddress.Sold] == "true" || filter.IsSold == true, context, reader),
+                    [.. (await ListAsync(kind, filter, context.Request.Query[FilterAddress.Sold] == "true" || filter.IsSold == true, context, reader)).Where(row => !row.IsPersonal)],
                     context.Request.Query[ListView.Sort],
                     ListView.ColumnsFor(kind, Session.Current(context)!.SeesPersonalData)));
             }).RequireAuthorization(nameof(AccountRights.Export));
         }
 
         site.MapGet("/fiche/{id:guid}" + Path, async (Guid id, HttpContext context, ICollectionReader reader) =>
-            await reader.ReadDraftAsync(id, seesPersonalData: false, context.RequestAborted) is { } draft
+            await reader.ReadDraftAsync(id, Session.Current(context)!.SeesPersonalData, context.RequestAborted) is { } draft
                 ? Write(context, [.. (await ListAsync(draft.Kind, HardwareFilter.Empty, includesSold: true, context, reader)).Where(row => row.Id == id)])
                 : Results.NotFound()).RequireAuthorization(nameof(AccountRights.Export));
     }

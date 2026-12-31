@@ -22,7 +22,7 @@ public sealed partial class LabelRow(TableRow row) : ObservableObject
 
     public TableRow Row => row;
 
-    public string Text { get; } = string.Join(" · ", new[] { row.Cells[TableColumn.Name] as string, LabelFiles.DetailOf(row) }.Where(text => !string.IsNullOrEmpty(text)));
+    public string Text { get; } = string.Join(" · ", new[] { row.Cells[TableColumn.Name] as string, LabelFiles.DetailOf(row), row.IsPersonal ? Texts.Get("Hardware_Personal") : null }.Where(text => !string.IsNullOrEmpty(text)));
 }
 
 /// <summary>Étiquettes avec un code QR, dans un fichier Word ou LibreOffice.</summary>
@@ -112,15 +112,16 @@ public sealed partial class LabelsViewModel(ITableExchange tables, IPreferences 
         OnPropertyChanged(nameof(Count));
     }
 
+    /// <summary>Une fiche personnelle se choisit une par une.</summary>
     [RelayCommand]
-    private void ChooseAll() => Choose(true);
+    private void ChooseAll() => Choose(true, Rows.Where(row => !row.Row.IsPersonal));
 
     [RelayCommand]
-    private void ChooseNone() => Choose(false);
+    private void ChooseNone() => Choose(false, Rows);
 
-    private void Choose(bool isChosen)
+    private static void Choose(bool isChosen, IEnumerable<LabelRow> rows)
     {
-        foreach (var row in Rows)
+        foreach (var row in rows)
         {
             row.IsChosen = isChosen;
         }

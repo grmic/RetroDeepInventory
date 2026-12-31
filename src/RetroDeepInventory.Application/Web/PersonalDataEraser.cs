@@ -14,8 +14,16 @@ internal static class PersonalDataEraser
     private static readonly NullabilityInfoContext Nullability = new();
     private static readonly Lock NullabilityLock = new();
 
-    public static HardwareItem Erase(HardwareItem item)
+    public static IEnumerable<HardwareItem> Erase(IEnumerable<HardwareItem> items) => items.Select(Erase).OfType<HardwareItem>();
+
+    /// <returns><see langword="null"/> si toute la fiche est personnelle.</returns>
+    public static HardwareItem? Erase(HardwareItem item)
     {
+        if (item.IsPersonal)
+        {
+            return null;
+        }
+
         var photos = item.Attachments.Where(file => file.Kind == AttachmentKind.Photo).Select(file => new Attachment
         {
             Id = file.Id,

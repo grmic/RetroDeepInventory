@@ -2806,4 +2806,34 @@ Give it to this person. It will not be shown again, and they will have to replac
   <data name="Hardware_UsualOperatingSystems" xml:space="preserve">
     <value>MS-DOS 3.3|MS-DOS 5.0|MS-DOS 6.22|PC-DOS|DR-DOS|FreeDOS|CP/M|MSX-DOS|TOS|AmigaOS|GEOS|RISC OS|Mac OS 7|Mac OS 8|Mac OS 9|Mac OS X|Windows 3.1|Windows 95|Windows 98|Windows Me|Windows NT 4.0|Windows 2000|Windows XP|OS/2|BeOS|NeXTSTEP|Linux|Unix</value>
   </data>
+  <data name="Hardware_Personal" xml:space="preserve">
+    <value>Personal record</value>
+  </data>
+  <data name="Hardware_PersonalWeb" xml:space="preserve">
+    <value>Personal record: left out of exported lists and hidden from accounts that do not see personal data</value>
+  </data>
+  <data name="Hardware_PersonalNote" xml:space="preserve">
+    <value>This record is left out of exported lists, unless you include it, and hidden from web accounts that do not see personal data.</value>
+  </data>
+  <data name="Record_AllPersonal" xml:space="preserve">
+    <value>This whole record is personal: untick “Without personal data” to export it.</value>
+  </data>
+  <data name="Table_IncludesPersonal" xml:space="preserve">
+    <value>Include personal records</value>
+  </data>
+  <data name="Export_Records" xml:space="preserve">
+    <value>Personal records</value>
+  </data>
+  <data name="Export_RecordsDetails" xml:space="preserve">
+    <value>Records where “Personal record” is ticked. Exclude removes them completely, with their photos.</value>
+  </data>
+  <data name="Export_PersonalLeftOut" xml:space="preserve">
+    <value>Personal records left out: {0}.</value>
+  </data>
+  <data name="Web_PersonalNote" xml:space="preserve">
+    <value>Of these, personal records: {0}. They are left out unless you include them. “Without personal data” always removes them.</value>
+  </data>
+  <data name="Labels_PersonalLeftOut" xml:space="preserve">
+    <value>Personal records without a label: {0}. Ask for their label from the record itself.</value>
+  </data>
 </root>

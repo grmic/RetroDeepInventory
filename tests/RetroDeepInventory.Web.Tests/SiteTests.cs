@@ -357,6 +357,52 @@ public sealed class SiteTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_personal_record_does_not_exist_for_a_visitor()
+    {
+        await _site.StartAsync();
+        var photo = new AttachmentDraft(Guid.NewGuid(), AttachmentKind.Photo, "photo.png", true, null, Source("photo.png", Picture()));
+        var id = await AddAsync(new HardwareDraft
+        {
+            Kind = HardwareKind.Machine, Name = "SECRET machine", IsPersonal = true, Working = WorkingState.NotWorking, Attachments = [photo],
+        });
+        await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "Amiga 500" });
+        const string Labels = "/etiquettes?fichier=OpenDocument&planche=L7160&premiere=1&adresse=https%3A%2F%2Fmon-mac.local";
+
+        using var visitor = await _site.SignInAsync("Visiteur");
+        var pages = await visitor.ReadAsync("/machines") + await visitor.ReadAsync("/tableau-de-bord") + await visitor.ReadAsync("/exporter/machines?fichier=Csv&fiches-personnelles=true");
+        await visitor.PostAsync("/machines", "/affichage", ("vue", "liste"));
+        pages += await visitor.ReadAsync("/machines");
+        Assert.Contains("Amiga 500", pages, StringComparison.Ordinal);
+        Assert.DoesNotContain("SECRET", pages, StringComparison.Ordinal);
+        Assert.DoesNotContain("ersonnelle", pages, StringComparison.Ordinal);
+        foreach (var path in new[] { string.Empty, $"/photo/{photo.Id}", "/exporter?fichier=Html", Labels })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync($"/fiche/{id}{path}")).StatusCode);
+        }
+
+        using var owner = await _site.SignInAsync("Zem");
+        Assert.Contains("Fiches personnelles parmi elles : 1.", await owner.ReadAsync("/machines"), StringComparison.Ordinal);
+        Assert.Equal("image/jpeg", (await owner.GetAsync($"/fiche/{id}/photo/{photo.Id}")).Content.Headers.ContentType!.MediaType);
+        Assert.DoesNotContain("SECRET", await owner.ReadAsync("/exporter/machines?fichier=Csv"), StringComparison.Ordinal);
+        Assert.DoesNotContain("SECRET", await owner.ReadAsync("/exporter/machines?fichier=Csv&fiches-personnelles=true&sans-personnel=true"), StringComparison.Ordinal);
+        Assert.Contains("SECRET", await owner.ReadAsync("/exporter/machines?fichier=Csv&fiches-personnelles=true"), StringComparison.Ordinal);
+        Assert.Contains("SECRET", await owner.ReadAsync($"/fiche/{id}/exporter?fichier=Text"), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.GetAsync($"/fiche/{id}/exporter?fichier=Text&sans-personnel=true")).StatusCode);
+
+        async Task<string> ReadLabelsAsync(string path)
+        {
+            using var archive = new System.IO.Compression.ZipArchive(await (await owner.GetAsync(path)).Content.ReadAsStreamAsync(None));
+            using var document = new StreamReader(archive.GetEntry("content.xml")!.Open());
+            return await document.ReadToEndAsync(None);
+        }
+
+        var labels = await ReadLabelsAsync(Labels.Replace("/etiquettes", "/etiquettes/machines", StringComparison.Ordinal));
+        Assert.Contains("Amiga 500", labels, StringComparison.Ordinal);
+        Assert.DoesNotContain("SECRET", labels, StringComparison.Ordinal);
+        Assert.Contains("SECRET", await ReadLabelsAsync($"/fiche/{id}{Labels}"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Labels_lead_to_the_records()
     {
         await _site.StartAsync();

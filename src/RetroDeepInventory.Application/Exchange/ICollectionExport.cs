@@ -35,7 +35,12 @@ public sealed record ExportOptions(IReadOnlyDictionary<PersonalData, PersonalDat
 }
 
 /// <param name="MissingFiles">Photos et documents introuvables dans le dossier de données.</param>
-public sealed record ExportResult(int MissingFiles);
+/// <param name="ExcludedRecords">Fiches personnelles laissées de côté.</param>
+public sealed record ExportResult(int MissingFiles, int ExcludedRecords = 0);
+
+/// <param name="StoredNames">Noms des fichiers encore cités par la copie.</param>
+/// <param name="ExcludedRecords">Fiches personnelles retirées de la copie.</param>
+public sealed record SnapshotContent(IReadOnlyList<string> StoredNames, int ExcludedRecords);
 
 /// <summary>Exporte la collection dans une archive : la base et ses fichiers.</summary>
 public interface ICollectionExport
@@ -51,6 +56,5 @@ public interface ICollectionExport
 /// <summary>Copie filtrée de la base. Implémentée par le module de données.</summary>
 public interface IDatabaseSnapshot
 {
-    /// <returns>Noms des fichiers encore cités par la copie.</returns>
-    Task<IReadOnlyList<string>> WriteAsync(string path, ExportOptions options, CancellationToken cancellationToken);
+    Task<SnapshotContent> WriteAsync(string path, ExportOptions options, CancellationToken cancellationToken);
 }

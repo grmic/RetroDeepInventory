@@ -58,7 +58,7 @@ else
               }
             </select>
           </label>
-          @if (Me.SeesPersonalData)
+          @if (Me.SeesPersonalData && !_record.IsPersonal)
           {
             <label class="check"><input type="checkbox" name="@ExportPages.WithoutPersonalData" value="true" />@Texts.Get("Table_WithoutPersonalData")</label>
           }

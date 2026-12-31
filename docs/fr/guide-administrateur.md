@@ -135,7 +135,7 @@ Le logiciel et une commande `server` peuvent utiliser la même collection. Arrê
 | Voir les données personnelles | non | non | oui |
 | Gérer la configuration, les comptes et les rôles | non | non | oui |
 
-- **Données personnelles** : prix, propriétaires, vendeurs, acheteurs, emprunteurs, emplacements, numéros de série, notes, pannes, prêts et documents. « Montrer ou cacher les données personnelles » règle un seul compte.
+- **Données personnelles** : prix, propriétaires, vendeurs, acheteurs, emprunteurs, emplacements, numéros de série, notes, pannes, prêts et documents, et toute fiche marquée « Fiche personnelle ». « Montrer ou cacher les données personnelles » règle un seul compte.
 - **Créer un rôle** : « Configuration », « Rôles » dans le navigateur, ou la partie « Rôles » de « Serveur » dans le logiciel. Supprimer ou remplir donne aussi le droit de modifier, et modifier donne celui de voir les données personnelles. Un changement agit tout de suite.
 - **Administration** est fixe : lui seul gère la configuration, les comptes et les rôles. Il reste toujours au moins un compte Administration actif.
 - **Mot de passe** : de 12 à 200 caractères, et les plus courants sont refusés. Un compte créé dans une page reçoit un mot de passe provisoire, à remplacer à la première connexion.

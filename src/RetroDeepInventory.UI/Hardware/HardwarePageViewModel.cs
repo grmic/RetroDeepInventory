@@ -86,6 +86,7 @@ public sealed partial class HardwarePageViewModel(
     private Choice<TableFormat> _recordFormat = RecordFormats[0];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsRecordHeldBack))]
     private bool _recordWithoutPersonalData;
 
     [ObservableProperty]
@@ -95,7 +96,7 @@ public sealed partial class HardwarePageViewModel(
     private HardwareListItem? _selected;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasEditor), nameof(ShowsEditor), nameof(ShowsFill), nameof(CanBrowse), nameof(CanExportRecord))]
+    [NotifyPropertyChangedFor(nameof(HasEditor), nameof(ShowsEditor), nameof(ShowsFill), nameof(CanBrowse), nameof(CanExportRecord), nameof(IsRecordHeldBack))]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(CancelCommand), nameof(CreateCommand), nameof(DuplicateCommand), nameof(AskDeleteCommand), nameof(EditRowCommand), nameof(CloseRowCommand))]
     private HardwareEditorViewModel? _editor;
 
@@ -128,6 +129,9 @@ public sealed partial class HardwarePageViewModel(
 
     /// <summary>L'export lit la base : la fiche doit d'abord être enregistrée.</summary>
     public bool CanExportRecord => Editor is { IsNew: false, IsDirty: false };
+
+    /// <summary>Sans les données personnelles, il ne reste rien d'une fiche personnelle.</summary>
+    public bool IsRecordHeldBack => RecordWithoutPersonalData && Editor is { IsPersonal: true };
 
     /// <summary>Ce que le format choisi contient.</summary>
     public string RecordNote => Texts.Get(RecordFormat.Value switch
@@ -255,7 +259,7 @@ public sealed partial class HardwarePageViewModel(
     [RelayCommand]
     private Task ExportRecordAsync() => GuardAsync(async () =>
     {
-        if (!CanExportRecord || Editor is not { Id: { } id } editor)
+        if (!CanExportRecord || IsRecordHeldBack || Editor is not { Id: { } id } editor)
         {
             return;
         }
@@ -346,6 +350,11 @@ public sealed partial class HardwarePageViewModel(
 
     private void OnEditorPropertyChanged(object? sender, PropertyChangedEventArgs change)
     {
+        if (change.PropertyName == nameof(HardwareEditorViewModel.IsPersonal))
+        {
+            OnPropertyChanged(nameof(IsRecordHeldBack));
+        }
+
         if (change.PropertyName == nameof(HardwareEditorViewModel.IsDirty))
         {
             OnPropertyChanged(nameof(CanBrowse));

@@ -12,7 +12,7 @@ namespace RetroDeepInventory.Data.Sqlite;
 /// <summary>Copie la base, puis retire de la copie les données personnelles que l'utilisateur ne veut pas donner.</summary>
 internal sealed class SqliteSnapshot(IDbContextFactory<InventoryDbContext> contexts) : IDatabaseSnapshot
 {
-    public async Task<IReadOnlyList<string>> WriteAsync(string path, ExportOptions options, CancellationToken cancellationToken)
+    public async Task<SnapshotContent> WriteAsync(string path, ExportOptions options, CancellationToken cancellationToken)
     {
         await using (var source = await contexts.CreateDbContextAsync(cancellationToken))
         {
@@ -23,11 +23,27 @@ internal sealed class SqliteSnapshot(IDbContextFactory<InventoryDbContext> conte
         await using var copy = new InventoryDbContext(
             new DbContextOptionsBuilder<InventoryDbContext>().UseSqlite(connection.ToString()).Options);
         await copy.Database.OpenConnectionAsync(cancellationToken);
+        var excluded = options.For(PersonalData.Records) == PersonalDataTreatment.Exclude ? await RemovePersonalRecordsAsync(copy, cancellationToken) : 0;
         await FilterAsync(copy, options, cancellationToken);
 
         // Sans cette reconstruction, les valeurs effacées resteraient lisibles dans les pages libres du fichier.
         await copy.Database.ExecuteSqlRawAsync("VACUUM", cancellationToken);
-        return await copy.Set<Attachment>().Select(attachment => attachment.StoredName).ToListAsync(cancellationToken);
+        return new SnapshotContent(
+            await copy.Set<Attachment>().Select(attachment => attachment.StoredName).ToListAsync(cancellationToken), excluded);
+    }
+
+    /// <summary>Retire les fiches personnelles, avec les modèles et les fabricants qu'elles sont seules à utiliser : leur nom y resterait lisible.</summary>
+    private static async Task<int> RemovePersonalRecordsAsync(InventoryDbContext copy, CancellationToken cancellationToken)
+    {
+        var models = await copy.HardwareItems.Where(item => item.IsPersonal).Select(item => item.ModelId).Distinct().ToListAsync(cancellationToken);
+        var manufacturers = await copy.HardwareModels.Where(model => models.Contains(model.Id) && model.ManufacturerId != null)
+            .Select(model => model.ManufacturerId!.Value).Distinct().ToListAsync(cancellationToken);
+        var count = await copy.HardwareItems.Where(item => item.IsPersonal).ExecuteDeleteAsync(cancellationToken);
+        await copy.HardwareModels.Where(model => models.Contains(model.Id) && !copy.HardwareItems.Any(item => item.ModelId == model.Id))
+            .ExecuteDeleteAsync(cancellationToken);
+        await copy.Manufacturers.Where(entry => manufacturers.Contains(entry.Id) && !copy.HardwareModels.Any(model => model.ManufacturerId == entry.Id))
+            .ExecuteDeleteAsync(cancellationToken);
+        return count;
     }
 
     private static async Task FilterAsync(InventoryDbContext copy, ExportOptions options, CancellationToken cancellationToken)

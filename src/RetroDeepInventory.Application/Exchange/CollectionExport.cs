@@ -17,7 +17,7 @@ internal sealed class CollectionExport(IDatabaseSnapshot database, IAttachmentSt
         try
         {
             var snapshot = Path.Combine(folder, "collection.db");
-            var storedNames = await database.WriteAsync(snapshot, options, cancellationToken);
+            var (storedNames, excludedRecords) = await database.WriteAsync(snapshot, options, cancellationToken);
             var missing = 0;
             var archivePath = Path.Combine(folder, "archive.zip");
             await using (var archive = await ZipFile.OpenAsync(archivePath, ZipArchiveMode.Create, cancellationToken))
@@ -50,7 +50,7 @@ internal sealed class CollectionExport(IDatabaseSnapshot database, IAttachmentSt
 
             await destination.FlushAsync(cancellationToken);
             audit.Write(options.IsBackup ? AuditAction.BackedUp : AuditAction.CollectionExported);
-            return new ExportResult(missing);
+            return new ExportResult(missing, excludedRecords);
         }
         finally
         {

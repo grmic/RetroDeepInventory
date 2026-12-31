@@ -83,6 +83,7 @@ public enum TableColumn
     SaleCurrency,
     Buyer,
     Notes,
+    IsPersonal,
     EnteredOn,
     UpdatedOn,
 }
@@ -235,6 +236,9 @@ public static partial class TableColumns
         [TableColumn.Buyer] = new(
             draft => draft.Sale?.Buyer, (draft, text) => WithSale(draft, sale => sale with { Buyer = text }), PersonalData.People),
         [TableColumn.Notes] = new(draft => draft.Notes, (draft, text) => draft with { Notes = text }, PersonalData.FreeTexts),
+        [TableColumn.IsPersonal] = new(
+            (draft, context) => draft.IsPersonal ? context.Texts.Yes : null,
+            (draft, text, context) => draft with { IsPersonal = ToBoolean(text, context) }, PersonalData.Records),
         [TableColumn.EnteredOn] = new(draft => draft.EnteredOn, (draft, text) => draft with { EnteredOn = ToDate(text) }),
         [TableColumn.UpdatedOn] = new(draft => draft.UpdatedOn, (draft, text) => draft with { UpdatedOn = ToDate(text) }),
     };

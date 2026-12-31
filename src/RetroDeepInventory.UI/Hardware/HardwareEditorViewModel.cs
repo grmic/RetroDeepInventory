@@ -181,6 +181,9 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     private Choice<Rarity>? _rarity;
 
     [ObservableProperty]
+    private bool _isPersonal;
+
+    [ObservableProperty]
     private Choice<Guid?>? _condition;
 
     [ObservableProperty]
@@ -333,6 +336,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         PurchaseDate = draft.PurchaseDate?.ToDateTime(TimeOnly.MinValue);
         Seller = draft.Seller;
         Notes = draft.Notes;
+        IsPersonal = draft.IsPersonal;
         EnteredOn = draft.EnteredOn?.ToDateTime(TimeOnly.MinValue);
         UpdatedOn = draft.UpdatedOn?.ToDateTime(TimeOnly.MinValue);
         IsSold = draft.Sale is not null;
@@ -704,6 +708,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         PurchaseDate = ToDate(PurchaseDate),
         Seller = Clean(Seller),
         Notes = Clean(Notes),
+        IsPersonal = IsPersonal,
         EnteredOn = ToDate(EnteredOn),
         UpdatedOn = ToDate(UpdatedOn),
         Faults = [.. Faults.Select(row => new FaultDraft(

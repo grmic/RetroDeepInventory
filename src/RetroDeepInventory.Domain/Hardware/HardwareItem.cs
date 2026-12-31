@@ -27,6 +27,9 @@ public sealed class HardwareItem
 
     public HardwareModel? Model { get; set; }
 
+    /// <summary>Toute la fiche est une donnée personnelle : elle est exclue en entier là où les données personnelles le sont.</summary>
+    public bool IsPersonal { get; set; }
+
     /// <summary>Disposition du clavier de cet exemplaire : AZERTY, QWERTY, QWERTZ. Vide sans clavier.</summary>
     public string? KeyboardLayout { get; set; }
 

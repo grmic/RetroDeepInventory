@@ -180,6 +180,7 @@ public sealed class HardwarePageTests : IDisposable
             editor.Location = "Grenier";
             editor.SerialNumber = "123";
             editor.PurchasePrice = 50;
+            editor.IsPersonal = true;
         });
         var first = page.Editor!.Id;
         if (fromTable)
@@ -198,7 +199,7 @@ public sealed class HardwarePageTests : IDisposable
         window.UpdateLayout();
         Screenshot.Save(window, fromTable ? "dupliquer-liste.png" : "dupliquer.png");
         Assert.Equal(Texts.Get("Hardware_Duplicated"), page.Message);
-        Assert.True(page.Editor is { IsNew: true, IsDirty: true, Name: "Amiga 500", Processor: "Motorola 68000", Location: "Grenier", SerialNumber: null, PurchasePrice: null });
+        Assert.True(page.Editor is { IsNew: true, IsDirty: true, Name: "Amiga 500", Processor: "Motorola 68000", Location: "Grenier", SerialNumber: null, PurchasePrice: null, IsPersonal: true });
         Assert.False(page.DuplicateCommand.CanExecute(null));
         Assert.Single(await _services.GetRequiredService<IHardwareService>().SearchAsync(HardwareKind.Machine, null, TestContext.Current.CancellationToken));
 
@@ -1092,6 +1093,47 @@ public sealed class HardwarePageTests : IDisposable
         Assert.Contains("Amiga 500", shared, StringComparison.Ordinal);
         Assert.DoesNotContain("Club", shared, StringComparison.Ordinal);
         Assert.DoesNotContain("Camille", shared, StringComparison.Ordinal);
+    }
+
+    [AvaloniaFact]
+    public async Task A_personal_record_is_held_back_until_it_is_chosen()
+    {
+        var (window, page) = await OpenAsync();
+        await AddAsync(page, editor => editor.Name = "Commodore 64");
+        await AddAsync(page, editor =>
+        {
+            editor.Name = "Amiga 500";
+            editor.IsPersonal = true;
+        });
+        window.UpdateLayout();
+        Screenshot.Save(window, "fiche-personnelle.png");
+        page.RecordWithoutPersonalData = true;
+        Assert.True(page.IsRecordHeldBack);
+        await page.ExportRecordCommand.ExecuteAsync(null);
+        Assert.Null(_platform.CreatedFile);
+        page.RecordWithoutPersonalData = false;
+        await page.ExportRecordCommand.ExecuteAsync(null);
+        Assert.NotNull(_platform.CreatedFile);
+
+        var main = (MainViewModel)window.DataContext!;
+        main.Tables.Format = TablesViewModel.Formats[2];
+        await main.Tables.ExportCommand.ExecuteAsync(null);
+        Assert.DoesNotContain("Amiga 500", Encoding.UTF8.GetString(_platform.CreatedFile!.ToArray()), StringComparison.Ordinal);
+        Assert.EndsWith("Fiches personnelles laissées de côté : 1.", main.Tables.ExportMessage, StringComparison.Ordinal);
+        main.SelectedTab = 5;
+        window.UpdateLayout();
+        window.GetVisualDescendants().OfType<CheckBox>().Single(box => box.Name == "PersonalRecordsCheck").BringIntoView();
+        window.UpdateLayout();
+        Screenshot.Save(window, "tableaux-fiches-personnelles.png");
+        main.Tables.IncludesPersonal = true;
+        await main.Tables.ExportCommand.ExecuteAsync(null);
+        Assert.Contains("Amiga 500", Encoding.UTF8.GetString(_platform.CreatedFile!.ToArray()), StringComparison.Ordinal);
+
+        await main.Labels.RefreshAsync();
+        main.Labels.ChooseAllCommand.Execute(null);
+        Assert.Equal("Commodore 64", Assert.Single(main.Labels.Rows, row => row.IsChosen).Text);
+        main.Labels.Rows.Single(row => row.Row.IsPersonal).IsChosen = true;
+        Assert.Equal("Étiquettes choisies : 2", main.Labels.Count);
     }
 
     [AvaloniaFact]

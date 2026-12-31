@@ -18,6 +18,7 @@ internal static class ExportPages
     public const string AllColumns = "toutes";
     public const string ShownColumns = "liste";
     public const string WithoutPersonalData = "sans-personnel";
+    public const string IncludesPersonal = "fiches-personnelles";
     public const string Photos = "photos";
     private const string Path = "/exporter";
 
@@ -54,6 +55,11 @@ internal static class ExportPages
         var includesSold = query[FilterAddress.Sold] == "true" || filter.IsSold == true;
         var texts = TableLabels.For(kind);
         var rows = await reader.ListAsync(kind, filter, includesSold, seesPersonalData, texts, context.RequestAborted);
+        if (query.ContainsKey(WithoutPersonalData) || !query.ContainsKey(IncludesPersonal))
+        {
+            rows = [.. rows.Where(row => !row.IsPersonal)];
+        }
+
         using var content = new MemoryStream();
 
         // La photo est redessinée, sans lieu de prise de vue. Un compte qui lit seulement la voit déjà sur le site.
@@ -75,6 +81,11 @@ internal static class ExportPages
         if (await reader.ReadDraftAsync(id, seesPersonalData, context.RequestAborted) is not { } draft)
         {
             return Results.NotFound();
+        }
+
+        if (draft.IsPersonal && query.ContainsKey(WithoutPersonalData))
+        {
+            return Results.BadRequest();
         }
 
         using var content = new MemoryStream();

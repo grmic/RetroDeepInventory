@@ -13,12 +13,12 @@ public sealed record PhotoLink(Guid Id, string? Caption);
 public sealed record DocumentLink(Guid Id, string FileName, string? Caption);
 
 public sealed record RecordView(
-    HardwareKind Kind, RecordDocument Document, IReadOnlyList<PhotoLink> Photos, IReadOnlyList<DocumentLink> Documents);
+    HardwareKind Kind, RecordDocument Document, IReadOnlyList<PhotoLink> Photos, IReadOnlyList<DocumentLink> Documents, bool IsPersonal);
 
 /// <summary>Document d'une fiche : son chemin sur l'ordinateur du serveur, et le nom choisi par l'utilisateur.</summary>
 public sealed record DocumentFile(string Path, string FileName);
 
-/// <summary>Lecture de la collection pour un compte web. Sans accord, les données personnelles n'en sortent jamais.</summary>
+/// <summary>Lecture de la collection pour un compte web. Sans accord, les données et les fiches personnelles n'en sortent jamais.</summary>
 public interface ICollectionReader
 {
     Task<IReadOnlyList<HardwareSummary>> FindAsync(
@@ -37,7 +37,7 @@ public interface ICollectionReader
     Task<HardwareDraft?> ReadDraftAsync(Guid id, bool seesPersonalData, CancellationToken cancellationToken = default);
 
     /// <returns>Photo réduite en JPEG, sans lieu ni appareil de prise de vue.</returns>
-    Task<byte[]?> ReadPhotoAsync(Guid itemId, Guid photoId, int maxSide, CancellationToken cancellationToken = default);
+    Task<byte[]?> ReadPhotoAsync(Guid itemId, Guid photoId, int maxSide, bool seesPersonalData, CancellationToken cancellationToken = default);
 
     /// <returns><see langword="null"/> si le document n'existe pas, ou si le compte ne voit pas les données personnelles.</returns>
     Task<DocumentFile?> FindDocumentAsync(Guid itemId, Guid documentId, bool seesPersonalData, CancellationToken cancellationToken = default);
