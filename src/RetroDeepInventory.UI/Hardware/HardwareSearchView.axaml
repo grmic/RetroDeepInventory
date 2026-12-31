@@ -1,0 +1,70 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:RetroDeepInventory.UI.Localization"
+             xmlns:p="using:RetroDeepInventory.Presentation"
+             xmlns:q="using:RetroDeepInventory.Application.Search.Queries"
+             xmlns:vm="using:RetroDeepInventory.UI.Hardware"
+             x:Class="RetroDeepInventory.UI.Hardware.HardwareSearchView"
+             x:DataType="vm:HardwarePageViewModel">
+  <Panel>
+    <TextBox Name="SearchBox" Width="280" Text="{Binding SearchText}" PlaceholderText="{l:Tr Hardware_Search}">
+      <TextBox.KeyBindings>
+        <KeyBinding Gesture="Enter" Command="{Binding SmartSearchCommand}" />
+      </TextBox.KeyBindings>
+      <TextBox.InnerRightContent>
+        <Button Name="QueryHelpButton" Content="{x:Static q:CollectionQuery.Prefix}" Background="Transparent" BorderThickness="0" VerticalAlignment="Stretch"
+                ToolTip.Tip="{l:Tr Query_Help}" AutomationProperties.Name="{l:Tr Query_Help}">
+          <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedLeft">
+              <ScrollViewer MaxHeight="520" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Name="QueryHelp" Spacing="12" Width="400" Margin="0,0,16,0">
+                  <TextBlock Text="{l:Tr Query_HelpIntro}" TextWrapping="Wrap" />
+                  <ItemsControl ItemsSource="{Binding QueryExamples}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String">
+                        <Button Margin="0,0,0,4" Click="OnExampleClick">
+                          <TextBlock Text="{Binding}" TextWrapping="Wrap" FontFamily="Menlo,Consolas,monospace" />
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Text="{x:Static p:QueryLabels.Signs}" TextWrapping="Wrap" LineSpacing="4" />
+                  <TextBlock Text="{l:Tr Query_HelpFields}" FontWeight="SemiBold" />
+                  <ItemsControl ItemsSource="{Binding QueryFields}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="p:QueryFieldHelp">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,0,0,6">
+                          <TextBlock Text="{Binding Words}" TextWrapping="Wrap" FontFamily="Menlo,Consolas,monospace" />
+                          <StackPanel Grid.Column="1">
+                            <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Values}" TextWrapping="Wrap" Opacity="0.7"
+                                       IsVisible="{Binding Values, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                          </StackPanel>
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </ScrollViewer>
+            </Flyout>
+          </Button.Flyout>
+        </Button>
+      </TextBox.InnerRightContent>
+    </TextBox>
+    <Popup Name="SuggestionPopup" PlacementTarget="{Binding #SearchBox}" Placement="BottomEdgeAlignedLeft">
+      <Border Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
+              BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="1" CornerRadius="4">
+        <ListBox Name="SuggestionList" MinWidth="280" MaxWidth="520" MaxHeight="320" Focusable="False" Background="Transparent">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:SuggestionRow">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <TextBlock Text="{Binding Text}" />
+                <TextBlock Text="{Binding Label}" Opacity="0.7" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Border>
+    </Popup>
+  </Panel>
+</UserControl>

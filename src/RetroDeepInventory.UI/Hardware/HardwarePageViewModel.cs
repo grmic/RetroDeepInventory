@@ -11,6 +11,7 @@ using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.Pricing;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Search;
+using RetroDeepInventory.Application.Search.Queries;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
@@ -51,12 +52,20 @@ public sealed partial class HardwarePageViewModel(
 
     public HardwareKind Kind => kind;
 
+    private HardwareFilter _lastQuery = HardwareFilter.Empty;
+    private (QueryField Field, IReadOnlyList<string> Values)? _knownValues;
     private int _searchNumber;
     private bool _isRefreshing;
     private Func<Task>? _confirmedAction;
 
+    /// <summary>Mots à chercher, ou requête si le texte commence par « ? ».</summary>
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SmartSearchCommand))]
     private string? _searchText;
+
+    /// <summary>Ce qui empêche de lire la requête.</summary>
+    [ObservableProperty]
+    private string? _queryMessage;
 
     /// <summary>Les appareils vendus sont gardés, mais ne comptent plus dans la collection.</summary>
     [ObservableProperty]
@@ -122,6 +131,11 @@ public sealed partial class HardwarePageViewModel(
 
     public SmartSearchViewModel SmartSearch => field ??= Watch(smartSearch);
 
+    /// <summary>Exemples de requêtes, à essayer d'un clic.</summary>
+    public IReadOnlyList<string> QueryExamples { get; } = QueryLabels.ExamplesFor(kind);
+
+    public IReadOnlyList<QueryFieldHelp> QueryFields { get; } = QueryLabels.FieldsFor(kind);
+
     public HardwareTableViewModel Table => field ??= Watch(new HardwareTableViewModel(kind, tables, preferences));
 
     /// <summary>La fiche est toujours là dans la vue Fiches, et seulement à la demande dans la vue Liste.</summary>
@@ -154,6 +168,9 @@ public sealed partial class HardwarePageViewModel(
 
     /// <summary>Une fiche modifiée doit être enregistrée ou annulée avant d'en ouvrir une autre.</summary>
     public bool CanBrowse => !HasUnsavedChanges;
+
+    /// <summary>L'application lit elle-même une requête : l'IA n'a rien à y comprendre.</summary>
+    private bool CanAskAi => !CollectionQuery.IsQuery(SearchText);
 
     private bool CanEditRow => CanBrowse && Table.Selected is not null;
 
@@ -226,6 +243,40 @@ public sealed partial class HardwarePageViewModel(
         preferences.Save(ViewKeyOf(kind), value ? TableView : "fiches");
         await LoadListAsync(Editor?.Id);
     });
+
+    [RelayCommand(CanExecute = nameof(CanAskAi), AllowConcurrentExecutions = true)]
+    private Task SmartSearchAsync() => SmartSearch.SearchCommand.ExecuteAsync(SearchText);
+
+    [RelayCommand]
+    private void TryQuery(string example) => SearchText = example;
+
+    /// <summary>Champs, mots du langage ou valeurs de la collection qui conviennent à l'endroit du curseur.</summary>
+    public async Task<(QueryCaret Caret, IReadOnlyList<QuerySuggestion> Choices)?> SuggestAsync(string? text, int caret)
+    {
+        if (QuerySuggester.Locate(text, caret, QueryLabels.Words) is not { } place)
+        {
+            _knownValues = null;
+            return null;
+        }
+
+        IReadOnlyList<string> values = [];
+        if (place.Field is { Type: QueryFieldType.Text } wanted)
+        {
+            // Une seule lecture de la base pendant l'écriture d'une valeur.
+            if (_knownValues is not { } known || known.Field != wanted)
+            {
+                _knownValues = known = (wanted, await service.ListValuesAsync(kind, wanted));
+            }
+
+            values = known.Values;
+        }
+        else
+        {
+            _knownValues = null;
+        }
+
+        return (place, QuerySuggester.Suggest(place, kind, QueryLabels.Words, values));
+    }
 
     /// <summary>Ouvre la fiche de la ligne choisie, sans quitter la vue Liste.</summary>
     [RelayCommand(CanExecute = nameof(CanEditRow))]
@@ -536,8 +587,8 @@ public sealed partial class HardwarePageViewModel(
         // Une recherche lente ne doit pas remplacer le résultat d'une plus récente.
         var number = ++_searchNumber;
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var filter = (SmartSearch.Filter ?? new HardwareFilter { Words = SearchText }) with { UpkeepDueOn = ShowsDueUpkeep ? today : null };
-        var includesSold = ShowsSold || filter.IsSold == true;
+        var filter = (SmartSearch.Filter ?? ReadSearch()) with { UpkeepDueOn = ShowsDueUpkeep ? today : null };
+        var includesSold = ShowsSold || filter.IncludesSold;
         var found = await service.FindAsync(kind, filter);
         var due = kind is HardwareKind.Software or HardwareKind.Work ? 0 : (await service.FindAsync(kind, new HardwareFilter { UpkeepDueOn = today })).Count;
         if (number != _searchNumber)
@@ -587,6 +638,28 @@ public sealed partial class HardwarePageViewModel(
         {
             // La fiche ouverte à côté peut être une copie qui vient d'être enregistrée : sa ligne devient la ligne choisie.
             await Table.LoadAsync(filter, includesSold, IsEditingRow ? selectId : null);
+        }
+    }
+
+    /// <summary>Une requête encore incomplète laisse le résultat de la précédente à l'écran.</summary>
+    private HardwareFilter ReadSearch()
+    {
+        QueryMessage = null;
+        if (!CollectionQuery.IsQuery(SearchText))
+        {
+            _lastQuery = HardwareFilter.Empty;
+            return new HardwareFilter { Words = SearchText };
+        }
+
+        try
+        {
+            return _lastQuery = CollectionQuery.Read(SearchText!, kind, QueryLabels.Words);
+        }
+        catch (QueryException refused)
+        {
+            var message = QueryLabels.Describe(refused, kind);
+            QueryMessage = _lastQuery == HardwareFilter.Empty ? message : $"{message} {Texts.Get("Query_Kept")}";
+            return _lastQuery;
         }
     }
 

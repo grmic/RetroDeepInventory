@@ -14,7 +14,7 @@
 <form class="search" method="post" action="@AiPages.SearchPath" role="search">
   <AntiforgeryToken />
   <input type="hidden" name="page" value="@PagePath" />
-  <input type="search" name="mots" value="@(Sentence ?? _filter.Words)" aria-label="@Texts.Get("Hardware_Search")" placeholder="@Texts.Get("Hardware_Search")" maxlength="@MaxSearchLength" />
+  <input type="search" name="mots" value="@(Sentence ?? _refusedQuery ?? QueryLabels.Write(_filter))" aria-label="@Texts.Get("Hardware_Search")" placeholder="@Texts.Get("Hardware_Search")" maxlength="@CollectionQuery.MaxLength" />
   <button class="main">@Texts.Get("Hardware_Search")</button>
   @if (Desk.CanSearch(Me))
   {
@@ -30,6 +30,30 @@
 {
   <p role="status">@_message</p>
 }
+<details class="query">
+  <summary>@Texts.Get("Query_Help")</summary>
+  <div class="card">
+    <p>@Texts.Get("Query_HelpIntro")</p>
+    <ul>
+      @foreach (var example in QueryLabels.ExamplesFor(_kind, Me.SeesPersonalData))
+      {
+        <li><a href="@AddressOfExample(example)"><code>@example</code></a></li>
+      }
+    </ul>
+    @foreach (var line in QueryLabels.Signs.Split('\n'))
+    {
+      <p>@line</p>
+    }
+    <h2>@Texts.Get("Query_HelpFields")</h2>
+    <dl>
+      @foreach (var help in QueryLabels.FieldsFor(_kind, Me.SeesPersonalData))
+      {
+        <dt><code>@help.Words</code></dt>
+        <dd>@help.Label@(help.Values is null ? null : $" ({help.Values})")</dd>
+      }
+    </dl>
+  </div>
+</details>
 @if (Sentence is not null || HasCriteria)
 {
   <div class="chips">
@@ -115,7 +139,11 @@
     }
   }
 </div>
-@if (_count == 0)
+@if (_refusedQuery is not null)
+{
+  <p><a href="@PagePath">@Texts.Get("Search_Clear")</a></p>
+}
+else if (_count == 0)
 {
   <p>@Texts.Get(_filter == HardwareFilter.Empty ? "Web_Empty" : "Web_NothingFound")</p>
 }
@@ -194,6 +222,7 @@ else
   private const int PageSize = 100;
   private HardwareFilter _filter = HardwareFilter.Empty;
   private string? _message;
+  private string? _refusedQuery;
   private HardwareKind _kind;
   private int _shown;
   private int _count;
@@ -201,7 +230,7 @@ else
   private bool _showsTable;
   private bool _showsPhoto;
   private bool _isDescending;
-  private TableColumn _sort;
+  private TableColumn? _sort;
   private IReadOnlyList<HardwareSummary> _items = [];
   private IReadOnlyList<TableRow> _rows = [];
   private IReadOnlyList<TableColumn> _columns = [];
@@ -235,14 +264,21 @@ else
 
   private string Address => Context.Request.Path + Context.Request.QueryString;
 
+  private string AddressOfExample(string example) =>
+    FilterAddress.Write(PagePath, CollectionQuery.Read(example, _kind, QueryLabels.Words, Me.SeesPersonalData), null, false);
+
   private string MoreAddress => AddressOf(_sort, _isDescending, _shown + PageSize);
 
   // Un second appui sur le même titre inverse l'ordre.
   private string SortAddress(TableColumn column) => AddressOf(column, column == _sort && !_isDescending, _shown);
 
-  private string AddressOf(TableColumn sort, bool isDescending, int count) => QueryHelpers.AddQueryString(
+  private string AddressOf(TableColumn? sort, bool isDescending, int count) => QueryHelpers.AddQueryString(
     FilterAddress.Write(PagePath, _filter, Sentence, Sold == true),
-    new Dictionary<string, string?> { ["nombre"] = count.ToString(CultureInfo.InvariantCulture), [ListView.Sort] = isDescending ? $"-{sort}" : $"{sort}" });
+    new Dictionary<string, string?>
+    {
+      ["nombre"] = count.ToString(CultureInfo.InvariantCulture),
+      [ListView.Sort] = sort is null ? null : isDescending ? $"-{sort}" : $"{sort}",
+    });
 
   private string PagePath => Paths.First(entry => entry.Kind == _kind).Path;
 
@@ -252,7 +288,7 @@ else
       .Where(entry => entry.Key is not "nombre" and not FilterAddress.Sentence)
       .Select(entry => KeyValuePair.Create(entry.Key, entry.Value.ToString()));
 
-  private bool HasCriteria => _filter with { Words = null } != HardwareFilter.Empty;
+  private bool HasCriteria => _filter with { Words = null, Query = null } != HardwareFilter.Empty;
 
   private string LabelOf(TableColumn column) => TableLabels.ColumnLabel(column, _kind);
 
@@ -260,11 +296,22 @@ else
   {
     _kind = Paths.FirstOrDefault(entry => Context.Request.Path.StartsWithSegments(entry.Path), Paths[0]).Kind;
     _shown = Math.Max(PageSize, Shown ?? 0);
-    _filter = FilterAddress.Read(Context.Request.Query);
     var account = Session.Current(Context)!;
     var seesPersonalData = account.SeesPersonalData;
-    var includesSold = Sold == true || _filter.IsSold == true;
+    try
+    {
+      _filter = FilterAddress.Read(Context.Request.Query, _kind, seesPersonalData);
+    }
+    catch (QueryException refused)
+    {
+      _refusedQuery = FilterAddress.FindQuery(Context.Request.Query);
+      _message = QueryLabels.Describe(refused, _kind, seesPersonalData);
+      return;
+    }
+
+    var includesSold = Sold == true || _filter.IncludesSold;
     _message = Desk.Find(account, Request)?.Message;
+    _sort = _filter.Query is { IsSorted: true } ? null : TableColumn.Name;
     _showsTable = ListView.ShowsTable(Context);
     if (!_showsTable)
     {
@@ -278,7 +325,11 @@ else
     _possible = [.. ListView.ColumnsFor(_kind, seesPersonalData).Skip(1)];
     _columns = ListView.Chosen(Context, _kind, seesPersonalData);
     _showsPhoto = ListView.ShowsPhoto(Context, _kind);
-    (_sort, _isDescending) = ListView.SortOf(Sort, _columns);
+    if (!string.IsNullOrEmpty(Sort))
+    {
+      (_sort, _isDescending) = ListView.SortOf(Sort, _columns);
+    }
+
     var rows = await Reader.ListAsync(_kind, _filter, includesSold, seesPersonalData, TableLabels.For(_kind), Context.RequestAborted);
     _rows = ListView.Arrange(rows, Sort, _columns);
     _count = _rows.Count;

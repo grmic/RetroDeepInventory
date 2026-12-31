@@ -320,14 +320,14 @@
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
           "Net.Codecrete.QrCodeGenerator": "[3.2.1, )",
-          "RetroDeepInventory.Domain": "[0.6.1-essai, )"
+          "RetroDeepInventory.Domain": "[0.6.3-essai, )"
         }
       },
       "retrodeepinventory.data.sqlite": {
         "type": "Project",
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Sqlite": "[10.0.16, )",
-          "RetroDeepInventory.Application": "[0.6.1-essai, )"
+          "RetroDeepInventory.Application": "[0.6.3-essai, )"
         }
       },
       "retrodeepinventory.domain": {
@@ -339,16 +339,22 @@
           "Magick.NET-Q8-AnyCPU": "[15.1.2, )",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
           "Microsoft.Extensions.Logging.Abstractions": "[11.0.1, )",
-          "RetroDeepInventory.Application": "[0.6.1-essai, )"
+          "RetroDeepInventory.Application": "[0.6.3-essai, )"
         }
       },
       "retrodeepinventory.pdf": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
-          "RetroDeepInventory.Application": "[0.6.1-essai, )",
+          "RetroDeepInventory.Application": "[0.6.3-essai, )",
           "SkiaSharp": "[3.119.4, )",
           "SkiaSharp.NativeAssets.Linux": "[3.119.4, )"
+        }
+      },
+      "retrodeepinventory.presentation": {
+        "type": "Project",
+        "dependencies": {
+          "RetroDeepInventory.Application": "[0.6.3-essai, )"
         }
       },
       "Magick.NET-Q8-AnyCPU": {

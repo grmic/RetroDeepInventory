@@ -11,13 +11,9 @@
   <Grid RowDefinitions="Auto,*" RowSpacing="12">
     <StackPanel Spacing="8" IsEnabled="{Binding CanBrowse}">
       <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="12">
-        <TextBox Name="SearchBox" Width="230" Text="{Binding SearchText}" PlaceholderText="{l:Tr Hardware_Search}">
-          <TextBox.KeyBindings>
-            <KeyBinding Gesture="Enter" Command="{Binding SmartSearch.SearchCommand}" CommandParameter="{Binding SearchText}" />
-          </TextBox.KeyBindings>
-        </TextBox>
+        <vm:HardwareSearchView />
         <Button Name="SmartSearchButton" Grid.Column="1" Content="{l:Tr Search_WithAi}" ToolTip.Tip="{l:Tr Search_Example}"
-                Command="{Binding SmartSearch.SearchCommand}" CommandParameter="{Binding SearchText}" />
+                Command="{Binding SmartSearchCommand}" />
         <Button Name="CreateButton" Grid.Column="2" Content="{l:Tr Common_Add}" Command="{Binding CreateCommand}" Classes="accent" />
         <TextBlock Name="CountText" Grid.Column="3" Text="{Binding Count}" Opacity="0.7" VerticalAlignment="Center" />
         <CheckBox Name="ShowsSoldCheck" Grid.Column="4" IsChecked="{Binding ShowsSold}" Content="{l:Tr Hardware_ShowSold}" />
@@ -48,6 +44,8 @@
           <RadioButton Name="TableButton" IsChecked="{Binding ShowsTable}" Content="{l:Tr List_Table}" />
         </StackPanel>
       </Grid>
+      <TextBlock Name="QueryMessageText" Text="{Binding QueryMessage}" TextWrapping="Wrap"
+                 IsVisible="{Binding QueryMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       <search:SmartSearchView Name="SmartSearch" DataContext="{Binding SmartSearch}" />
     </StackPanel>
 

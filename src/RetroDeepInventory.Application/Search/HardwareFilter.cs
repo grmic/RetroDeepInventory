@@ -1,3 +1,4 @@
+using RetroDeepInventory.Application.Search.Queries;
 using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Application.Search;
@@ -41,6 +42,12 @@ public sealed record HardwareFilter
 
     /// <summary>Entretien à faire ce jour-là, ou en retard. Un objet vendu n'en demande plus.</summary>
     public DateOnly? UpkeepDueOn { get; init; }
+
+    /// <summary>Requête écrite par la personne. <see cref="Matches"/> ne la lit pas : elle demande aussi la liste des états.</summary>
+    public CollectionQuery? Query { get; init; }
+
+    /// <summary>Chercher une vente montre les objets vendus, cachés sinon.</summary>
+    public bool IncludesSold => IsSold == true || Query is { IsAboutSale: true };
 
     public bool Matches(HardwareItem item)
     {

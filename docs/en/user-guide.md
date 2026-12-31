@@ -75,6 +75,36 @@ To go faster, open the first record and click "Duplicate": a new record opens, a
 - **Sold items**: they are hidden. Tick "Also show sold items" to see them.
 - **By sentence**: once an AI is chosen, type for example "my Commodores from before 1985 that work but have no box", then click "Search with AI". The criteria it understood are shown, and a click removes any of them. Results always come from your collection. A synonym that is not in your lists, such as "screen" for "Monitor", is not recognised.
 
+### Write a query
+
+A search that starts with "?" is a query. It is exact and does not use the AI. For example, MSX machines without an estimated price:
+
+```
+? machine:MSX and not estimate
+```
+
+As you type, a list suggests the fields, then the values in your collection. The arrows choose, Tab or Enter writes, Esc closes. The "?" button in the search box shows examples to try and every field. In the browser it is called "Query help", and there are no suggestions while you type.
+
+| Writing | Meaning | Example |
+| --- | --- | --- |
+| `field:value` | contains this text, or equals this number, date or choice | `manufacturer:texas` |
+| `field=value`, `field!=value` | is exactly, is not (an empty field counts as different) | `machine=MSX` |
+| `<` `>` `<=` `>=` | compares a number, a date or the rarity | `year<1985`, `rarity>=rare` |
+| `field` | is filled in, or is "yes" | `box`, `fault` |
+| `not field` | is empty, or is not "yes" | `not photo` |
+| `and`, `or`, `( )` | combines. With no word, it means "and". "and" comes before "or" | `box and (machine:MSX or machine:Atari)` |
+| `sort:field+`, `sort:field-` | sorts upwards or downwards, at the end of the query. Records without a value come last | `machine:MSX sort:year-` |
+| `\| words` | also looks for words in the whole record | `? machine:MSX \| konami` |
+
+- Put a value of several words in quotation marks: `manufacturer:"Texas Instruments"`.
+- Capitals and accents do not matter.
+- Write a date as `1985`, `1985-06`, `1985-06-24` or `24.6.1985`.
+- "machine" also finds the platform of a program and compatible machines.
+- "estimate" compares the minimum and the maximum of the latest estimate: either is enough. Currencies are not converted.
+- "fault" only counts faults that are not repaired yet.
+- A sale field, such as `sold`, also shows sold items.
+- **Language**: the words follow the language of the interface. English is always accepted. In the browser, a bookmark is shown in the language of the person who opens it.
+
 ## Follow the life of an item
 
 - **Fault**: "Describe a fault" keeps the date, the problem, what you already tried and the solution. Tick "Repaired" when it is fixed.

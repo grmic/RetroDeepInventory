@@ -1,5 +1,6 @@
 using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Search;
+using RetroDeepInventory.Application.Search.Queries;
 using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Application.Hardware;
@@ -80,6 +81,9 @@ public interface IHardwareService
 
     Task<IReadOnlyList<HardwareSummary>> FindAsync(
         HardwareKind kind, HardwareFilter filter, CancellationToken cancellationToken = default);
+
+    /// <summary>Valeurs d'un champ présentes dans la collection, pour les proposer pendant l'écriture d'une requête.</summary>
+    Task<IReadOnlyList<string>> ListValuesAsync(HardwareKind kind, QueryField field, CancellationToken cancellationToken = default);
 
     Task<HardwareDraft?> GetAsync(Guid id, CancellationToken cancellationToken = default);
 

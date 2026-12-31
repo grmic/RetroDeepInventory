@@ -357,6 +357,52 @@ public sealed class SiteTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_query_works_in_each_language_and_in_an_export()
+    {
+        await _site.StartAsync();
+        await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "HB-75", Family = "MSX", Year = 1984, Location = "SECRET cave" });
+        await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "VG-8235", Family = "MSX", Year = 1986, PurchasePrice = 50, PurchaseCurrency = "CHF" });
+        await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "Amiga 500", Family = "Amiga", Year = 1987 });
+        using var owner = await _site.SignInAsync("Zem");
+        owner.Speak("fr");
+        async Task<string> AskAsync(Browser browser, string text) =>
+            (await browser.PostAsync("/machines", "/recherche", ("page", "/machines"), ("mots", text), ("avec", "ia"))).Headers.Location!.OriginalString;
+
+        var address = await AskAsync(owner, "? machine:MSX tri:année-");
+        Assert.Equal("/machines?requete=machine:MSX sort:year-", Uri.UnescapeDataString(address));
+        var page = await owner.ReadAsync(address);
+        Assert.Contains("value=\"? machine:MSX tri:année-\"", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("<strong>Amiga 500</strong>", page, StringComparison.Ordinal);
+        Assert.True(page.IndexOf("<strong>VG-8235", StringComparison.Ordinal) < page.IndexOf("<strong>HB-75", StringComparison.Ordinal));
+        using var english = await _site.SignInAsync("Zem");
+        english.Speak("en");
+        Assert.Contains("value=\"? machine:MSX sort:year-\"", await english.ReadAsync(address), StringComparison.Ordinal);
+
+        // Le fichier suit la requête et son ordre.
+        var file = await owner.ReadAsync(address.Replace("/machines", "/exporter/machines", StringComparison.Ordinal) + "&fichier=Csv");
+        Assert.DoesNotContain("Amiga", file, StringComparison.Ordinal);
+        Assert.True(file.IndexOf("VG-8235", StringComparison.Ordinal) < file.IndexOf("HB-75", StringComparison.Ordinal));
+
+        // Une requête refusée reste dans le champ, et ne montre ni n'exporte rien.
+        var refused = await AskAsync(owner, "? machin:<b>");
+        page = await owner.ReadAsync(refused);
+        Assert.Contains("« machin » n’est pas un champ", page, StringComparison.Ordinal);
+        Assert.Contains("? machin:<b>", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("<strong>", page, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.GetAsync("/exporter/machines?fichier=Csv&requete=machin")).StatusCode);
+        Assert.Contains("trop longue", await owner.ReadAsync(await AskAsync(owner, "?" + new string('a', 3000))), StringComparison.Ordinal);
+
+        // Un compte qui ne voit pas les données personnelles ne peut pas les deviner.
+        using var visitor = await _site.SignInAsync("Visiteur");
+        visitor.Speak("fr");
+        page = await visitor.ReadAsync(await AskAsync(visitor, "? emplacement:secret"));
+        Assert.Contains("données personnelles", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("<strong>", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("<code>emplacement", page, StringComparison.Ordinal);
+        Assert.Contains("<strong>HB-75", await visitor.ReadAsync(await AskAsync(visitor, "? machine:msx et année<1985")), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_personal_record_does_not_exist_for_a_visitor()
     {
         await _site.StartAsync();

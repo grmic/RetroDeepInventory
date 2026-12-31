@@ -1762,6 +1762,70 @@ public sealed class HardwarePageTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task User_writes_a_query_with_suggestions()
+    {
+        var (window, page) = await OpenAsync();
+        await AddAsync(page, editor => (editor.Name, editor.Family, editor.Manufacturer) = ("HB-75", "MSX", "Sony"));
+        await AddAsync(page, editor =>
+        {
+            (editor.Name, editor.Family, editor.Manufacturer) = ("VG-8235", "MSX", "Philips");
+            editor.AddEstimateCommand.Execute(null);
+            editor.Estimates[0].Low = 150;
+        });
+        await AddAsync(page, editor => (editor.Name, editor.Family, editor.Manufacturer) = ("Amiga 500", "Commodore", "Commodore"));
+        window.UpdateLayout();
+        var view = window.GetVisualDescendants().OfType<HardwareSearchView>().Single(shown => shown.IsEffectivelyVisible);
+        var box = view.GetVisualDescendants().OfType<TextBox>().Single(field => field.Name == "SearchBox");
+        var popup = view.FindControl<Avalonia.Controls.Primitives.Popup>("SuggestionPopup")!;
+        var list = view.FindControl<ListBox>("SuggestionList")!;
+        IEnumerable<string> Shown() => list.ItemsSource!.Cast<SuggestionRow>().Select(row => row.Text);
+        box.Focus();
+
+        window.KeyTextInput("? mac");
+        await WaitUntilAsync(() => popup.IsOpen && list.ItemCount == 1);
+        Assert.Contains("« mac »", page.QueryMessage, StringComparison.Ordinal);
+        window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
+        Assert.Equal("? machine", box.Text);
+        window.KeyTextInput(":");
+        await WaitUntilAsync(() => popup.IsOpen && Shown().SequenceEqual(["Commodore", "MSX"]));
+        Screenshot.Save(window, "requete-propositions.png");
+        window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
+        window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
+        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        Assert.Equal("? machine:MSX", box.Text);
+        await WaitUntilAsync(() => page.Items.Count == 2 && page.QueryMessage is null);
+
+        // Une requête incomplète garde la liste, et Entrée n'interroge pas l'IA.
+        window.KeyTextInput(" and NOT");
+        await WaitUntilAsync(() => page.QueryMessage is not null);
+        Assert.Equal(2, page.Items.Count);
+        window.KeyTextInput(" Prixestimé");
+        await WaitUntilAsync(() => page.Items.Count == 1);
+        Assert.Equal("Sony HB-75", page.Items[0].Title);
+        Assert.False(page.SmartSearchCommand.CanExecute(null));
+        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        Assert.False(page.SmartSearch.NeedsModel);
+        window.UpdateLayout();
+        Screenshot.Save(window, "requete.png");
+
+        page.ShowsTable = true;
+        page.SearchText = "? tri:fabricant-";
+        await WaitUntilAsync(() => page.Table.Rows.Count == 3);
+        Assert.Equal(["HB-75", "VG-8235", "Amiga 500"], page.Table.Rows.Select(row => row.Cells[TableColumn.Name]));
+
+        var help = view.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "QueryHelpButton");
+        help.Flyout!.ShowAt(help);
+        window.UpdateLayout();
+        Screenshot.Save(window, "requete-aide.png");
+        help.Flyout.Hide();
+        page.TryQueryCommand.Execute(page.QueryExamples[0]);
+        await WaitUntilAsync(() => page.Table.Rows.Count == 1 && page.QueryMessage is null);
+
+        page.SearchText = "amiga";
+        await WaitUntilAsync(() => page.Table.Rows.Count == 1 && page.SmartSearchCommand.CanExecute(null));
+    }
+
+    [AvaloniaFact]
     public async Task User_searches_with_a_sentence_and_removes_a_filter()
     {
         var (window, page) = await OpenAsync();
