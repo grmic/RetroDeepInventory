@@ -240,6 +240,37 @@ public sealed class QueryTests : IAsyncLifetime
             Assert.NotNull(QueryField.All.Single(field => field.Id == id).Group));
     }
 
+    [Fact]
+    public async Task A_saved_query_is_shown_in_each_language_and_replaced_by_its_name()
+    {
+        var saved = _database.Get<ISavedQueries>();
+        Assert.Equal(SavedQueryOutcome.Added, await saved.SaveAsync(" Étagère ", Read("? emplacement:\"du haut\" tri:année- | amiga"), None));
+        Assert.Equal(SavedQueryOutcome.Added, await saved.SaveAsync("Konami", CollectionQuery.Read("? genre:jeu", HardwareKind.Software, QueryLabels.Words), None));
+        Assert.Equal(SavedQueryOutcome.InvalidName, await saved.SaveAsync(" ", Read("? photo"), None));
+        Assert.Equal(["location:\"du haut\" sort:year- | amiga", "genre:jeu"], (await saved.ListAsync(None)).OrderByDescending(entry => entry.Query).Select(entry => entry.Query));
+
+        var entries = await saved.ListAsync(None);
+        InLanguage("fr", () =>
+        {
+            var line = QueryLabels.LinesOf(entries, HardwareKind.Machine).Single(line => line.Name == "Étagère");
+            Assert.Equal("? emplacement:\"du haut\" tri:année- | amiga", line.Text);
+            Assert.True(line.IsUsable);
+        });
+        InLanguage("en", () => Assert.Equal(
+            "? location:\"du haut\" sort:year- | amiga", QueryLabels.LinesOf(entries, HardwareKind.Machine).Single(line => line.Name == "Étagère").Text));
+        Assert.False(QueryLabels.LinesOf(entries, HardwareKind.Machine).Single(line => line.Name == "Konami").IsUsable);
+
+        // Le nom et le texte peuvent citer un lieu ou une personne.
+        Assert.Empty(QueryLabels.LinesOf(entries, HardwareKind.Machine, seesPersonalData: false));
+        Assert.Single(QueryLabels.LinesOf(entries, HardwareKind.Software, seesPersonalData: false));
+
+        Assert.Equal(SavedQueryOutcome.Replaced, await saved.SaveAsync("éTAGÈRE", Read("? photo"), None));
+        entries = await saved.ListAsync(None);
+        Assert.Equal((2, "photo"), (entries.Count, entries.Single(entry => entry.Name == "Étagère").Query));
+        await saved.DeleteAsync(entries.Single(entry => entry.Name == "Étagère").Id, None);
+        Assert.Equal("Konami", Assert.Single(await saved.ListAsync(None)).Name);
+    }
+
     private static HardwareFilter Read(string query) => CollectionQuery.Read(query, HardwareKind.Machine, QueryLabels.Words);
 
     private async Task<IReadOnlyList<string>> FindAsync(string query, HardwareKind kind = HardwareKind.Machine)

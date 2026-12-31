@@ -6,8 +6,10 @@ using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Exchange;
 using RetroDeepInventory.Application.Hardware;
+using RetroDeepInventory.Application.Search.Queries;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
+using RetroDeepInventory.Presentation;
 
 namespace RetroDeepInventory.Data.Tests;
 
@@ -158,6 +160,20 @@ public sealed class ExportTests : IAsyncLifetime
         Assert.Single(reduced.Files);
         Assert.DoesNotContain("cache", reduced.Text, StringComparison.OrdinalIgnoreCase);
         Assert.All(["Modele-partage", "Fabricant-partage", "Commodore 64"], text => Assert.Contains(text, reduced.Text, StringComparison.Ordinal));
+    }
+
+    /// <summary>Une requête peut citer n'importe quelle donnée retirée ailleurs, comme un vendeur.</summary>
+    [Fact]
+    public async Task Saved_queries_leave_with_any_personal_data()
+    {
+        await _database.Get<ISavedQueries>().SaveAsync(
+            "requete-privee", CollectionQuery.Read("? vendeur:camille-requete", HardwareKind.Machine, QueryLabels.Words), None);
+        foreach (var group in Enum.GetValues<PersonalData>())
+        {
+            var export = await ExportAsync(candidate => candidate == group ? PersonalDataTreatment.Anonymize : PersonalDataTreatment.Keep);
+            Assert.Equal(group == PersonalData.Conversations, export.Text.Contains("requete-privee", StringComparison.Ordinal));
+            Assert.Equal(group == PersonalData.Conversations, export.Text.Contains("camille-requete", StringComparison.Ordinal));
+        }
     }
 
     [Fact]

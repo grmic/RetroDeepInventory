@@ -124,6 +124,25 @@ public sealed partial class HardwareSearchView : UserControl
         key.Handled = true;
     }
 
+    private void OnSavedQueriesOpened(object? sender, EventArgs opened) => (DataContext as HardwarePageViewModel)?.OpenSavedQueriesCommand.Execute(null);
+
+    private void OnSavedQueryClick(object? sender, RoutedEventArgs click)
+    {
+        if ((sender as Control)?.DataContext is SavedQueryLine line && DataContext is HardwarePageViewModel page)
+        {
+            SavedQueriesButton.Flyout?.Hide();
+            page.TryQueryCommand.Execute(line.Text);
+        }
+    }
+
+    private void OnDeleteQueryClick(object? sender, RoutedEventArgs click)
+    {
+        if ((sender as Control)?.DataContext is SavedQueryLine line)
+        {
+            (DataContext as HardwarePageViewModel)?.DeleteQueryCommand.Execute(line);
+        }
+    }
+
     private void OnExampleClick(object? sender, RoutedEventArgs click)
     {
         if ((sender as Control)?.DataContext is string example && DataContext is HardwarePageViewModel page)

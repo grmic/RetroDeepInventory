@@ -22,6 +22,7 @@ using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.Localization;
 using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.Pricing;
+using RetroDeepInventory.Application.Search.Queries;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Updates;
 using RetroDeepInventory.Application.Web;
@@ -1823,6 +1824,47 @@ public sealed class HardwarePageTests : IDisposable
 
         page.SearchText = "amiga";
         await WaitUntilAsync(() => page.Table.Rows.Count == 1 && page.SmartSearchCommand.CanExecute(null));
+    }
+
+    [AvaloniaFact]
+    public async Task User_keeps_a_query_and_finds_it_again()
+    {
+        var (window, page) = await OpenAsync();
+        await AddAsync(page, editor => (editor.Name, editor.Family) = ("HB-75", "MSX"));
+        await AddAsync(page, editor => (editor.Name, editor.Family) = ("Amiga 500", "Commodore"));
+        window.UpdateLayout();
+        var view = window.GetVisualDescendants().OfType<HardwareSearchView>().Single(shown => shown.IsEffectivelyVisible);
+        var star = view.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "SavedQueriesButton");
+        star.Flyout!.ShowAt(star);
+        Assert.True(page.HasNoSavedQuery);
+
+        page.QueryName = "Mes MSX";
+        Assert.False(page.SaveQueryCommand.CanExecute(null));
+        page.SearchText = "? machin";
+        await page.SaveQueryCommand.ExecuteAsync(null);
+        Assert.Contains("« machin »", page.SavedQueryMessage, StringComparison.Ordinal);
+        page.SearchText = "? machine:MSX and not estimate";
+        await page.SaveQueryCommand.ExecuteAsync(null);
+        Assert.Equal(("La requête « Mes MSX » est enregistrée.", null), (page.SavedQueryMessage, page.QueryName));
+
+        // Une requête d'une autre partie de la collection reste visible, avec la raison de son refus.
+        await _services.GetRequiredService<ISavedQueries>().SaveAsync(
+            "Livres incomplets", CollectionQuery.Read("? format:papier et pas complet", HardwareKind.Work, QueryLabels.Words), TestContext.Current.CancellationToken);
+        star.Flyout.Hide();
+        star.Flyout.ShowAt(star);
+        await WaitUntilAsync(() => page.SavedQueries.Count == 2);
+        Assert.Equal([false, true], page.SavedQueries.Select(line => line.IsUsable));
+        Assert.Contains("« format »", page.SavedQueries[0].Tip, StringComparison.Ordinal);
+        window.UpdateLayout();
+        Screenshot.Save(window, "requetes-favorites.png");
+
+        page.SearchText = null;
+        await WaitUntilAsync(() => page.Items.Count == 2);
+        page.TryQueryCommand.Execute(page.SavedQueries[1].Text);
+        Assert.Equal("? machine:MSX et pas prixestimé", page.SearchText);
+        await WaitUntilAsync(() => page.Items.Count == 1);
+        await page.DeleteQueryCommand.ExecuteAsync(page.SavedQueries[1]);
+        Assert.Equal("Livres incomplets", Assert.Single(page.SavedQueries).Name);
     }
 
     [AvaloniaFact]

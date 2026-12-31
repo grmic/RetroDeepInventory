@@ -1,54 +1,96 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l="using:RetroDeepInventory.UI.Localization"
+             xmlns:d="using:RetroDeepInventory.Domain"
              xmlns:p="using:RetroDeepInventory.Presentation"
              xmlns:q="using:RetroDeepInventory.Application.Search.Queries"
              xmlns:vm="using:RetroDeepInventory.UI.Hardware"
              x:Class="RetroDeepInventory.UI.Hardware.HardwareSearchView"
              x:DataType="vm:HardwarePageViewModel">
   <Panel>
-    <TextBox Name="SearchBox" Width="280" Text="{Binding SearchText}" PlaceholderText="{l:Tr Hardware_Search}">
+    <TextBox Name="SearchBox" Width="310" Text="{Binding SearchText}" PlaceholderText="{l:Tr Hardware_Search}">
       <TextBox.KeyBindings>
         <KeyBinding Gesture="Enter" Command="{Binding SmartSearchCommand}" />
       </TextBox.KeyBindings>
       <TextBox.InnerRightContent>
-        <Button Name="QueryHelpButton" Content="{x:Static q:CollectionQuery.Prefix}" Background="Transparent" BorderThickness="0" VerticalAlignment="Stretch"
-                ToolTip.Tip="{l:Tr Query_Help}" AutomationProperties.Name="{l:Tr Query_Help}">
-          <Button.Flyout>
-            <Flyout Placement="BottomEdgeAlignedLeft">
-              <ScrollViewer MaxHeight="520" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Name="QueryHelp" Spacing="12" Width="400" Margin="0,0,16,0">
-                  <TextBlock Text="{l:Tr Query_HelpIntro}" TextWrapping="Wrap" />
-                  <ItemsControl ItemsSource="{Binding QueryExamples}">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="x:String">
-                        <Button Margin="0,0,0,4" Click="OnExampleClick">
-                          <TextBlock Text="{Binding}" TextWrapping="Wrap" FontFamily="Menlo,Consolas,monospace" />
-                        </Button>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                  <TextBlock Text="{x:Static p:QueryLabels.Signs}" TextWrapping="Wrap" LineSpacing="4" />
-                  <TextBlock Text="{l:Tr Query_HelpFields}" FontWeight="SemiBold" />
-                  <ItemsControl ItemsSource="{Binding QueryFields}">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="p:QueryFieldHelp">
-                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,0,0,6">
-                          <TextBlock Text="{Binding Words}" TextWrapping="Wrap" FontFamily="Menlo,Consolas,monospace" />
-                          <StackPanel Grid.Column="1">
-                            <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding Values}" TextWrapping="Wrap" Opacity="0.7"
-                                       IsVisible="{Binding Values, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                          </StackPanel>
-                        </Grid>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
+        <StackPanel Orientation="Horizontal">
+          <Button Name="SavedQueriesButton" Content="{x:Static p:QueryLabels.Star}" Background="Transparent" BorderThickness="0" VerticalAlignment="Stretch"
+                  ToolTip.Tip="{l:Tr Query_Saved}" AutomationProperties.Name="{l:Tr Query_Saved}">
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedLeft" Opened="OnSavedQueriesOpened">
+                <StackPanel Name="SavedQueriesPanel" Spacing="12" Width="360">
+                  <TextBlock Text="{l:Tr Query_Saved}" FontWeight="SemiBold" />
+                  <TextBlock Text="{l:Tr Query_SavedHint}" TextWrapping="Wrap" Opacity="0.7" IsVisible="{Binding !HasNoSavedQuery}" />
+                  <TextBlock Text="{l:Tr Query_SavedEmpty}" TextWrapping="Wrap" IsVisible="{Binding HasNoSavedQuery}" />
+                  <ScrollViewer MaxHeight="320" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !HasNoSavedQuery}">
+                    <ItemsControl ItemsSource="{Binding SavedQueries}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="p:SavedQueryLine">
+                          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" Margin="0,0,16,4">
+                            <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" IsEnabled="{Binding IsUsable}"
+                                    ToolTip.Tip="{Binding Tip}" ToolTip.ShowOnDisabled="True" Click="OnSavedQueryClick">
+                              <StackPanel>
+                                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" FontFamily="Menlo,Consolas,monospace" FontSize="12" Opacity="0.7" />
+                              </StackPanel>
+                            </Button>
+                            <Button Grid.Column="1" VerticalAlignment="Stretch" VerticalContentAlignment="Center" ToolTip.Tip="{Binding DeleteLabel}" AutomationProperties.Name="{Binding DeleteLabel}"
+                                    Content="{l:Tr Common_Delete}" Click="OnDeleteQueryClick" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                  <TextBox Name="QueryNameBox" Text="{Binding QueryName}" PlaceholderText="{l:Tr Query_SavedName}" MaxLength="{x:Static d:ReferenceEntry.MaxNameLength}">
+                    <TextBox.KeyBindings>
+                      <KeyBinding Gesture="Enter" Command="{Binding SaveQueryCommand}" />
+                    </TextBox.KeyBindings>
+                  </TextBox>
+                  <Button Name="SaveQueryButton" Content="{l:Tr Query_SaveShown}" Command="{Binding SaveQueryCommand}" Classes="accent" />
+                  <TextBlock Text="{Binding SavedQueryMessage}" TextWrapping="Wrap"
+                             IsVisible="{Binding SavedQueryMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 </StackPanel>
-              </ScrollViewer>
-            </Flyout>
-          </Button.Flyout>
-        </Button>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+          <Button Name="QueryHelpButton" Content="{x:Static q:CollectionQuery.Prefix}" Background="Transparent" BorderThickness="0" VerticalAlignment="Stretch"
+                  ToolTip.Tip="{l:Tr Query_Help}" AutomationProperties.Name="{l:Tr Query_Help}">
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedLeft">
+                <ScrollViewer MaxHeight="520" HorizontalScrollBarVisibility="Disabled">
+                  <StackPanel Name="QueryHelp" Spacing="12" Width="400" Margin="0,0,16,0">
+                    <TextBlock Text="{l:Tr Query_HelpIntro}" TextWrapping="Wrap" />
+                    <ItemsControl ItemsSource="{Binding QueryExamples}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                          <Button Margin="0,0,0,4" Click="OnExampleClick">
+                            <TextBlock Text="{Binding}" TextWrapping="Wrap" FontFamily="Menlo,Consolas,monospace" />
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{x:Static p:QueryLabels.Signs}" TextWrapping="Wrap" LineSpacing="4" />
+                    <TextBlock Text="{l:Tr Query_HelpFields}" FontWeight="SemiBold" />
+                    <ItemsControl ItemsSource="{Binding QueryFields}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="p:QueryFieldHelp">
+                          <Grid ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,0,0,6">
+                            <TextBlock Text="{Binding Words}" TextWrapping="Wrap" FontFamily="Menlo,Consolas,monospace" />
+                            <StackPanel Grid.Column="1">
+                              <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                              <TextBlock Text="{Binding Values}" TextWrapping="Wrap" Opacity="0.7"
+                                         IsVisible="{Binding Values, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            </StackPanel>
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </ScrollViewer>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+        </StackPanel>
       </TextBox.InnerRightContent>
     </TextBox>
     <Popup Name="SuggestionPopup" PlacementTarget="{Binding #SearchBox}" Placement="BottomEdgeAlignedLeft">

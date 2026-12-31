@@ -24,6 +24,13 @@ internal sealed class SqliteSnapshot(IDbContextFactory<InventoryDbContext> conte
             new DbContextOptionsBuilder<InventoryDbContext>().UseSqlite(connection.ToString()).Options);
         await copy.Database.OpenConnectionAsync(cancellationToken);
         var excluded = options.For(PersonalData.Records) == PersonalDataTreatment.Exclude ? await RemovePersonalRecordsAsync(copy, cancellationToken) : 0;
+
+        // Une requête peut citer n'importe quel champ : « vendeur:Dupont » trahirait un nom retiré ailleurs.
+        if (Enum.GetValues<PersonalData>().Any(group => group != PersonalData.Conversations && options.For(group) != PersonalDataTreatment.Keep))
+        {
+            await copy.SavedQueries.ExecuteDeleteAsync(cancellationToken);
+        }
+
         await FilterAsync(copy, options, cancellationToken);
 
         // Sans cette reconstruction, les valeurs effacées resteraient lisibles dans les pages libres du fichier.

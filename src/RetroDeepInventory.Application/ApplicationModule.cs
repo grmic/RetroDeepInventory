@@ -10,6 +10,7 @@ using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.Overview;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Search;
+using RetroDeepInventory.Application.Search.Queries;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Web;
 using RetroDeepInventory.Domain;
@@ -43,6 +44,7 @@ public static class ApplicationModule
         .AddSingleton<TemporaryChats>()
         .AddSingleton<IChatService, ChatService>()
         .AddSingleton<INaturalSearch, NaturalSearch>()
+        .AddSingleton<ISavedQueries, SavedQueries>()
         .AddSingleton<ICollectionImport, CollectionImport>()
         .AddSingleton<ICollectionManager, CollectionManager>()
         .AddSingleton<IAutomaticBackup, AutomaticBackup>()

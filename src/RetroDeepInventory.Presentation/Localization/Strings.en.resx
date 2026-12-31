@@ -3220,4 +3220,34 @@ After “ | ”, write words to look for in the whole record.</value>
   <data name="Query_InvalidSort" xml:space="preserve">
     <value>Write the sort at the end, outside brackets: “{0}:{1}-”. Three sorts at most.</value>
   </data>
+  <data name="Query_Saved" xml:space="preserve">
+    <value>My queries</value>
+  </data>
+  <data name="Query_SavedHint" xml:space="preserve">
+    <value>Keep the queries you often use here. They work in every part of the collection.</value>
+  </data>
+  <data name="Query_SavedEmpty" xml:space="preserve">
+    <value>No saved query. Write a query that starts with “?”, then give it a name.</value>
+  </data>
+  <data name="Query_SavedName" xml:space="preserve">
+    <value>Query name</value>
+  </data>
+  <data name="Query_SaveShown" xml:space="preserve">
+    <value>Save the shown query</value>
+  </data>
+  <data name="Query_Added" xml:space="preserve">
+    <value>The query “{0}” is saved.</value>
+  </data>
+  <data name="Query_Replaced" xml:space="preserve">
+    <value>The query “{0}” already existed. It is replaced.</value>
+  </data>
+  <data name="Query_Delete" xml:space="preserve">
+    <value>Delete the query “{0}”</value>
+  </data>
+  <data name="Query_Deleted" xml:space="preserve">
+    <value>The query “{0}” is deleted.</value>
+  </data>
+  <data name="Audit_EntryChanged" xml:space="preserve">
+    <value>Choice changed</value>
+  </data>
 </root>

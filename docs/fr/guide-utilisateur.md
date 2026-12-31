@@ -105,6 +105,20 @@ Pendant la saisie, une liste propose les champs, puis les valeurs de ta collecti
 - Un champ de vente, comme `vendu`, montre aussi les objets vendus.
 - **Langue** : les mots suivent la langue de l'interface. L'anglais est toujours accepté : `? machine:MSX and not estimate` marche aussi en français. Dans le navigateur, un favori s'affiche dans la langue de la personne qui l'ouvre.
 
+### Garder une requête
+
+Le bouton « ★ » du champ de recherche ouvre « Mes requêtes » :
+
+1. Écris ta requête, puis clique sur « ★ ».
+2. Donne-lui un nom et clique sur « Enregistrer la requête affichée ».
+3. Pour la relancer, clique sur « ★ », puis sur son nom.
+
+- Un nom déjà utilisé remplace l'ancienne requête.
+- La liste est la même pour les machines, les périphériques, les logiciels et les ouvrages. Une requête qui ne convient pas à la page ouverte est grisée, et son info-bulle dit pourquoi.
+- Les requêtes sont gardées dans ta collection, donc aussi dans ses sauvegardes. Elles changent de langue avec l'interface.
+- L'export de la base les retire dès que tu retires ou rends anonymes des données personnelles, car une requête peut citer un nom ou un lieu. Seules les conversations avec l'IA ne comptent pas.
+- **Dans le navigateur** : « Mes requêtes » est au-dessus de la liste. Il faut le droit de modifier les fiches pour en ajouter ou en supprimer. Un compte qui ne voit pas les données personnelles ne voit pas les requêtes qui en citent, ni celles avec des mots libres après « | ».
+
 ## Suivre la vie d'un objet
 
 - **Panne** : « Décrire une panne » garde la date, le problème, les essais déjà faits et la solution. Coche « Réparée » quand c'est réglé.

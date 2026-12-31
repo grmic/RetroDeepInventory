@@ -210,6 +210,7 @@ internal static class Site
         }).RequireAuthorization(nameof(AccountRights.Delete));
         ExportPages.Map(site);
         LabelPages.Map(site);
+        SavedQueryPages.Map(site);
         AiPages.Map(site);
         site.MapRazorComponents<App>();
     }

@@ -13,6 +13,7 @@ using RetroDeepInventory.Application.Lookup;
 using RetroDeepInventory.Application.Overview;
 using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Search;
+using RetroDeepInventory.Application.Search.Queries;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Application.Updates;
 using RetroDeepInventory.Application.Web;
@@ -57,6 +58,7 @@ public sealed partial class MainViewModel(
     IAiLookup ai,
     IChatService chat,
     INaturalSearch search,
+    ISavedQueries savedQueries,
     ModelLibrary library,
     WebSearchKey searchKey,
     AppSettings settings,
@@ -128,6 +130,7 @@ public sealed partial class MainViewModel(
         new FillViewModel(kind, finder, settings, platform, logger) { OpenAiSettings = ShowAiSettings },
         new ChatViewModel(chat, settings, platform, logger) { OpenAiSettings = ShowAiSettings },
         new SmartSearchViewModel(kind, search, settings, logger) { OpenAiSettings = ShowAiSettings },
+        savedQueries,
         platform,
         logger)
     {

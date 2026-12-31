@@ -323,6 +323,15 @@ internal sealed class NoSearch : INaturalSearch
         HardwareKind kind, string sentence, AiServer server, bool usesPersonalData, CancellationToken cancellationToken) => throw new NotSupportedException();
 }
 
+internal sealed class NoSavedQueries : ISavedQueries
+{
+    public Task<IReadOnlyList<SavedQuery>> ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<SavedQuery>>([]);
+
+    public Task<SavedQueryOutcome> SaveAsync(string name, HardwareFilter filter, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task DeleteAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
+}
+
 internal sealed class FakeModelFiles : IModelFiles
 {
     public Exception? Failure { get; set; }

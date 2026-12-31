@@ -188,6 +188,7 @@ public class MainWindowTests
             new FakeAi(),
             new NoChat(),
             new NoSearch(),
+            new NoSavedQueries(),
             new ModelLibrary(new FakeModelFiles(), new NoModelSource(), new AppSettings(new FakePreferences())),
             new WebSearchKey(new FakeSearch(), _settings),
             _settings,
