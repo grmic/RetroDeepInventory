@@ -1242,6 +1242,36 @@
   <data name="Fill_Uncertain" xml:space="preserve">
     <value>The AI does not know this item well and answered from memory: these values may be wrong. Tick only the ones you have checked.</value>
   </data>
+  <data name="Ai_Photo" xml:space="preserve">
+    <value>Photos</value>
+  </data>
+  <data name="Ai_SendsPhoto" xml:space="preserve">
+    <value>Send the photo to the AI to fill in a record</value>
+  </data>
+  <data name="Ai_PhotoNote" xml:space="preserve">
+    <value>The chosen model reads what is written on the box or the label: it must be able to read images (“Vision” in LM Studio and Ollama). The built-in AI cannot do this yet. The photo is sent at a reduced size, without the place or the camera, and only to the chosen AI server, never to Wikipedia or Tavily. What the AI reads on it is not sent to them either.</value>
+  </data>
+  <data name="Fill_Photo" xml:space="preserve">
+    <value>Photo read by the AI</value>
+  </data>
+  <data name="Fill_NoPhoto" xml:space="preserve">
+    <value>No photo</value>
+  </data>
+  <data name="Fill_PhotoRead" xml:space="preserve">
+    <value>The AI also read the photo.</value>
+  </data>
+  <data name="Fill_PhotoEmpty" xml:space="preserve">
+    <value>The AI found nothing useful on the photo.</value>
+  </data>
+  <data name="Fill_PhotoUnsupported" xml:space="preserve">
+    <value>The chosen model cannot read images: the photo was not used.</value>
+  </data>
+  <data name="Fill_PhotoFailed" xml:space="preserve">
+    <value>The photo could not be read.</value>
+  </data>
+  <data name="Fill_FromPhoto" xml:space="preserve">
+    <value>It does not know this item well enough to add anything from memory. Check the values before you accept them.</value>
+  </data>
   <data name="Fill_FromArticle" xml:space="preserve">
     <value>The AI read the Wikipedia article. Check the values before accepting them.</value>
   </data>

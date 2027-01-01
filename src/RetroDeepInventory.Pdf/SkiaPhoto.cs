@@ -10,6 +10,18 @@ internal sealed class SkiaPhoto : IPhotoResizer
     public ResizedPhoto? ToJpeg(string path, int maxSide)
     {
         using var image = Load(path, maxSide);
+        return Encode(image);
+    }
+
+    public ResizedPhoto? ToJpeg(Stream content, int maxSide)
+    {
+        using var data = SKData.Create(content);
+        using var image = Load(data, maxSide);
+        return Encode(image);
+    }
+
+    private static ResizedPhoto? Encode(SKImage? image)
+    {
         using var content = image?.Encode(SKEncodedImageFormat.Jpeg, Quality);
         return content is null ? null : new ResizedPhoto(content.ToArray(), image!.Width, image.Height);
     }
@@ -18,6 +30,11 @@ internal sealed class SkiaPhoto : IPhotoResizer
     public static SKImage? Load(string path, int maxSide)
     {
         using var data = SKData.Create(path);
+        return Load(data, maxSide);
+    }
+
+    private static SKImage? Load(SKData? data, int maxSide)
+    {
         using var codec = data is null ? null : SKCodec.Create(data);
         using var source = codec is null ? null : Decode(codec, maxSide);
         if (source is null)

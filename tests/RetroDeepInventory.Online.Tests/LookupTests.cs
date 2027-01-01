@@ -310,6 +310,44 @@ public class LookupTests
         Assert.Equal(isUnknown ? null : "1999", sheet.Facts.GetValueOrDefault(FactField.Year));
     }
 
+    [Theory]
+    [InlineData("vlm", null, true)]
+    [InlineData("llm", null, false)]
+    [InlineData(null, "vision", true)]
+    [InlineData(null, "tools", false)]
+    [InlineData(null, null, true)]
+    public async Task A_photo_goes_only_to_a_model_that_sees(string? lmStudioType, string? ollamaCapability, bool isSent)
+    {
+        using var handler = new Handler(request => request.RequestUri!.AbsolutePath switch
+        {
+            "/api/v0/models" when lmStudioType is not null => $$"""{"data":[{"id":"autre","type":"llm"},{"id":"qwen","type":"{{lmStudioType}}"}]}""",
+            "/api/show" when ollamaCapability is not null => $$"""{"capabilities":["completion","{{ollamaCapability}}"]}""",
+            "/v1/chat/completions" => Chat("""{"textes":"SIERRA, 1999","Manufacturer":"Sierra","Year":"1999"}"""),
+            _ => """{"error":"Unexpected endpoint"}""",
+        });
+        using var services = Create(handler);
+
+        var seen = await services.GetRequiredService<IAiLookup>().ReadPhotoAsync(
+            Server, new FactQuery(HardwareKind.Software, "Opposing Force", "Secret") { Known = new Dictionary<FactField, string> { [FactField.Year] = "2001" } },
+            new byte[] { 1, 2, 3 }, None);
+
+        var chats = handler.Requests.Where(request => request.Address.AbsolutePath.EndsWith("completions", StringComparison.Ordinal)).ToList();
+        if (!isSent)
+        {
+            Assert.Null(seen);
+            Assert.Empty(chats);
+            return;
+        }
+
+        Assert.Equal(new Dictionary<FactField, string> { [FactField.Manufacturer] = "Sierra", [FactField.Year] = "1999" }, seen!.Facts);
+        var content = JsonNode.Parse(Assert.Single(chats).Body!)!["messages"]![1]!["content"]!;
+        Assert.Equal("data:image/jpeg;base64,AQID", (string?)content[1]!["image_url"]!["url"]);
+
+        // Une valeur déjà saisie reviendrait comme si elle était écrite sur la photo.
+        Assert.DoesNotContain("2001", (string?)content[0]!["text"], StringComparison.Ordinal);
+        Assert.DoesNotContain("Secret", (string?)content[0]!["text"], StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task A_chat_answer_arrives_in_pieces()
     {

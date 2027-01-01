@@ -42,6 +42,7 @@ public static class ApplicationModule
         .AddSingleton<ModelLibrary>()
         .AddSingleton<WebSearchKey>()
         .AddSingleton<FactFinder>()
+        .AddSingleton<PhotoPreparer>()
         .AddSingleton<TemporaryChats>()
         .AddSingleton<IChatService, ChatService>()
         .AddSingleton<INaturalSearch, NaturalSearch>()

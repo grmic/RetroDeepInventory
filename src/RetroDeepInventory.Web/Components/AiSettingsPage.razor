@@ -52,6 +52,13 @@
     </div>
   }
 </form>
+<form class="card" method="post" @formname="photo" @onsubmit="ChangePhoto">
+  <AntiforgeryToken />
+  <h2>@Texts.Get("Ai_Photo")</h2>
+  <label class="check"><input type="checkbox" name="photo" value="oui" checked="@Settings.SendsPhoto" />@Texts.Get("Ai_SendsPhoto")</label>
+  <p class="note">@Texts.Get("Ai_PhotoNote")</p>
+  <button class="main">@Texts.Get("Common_Save")</button>
+</form>
 <form class="card" method="post" @formname="recherche" @onsubmit="ChangeSearchKeyAsync">
   <AntiforgeryToken />
   <h2>@Texts.Get("WebSearch_Title")</h2>
@@ -133,6 +140,12 @@
       Settings.AiModel = model;
       _message = Texts.Get("Web_SettingsSaved");
     }
+  }
+
+  private void ChangePhoto()
+  {
+    Settings.SendsPhoto = Context.Request.Form["photo"] == "oui";
+    _message = Texts.Get("Web_SettingsSaved");
   }
 
   private async Task ChangeSearchKeyAsync()

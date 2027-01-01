@@ -1242,6 +1242,36 @@
   <data name="Fill_Uncertain" xml:space="preserve">
     <value>L’IA connaît mal cet objet et a répondu de mémoire : ces valeurs sont peut-être fausses. Coche seulement celles que tu as vérifiées.</value>
   </data>
+  <data name="Ai_Photo" xml:space="preserve">
+    <value>Photos</value>
+  </data>
+  <data name="Ai_SendsPhoto" xml:space="preserve">
+    <value>Envoyer la photo à l’IA pour remplir une fiche</value>
+  </data>
+  <data name="Ai_PhotoNote" xml:space="preserve">
+    <value>Le modèle choisi lit ce qui est écrit sur la boîte ou l’étiquette : il doit savoir lire les images (« Vision » dans LM Studio et Ollama). L’IA intégrée ne le peut pas encore. La photo part réduite, sans le lieu ni l’appareil de prise de vue, et seulement vers le serveur d’IA choisi, jamais vers Wikipédia ni Tavily. Ce que l’IA y lit ne leur est pas envoyé non plus.</value>
+  </data>
+  <data name="Fill_Photo" xml:space="preserve">
+    <value>Photo lue par l’IA</value>
+  </data>
+  <data name="Fill_NoPhoto" xml:space="preserve">
+    <value>Aucune photo</value>
+  </data>
+  <data name="Fill_PhotoRead" xml:space="preserve">
+    <value>L’IA a aussi lu la photo.</value>
+  </data>
+  <data name="Fill_PhotoEmpty" xml:space="preserve">
+    <value>L’IA n’a rien lu d’utile sur la photo.</value>
+  </data>
+  <data name="Fill_PhotoUnsupported" xml:space="preserve">
+    <value>Le modèle choisi ne lit pas les images : la photo n’a pas servi.</value>
+  </data>
+  <data name="Fill_PhotoFailed" xml:space="preserve">
+    <value>La photo n’a pas pu être lue.</value>
+  </data>
+  <data name="Fill_FromPhoto" xml:space="preserve">
+    <value>Elle ne connaît pas assez cet objet pour compléter de mémoire. Vérifie les valeurs avant de les accepter.</value>
+  </data>
   <data name="Fill_FromArticle" xml:space="preserve">
     <value>L’IA a lu l’article de Wikipédia. Vérifie les valeurs avant de les accepter.</value>
   </data>

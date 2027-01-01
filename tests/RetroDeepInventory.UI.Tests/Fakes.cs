@@ -264,6 +264,24 @@ internal sealed class FakeAi : IAiLookup
         Known = query.Known;
         return Answer.Task.WaitAsync(cancellationToken);
     }
+
+    /// <summary>Ce que l'IA lit sur une photo, ou <see langword="null"/> si elle ne voit pas.</summary>
+    public FactSheet? Seen { get; set; }
+
+    public List<byte[]> Photos { get; } = [];
+
+    public Task<FactSheet?> ReadPhotoAsync(AiServer server, FactQuery query, ReadOnlyMemory<byte> photo, CancellationToken cancellationToken)
+    {
+        Photos.Add(photo.ToArray());
+        return Task.FromResult(Seen);
+    }
+}
+
+internal sealed class NoPhotoResizer : IPhotoResizer
+{
+    public ResizedPhoto? ToJpeg(string path, int maxSide) => null;
+
+    public ResizedPhoto? ToJpeg(Stream content, int maxSide) => null;
 }
 
 internal sealed class FakeChat : IAiChat

@@ -23,6 +23,11 @@
       </HeaderedContentControl>
       <TextBlock Name="AiMessage" Text="{Binding Message}" TextWrapping="Wrap"
                  IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <StackPanel Margin="0,24,0,0">
+        <TextBlock Classes="section" Text="{l:Tr Ai_Photo}" />
+        <CheckBox Name="PhotoCheck" IsChecked="{Binding SendsPhoto}" Content="{l:Tr Ai_SendsPhoto}" />
+        <TextBlock Classes="note" Text="{l:Tr Ai_PhotoNote}" />
+      </StackPanel>
       <StackPanel DataContext="{Binding WebSearch}" x:DataType="vm:WebSearchViewModel" Margin="0,24,0,0">
         <TextBlock Classes="section" Text="{l:Tr WebSearch_Title}" />
         <TextBlock Classes="note" Text="{l:Tr WebSearch_Hint}" />

@@ -1,5 +1,6 @@
 using System.Net;
 using RetroDeepInventory.Application.Accounts;
+using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Hardware;
 using RetroDeepInventory.Application.Lookup;
@@ -7,6 +8,7 @@ using RetroDeepInventory.Application.ReferenceLists;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Domain;
 using RetroDeepInventory.Domain.Hardware;
+using SkiaSharp;
 
 namespace RetroDeepInventory.Web.Tests;
 
@@ -122,6 +124,47 @@ public sealed class AiTests : IAsyncLifetime
         Assert.Contains("Z80", known, StringComparison.Ordinal);
         Assert.DoesNotContain("128 Ko", known, StringComparison.Ordinal);
         Assert.Contains(_site.Ai.Received, text => text.Contains("Mémoire : 64 Ko", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task The_photo_is_sent_only_when_allowed_and_without_its_hidden_data()
+    {
+        var photos = new List<AttachmentDraft> { Photo("face.png", 1, isMain: true), Photo("dos.png", 2, isMain: false) };
+        var id = await AddAsync(new HardwareDraft { Kind = HardwareKind.Software, Name = "Opposing Force", Attachments = photos });
+        var saved = (await Hardware.GetAsync(id, None))!.Attachments;
+        _site.Ai.Fields["certitude"] = "inconnu";
+        _site.Ai.Fields["Year"] = "1999";
+        using var browser = await _site.SignInAsync("Zem");
+        var edit = $"/fiche/{id}/modifier";
+
+        await browser.FollowAsync(await browser.SubmitAsync(edit, null, ("remplir", "ia")));
+        Assert.Empty(_site.Ai.Photos);
+
+        await browser.PostAsync("/configuration/ia", "/configuration/ia", ("_handler", "photo"), ("photo", "oui"));
+        Assert.True(_site.Get<AppSettings>().SendsPhoto);
+        Assert.Contains("dos.png", await browser.ReadAsync(edit), StringComparison.Ordinal);
+        var (_, page) = await browser.FollowAsync(await browser.SubmitAsync(edit, null, ("remplir", "ia")));
+        Assert.Contains("L’IA a aussi lu la photo", page, StringComparison.Ordinal);
+        Assert.Contains("1999", page, StringComparison.Ordinal);
+        await browser.FollowAsync(await browser.SubmitAsync(edit, null, ("remplir", "ia"), ("photo-ia", saved.Single(photo => !photo.IsMain).Id.ToString())));
+        await browser.FollowAsync(await browser.SubmitAsync(edit, null, ("remplir", "ia"), ("photo-ia", "aucune")));
+        Assert.Equal([1, 2], _site.Ai.Photos.Select(photo => SKBitmap.Decode(photo).Width));
+        Assert.All(_site.Ai.Photos, photo => Assert.Equal([0xFF, 0xD8], photo[..2]));
+
+        _site.Ai.Sees = false;
+        var (_, blind) = await browser.FollowAsync(await browser.SubmitAsync(edit, null, ("remplir", "ia")));
+        Assert.Contains("ne lit pas les images", blind, StringComparison.Ordinal);
+        Assert.Equal(2, _site.Ai.Photos.Count);
+    }
+
+    private static AttachmentDraft Photo(string name, int width, bool isMain) => new(
+        Guid.CreateVersion7(), AttachmentKind.Photo, name, isMain, null, new AttachmentSource(name, () => Task.FromResult<Stream>(new MemoryStream(Picture(width)))));
+
+    private static byte[] Picture(int width)
+    {
+        using var image = new SKBitmap(width, 1);
+        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
     }
 
     [Fact]

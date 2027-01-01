@@ -56,6 +56,7 @@ public sealed partial class MainViewModel(
     ICollectionExport export,
     ICollectionImport import,
     FactFinder finder,
+    PhotoPreparer photos,
     IAiLookup ai,
     IChatService chat,
     INaturalSearch search,
@@ -128,7 +129,7 @@ public sealed partial class MainViewModel(
         conditions,
         tables,
         preferences,
-        new FillViewModel(kind, finder, settings, platform, logger) { OpenAiSettings = ShowAiSettings },
+        new FillViewModel(kind, finder, photos, settings, platform, logger) { OpenAiSettings = ShowAiSettings },
         new ChatViewModel(chat, settings, platform, logger) { OpenAiSettings = ShowAiSettings },
         new SmartSearchViewModel(kind, search, settings, logger) { OpenAiSettings = ShowAiSettings },
         savedQueries,
@@ -288,6 +289,7 @@ public sealed partial class MainViewModel(
         foreach (var page in Pages)
         {
             page.Chat.Refresh();
+            page.Fill.RefreshPhotos();
         }
 
         _ = RefreshAfterTabChangeAsync();

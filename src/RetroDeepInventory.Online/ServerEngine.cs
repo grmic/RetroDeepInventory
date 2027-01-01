@@ -26,6 +26,25 @@ internal sealed class ServerEngine(HttpClient client) : IAiEngine
                 .Order(StringComparer.OrdinalIgnoreCase).ToList());
     }
 
+    /// <summary>LM Studio et Ollama le disent chacun à leur façon, hors de l'API commune.</summary>
+    public async Task<bool?> CanSeeAsync(AiServer server, CancellationToken cancellationToken)
+    {
+        var root = server.Address.GetLeftPart(UriPartial.Authority);
+        return await AskAsync(
+                new HttpRequestMessage(HttpMethod.Get, new Uri($"{root}/api/v0/models")),
+                answer => answer.GetProperty("data").EnumerateArray()
+                    .Where(model => model.GetProperty("id").GetString() == server.Model)
+                    .Select(model => (bool?)(model.GetProperty("type").GetString() == "vlm"))
+                    .FirstOrDefault(),
+                cancellationToken)
+            ?? await AskAsync(
+                new HttpRequestMessage(HttpMethod.Post, new Uri($"{root}/api/show")) { Content = JsonContent.Create(new { model = server.Model }) },
+                answer => answer.TryGetProperty("capabilities", out var list)
+                    ? list.EnumerateArray().Any(capability => capability.GetString() == "vision")
+                    : null,
+                cancellationToken);
+    }
+
     public async Task<string> FillAsync(
         AiServer server, IReadOnlyList<ChatTurn> turns, IReadOnlyList<AiField> fields, int maxTokens, CancellationToken cancellationToken)
     {
@@ -102,6 +121,22 @@ internal sealed class ServerEngine(HttpClient client) : IAiEngine
         }
     }
 
+    /// <returns><see langword="null"/> si ce serveur ne connaît pas la question.</returns>
+    private async Task<bool?> AskAsync(HttpRequestMessage request, Func<JsonElement, bool?> read, CancellationToken cancellationToken)
+    {
+        using (request)
+        {
+            try
+            {
+                return AiAnswer.Read(await client.ReadAsync(request, cancellationToken), read);
+            }
+            catch (LookupException exception) when (exception.Problem != LookupProblem.Unreachable)
+            {
+                return null;
+            }
+        }
+    }
+
     private async Task<HttpResponseMessage> OpenAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         HttpResponseMessage response;
@@ -148,7 +183,15 @@ internal sealed class ServerEngine(HttpClient client) : IAiEngine
                 ChatTurnRole.User => "user",
                 _ => "assistant",
             },
-            ["content"] = turn.Text,
+            ["content"] = turn.Photo is { } photo
+                ? new JsonArray(
+                    new JsonObject { ["type"] = "text", ["text"] = turn.Text },
+                    new JsonObject
+                    {
+                        ["type"] = "image_url",
+                        ["image_url"] = new JsonObject { ["url"] = $"data:image/jpeg;base64,{Convert.ToBase64String(photo.Span)}" },
+                    })
+                : turn.Text,
         })]),
     };
 

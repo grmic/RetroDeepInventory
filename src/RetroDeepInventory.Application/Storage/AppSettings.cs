@@ -18,6 +18,7 @@ public sealed class AppSettings(IPreferences preferences, IAuditLog? audit = nul
     private const string ModelKey = "ia.modele";
     private const string ModelFolderKey = "ia.dossier";
     private const string GraphicsKey = "ia.carte";
+    private const string PhotoKey = "ia.photo";
 
     private const string BacksUpKey = "sauvegarde.active";
     private const string BackupFrequencyKey = "sauvegarde.frequence";
@@ -114,6 +115,13 @@ public sealed class AppSettings(IPreferences preferences, IAuditLog? audit = nul
     {
         get => preferences.Find(GraphicsKey) != "non";
         set => Save(GraphicsKey, value ? "oui" : "non", UsesGraphicsCard ? "oui" : "non");
+    }
+
+    /// <summary>« Remplir avec l'IA » montre aussi une photo de la fiche au modèle. Fermé tant que l'utilisateur ne l'a pas choisi.</summary>
+    public bool SendsPhoto
+    {
+        get => preferences.Find(PhotoKey) == "oui";
+        set => Save(PhotoKey, value ? "oui" : "non", SendsPhoto ? "oui" : "non");
     }
 
     /// <summary>Consignes données à l'IA : celles de l'administrateur, ou le texte d'origine.</summary>

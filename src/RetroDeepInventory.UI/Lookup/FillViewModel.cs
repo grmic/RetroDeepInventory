@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -32,10 +33,18 @@ public sealed record PageChoice(WebPage Page)
     public override string ToString() => $"{Page.Title} ({Page.Language})";
 }
 
+/// <param name="Row">Photo à montrer, ou <see langword="null"/> pour la photo principale du moment.</param>
+/// <param name="Label">Texte du choix.</param>
+/// <param name="IsNone">Aucune photo ne part.</param>
+public sealed record PhotoChoice(AttachmentRow? Row, string Label, bool IsNone = false)
+{
+    public override string ToString() => Label;
+}
+
 #pragma warning disable CA1001 // RunAsync ferme lui-même chaque recherche, à sa fin.
 /// <summary>Boutons « Remplir via Internet » et « Remplir avec l'IA ». Rien n'entre dans la fiche sans accord.</summary>
 public sealed partial class FillViewModel(
-    HardwareKind kind, FactFinder finder, AppSettings settings, IPlatformServices platform, ILogger logger) : ObservableObject
+    HardwareKind kind, FactFinder finder, PhotoPreparer photos, AppSettings settings, IPlatformServices platform, ILogger logger) : ObservableObject
 {
 #pragma warning restore CA1001
     private HardwareEditorViewModel? _editor;
@@ -73,6 +82,12 @@ public sealed partial class FillViewModel(
 
     public ObservableCollection<ProposalRow> Proposals { get; } = [];
 
+    /// <summary>Photos que l'IA peut lire. Vide si l'utilisateur n'a pas activé leur envoi.</summary>
+    public ObservableCollection<PhotoChoice> Photos { get; } = [];
+
+    [ObservableProperty]
+    private PhotoChoice? _photo;
+
     public bool HasPage => Page is not null;
 
     private bool CanFill => !IsBusy;
@@ -81,8 +96,42 @@ public sealed partial class FillViewModel(
     public void Follow(HardwareEditorViewModel? editor)
     {
         Close();
+        _editor?.Photos.CollectionChanged -= OnPhotosChanged;
         _editor = editor;
+        _editor?.Photos.CollectionChanged += OnPhotosChanged;
+        Photo = null;
+        RefreshPhotos();
     }
+
+    private void OnPhotosChanged(object? sender, NotifyCollectionChangedEventArgs change) => RefreshPhotos();
+
+    /// <summary>Le réglage ou les photos de la fiche ont pu changer.</summary>
+    public void RefreshPhotos()
+    {
+        var chosen = Photo;
+        Photos.Clear();
+        if (settings.SendsPhoto && _editor is { Photos: { Count: > 0 } rows })
+        {
+            Photos.Add(new PhotoChoice(null, Texts.Get("Hardware_MainPhoto")));
+            if (rows.Count > 1)
+            {
+                foreach (var row in rows)
+                {
+                    Photos.Add(new PhotoChoice(row, LookupLabels.PhotoName(row.Caption, row.FileName)));
+                }
+            }
+
+            Photos.Add(new PhotoChoice(null, Texts.Get("Fill_NoPhoto"), IsNone: true));
+        }
+
+        Photo = Photos.FirstOrDefault(choice => choice.Row == chosen?.Row && choice.IsNone == (chosen?.IsNone ?? false)) ?? Photos.FirstOrDefault();
+    }
+
+    private Func<CancellationToken, Task<byte[]?>>? PreparePhoto(HardwareEditorViewModel editor) =>
+        settings.SendsPhoto && Photo is not { IsNone: true }
+        && (Photo?.Row ?? editor.Photos.FirstOrDefault(row => row.IsMain) ?? editor.Photos.FirstOrDefault()) is { } row
+            ? cancellation => photos.PrepareAsync(editor.Id, row.ToDraft(), cancellation)
+            : null;
 
     [RelayCommand(CanExecute = nameof(CanFill))]
     private Task FillFromWebAsync()
@@ -137,7 +186,7 @@ public sealed partial class FillViewModel(
 
         return RunAsync("Fill_Thinking", async (editor, query, cancellation) =>
         {
-            var found = await finder.FromAiAsync(server, query, cancellation);
+            var found = await finder.FromAiAsync(server, query, PreparePhoto(editor), cancellation);
             cancellation.ThrowIfCancellationRequested();
             ShowPages(found);
             foreach (var source in found.Sources)
@@ -219,7 +268,7 @@ public sealed partial class FillViewModel(
             var current = FactValues.Read(editor, field);
             if (!string.Equals(current?.Trim(), value, StringComparison.OrdinalIgnoreCase))
             {
-                Proposals.Add(new ProposalRow(field, LookupLabels.LabelOf(field, kind), current, value, sheet.IsUncertain));
+                Proposals.Add(new ProposalRow(field, LookupLabels.LabelOf(field, kind), current, value, sheet.IsDoubtful(field)));
             }
         }
 

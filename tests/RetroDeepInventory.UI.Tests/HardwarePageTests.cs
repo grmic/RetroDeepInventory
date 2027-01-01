@@ -867,6 +867,36 @@ public sealed class HardwarePageTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task The_ai_reads_the_chosen_photo_before_it_is_saved()
+    {
+        var (window, page) = await OpenAsync();
+        var settings = _services.GetRequiredService<AppSettings>();
+        await AddAsync(page, editor => editor.Name = "Opposing Force");
+        _platform.FilesToPick = [Photo("face.png"), Photo("dos.png")];
+        await page.AddPhotosCommand.ExecuteAsync(null);
+        Assert.Empty(page.Fill.Photos);
+
+        (settings.SendsPhoto, settings.AiAddress, settings.AiModel) = (true, AppSettings.LmStudioAddress, "qwen");
+        page.Fill.RefreshPhotos();
+        window.UpdateLayout();
+        Assert.Equal([Texts.Get("Hardware_MainPhoto"), "face.png", "dos.png", Texts.Get("Fill_NoPhoto")], page.Fill.Photos.Select(photo => photo.Label));
+        Screenshot.Save(window, "photo-ia.png");
+
+        _ai.Seen = new FactSheet(new Dictionary<FactField, string> { [FactField.Year] = "1999" }) { FromPhoto = [FactField.Year] };
+        _ai.Answer.SetResult(new FactSheet(new Dictionary<FactField, string> { [FactField.Year] = "2001", [FactField.Processor] = "Z80" }) { IsUncertain = true });
+        await page.Fill.FillFromAiCommand.ExecuteAsync(null);
+
+        // La photo l'emporte sur la mémoire, et seule sa valeur est cochée d'avance.
+        Assert.Equal([("1999", true), ("Z80", false)], page.Fill.Proposals.Select(row => (row.Proposed, row.IsChosen)));
+        Assert.Equal("1999", _ai.Known![FactField.Year]);
+        Assert.Single(_ai.Photos);
+
+        page.Fill.Photo = page.Fill.Photos[^1];
+        await page.Fill.FillFromAiCommand.ExecuteAsync(null);
+        Assert.Single(_ai.Photos);
+    }
+
+    [AvaloniaFact]
     public async Task Without_an_article_the_ai_reads_pages_that_name_the_item()
     {
         var (window, page) = await OpenAsync();

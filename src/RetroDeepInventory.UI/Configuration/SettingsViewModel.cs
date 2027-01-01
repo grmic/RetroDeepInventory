@@ -37,6 +37,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private bool _allowsInternet;
 
+    /// <summary>« Remplir avec l'IA » montre une photo de la fiche au modèle.</summary>
+    [ObservableProperty]
+    private bool _sendsPhoto;
+
     /// <summary>LM Studio, Ollama, ou <see langword="null"/> pour une autre adresse.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasOtherAddress), nameof(IsEmbedded))]
@@ -60,6 +64,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _language = Languages.First(language => language.Value == settings.Language);
         _dateFormat = DateFormatChoices.First(format => format.Value == settings.DateFormat);
         _allowsInternet = settings.AllowsInternet;
+        _sendsPhoto = settings.SendsPhoto;
         _server = Servers.FirstOrDefault(server => server.Value == settings.AiAddress) ?? Servers[^1];
         _otherAddress = HasOtherAddress ? settings.AiAddress.AbsoluteUri : null;
         _model = settings.AiModel;
@@ -103,6 +108,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public void Refresh()
     {
         AllowsInternet = _settings.AllowsInternet;
+        SendsPhoto = _settings.SendsPhoto;
         Embedded.RefreshCard();
         Prompts.Refresh();
         WebSearch.Refresh();
@@ -156,6 +162,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     partial void OnAllowsInternetChanged(bool value) => _settings.AllowsInternet = value;
+
+    partial void OnSendsPhotoChanged(bool value) => _settings.SendsPhoto = value;
 
     partial void OnServerChanged(Choice<Uri?> value)
     {
