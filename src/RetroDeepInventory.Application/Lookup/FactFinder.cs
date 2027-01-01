@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using RetroDeepInventory.Application.Attachments;
 using RetroDeepInventory.Application.Chat;
 using RetroDeepInventory.Application.Storage;
 using RetroDeepInventory.Domain.Hardware;
@@ -15,11 +16,32 @@ public sealed record FactFinding(IReadOnlyList<WebPage> Pages, WebPage? Page, Fa
 
     /// <summary>La recherche ailleurs a échoué, et l'IA a répondu sans elle.</summary>
     public LookupProblem? SearchProblem { get; init; }
+
+    public PhotoReading Photo { get; init; }
+}
+
+/// <summary>Ce que l'IA a fait de la photo.</summary>
+public enum PhotoReading
+{
+    NotSent,
+    Read,
+
+    /// <summary>La photo ne donne aucune valeur.</summary>
+    Empty,
+
+    /// <summary>Le modèle ne lit pas les images.</summary>
+    Unsupported,
+
+    /// <summary>La photo est illisible, ou le modèle a échoué.</summary>
+    Failed,
 }
 
 /// <summary>Enchaîne la recherche d'un article et sa lecture, par l'application ou par l'IA.</summary>
 public sealed partial class FactFinder(IWebLookup web, IWebSearch search, IAiLookup ai, AppSettings settings)
 {
+    /// <summary>Plus grand côté de la photo envoyée. Plus grande, elle remplit la mémoire d'un petit modèle.</summary>
+    public const int PhotoSide = 1280;
+
     private const int MaxPages = 4;
     private const int MaxPagesLength = 7500;
 
@@ -40,8 +62,19 @@ public sealed partial class FactFinder(IWebLookup web, IWebSearch search, IAiLoo
     /// Avec un article sous les yeux, l'IA se trompe beaucoup moins. Une machine rare n'en a souvent pas : ses pages
     /// sont alors cherchées ailleurs, si l'utilisateur a donné une clé. Sans Internet, l'IA répond de mémoire.
     /// </summary>
-    public async Task<FactFinding> FromAiAsync(AiServer server, FactQuery query, CancellationToken cancellationToken = default)
+    /// <param name="server">Serveur et modèle choisis.</param>
+    /// <param name="query">Objet à décrire.</param>
+    /// <param name="preparePhoto">Rend la photo à montrer, réduite et sans ses informations cachées, ou <see langword="null"/> si elle est illisible.</param>
+    /// <param name="cancellationToken">Arrête la demande.</param>
+    public async Task<FactFinding> FromAiAsync(
+        AiServer server, FactQuery query, Func<CancellationToken, Task<byte[]?>>? preparePhoto = null, CancellationToken cancellationToken = default)
     {
+        var (reading, seen) = preparePhoto is not null && settings.SendsPhoto
+            ? await ReadPhotoAsync(server, query, preparePhoto, cancellationToken)
+            : (PhotoReading.NotSent, null);
+
+        // Ce qui est écrit sur la boîte aide l'IA à reconnaître l'objet. Une valeur saisie l'emporte.
+        var known = seen is null ? query : query with { Known = seen.Facts.Concat(query.Known).GroupBy(fact => fact.Key).ToDictionary(group => group.Key, group => group.Last().Value) };
         var (page, article) = settings.AllowsInternet ? await FindArticleAsync(query, cancellationToken) : default;
         IReadOnlyList<FoundPage> found = [];
         LookupProblem? problem = null;
@@ -51,7 +84,7 @@ public sealed partial class FactFinder(IWebLookup web, IWebSearch search, IAiLoo
             try
             {
                 found = [.. (await search.SearchAsync(settings.WebSearchKey!, words, isDeep: false, cancellationToken)).Pages
-                    .Where(entry => Names(entry, query.Name)).DistinctBy(entry => entry.Address).Take(MaxPages)];
+                    .Where(entry => Names(entry, query.Name) || NearName.IsIn($"{entry.Title}\n{entry.Text}", query.Name)).DistinctBy(entry => entry.Address).Take(MaxPages)];
                 article = found.Count == 0 ? null : ChatPrompts.Join(null, found, words, query.Name, MaxPagesLength);
             }
             catch (LookupException exception)
@@ -60,10 +93,49 @@ public sealed partial class FactFinder(IWebLookup web, IWebSearch search, IAiLoo
             }
         }
 
-        return new FactFinding(page is null ? [] : [page], page, await ai.DescribeAsync(server, query, article, cancellationToken))
+        return new FactFinding(page is null ? [] : [page], page, Merge(await ai.DescribeAsync(server, known, article, cancellationToken), seen, article is not null))
         {
             Sources = [.. found.Select(entry => entry.Address)],
             SearchProblem = problem,
+            Photo = reading,
+        };
+    }
+
+    private async Task<(PhotoReading Reading, FactSheet? Seen)> ReadPhotoAsync(
+        AiServer server, FactQuery query, Func<CancellationToken, Task<byte[]?>> prepare, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (await prepare(cancellationToken) is not { } photo)
+            {
+                return (PhotoReading.Failed, null);
+            }
+
+            var seen = await ai.ReadPhotoAsync(server, query, photo, cancellationToken);
+            return (seen is null ? PhotoReading.Unsupported : seen.Facts.Count == 0 ? PhotoReading.Empty : PhotoReading.Read, seen);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or AttachmentRejectedException
+            or LookupException { Problem: not LookupProblem.Unreachable })
+        {
+            // Sans la photo, l'IA peut encore répondre avec le texte.
+            return (PhotoReading.Failed, null);
+        }
+    }
+
+    /// <summary>Une boîte porte parfois la date d'une réédition : l'article l'emporte sur la photo, et la photo sur la mémoire de l'IA.</summary>
+    private static FactSheet Merge(FactSheet sheet, FactSheet? seen, bool hasArticle)
+    {
+        if (seen is null || seen.Facts.Count == 0)
+        {
+            return sheet;
+        }
+
+        var kept = seen.Facts.Where(fact => !hasArticle || !sheet.Facts.ContainsKey(fact.Key)).ToDictionary();
+        return new FactSheet(sheet.Facts.Where(fact => !kept.ContainsKey(fact.Key)).Concat(kept).OrderBy(fact => fact.Key).ToDictionary())
+        {
+            IsUncertain = sheet.IsUncertain,
+            IsOnlyFromPhoto = sheet.IsUnknown,
+            FromPhoto = [.. kept.Keys],
         };
     }
 

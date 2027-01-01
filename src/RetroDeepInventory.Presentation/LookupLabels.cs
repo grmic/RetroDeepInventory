@@ -59,11 +59,24 @@ public static class LookupLabels
     {
         ArgumentNullException.ThrowIfNull(found);
         var origin = Texts.Get(found.Sheet is { IsUnknown: true } ? "Fill_Unknown"
+            : found.Sheet is { IsOnlyFromPhoto: true } ? "Fill_FromPhoto"
             : found.Page is not null ? "Fill_FromArticle"
             : found.Sources.Count > 0 ? "Fill_FromPages"
+            : found.Sheet is { IsUncertain: true } ? "Fill_Uncertain"
             : "Fill_FromMemory");
-        return found.SearchProblem is { } problem ? $"{DescribeSearch(problem)} {origin}" : origin;
+        var photo = found.Photo switch
+        {
+            PhotoReading.NotSent => null,
+            PhotoReading.Read => Texts.Get("Fill_PhotoRead"),
+            PhotoReading.Empty => Texts.Get("Fill_PhotoEmpty"),
+            PhotoReading.Unsupported => Texts.Get("Fill_PhotoUnsupported"),
+            _ => Texts.Get("Fill_PhotoFailed"),
+        };
+        return string.Join(' ', new[] { found.SearchProblem is { } problem ? DescribeSearch(problem) : null, photo, origin }.Where(text => text is not null));
     }
+
+    /// <summary>Nom d'une photo dans une liste.</summary>
+    public static string PhotoName(string? caption, string fileName) => string.IsNullOrWhiteSpace(caption) ? fileName : caption;
 
     /// <summary>Texte de l'étape en cours d'une question à l'IA.</summary>
     public static string KeyOf(ChatStep step) => step switch

@@ -32,6 +32,8 @@ internal sealed partial class AiDesk(
 
     public bool AllowsInternet => settings.AllowsInternet;
 
+    public bool SendsPhoto => settings.SendsPhoto;
+
     /// <summary>Un compte qui ne modifie pas la base garde ses conversations hors d'elle.</summary>
     public IChatService ChatsOf(Account account) => account.Can(AccountRights.Edit) ? chats : temporary.For(account.Id);
 
@@ -66,13 +68,15 @@ internal sealed partial class AiDesk(
     /// <param name="page">Page de la fiche.</param>
     /// <param name="isAi">L'IA répond, au lieu de l'application seule.</param>
     /// <param name="choice">Articles déjà trouvés, et celui à lire.</param>
+    /// <param name="preparePhoto">Rend la photo à montrer à l'IA.</param>
     public AiRequest Fill(
-        Account account, FactQuery query, FormValues values, string page, bool isAi, (IReadOnlyList<WebPage> Pages, WebPage Page)? choice = null)
+        Account account, FactQuery query, FormValues values, string page, bool isAi, (IReadOnlyList<WebPage> Pages, WebPage Page)? choice = null,
+        Func<CancellationToken, Task<byte[]?>>? preparePhoto = null)
     {
         var request = new AiRequest(account.Id, page) { Values = values, Step = isAi ? "Fill_Thinking" : "Fill_Searching" };
         return Start(request, isAi, async cancellationToken =>
         {
-            var found = request.Finding = isAi ? await finder.FromAiAsync(settings.Ai!, query, cancellationToken)
+            var found = request.Finding = isAi ? await finder.FromAiAsync(settings.Ai!, query, preparePhoto, cancellationToken)
                 : choice is { } chosen ? await finder.FromPageAsync(query, chosen.Pages, chosen.Page, cancellationToken)
                 : await finder.FromWebAsync(query, cancellationToken);
             request.GoBack(isAi

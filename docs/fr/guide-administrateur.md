@@ -242,6 +242,8 @@ Un modèle de 7 milliards de paramètres ou plus remplit mieux les fiches. L'IA 
 
 **Carte graphique.** Le logiciel place dans la mémoire de la carte autant de couches du modèle qu'elle peut en contenir, et le processeur calcule le reste. Si un pilote défaillant ferme le logiciel, « Utiliser la carte graphique » se décoche à la question suivante. Mets le pilote à jour, puis coche de nouveau la case. Sous cette case, la page indique la carte utilisée au dernier chargement et le nombre de couches qu'elle a reçues. Un autre logiciel d'IA ouvert occupe aussi la mémoire de la carte. Au niveau « Informations en plus », le journal du logiciel note le nombre de couches placées sur la carte.
 
+**Photos.** « Envoyer la photo à l'IA pour remplir une fiche » est désactivé au départ. Il faut un modèle qui lit les images, signalé par « Vision » dans LM Studio et Ollama. Sinon, le logiciel le dit et continue avec le texte seul. La photo est réduite à 1 280 points et perd ses informations cachées, comme le lieu. Elle part seulement vers le serveur d'IA choisi. L'IA intégrée ne lit pas encore les images.
+
 **Recherche sur Internet.** Sans clé, l'IA lit seulement Wikipédia. Pour qu'elle cherche ailleurs quand Wikipédia ne suffit pas :
 
 1. Autorise Internet dans « Configuration », « Général ».

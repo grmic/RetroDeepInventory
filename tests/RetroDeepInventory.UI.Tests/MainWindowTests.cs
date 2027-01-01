@@ -186,6 +186,7 @@ public class MainWindowTests
             new NoExport(),
             new NoImport(),
             new FactFinder(new FakeWeb(), new FakeSearch(), new FakeAi(), _settings),
+            new PhotoPreparer(new EmptyHardware(), new NoPhotoResizer()),
             new FakeAi(),
             new NoChat(),
             new NoSearch(),

@@ -53,6 +53,9 @@ internal sealed partial class EmbeddedEngine : IAiEngine, IDisposable
     public Task<IReadOnlyList<string>> ListModelsAsync(Uri address, CancellationToken cancellationToken) =>
         Task.Run(_library.List, cancellationToken);
 
+    // L'IA intégrée ne charge que la partie texte d'un modèle.
+    public Task<bool?> CanSeeAsync(AiServer server, CancellationToken cancellationToken) => Task.FromResult<bool?>(false);
+
     public async Task<string> FillAsync(
         AiServer server, IReadOnlyList<ChatTurn> turns, IReadOnlyList<AiField> fields, int maxTokens, CancellationToken cancellationToken)
     {

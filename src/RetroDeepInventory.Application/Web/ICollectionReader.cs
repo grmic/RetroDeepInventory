@@ -48,6 +48,10 @@ public interface IPhotoResizer
 {
     /// <returns><see langword="null"/> si la photo est illisible.</returns>
     ResizedPhoto? ToJpeg(string path, int maxSide);
+
+    /// <summary>Redessine une photo qui n'est pas encore dans la collection.</summary>
+    /// <returns><see langword="null"/> si la photo est illisible.</returns>
+    ResizedPhoto? ToJpeg(Stream content, int maxSide);
 }
 
 /// <summary>Photo redessinée en JPEG, avec sa taille en points.</summary>

@@ -84,7 +84,11 @@ public enum ChatTurnRole
     Assistant,
 }
 
-public sealed record ChatTurn(ChatTurnRole Role, string Text);
+public sealed record ChatTurn(ChatTurnRole Role, string Text)
+{
+    /// <summary>Photo en JPEG à montrer au modèle, ou <see langword="null"/>.</summary>
+    public ReadOnlyMemory<byte>? Photo { get; init; }
+}
 
 /// <param name="Name">Nom du champ, lu par le modèle.</param>
 /// <param name="Choices">Valeurs possibles, ou <see langword="null"/> pour un texte libre.</param>

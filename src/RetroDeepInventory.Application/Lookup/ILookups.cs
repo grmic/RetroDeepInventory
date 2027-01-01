@@ -30,6 +30,10 @@ public interface IAiLookup
     /// <param name="article">Article à lire. Sans lui, l'IA répond de mémoire et se trompe plus souvent.</param>
     /// <param name="cancellationToken">Arrête la demande.</param>
     Task<FactSheet> DescribeAsync(AiServer server, FactQuery query, string? article, CancellationToken cancellationToken = default);
+
+    /// <summary>Lit les inscriptions visibles sur une photo de l'objet.</summary>
+    /// <returns>Valeurs lues, ou <see langword="null"/> si le modèle ne lit pas les images.</returns>
+    Task<FactSheet?> ReadPhotoAsync(AiServer server, FactQuery query, ReadOnlyMemory<byte> photo, CancellationToken cancellationToken = default);
 }
 
 public enum LookupProblem

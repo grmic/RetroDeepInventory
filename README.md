@@ -38,7 +38,7 @@ Chaque donnée enregistrée est classée dans le code avec `[PersonalData]` : pe
 
 L'export peut être chiffré par mot de passe (AES-256-GCM, clé dérivée par PBKDF2-SHA512). Une base importée n'est jamais ouverte directement : elle est vérifiée, puis ses données sont recopiées dans une base neuve. La collection remplacée est gardée en sauvegarde.
 
-Wikipédia reçoit seulement le nom et le fabricant de l'objet. Pour remplir une fiche, l'IA choisie reçoit en plus les choix proposés. Avec une clé Tavily, facultative, l'IA cherche aussi ailleurs sur Internet pour répondre à une question : Tavily reçoit le nom de l'objet et des mots de la question.
+Wikipédia reçoit seulement le nom et le fabricant de l'objet. Pour remplir une fiche, l'IA choisie reçoit en plus les choix proposés, et une photo réduite si tu as activé son envoi. Avec une clé Tavily, facultative, l'IA cherche aussi ailleurs sur Internet pour répondre à une question : Tavily reçoit le nom de l'objet et des mots de la question.
 
 ## Organisation du code
 

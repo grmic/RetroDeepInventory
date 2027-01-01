@@ -7,6 +7,7 @@
 @inject IReferenceListService<Condition> Conditions
 @inject NavigationManager Navigation
 @inject AiDesk Desk
+@inject ICollectionReader Reader
 @if (_original is null)
 {
   <PageTitle>@Texts.Get("Web_NotFound")</PageTitle>
@@ -42,6 +43,23 @@ else
           <button name="remplir" value="ia">@Texts.Get("Fill_FromAi")</button>
           <button name="remplir" value="internet">@Texts.Get("Fill_FromWeb")</button>
         </div>
+        @if (Desk.SendsPhoto && Photos.Count > 0)
+        {
+          <label>
+            <span>@Texts.Get("Fill_Photo")</span>
+            <select name="@AiPhoto">
+              <option value="">@Texts.Get("Hardware_MainPhoto")</option>
+              @if (Photos.Count > 1)
+              {
+                @foreach (var photo in Photos)
+                {
+                  <option value="@photo.Id" selected="@(_values.Id(AiPhoto) == photo.Id)">@LookupLabels.PhotoName(photo.Caption, photo.FileName)</option>
+                }
+              }
+              <option value="@NoPhoto" selected="@(_values.Text(AiPhoto) == NoPhoto)">@Texts.Get("Fill_NoPhoto")</option>
+            </select>
+          </label>
+        }
         @if (_message is not null)
         {
           <p role="status">@_message</p>
@@ -83,7 +101,7 @@ else
             @foreach (var (field, value, current) in _proposals)
             {
               <label class="check proposal">
-                <input type="checkbox" name="@RecordForm.ProposalKey(field)" value="@value" checked="@(current is null)" />
+                <input type="checkbox" name="@RecordForm.ProposalKey(field)" value="@value" checked="@(current is null && _finding?.Sheet?.IsDoubtful(field) != true)" />
                 <span>
                   <small>@LookupLabels.LabelOf(field, _original.Kind)</small>
                   <strong>@value</strong>
@@ -194,6 +212,8 @@ else
 
 @code {
   private const int NewRows = 2;
+  private const string AiPhoto = "photo-ia";
+  private const string NoPhoto = "aucune";
   private HardwareDraft? _original;
   private IReadOnlyList<KnownModel> _models = [];
   private IReadOnlyList<Section> _sections = [];
@@ -342,8 +362,18 @@ else
     };
     var index = way == "article" ? _values.Whole("article") : null;
     var request = Desk.Fill(
-      Me, query, _values, Context.Request.Path, isAi, index >= 0 && index < pages.Count ? (pages, pages[index.Value]) : null);
+      Me, query, _values, Context.Request.Path, isAi, index >= 0 && index < pages.Count ? (pages, pages[index.Value]) : null, isAi ? PreparePhoto() : null);
     Navigation.NavigateTo(AiPages.AddressOf(request));
+  }
+
+  private IReadOnlyList<AttachmentDraft> Photos => Id is null ? [] : [.. _original!.Attachments.Where(file => file.Kind == AttachmentKind.Photo)];
+
+  private Func<CancellationToken, Task<byte[]?>>? PreparePhoto()
+  {
+    var wanted = _values.Id(AiPhoto) ?? _values.Id(RecordForm.MainPhoto);
+    return _values.Text(AiPhoto) != NoPhoto && (Photos.FirstOrDefault(photo => photo.Id == wanted) ?? Photos.FirstOrDefault()) is { } chosen
+      ? cancellationToken => Reader.ReadPhotoAsync(Id!.Value, chosen.Id, FactFinder.PhotoSide, seesPersonalData: true, cancellationToken)
+      : null;
   }
 
   private IReadOnlyList<(FactField Field, string Value, string? Current)> FindProposals() => _finding?.Sheet is null ? [] :

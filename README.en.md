@@ -38,7 +38,7 @@ Every stored piece of data is classified in the code with `[PersonalData]`: peop
 
 The export can be encrypted with a password (AES-256-GCM, key derived with PBKDF2-SHA512). An imported database is never opened directly: it is checked, then its data is copied into a new database. The collection it replaces is kept as a backup.
 
-Wikipedia receives only the name and manufacturer of the item. To fill in a record, the AI you chose also receives the suggested choices. With an optional Tavily key, the AI also searches elsewhere on the Internet to answer a question: Tavily receives the name of the item and words from the question.
+Wikipedia receives only the name and manufacturer of the item. To fill in a record, the AI you chose also receives the suggested choices, and a reduced photo if you turned that on. With an optional Tavily key, the AI also searches elsewhere on the Internet to answer a question: Tavily receives the name of the item and words from the question.
 
 ## Code layout
 

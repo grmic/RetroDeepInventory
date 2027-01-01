@@ -10,6 +10,9 @@ public interface IAiEngine
 
     Task<IReadOnlyList<string>> ListModelsAsync(Uri address, CancellationToken cancellationToken = default);
 
+    /// <returns>Le modèle lit les images, ou <see langword="null"/> si le serveur ne le dit pas.</returns>
+    Task<bool?> CanSeeAsync(AiServer server, CancellationToken cancellationToken = default);
+
     /// <summary>Oblige le modèle à remplir ces champs, avec leurs seules valeurs permises.</summary>
     /// <returns>Objet JSON, parfois précédé de la réflexion du modèle.</returns>
     Task<string> FillAsync(

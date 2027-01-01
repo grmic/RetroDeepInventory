@@ -24,10 +24,18 @@ internal sealed class FakeAi : IAiEngine
 
     public Task<IReadOnlyList<string>> ListModelsAsync(Uri address, CancellationToken cancellationToken) => Task.FromResult(Models);
 
+    public bool? Sees { get; set; } = true;
+
+    /// <summary>Photos reçues.</summary>
+    public List<byte[]> Photos { get; } = [];
+
+    public Task<bool?> CanSeeAsync(AiServer server, CancellationToken cancellationToken) => Task.FromResult(Sees);
+
     public Task<string> FillAsync(
         AiServer server, IReadOnlyList<ChatTurn> turns, IReadOnlyList<AiField> fields, int maxTokens, CancellationToken cancellationToken)
     {
         Received.AddRange(turns.Select(turn => turn.Text));
+        Photos.AddRange(turns.Where(turn => turn.Photo is not null).Select(turn => turn.Photo!.Value.ToArray()));
         return Problem is { } problem ? throw new LookupException(problem) : Task.FromResult(JsonSerializer.Serialize(Fields));
     }
 

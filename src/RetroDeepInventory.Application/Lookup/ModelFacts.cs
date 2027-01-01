@@ -49,6 +49,18 @@ public sealed record FactSheet(IReadOnlyDictionary<FactField, string> Facts)
 {
     /// <summary>L'IA dit ne pas connaître l'objet : elle n'a donc rien proposé.</summary>
     public bool IsUnknown { get; init; }
+
+    /// <summary>L'IA dit connaître mal l'objet : aucune valeur ne doit être acceptée d'avance.</summary>
+    public bool IsUncertain { get; init; }
+
+    /// <summary>Champs lus sur la photo.</summary>
+    public IReadOnlyCollection<FactField> FromPhoto { get; init; } = [];
+
+    /// <summary>L'IA ne connaît pas l'objet : elle a seulement lu la photo.</summary>
+    public bool IsOnlyFromPhoto { get; init; }
+
+    /// <summary>Une valeur douteuse ne doit pas être acceptée d'avance.</summary>
+    public bool IsDoubtful(FactField field) => IsUncertain && !FromPhoto.Contains(field);
 }
 
 public static class FactFields
