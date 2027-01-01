@@ -15,6 +15,14 @@ public static class StarterLists
         "Sharp", "Sinclair", "SNK", "Sony", "Spectravideo", "Star", "Tandy", "Texas Instruments", "Thomson", "Toshiba", "Ubisoft", "Yamaha",
     ];
 
+    /// <summary>Systèmes d'exploitation. Ces noms ne se traduisent pas.</summary>
+    public static IReadOnlyList<string> OperatingSystems { get; } =
+    [
+        "AmigaOS", "BeOS", "CP/M", "DR-DOS", "FreeDOS", "GEOS", "Linux", "Mac OS 7", "Mac OS 8", "Mac OS 9", "Mac OS X", "MS-DOS 3.3",
+        "MS-DOS 5.0", "MS-DOS 6.22", "MSX-DOS", "NeXTSTEP", "OS/2", "PC-DOS", "RISC OS", "TOS", "Unix", "Windows 2000", "Windows 3.1",
+        "Windows 95", "Windows 98", "Windows Me", "Windows NT 4.0", "Windows XP",
+    ];
+
     public static IReadOnlyList<string> Families =>
     [
         "Acorn", "Amstrad", "Apple", "Atari", "Commodore", AppLanguage.IsEnglish ? "IBM PC and compatibles" : "IBM PC et compatibles",

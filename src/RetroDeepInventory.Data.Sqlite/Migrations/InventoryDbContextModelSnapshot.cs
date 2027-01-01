@@ -206,6 +206,9 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Property<string>("Note")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("OperatingSystemId")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Order")
                         .HasColumnType("INTEGER");
 
@@ -216,6 +219,8 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.HasIndex("ModelId");
 
                     b.HasIndex("NormalizedMachineName");
+
+                    b.HasIndex("OperatingSystemId");
 
                     b.ToTable("Compatibilities", (string)null);
                 });
@@ -425,7 +430,7 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Property<string>("Notes")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("OperatingSystem")
+                    b.Property<Guid?>("OperatingSystemId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Owner")
@@ -489,6 +494,8 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.HasIndex("MediumId");
 
                     b.HasIndex("ModelId");
+
+                    b.HasIndex("OperatingSystemId");
 
                     b.ToTable("HardwareItems");
                 });
@@ -816,6 +823,29 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.ToTable("Manufacturers", (string)null);
                 });
 
+            modelBuilder.Entity("RetroDeepInventory.Domain.OperatingSystemName", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("OperatingSystems", (string)null);
+                });
+
             modelBuilder.Entity("RetroDeepInventory.Domain.PeripheralType", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1020,7 +1050,14 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("RetroDeepInventory.Domain.OperatingSystemName", "OperatingSystem")
+                        .WithMany()
+                        .HasForeignKey("OperatingSystemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Family");
+
+                    b.Navigation("OperatingSystem");
                 });
 
             modelBuilder.Entity("RetroDeepInventory.Domain.Hardware.Conversation", b =>
@@ -1092,6 +1129,11 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("RetroDeepInventory.Domain.OperatingSystemName", "OperatingSystem")
+                        .WithMany()
+                        .HasForeignKey("OperatingSystemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("BoxCondition");
 
                     b.Navigation("Condition");
@@ -1103,6 +1145,8 @@ namespace RetroDeepInventory.Data.Sqlite.Migrations
                     b.Navigation("Medium");
 
                     b.Navigation("Model");
+
+                    b.Navigation("OperatingSystem");
                 });
 
             modelBuilder.Entity("RetroDeepInventory.Domain.Hardware.HardwareModel", b =>

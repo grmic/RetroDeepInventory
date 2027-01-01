@@ -29,6 +29,7 @@ public static class ApplicationModule
         .AddReferenceList(name => new SoftwareGenre(name))
         .AddReferenceList(name => new Platform(name))
         .AddReferenceList(name => new SoftwareMedium(name))
+        .AddReferenceList(name => new OperatingSystemName(name))
         .AddReferenceList(name => new Condition(name))
         .AddReferenceList(name => new Location(name))
         .AddSingleton<IAuditLog, AuditLog>()

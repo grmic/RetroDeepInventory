@@ -42,6 +42,7 @@ public static class HardwareLabels
                 NewEntryList.SoftwareGenre => "Hardware_NewSoftwareGenre",
                 NewEntryList.Platform => "Hardware_NewPlatform",
                 NewEntryList.WorkType => "Hardware_NewWorkType",
+                NewEntryList.OperatingSystem => "Hardware_NewOperatingSystem",
                 NewEntryList.Medium => "Hardware_NewMedium",
                 _ => "Hardware_NewPeripheralType",
             },

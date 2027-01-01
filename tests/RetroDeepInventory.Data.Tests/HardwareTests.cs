@@ -406,6 +406,35 @@ public sealed class HardwareTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Operating_systems_of_machines_and_software_share_one_list()
+    {
+        var list = _database.Get<IReferenceListService<OperatingSystemName>>();
+        var draft = new HardwareDraft
+        {
+            Kind = HardwareKind.Software,
+            Name = "Traitement de textes",
+            Compatibilities = [new("Commodore", null, null, "geos"), new(null, null, "Version 2", " Topos ")],
+        };
+        Assert.Equal([new(NewEntryList.OperatingSystem, "Topos")], (await Service.SaveAsync(draft, false, None)).ToConfirm);
+        var id = (await Service.SaveAsync(draft, true, None)).Id!.Value;
+        var machine = (await Service.SaveAsync(C64 with { OperatingSystem = "TOPOS" }, false, None)).Id!.Value;
+
+        var entry = (await list.ListAsync(None)).Single(item => item.Name == "Topos");
+        Assert.Equal(ReferenceListOutcome.InUse, await list.DeleteAsync(entry.Id, None));
+        Assert.Equal(ReferenceListOutcome.Success, await list.RenameAsync(entry.Id, "Topos 2", None));
+
+        Assert.Equal(["GEOS", "Topos 2"], (await Service.GetAsync(id, None))!.Compatibilities.Select(row => row.OperatingSystem));
+        Assert.Equal("Topos 2", (await Service.GetAsync(machine, None))!.OperatingSystem);
+        Assert.Contains("Topos 2", (await Service.GetSuggestionsAsync(None)).OperatingSystems);
+        Assert.Single(await Service.SearchAsync(HardwareKind.Software, "topos", None));
+
+        // Un périphérique ne demande pas de système.
+        var mouse = new HardwareDraft { Kind = HardwareKind.Peripheral, Name = "Souris", Compatibilities = [new("Commodore", null, null, "Inconnu")] };
+        var saved = (await Service.SaveAsync(mouse, false, None)).Id!.Value;
+        Assert.Null(Assert.Single((await Service.GetAsync(saved, None))!.Compatibilities).OperatingSystem);
+    }
+
+    [Fact]
     public async Task Search_ignores_case_and_accents_and_separates_peripherals()
     {
         await Service.SaveAsync(C64 with { Notes = "Clavier jauni, réparé" }, false, None);

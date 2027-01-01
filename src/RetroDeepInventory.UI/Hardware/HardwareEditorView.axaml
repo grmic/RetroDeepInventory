@@ -57,11 +57,14 @@
         <ItemsControl ItemsSource="{Binding Compatibilities}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:CompatibilityRow">
-              <Grid ColumnDefinitions="*,*,*,Auto">
-                <HeaderedContentControl Grid.Column="0" Classes="field" Header="{l:Tr Hardware_Family}"><ui:SuggestionBox Text="{Binding Family, Mode=TwoWay}" ItemsSource="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).Suggestions.Families}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxListName}" /></HeaderedContentControl>
-                <HeaderedContentControl Grid.Column="1" Classes="field" Header="{l:Tr Hardware_CompatibleMachine}"><ui:SuggestionBox Text="{Binding Machine, Mode=TwoWay}" ItemsSource="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).Suggestions.MachineNames}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
-                <HeaderedContentControl Grid.Column="2" Classes="field" Header="{l:Tr Hardware_Note}"><TextBox Text="{Binding Note}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxLongText}" /></HeaderedContentControl>
-                <Button Grid.Column="3" Content="{l:Tr Common_Remove}" Command="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).RemoveCompatibilityCommand}" CommandParameter="{Binding}" VerticalAlignment="Bottom" Margin="0,0,0,12" />
+              <Grid ColumnDefinitions="*,Auto">
+                <UniformGrid Grid.Column="0" Rows="1">
+                  <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Family}"><ui:SuggestionBox Text="{Binding Family, Mode=TwoWay}" ItemsSource="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).Suggestions.Families}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxListName}" /></HeaderedContentControl>
+                  <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_CompatibleMachine}"><ui:SuggestionBox Text="{Binding Machine, Mode=TwoWay}" ItemsSource="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).Suggestions.MachineNames}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+                  <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_OperatingSystem}" IsVisible="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).IsSoftware}"><ui:SuggestionBox Text="{Binding OperatingSystem, Mode=TwoWay}" ItemsSource="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).Suggestions.OperatingSystems}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxListName}" /></HeaderedContentControl>
+                  <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Note}"><TextBox Text="{Binding Note}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxLongText}" /></HeaderedContentControl>
+                </UniformGrid>
+                <Button Grid.Column="1" Content="{l:Tr Common_Remove}" Command="{Binding $parent[UserControl].((vm:HardwareEditorViewModel)DataContext).RemoveCompatibilityCommand}" CommandParameter="{Binding}" VerticalAlignment="Bottom" Margin="0,0,0,12" />
               </Grid>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
@@ -92,7 +95,7 @@
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_ManualCondition}" IsVisible="{Binding !IsWork}" IsEnabled="{Binding HasOriginalManual}"><ComboBox SelectedItem="{Binding ManualCondition}" ItemsSource="{Binding Conditions}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_Keyboard}" IsVisible="{Binding IsDevice}"><ui:SuggestionBox Text="{Binding KeyboardLayout, Mode=TwoWay}" ItemsSource="{Binding KeyboardLayouts}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_GraphicsCard}" IsVisible="{Binding IsMachine}"><ui:SuggestionBox Text="{Binding GraphicsCard, Mode=TwoWay}" ItemsSource="{Binding GraphicsCards}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
-        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_OperatingSystem}" IsVisible="{Binding IsMachine}"><ui:SuggestionBox Text="{Binding OperatingSystem, Mode=TwoWay}" ItemsSource="{Binding OperatingSystems}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>
+        <HeaderedContentControl Classes="field" Header="{l:Tr Hardware_OperatingSystem}" IsVisible="{Binding IsMachine}"><ui:SuggestionBox Text="{Binding OperatingSystem, Mode=TwoWay}" ItemsSource="{Binding Suggestions.OperatingSystems}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxListName}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Software_Medium}" IsVisible="{Binding IsSoftware}"><ui:SuggestionBox Text="{Binding Medium, Mode=TwoWay}" ItemsSource="{Binding Suggestions.Media}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxListName}" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Software_MediumCount}" IsVisible="{Binding IsSoftware}"><NumericUpDown Value="{Binding MediumCount}" Minimum="1" Maximum="{x:Static vm:HardwareEditorViewModel.MaxQuantity}" FormatString="0" ShowButtonSpinner="False" /></HeaderedContentControl>
         <HeaderedContentControl Classes="field" Header="{l:Tr Software_MediumFormat}" IsVisible="{Binding IsSoftware}"><ui:SuggestionBox Text="{Binding MediumFormat, Mode=TwoWay}" ItemsSource="{Binding MediumFormats}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" /></HeaderedContentControl>

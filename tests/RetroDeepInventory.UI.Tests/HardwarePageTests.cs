@@ -256,6 +256,8 @@ public sealed class HardwarePageTests : IDisposable
         var models = Assert.Single(window.GetVisualDescendants().OfType<AutoCompleteBox>(), box =>
             box.IsEffectivelyVisible && ReferenceEquals(box.ItemsSource, main.Peripherals.Editor.Suggestions.MachineNames));
         Assert.Equal(["Amiga 2000", "Amiga 500"], models.ItemsSource!.Cast<string>());
+        Assert.DoesNotContain(window.GetVisualDescendants().OfType<AutoCompleteBox>(), box =>
+            box.IsEffectivelyVisible && ReferenceEquals(box.ItemsSource, main.Peripherals.Editor.Suggestions.OperatingSystems));
         await main.Peripherals.CancelCommand.ExecuteAsync(null);
 
         main.SelectedTab = 1;
@@ -631,14 +633,21 @@ public sealed class HardwarePageTests : IDisposable
             editor.HasOriginalBox = true;
             editor.AddCompatibilityCommand.Execute(null);
             editor.Compatibilities[0].Machine = "Amiga 500";
+            editor.Compatibilities[0].OperatingSystem = "AmigaOS";
+            editor.Compatibilities[0].Note = "512 Ko au minimum";
+            editor.AddCompatibilityCommand.Execute(null);
+            editor.Compatibilities[1].OperatingSystem = "MS-DOS 3.3";
             editor.AddAccessoryCommand.Execute(null);
             editor.Accessories[0].Name = "Manuel";
         });
         window.UpdateLayout();
-        Assert.Equal("Jeu · Aventure · Amiga 500 · 2 x Disquette 3,5 pouces", Assert.Single(main.Software.Items).Details);
+        Assert.Equal("Jeu · Aventure · Amiga 500, MS-DOS 3.3 · 2 x Disquette 3,5 pouces", Assert.Single(main.Software.Items).Details);
+        Assert.Equal(["AmigaOS", "MS-DOS 3.3"], main.Software.Editor!.Compatibilities.Select(row => row.OperatingSystem));
+        Assert.Equal(2, window.GetVisualDescendants().OfType<AutoCompleteBox>().Count(box =>
+            box.IsEffectivelyVisible && ReferenceEquals(box.ItemsSource, main.Software.Editor.Suggestions.OperatingSystems)));
         Assert.Equal((2, "Amiga double densité, 880 Ko"), (main.Software.Editor!.MediumCount, main.Software.Editor.MediumFormat));
         window.GetVisualDescendants().OfType<HardwareEditorView>().Single(view => view.IsEffectivelyVisible)
-            .GetVisualDescendants().OfType<ScrollViewer>().First().Offset = new Vector(0, 560);
+            .GetVisualDescendants().OfType<ScrollViewer>().First().Offset = new Vector(0, 430);
         window.UpdateLayout();
         Screenshot.Save(window, "logiciel.png");
 
@@ -1589,7 +1598,7 @@ public sealed class HardwarePageTests : IDisposable
         editor.Accessories[1].UsedWith = "Moniteur 1084";
         editor.KeyboardLayout = "QWERTZ";
         editor.GraphicsCard = "Picasso II";
-        editor.OperatingSystem = "Workbench 1.3";
+        editor.OperatingSystem = "AmigaOS";
         editor.AddStorageCommand.Execute(null);
         (editor.Storages[0].Type, editor.Storages[0].Interface, editor.Storages[0].Capacity) = ("Disque dur", "IDE", "120 Go");
         editor.AddStorageCommand.Execute(null);

@@ -267,6 +267,7 @@ public static class QueryLabels
             "sold" => Texts.Get("Query_HelpSold"),
             "photo" => Texts.Get("Query_HelpPhoto"),
             "document" => Texts.Get("Query_HelpDocument"),
+            "system" => Texts.Get("Hardware_OperatingSystem"),
             _ => TableLabels.ColumnLabel(field.Columns.First(column => TableColumns.For(kind).Contains(column)), kind),
         };
     }

@@ -273,7 +273,6 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         KeyboardLayouts =
             [.. UsualKeyboardLayouts.Union(suggestions.KeyboardLayouts, StringComparer.CurrentCultureIgnoreCase)];
         GraphicsCards = [.. Texts.List("Hardware_UsualGraphicsCards").Union(suggestions.GraphicsCards, StringComparer.CurrentCultureIgnoreCase)];
-        OperatingSystems = [.. Texts.List("Hardware_UsualOperatingSystems").Union(suggestions.OperatingSystems, StringComparer.CurrentCultureIgnoreCase)];
         StorageTypes = [.. Texts.List("Hardware_UsualStorageTypes").Union(suggestions.StorageTypes, StringComparer.CurrentCultureIgnoreCase)];
         StorageInterfaces = [.. Texts.List("Hardware_UsualStorageInterfaces").Union(suggestions.StorageInterfaces, StringComparer.CurrentCultureIgnoreCase)];
         StorageCapacities = [.. Texts.List("Hardware_UsualCapacities").Union(suggestions.StorageCapacities, StringComparer.CurrentCultureIgnoreCase)];
@@ -539,7 +538,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
 
     public string CompatibilityTitle => Texts.Get(IsWork ? "Work_Machines" : "Hardware_Compatibility");
 
-    public string CompatibilityNote => Texts.Get(IsWork ? "Work_MachinesNote" : "Hardware_CompatibilityNote");
+    public string CompatibilityNote => Texts.Get(IsWork ? "Work_MachinesNote" : IsSoftware ? "Software_CompatibilityNote" : "Hardware_CompatibilityNote");
 
     public string AddCompatibilityLabel => Texts.Get(IsWork ? "Work_AddMachine" : "Hardware_AddCompatibility");
 
@@ -556,8 +555,6 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
     public IReadOnlyList<string> KeyboardLayouts { get; }
 
     public IReadOnlyList<string> GraphicsCards { get; }
-
-    public IReadOnlyList<string> OperatingSystems { get; }
 
     public IReadOnlyList<string> StorageTypes { get; }
 
@@ -669,7 +666,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
         BuiltInLanguage = Clean(BuiltInLanguage),
         Specs = [.. Specs.Select(row => new SpecDraft(Clean(row.Name), Clean(row.Value)))],
         Compatibilities = [.. Compatibilities.Select(row => new CompatibilityDraft(
-            Clean(row.Family), Clean(row.Machine), Clean(row.Note)))],
+            Clean(row.Family), Clean(row.Machine), Clean(row.Note), Clean(row.OperatingSystem)))],
         KeyboardLayout = Clean(KeyboardLayout),
         GraphicsCard = Clean(GraphicsCard),
         OperatingSystem = Clean(OperatingSystem),
@@ -832,6 +829,7 @@ public sealed partial class HardwareEditorViewModel : ObservableObject
             {
                 Family = row.Family,
                 Machine = row.Machine,
+                OperatingSystem = row.OperatingSystem,
                 Note = row.Note,
                 FindFamily = FamilyOfMachine,
             });

@@ -22,6 +22,7 @@ internal sealed class HardwareService(
     IReferenceListStore<Platform> platforms,
     IReferenceListStore<SoftwareMedium> media,
     IReferenceListStore<WorkType> workTypes,
+    IReferenceListStore<OperatingSystemName> operatingSystems,
     IReferenceListStore<Location> locations,
     IReferenceListStore<Condition> conditions,
     IAttachmentStore files,
@@ -132,6 +133,11 @@ internal sealed class HardwareService(
             .Where(name => !knownFamilies.ContainsKey(ReferenceEntry.Normalize(name)))
             .DistinctBy(ReferenceEntry.Normalize)
             .ToList();
+        var knownSystems = (await operatingSystems.ListAsync(cancellationToken)).ToDictionary(entry => entry.NormalizedName);
+        var newSystems = SystemNames(draft)
+            .Where(name => !knownSystems.ContainsKey(ReferenceEntry.Normalize(name)))
+            .DistinctBy(ReferenceEntry.Normalize)
+            .ToList();
         var manufacturer = await FindAsync(manufacturers, draft.Manufacturer, cancellationToken);
         var category = await FindAsync(categories, categoryName, cancellationToken);
         var peripheralType = await FindAsync(peripheralTypes, typeName, cancellationToken);
@@ -183,6 +189,7 @@ internal sealed class HardwareService(
                 toConfirm.Add(new NewEntry(NewEntryList.Medium, mediumName.Trim()));
             }
 
+            toConfirm.AddRange(newSystems.Select(name => new NewEntry(NewEntryList.OperatingSystem, name)));
             if (toConfirm.Count > 0)
             {
                 return new SaveResult { ToConfirm = toConfirm };
@@ -206,6 +213,13 @@ internal sealed class HardwareService(
                 knownFamilies.Add(family!.NormalizedName, family);
             }
 
+            foreach (var name in newSystems)
+            {
+                var system = await CreateAsync(operatingSystems, name, text => new OperatingSystemName(text), cancellationToken);
+                knownSystems.Add(system!.NormalizedName, system);
+            }
+
+            Guid? FindSystem(string? name) => string.IsNullOrWhiteSpace(name) ? null : knownSystems[ReferenceEntry.Normalize(name)].Id;
             manufacturer ??= await CreateAsync(manufacturers, draft.Manufacturer, name => new Manufacturer(name), cancellationToken);
             category ??= await CreateAsync(categories, categoryName, name => new Category(name), cancellationToken);
             peripheralType ??= await CreateAsync(peripheralTypes, typeName, name => new PeripheralType(name), cancellationToken);
@@ -223,13 +237,15 @@ internal sealed class HardwareService(
                 model,
                 manufacturer?.Id,
                 name => string.IsNullOrWhiteSpace(name) ? null : knownFamilies[ReferenceEntry.Normalize(name)].Id,
+                FindSystem,
                 category?.Id,
                 peripheralType?.Id,
                 softwareType?.Id,
                 softwareGenre?.Id,
                 platform?.Id,
                 workType?.Id);
-            var item = HardwareMapper.ToItem(draft, model.Id, location?.Id, medium?.Id, existing, newFiles);
+            var item = HardwareMapper.ToItem(
+                draft, model.Id, location?.Id, medium?.Id, draft.Kind == HardwareKind.Machine ? FindSystem(draft.OperatingSystem) : null, existing, newFiles);
             await store.SaveAsync(model, item, cancellationToken);
 
             // La fiche est enregistrée : même si le navigateur coupe maintenant, ses nouveaux fichiers doivent rester.
@@ -371,6 +387,17 @@ internal sealed class HardwareService(
             .Where(name => !string.IsNullOrWhiteSpace(name))
             .Select(name => name!.Trim());
 
+    /// <summary>Système installé sur une machine, ou systèmes demandés par un logiciel.</summary>
+    private static IEnumerable<string> SystemNames(HardwareDraft draft) =>
+        (draft.Kind switch
+        {
+            HardwareKind.Machine => [draft.OperatingSystem],
+            HardwareKind.Software => draft.Compatibilities.Select(row => row.OperatingSystem),
+            _ => [],
+        })
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Select(name => name!.Trim());
+
     private static async Task<T?> FindAsync<T>(
         IReferenceListStore<T> list, string? name, CancellationToken cancellationToken)
         where T : ReferenceEntry
@@ -419,7 +446,7 @@ internal sealed class HardwareService(
         item.Sale is not null,
         item.MediumCount > 1 && item.Medium is not null ? $"{item.MediumCount} x {item.Medium.Name}" : item.Medium?.Name,
         item.Model.Kind is HardwareKind.Software or HardwareKind.Work
-            ? string.Join(", ", item.Model.Compatibilities.OrderBy(row => row.Order).Select(row => row.MachineName ?? row.Family?.Name)
+            ? string.Join(", ", item.Model.Compatibilities.OrderBy(row => row.Order).Select(row => row.MachineName ?? row.Family?.Name ?? row.OperatingSystem?.Name)
                 .Prepend(item.Model.Platform?.Name).OfType<string>().Distinct(StringComparer.CurrentCultureIgnoreCase))
             : null,
         item.Sale is null
@@ -436,8 +463,8 @@ internal sealed class HardwareService(
         item.Model.Family?.Name, item.Model.Category?.Name, item.Model.PeripheralType?.Name, item.Model.SoftwareType?.Name, item.Model.SoftwareGenre?.Name,
         item.Model.Platform?.Name, item.Medium?.Name, item.MediumFormat, item.HasSccChip ? "SCC" : null, item.IsMegaRom ? "MegaROM" : null, item.SoftwareVersion, item.SoftwareLanguage, item.Model.Connector, item.Model.Processor,
         item.Model.WorkType?.Name, item.Model.Authors, item.Model.Edition, item.Model.Dimensions, item.Languages, item.MissingParts,
-        item.Condition?.Name, item.Location?.Name, item.KeyboardLayout, item.GraphicsCard, item.OperatingSystem, item.Battery, item.SupplyVoltage, item.SupplyConnector, item.SupplyReference, item.Reference, item.SerialNumber, item.Owner, item.Seller, item.Sale?.Buyer, item.Sale?.Note, item.Modifications, item.Notes,
-        .. item.Model.Compatibilities.SelectMany(row => new[] { row.Family?.Name, row.MachineName }),
+        item.Condition?.Name, item.Location?.Name, item.KeyboardLayout, item.GraphicsCard, item.OperatingSystem?.Name, item.Battery, item.SupplyVoltage, item.SupplyConnector, item.SupplyReference, item.Reference, item.SerialNumber, item.Owner, item.Seller, item.Sale?.Buyer, item.Sale?.Note, item.Modifications, item.Notes,
+        .. item.Model.Compatibilities.SelectMany(row => new[] { row.Family?.Name, row.MachineName, row.OperatingSystem?.Name }),
         .. item.Faults.SelectMany(row => new[] { row.Problem, row.Attempts, row.Solution }),
         .. item.Upkeeps.SelectMany(row => new[] { row.Task, row.Note }),
         .. item.Loans.SelectMany(row => new[] { row.Borrower, row.Purpose, row.Place, row.Note }),

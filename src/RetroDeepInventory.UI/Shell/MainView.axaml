@@ -81,6 +81,7 @@
                     <lists:ReferenceListView Name="SoftwareGenresView" DataContext="{Binding SoftwareGenres}" Height="420" />
                     <lists:ReferenceListView Name="PlatformsView" DataContext="{Binding Platforms}" Height="420" />
                     <lists:ReferenceListView Name="SoftwareMediaView" DataContext="{Binding SoftwareMedia}" Height="420" />
+                    <lists:ReferenceListView Name="OperatingSystemsView" DataContext="{Binding OperatingSystems}" Height="420" />
                     <lists:ReferenceListView Name="WorkTypesView" DataContext="{Binding WorkTypes}" Height="420" />
                     <lists:ReferenceListView Name="ConditionsView" DataContext="{Binding Conditions}" Height="420" />
                     <lists:ReferenceListView Name="LocationsView" DataContext="{Binding Locations}" Height="420" />

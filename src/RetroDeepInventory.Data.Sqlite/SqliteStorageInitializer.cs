@@ -40,6 +40,12 @@ internal sealed class SqliteStorageInitializer(
             context.Manufacturers.AddRange(StarterLists.Manufacturers.Select(name => new Manufacturer(name))
                 .Where(entry => !knownManufacturers.Contains(entry.NormalizedName))),
             cancellationToken);
+
+        var knownSystems = await context.OperatingSystems.Select(entry => entry.NormalizedName).ToListAsync(cancellationToken);
+        await AddOnceAsync(context, Setting.StarterOperatingSystemsAdded, () =>
+            context.OperatingSystems.AddRange(StarterLists.OperatingSystems.Select(name => new OperatingSystemName(name))
+                .Where(entry => !knownSystems.Contains(entry.NormalizedName))),
+            cancellationToken);
     }
 
     /// <summary>Une base commencée dans une langue reçoit ces listes dans la même langue, même si l'interface en a changé.</summary>

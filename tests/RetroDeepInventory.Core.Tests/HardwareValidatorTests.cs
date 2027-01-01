@@ -24,6 +24,7 @@ public class HardwareValidatorTests
         { DraftProblem.InvalidStorage, Valid with { Storages = [new("Disque dur", "IDE", "120 Go"), new(null, " ", null)] } },
         { DraftProblem.NotAnMsxCartridge, Valid with { IsMegaRom = true } },
         { DraftProblem.InvalidCompatibility, Valid with { Compatibilities = [new(" ", null, "seule")] } },
+        { DraftProblem.InvalidCompatibility, Valid with { Kind = HardwareKind.Peripheral, Compatibilities = [new(null, null, null, "MS-DOS 5.0")] } },
         { DraftProblem.InvalidFault, Valid with { Faults = [new(Day, " ", "essai", null, false)] } },
         { DraftProblem.BorrowerRequired, Valid with { Loans = [new() { LentOn = Day }] } },
         { DraftProblem.InvalidLoanDates, Valid with { Loans = [new() { Borrower = "Musée", LentOn = Day, ReturnedOn = Day.AddDays(-1) }] } },

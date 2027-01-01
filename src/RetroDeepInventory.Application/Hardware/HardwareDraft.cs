@@ -208,7 +208,8 @@ public sealed record SpecDraft(string? Name, string? Value);
 /// <param name="Family">Famille compatible.</param>
 /// <param name="Machine">Modèle de machine, ou vide si toute la famille convient.</param>
 /// <param name="Note">Précision, par exemple l'adaptateur nécessaire.</param>
-public sealed record CompatibilityDraft(string? Family, string? Machine, string? Note);
+/// <param name="OperatingSystem">Système d'exploitation nécessaire, pour un logiciel seulement.</param>
+public sealed record CompatibilityDraft(string? Family, string? Machine, string? Note, string? OperatingSystem = null);
 
 /// <param name="Date">Date du constat.</param>
 /// <param name="Problem">Ce qui est constaté.</param>

@@ -326,7 +326,8 @@ internal static partial class ChatPrompts
         Add("MegaROM", record.IsMegaRom ? "oui" : null);
         Add("Version", record.SoftwareVersion);
         Add("Copie originale", record.IsOriginalCopy is { } isOriginal ? isOriginal ? "oui" : "non" : null);
-        Add(record.Kind == HardwareKind.Work ? "Machines concernées" : "Compatible avec", string.Join(", ", record.Compatibilities.Select(row => row.Machine ?? row.Family)));
+        Add(record.Kind == HardwareKind.Work ? "Machines concernées" : "Compatible avec", string.Join(", ", record.Compatibilities.Select(row =>
+            (row.Machine ?? row.Family, row.OperatingSystem) is ({ } machine, { } system) ? $"{machine} ({system})" : row.Machine ?? row.Family ?? row.OperatingSystem)));
         foreach (var spec in record.Specs)
         {
             Add(spec.Name ?? string.Empty, spec.Value);

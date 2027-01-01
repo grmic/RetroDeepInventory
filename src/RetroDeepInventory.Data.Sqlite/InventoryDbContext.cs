@@ -25,6 +25,8 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
 
     public DbSet<SoftwareMedium> SoftwareMedia => Set<SoftwareMedium>();
 
+    public DbSet<OperatingSystemName> OperatingSystems => Set<OperatingSystemName>();
+
     public DbSet<Condition> Conditions => Set<Condition>();
 
     public DbSet<Location> Locations => Set<Location>();
@@ -48,7 +50,9 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
             .Include(item => item.Model!.Platform)
             .Include(item => item.Model!.WorkType)
             .Include(item => item.Medium)
+            .Include(item => item.OperatingSystem)
             .Include(item => item.Model!.Compatibilities).ThenInclude(row => row.Family)
+            .Include(item => item.Model!.Compatibilities).ThenInclude(row => row.OperatingSystem)
             .Include(item => item.Model!.Specs)
             .Include(item => item.Location)
             .Include(item => item.Storages)
@@ -71,6 +75,7 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
         ConfigureReferenceList<Platform>(modelBuilder, "Platforms");
         ConfigureReferenceList<WorkType>(modelBuilder, "WorkTypes");
         ConfigureReferenceList<SoftwareMedium>(modelBuilder, "SoftwareMedia");
+        ConfigureReferenceList<OperatingSystemName>(modelBuilder, "OperatingSystems");
         ConfigureReferenceList<Condition>(modelBuilder, "Conditions");
         ConfigureReferenceList<Location>(modelBuilder, "Locations");
         ConfigureReferenceList<SavedQuery>(modelBuilder, "SavedQueries");
@@ -92,6 +97,8 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
             compatibility.HasIndex(row => row.NormalizedMachineName);
             compatibility.HasOne(row => row.Family).WithMany()
                 .HasForeignKey(row => row.FamilyId).OnDelete(DeleteBehavior.Restrict);
+            compatibility.HasOne(row => row.OperatingSystem).WithMany()
+                .HasForeignKey(row => row.OperatingSystemId).OnDelete(DeleteBehavior.Restrict);
         });
         modelBuilder.Entity<Loan>(loan =>
         {
@@ -146,6 +153,7 @@ internal sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> op
         item.HasOne(row => row.BoxCondition).WithMany().HasForeignKey(row => row.BoxConditionId).OnDelete(DeleteBehavior.Restrict);
         item.HasOne(row => row.ManualCondition).WithMany().HasForeignKey(row => row.ManualConditionId).OnDelete(DeleteBehavior.Restrict);
         item.HasOne(row => row.Medium).WithMany().HasForeignKey(row => row.MediumId).OnDelete(DeleteBehavior.Restrict);
+        item.HasOne(row => row.OperatingSystem).WithMany().HasForeignKey(row => row.OperatingSystemId).OnDelete(DeleteBehavior.Restrict);
         item.HasOne(row => row.Location).WithMany().HasForeignKey(row => row.LocationId).OnDelete(DeleteBehavior.Restrict);
         item.HasMany(row => row.Loans).WithOne().HasForeignKey(row => row.ItemId).OnDelete(DeleteBehavior.Cascade);
         item.HasOne(row => row.Sale).WithOne().HasForeignKey<Sale>(row => row.ItemId).OnDelete(DeleteBehavior.Cascade);

@@ -33,7 +33,7 @@ internal static class HardwareMapper
         BuiltInLanguage = model.BuiltInLanguage,
         Specs = [.. model.Specs.OrderBy(spec => spec.Order).Select(spec => new SpecDraft(spec.Name, spec.Value))],
         Compatibilities = [.. model.Compatibilities.OrderBy(row => row.Order)
-            .Select(row => new CompatibilityDraft(row.Family?.Name, row.MachineName, row.Note))],
+            .Select(row => new CompatibilityDraft(row.Family?.Name, row.MachineName, row.Note, row.OperatingSystem?.Name))],
     };
 
     public static HardwareDraft ToDraft(HardwareItem item) => ToTemplate(item.Model!) with
@@ -41,7 +41,7 @@ internal static class HardwareMapper
         Id = item.Id,
         KeyboardLayout = item.KeyboardLayout,
         GraphicsCard = item.GraphicsCard,
-        OperatingSystem = item.OperatingSystem,
+        OperatingSystem = item.OperatingSystem?.Name,
         Battery = item.Battery,
         BatteryCount = item.BatteryCount,
         HasSupply = item.HasSupply,
@@ -113,7 +113,7 @@ internal static class HardwareMapper
     };
 
     public static void Apply(
-        HardwareDraft draft, HardwareModel model, Guid? manufacturerId, Func<string?, Guid?> findFamily, Guid? categoryId, Guid? peripheralTypeId,
+        HardwareDraft draft, HardwareModel model, Guid? manufacturerId, Func<string?, Guid?> findFamily, Func<string?, Guid?> findSystem, Guid? categoryId, Guid? peripheralTypeId,
         Guid? softwareTypeId, Guid? softwareGenreId, Guid? platformId, Guid? workTypeId)
     {
         model.Name = draft.Name!.Trim();
@@ -165,6 +165,7 @@ internal static class HardwareMapper
                 FamilyId = findFamily(row.Family),
                 MachineName = Clean(row.Machine),
                 NormalizedMachineName = Clean(row.Machine) is { } machine ? ReferenceEntry.Normalize(machine) : null,
+                OperatingSystemId = draft.Kind == HardwareKind.Software ? findSystem(row.OperatingSystem) : null,
                 Note = Clean(row.Note),
             }));
         }
@@ -175,6 +176,7 @@ internal static class HardwareMapper
         Guid modelId,
         Guid? locationId,
         Guid? mediumId,
+        Guid? operatingSystemId,
         HardwareItem? existing,
         Dictionary<Guid, StoredFile> newFiles)
     {
@@ -186,7 +188,7 @@ internal static class HardwareMapper
             ModelId = modelId,
             KeyboardLayout = Clean(draft.KeyboardLayout),
             GraphicsCard = Clean(draft.GraphicsCard),
-            OperatingSystem = Clean(draft.OperatingSystem),
+            OperatingSystemId = operatingSystemId,
             Battery = Clean(draft.Battery),
             BatteryCount = draft.BatteryCount,
             HasSupply = draft.HasSupply,

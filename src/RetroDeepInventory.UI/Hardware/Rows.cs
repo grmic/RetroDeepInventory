@@ -25,6 +25,9 @@ public sealed partial class CompatibilityRow : ObservableObject
     private string? _machine;
 
     [ObservableProperty]
+    private string? _operatingSystem;
+
+    [ObservableProperty]
     private string? _note;
 
     /// <summary>Donne la famille d'une machine connue, pour ne pas la ressaisir.</summary>

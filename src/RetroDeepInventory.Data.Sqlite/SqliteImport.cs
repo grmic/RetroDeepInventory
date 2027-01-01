@@ -166,6 +166,7 @@ internal sealed class SqliteImport(IDbContextFactory<InventoryDbContext> context
         entries.AddRange(await clean.Platforms.AsNoTracking().ToListAsync(cancellationToken));
         entries.AddRange(await clean.WorkTypes.AsNoTracking().ToListAsync(cancellationToken));
         entries.AddRange(await clean.SoftwareMedia.AsNoTracking().ToListAsync(cancellationToken));
+        entries.AddRange(await clean.OperatingSystems.AsNoTracking().ToListAsync(cancellationToken));
         entries.AddRange(await clean.Conditions.AsNoTracking().ToListAsync(cancellationToken));
         entries.AddRange(await clean.Locations.AsNoTracking().ToListAsync(cancellationToken));
         var queries = await clean.SavedQueries.AsNoTracking().ToListAsync(cancellationToken);
