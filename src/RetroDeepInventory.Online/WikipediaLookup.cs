@@ -19,6 +19,21 @@ internal sealed class WikipediaLookup(HttpClient client) : IWebLookup
         var words = string.IsNullOrWhiteSpace(query.Manufacturer) || name.Contains(Simplify(query.Manufacturer), StringComparison.Ordinal)
             ? query.Name
             : $"{query.Manufacturer} {query.Name}";
+        var pages = await SearchAsync(words, title => Simplify(title).Contains(name, StringComparison.Ordinal), cancellationToken);
+
+        // Une seule faute de frappe suffit pour que Wikipédia ne trouve rien.
+        if (!pages.Any(page => page.IsLikely) && NearName.ToTolerantSearch(query.Manufacturer, query.Name) is { } tolerant)
+        {
+            var near = await SearchAsync(tolerant, title => IsNear(title, query), cancellationToken);
+            pages = [.. near.Where(page => page.IsLikely), .. pages, .. near.Where(page => !page.IsLikely)];
+            return [.. pages.DistinctBy(page => page.Address)];
+        }
+
+        return [.. pages.OrderBy(page => Rank(Simplify(WithoutPrecision(page.Title)), name, Simplify(query.Manufacturer)))];
+    }
+
+    private async Task<List<WebPage>> SearchAsync(string words, Func<string, bool> isLikely, CancellationToken cancellationToken)
+    {
         var pages = new List<WebPage>();
 
         // Wikipédia demande une requête à la fois.
@@ -34,11 +49,11 @@ internal sealed class WikipediaLookup(HttpClient client) : IWebLookup
                     language,
                     title,
                     new Uri($"https://{language}.wikipedia.org/wiki/{Uri.EscapeDataString(title.Replace(' ', '_'))}"),
-                    Simplify(title).Contains(name, StringComparison.Ordinal)))
+                    isLikely(title)))
                 .ToList()));
         }
 
-        return [.. pages.OrderBy(page => Rank(Simplify(WithoutPrecision(page.Title)), name, Simplify(query.Manufacturer)))];
+        return pages;
     }
 
     public async Task<FactSheet> ReadAsync(WebPage page, FactQuery query, CancellationToken cancellationToken) =>
@@ -56,6 +71,10 @@ internal sealed class WikipediaLookup(HttpClient client) : IWebLookup
             cancellationToken);
         return Read(answer, root => root.GetProperty("parse").GetProperty("text").GetString()!);
     }
+
+    private static bool IsNear(string title, FactQuery query) =>
+        NearName.IsSame(WithoutPrecision(title), query.Name)
+        || NearName.IsSame(WithoutPrecision(title), $"{query.Manufacturer} {query.Name}");
 
     /// <summary>« Salamander (video game) » porte exactement le nom « Salamander ».</summary>
     private static string WithoutPrecision(string title) =>

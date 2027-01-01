@@ -70,6 +70,49 @@ public class LookupTests
     }
 
     [Fact]
+    public async Task A_typing_mistake_still_finds_the_article()
+    {
+        using var handler = new Handler(request => Search(!request.RequestUri!.Query.Contains('~', StringComparison.Ordinal) ? []
+            : request.RequestUri.Host.StartsWith("en", StringComparison.Ordinal) ? ["Half-Life (series)", "Half-Life: Opposing Force"]
+            : ["Half-Life"]));
+        using var services = Create(handler);
+
+        var pages = await services.GetRequiredService<IWebLookup>().SearchAsync(new FactQuery(HardwareKind.Software, "Halfe-Life Opposing Force", "Sierra"), None);
+
+        Assert.Equal(["Half-Life: Opposing Force", "Half-Life (series)", "Half-Life"], pages.Select(page => page.Title));
+        Assert.Equal([true, false, false], pages.Select(page => page.IsLikely));
+        Assert.Equal(4, handler.Requests.Count);
+        Assert.Contains("srsearch=Sierra~1%20Halfe~1%20Life~1%20Opposing~1%20Force~1&", handler.Requests[2].Address.Query, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Half-Life: Opposing Force", "Halfe-Life Opposing Force", true)]
+    [InlineData("Day of the Tentacle", "Day of the Tentacel", true)]
+    [InlineData("King's Quest V", "Kings Qest V", true)]
+    [InlineData("Pokémon Stadium", "Pokemon Stadum", true)]
+    [InlineData("Nemesis 2", "Nemessis 2", true)]
+    [InlineData("Nemesis 3", "Nemessis 2", false)]
+    [InlineData("Casio PB-3000", "Casio PB-300", false)]
+    [InlineData("Final Fantasy VII", "Final Fantasy VI", false)]
+    [InlineData("Final Fantasy VIII", "Final Fantasy XIII", false)]
+    [InlineData("Half-Life", "Halfe-Life Opposing Force", false)]
+    [InlineData("Quaker", "Quake", false)]
+    public void A_near_name_keeps_its_numbers(string title, string name, bool expected)
+    {
+        Assert.Equal(expected, NearName.IsSame(title, name));
+        Assert.Equal(expected, NearName.IsIn($"Un jeu : {title}, sorti autrefois.", name));
+    }
+
+    [Fact]
+    public async Task A_model_number_is_never_searched_with_a_mistake()
+    {
+        using var handler = new Handler(_ => Search(["Casio PB-1000"]));
+        using var services = Create(handler);
+        Assert.False(Assert.Single((await services.GetRequiredService<IWebLookup>().SearchAsync(PocketComputer, None)).DistinctBy(page => page.Title)).IsLikely);
+        Assert.Equal(2, handler.Requests.Count);
+    }
+
+    [Fact]
     public async Task An_infobox_becomes_clean_values()
     {
         using var handler = new Handler(_ => Page(Article));
@@ -248,6 +291,23 @@ public class LookupTests
         Assert.True(sheet.IsUnknown);
         Assert.Empty(sheet.Facts);
         Assert.Single(handler.Requests);
+    }
+
+    [Theory]
+    [InlineData("peu connu", false, true)]
+    [InlineData("connu", false, false)]
+    [InlineData("inconnu", true, false)]
+    public async Task Software_the_ai_knows_little_is_proposed_with_a_warning(string certainty, bool isUnknown, bool isUncertain)
+    {
+        var answers = new Queue<string>([$$"""{"objet":"Jeu de tir","certitude":"{{certainty}}"}""", """{"Year":"1999","SoftwareGenre":"Tir"}"""]);
+        using var handler = new Handler(_ => Chat(answers.Dequeue()));
+        using var services = Create(handler);
+
+        var sheet = await services.GetRequiredService<IAiLookup>().DescribeAsync(
+            Server, new FactQuery(HardwareKind.Software, "Half-Life: Opposing Force", "Sierra"), null, None);
+
+        Assert.Equal((isUnknown, isUncertain), (sheet.IsUnknown, sheet.IsUncertain));
+        Assert.Equal(isUnknown ? null : "1999", sheet.Facts.GetValueOrDefault(FactField.Year));
     }
 
     [Fact]

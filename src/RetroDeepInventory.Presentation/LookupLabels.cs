@@ -61,6 +61,7 @@ public static class LookupLabels
         var origin = Texts.Get(found.Sheet is { IsUnknown: true } ? "Fill_Unknown"
             : found.Page is not null ? "Fill_FromArticle"
             : found.Sources.Count > 0 ? "Fill_FromPages"
+            : found.Sheet is { IsUncertain: true } ? "Fill_Uncertain"
             : "Fill_FromMemory");
         return found.SearchProblem is { } problem ? $"{DescribeSearch(problem)} {origin}" : origin;
     }

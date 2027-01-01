@@ -12,11 +12,11 @@ using RetroDeepInventory.UI.Platform;
 namespace RetroDeepInventory.UI.Lookup;
 
 /// <summary>Valeur trouvée pour un champ, à accepter ou non.</summary>
-public sealed partial class ProposalRow(FactField target, string label, string? current, string proposed) : ObservableObject
+public sealed partial class ProposalRow(FactField target, string label, string? current, string proposed, bool isUncertain) : ObservableObject
 {
-    // Une valeur déjà saisie n'est remplacée que si l'utilisateur coche la ligne.
+    // Une valeur déjà saisie n'est remplacée que si l'utilisateur coche la ligne. Une valeur douteuse n'est jamais cochée d'avance.
     [ObservableProperty]
-    private bool _isChosen = string.IsNullOrWhiteSpace(current);
+    private bool _isChosen = !isUncertain && string.IsNullOrWhiteSpace(current);
 
     public FactField Field => target;
 
@@ -219,7 +219,7 @@ public sealed partial class FillViewModel(
             var current = FactValues.Read(editor, field);
             if (!string.Equals(current?.Trim(), value, StringComparison.OrdinalIgnoreCase))
             {
-                Proposals.Add(new ProposalRow(field, LookupLabels.LabelOf(field, kind), current, value));
+                Proposals.Add(new ProposalRow(field, LookupLabels.LabelOf(field, kind), current, value, sheet.IsUncertain));
             }
         }
 

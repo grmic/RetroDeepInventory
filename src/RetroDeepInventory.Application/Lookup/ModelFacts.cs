@@ -49,6 +49,9 @@ public sealed record FactSheet(IReadOnlyDictionary<FactField, string> Facts)
 {
     /// <summary>L'IA dit ne pas connaître l'objet : elle n'a donc rien proposé.</summary>
     public bool IsUnknown { get; init; }
+
+    /// <summary>L'IA dit connaître mal l'objet : aucune valeur ne doit être acceptée d'avance.</summary>
+    public bool IsUncertain { get; init; }
 }
 
 public static class FactFields

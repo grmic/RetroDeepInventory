@@ -1237,7 +1237,10 @@
     <value>L’IA a répondu de mémoire et peut se tromper. Vérifie chaque valeur avant de l’accepter.</value>
   </data>
   <data name="Fill_Unknown" xml:space="preserve">
-    <value>L’IA ne connaît pas assez cet objet pour répondre de mémoire. Essaie « Remplir via Internet » ou saisis les valeurs.</value>
+    <value>L’IA ne connaît pas assez cet objet pour répondre de mémoire. Vérifie l’orthographe du nom, essaie « Remplir via Internet » ou saisis les valeurs.</value>
+  </data>
+  <data name="Fill_Uncertain" xml:space="preserve">
+    <value>L’IA connaît mal cet objet et a répondu de mémoire : ces valeurs sont peut-être fausses. Coche seulement celles que tu as vérifiées.</value>
   </data>
   <data name="Fill_FromArticle" xml:space="preserve">
     <value>L’IA a lu l’article de Wikipédia. Vérifie les valeurs avant de les accepter.</value>

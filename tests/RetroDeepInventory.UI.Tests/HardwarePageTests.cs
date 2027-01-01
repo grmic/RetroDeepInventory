@@ -852,6 +852,21 @@ public sealed class HardwarePageTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Doubtful_values_are_not_chosen_in_advance()
+    {
+        var (_, page) = await OpenAsync();
+        var settings = _services.GetRequiredService<AppSettings>();
+        await AddAsync(page, editor => editor.Name = "Opposing Force");
+        (settings.AiAddress, settings.AiModel) = (AppSettings.LmStudioAddress, "qwen");
+        _ai.Answer.SetResult(new FactSheet(new Dictionary<FactField, string> { [FactField.Year] = "1999" }) { IsUncertain = true });
+
+        await page.Fill.FillFromAiCommand.ExecuteAsync(null);
+
+        Assert.Equal(Texts.Get("Fill_Uncertain"), page.Fill.Message);
+        Assert.False(Assert.Single(page.Fill.Proposals).IsChosen);
+    }
+
+    [AvaloniaFact]
     public async Task Without_an_article_the_ai_reads_pages_that_name_the_item()
     {
         var (window, page) = await OpenAsync();

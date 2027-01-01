@@ -83,7 +83,7 @@ else
             @foreach (var (field, value, current) in _proposals)
             {
               <label class="check proposal">
-                <input type="checkbox" name="@RecordForm.ProposalKey(field)" value="@value" checked="@(current is null)" />
+                <input type="checkbox" name="@RecordForm.ProposalKey(field)" value="@value" checked="@(current is null && _finding?.Sheet is not { IsUncertain: true })" />
                 <span>
                   <small>@LookupLabels.LabelOf(field, _original.Kind)</small>
                   <strong>@value</strong>

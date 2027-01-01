@@ -51,7 +51,7 @@ public sealed partial class FactFinder(IWebLookup web, IWebSearch search, IAiLoo
             try
             {
                 found = [.. (await search.SearchAsync(settings.WebSearchKey!, words, isDeep: false, cancellationToken)).Pages
-                    .Where(entry => Names(entry, query.Name)).DistinctBy(entry => entry.Address).Take(MaxPages)];
+                    .Where(entry => Names(entry, query.Name) || NearName.IsIn($"{entry.Title}\n{entry.Text}", query.Name)).DistinctBy(entry => entry.Address).Take(MaxPages)];
                 article = found.Count == 0 ? null : ChatPrompts.Join(null, found, words, query.Name, MaxPagesLength);
             }
             catch (LookupException exception)
