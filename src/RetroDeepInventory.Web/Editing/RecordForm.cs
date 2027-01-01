@@ -172,8 +172,12 @@ internal static class RecordForm
         if (!isMachine)
         {
             sections.Add(new(Texts.Get(isWork ? "Work_Machines" : "Hardware_Compatibility"),
-                [Of("famille", "Hardware_Family", known.Families), Of("machine", "Hardware_CompatibleMachine", known.MachineNames), Typed("remarque", "Hardware_Note", FieldType.LongText)],
-                Texts.Get(isWork ? "Work_MachinesNote" : "Hardware_CompatibilityNote"), "compatible", Texts.Get(isWork ? "Work_AddMachine" : "Hardware_AddCompatibility")));
+                Only(
+                    (true, Of("famille", "Hardware_Family", known.Families)),
+                    (true, Of("machine", "Hardware_CompatibleMachine", known.MachineNames)),
+                    (isSoftware, Of("systeme", "Hardware_OperatingSystem", known.OperatingSystems)),
+                    (true, Typed("remarque", "Hardware_Note", FieldType.LongText))),
+                Texts.Get(isWork ? "Work_MachinesNote" : isSoftware ? "Software_CompatibilityNote" : "Hardware_CompatibilityNote"), "compatible", Texts.Get(isWork ? "Work_AddMachine" : "Hardware_AddCompatibility")));
         }
 
         sections.AddRange(
@@ -196,7 +200,7 @@ internal static class RecordForm
                 (!isWork, State("etat-mode-emploi", "Hardware_ManualCondition")),
                 (isDevice, Of("clavier", "Hardware_Keyboard", Join(UsualKeyboardLayouts, known.KeyboardLayouts))),
                 (isMachine, Of("carte-graphique", "Hardware_GraphicsCard", Join(Texts.List("Hardware_UsualGraphicsCards"), known.GraphicsCards))),
-                (isMachine, Of("systeme", "Hardware_OperatingSystem", Join(Texts.List("Hardware_UsualOperatingSystems"), known.OperatingSystems))),
+                (isMachine, Of("systeme", "Hardware_OperatingSystem", known.OperatingSystems)),
                 (isSoftware, Of("support", "Software_Medium", known.Media)),
                 (isSoftware, Typed("nombre-supports", "Software_MediumCount", FieldType.Whole)),
                 (isSoftware, Of("format", "Software_MediumFormat", known.MediumFormats) with { Groups = MediaCatalog.FormatsByMedium }),
@@ -378,7 +382,7 @@ internal static class RecordForm
         values.Set("vente-contact", draft.Sale?.Contact);
         values.Set("vente-remarque", draft.Sale?.Note);
         values.SetRows("caracteristique", draft.Specs, row => [("nom", row.Name), ("valeur", row.Value)]);
-        values.SetRows("compatible", draft.Compatibilities, row => [("famille", row.Family), ("machine", row.Machine), ("remarque", row.Note)]);
+        values.SetRows("compatible", draft.Compatibilities, row => [("famille", row.Family), ("machine", row.Machine), ("systeme", row.OperatingSystem), ("remarque", row.Note)]);
         values.SetRows("panne", draft.Faults, row =>
             [("date", row.Date), ("probleme", row.Problem), ("essais", row.Attempts), ("solution", row.Solution), ("reparee", row.IsResolved)]);
         values.SetRows("entretien", draft.Upkeeps, row => [("travail", row.Task), ("prevu", row.PlannedOn), ("fait", row.DoneOn), ("remarque", row.Note)]);
@@ -460,7 +464,7 @@ internal static class RecordForm
             Ports = values.Text("ports"),
             Specs = Rows("caracteristique", key => new SpecDraft(values.Text(key("nom")), values.Text(key("valeur")))),
             Compatibilities = Rows("compatible", key => new CompatibilityDraft(
-                values.Text(key("famille")), values.Text(key("machine")), values.Text(key("remarque")))),
+                values.Text(key("famille")), values.Text(key("machine")), values.Text(key("remarque")), values.Text(key("systeme")))),
             Working = Enum.TryParse<WorkingState>(values.Text("fonctionnement"), out var working) && Enum.IsDefined(working) ? working : WorkingState.Unknown,
             Rarity = Enum.TryParse<Rarity>(values.Text("rarete"), out var rarity) && Enum.IsDefined(rarity) ? rarity : Rarity.NotSpecified,
             ConditionId = values.Id("etat"),

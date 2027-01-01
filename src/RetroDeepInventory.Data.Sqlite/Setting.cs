@@ -16,6 +16,8 @@ internal sealed class Setting
 
     public const string StarterWorkTypesAdded = "starter-work-types-added";
 
+    public const string StarterOperatingSystemsAdded = "starter-operating-systems-added";
+
     public required string Key { get; init; }
 
     public required string Value { get; set; }

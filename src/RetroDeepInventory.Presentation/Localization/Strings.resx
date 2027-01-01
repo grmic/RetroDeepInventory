@@ -454,7 +454,7 @@
     <value>Périphériques compatibles dans ta collection</value>
   </data>
   <data name="Problem_InvalidCompatibility" xml:space="preserve">
-    <value>Chaque compatibilité doit avoir une machine ou un modèle.</value>
+    <value>Chaque compatibilité doit avoir une machine ou un modèle. Pour un logiciel, un système d’exploitation suffit.</value>
   </data>
   <data name="Hardware_Keyboard" xml:space="preserve">
     <value>Clavier (vide s’il n’y en a pas)</value>
@@ -889,7 +889,7 @@
     <value>Importer un CSV</value>
   </data>
   <data name="Table_ImportHint" xml:space="preserve">
-    <value>Une ligne crée une fiche du type choisi ci-dessus. Enregistre d’abord un modèle : il contient les titres attendus. Seul le nom est obligatoire. Dans une cellule, sépare plusieurs valeurs par « | », par exemple « Souris | 2 x Manette | Manuel (absent) ». Une compatibilité s’écrit « Machine &gt; Modèle ».</value>
+    <value>Une ligne crée une fiche du type choisi ci-dessus. Enregistre d’abord un modèle : il contient les titres attendus. Seul le nom est obligatoire. Dans une cellule, sépare plusieurs valeurs par « | », par exemple « Souris | 2 x Manette | Manuel (absent) ». Une compatibilité s’écrit « Machine &gt; Modèle » ou, pour un logiciel, « Machine &gt; Modèle &gt; Système d’exploitation ».</value>
   </data>
   <data name="Table_SaveTemplate" xml:space="preserve">
     <value>Enregistrer un modèle…</value>
@@ -2803,8 +2803,17 @@ Transmets-le à cette personne. Il ne sera plus affiché, et elle devra le rempl
   <data name="Hardware_OperatingSystem" xml:space="preserve">
     <value>Système d’exploitation</value>
   </data>
-  <data name="Hardware_UsualOperatingSystems" xml:space="preserve">
-    <value>MS-DOS 3.3|MS-DOS 5.0|MS-DOS 6.22|PC-DOS|DR-DOS|FreeDOS|CP/M|MSX-DOS|TOS|AmigaOS|GEOS|RISC OS|Mac OS 7|Mac OS 8|Mac OS 9|Mac OS X|Windows 3.1|Windows 95|Windows 98|Windows Me|Windows NT 4.0|Windows 2000|Windows XP|OS/2|BeOS|NeXTSTEP|Linux|Unix</value>
+  <data name="OperatingSystems_Title" xml:space="preserve">
+    <value>Systèmes d’exploitation</value>
+  </data>
+  <data name="OperatingSystems_Hint" xml:space="preserve">
+    <value>MS-DOS, Windows 98, MSX-DOS…</value>
+  </data>
+  <data name="Hardware_NewOperatingSystem" xml:space="preserve">
+    <value>Le système d’exploitation « {0} » n’existe pas encore.</value>
+  </data>
+  <data name="Software_CompatibilityNote" xml:space="preserve">
+    <value>Ajoute une ligne par machine, par modèle ou par système d’exploitation. Sans modèle, tous les modèles de cette machine sont compatibles.</value>
   </data>
   <data name="Hardware_Personal" xml:space="preserve">
     <value>Fiche personnelle</value>

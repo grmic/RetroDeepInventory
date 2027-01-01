@@ -48,6 +48,7 @@ public enum NewEntryList
     Platform,
     Medium,
     WorkType,
+    OperatingSystem,
 }
 
 /// <summary>Nom absent d'une liste, à confirmer avant de le créer.</summary>

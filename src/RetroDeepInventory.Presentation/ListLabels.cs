@@ -18,6 +18,7 @@ public static class ListLabels
         nameof(Platform) => Texts.Get("Platforms_Title"),
         nameof(WorkType) => Texts.Get("WorkTypes_Title"),
         nameof(SoftwareMedium) => Texts.Get("SoftwareMedia_Title"),
+        nameof(OperatingSystemName) => Texts.Get("OperatingSystems_Title"),
         nameof(Condition) => Texts.Get("Conditions_Title"),
         nameof(Location) => Texts.Get("Locations_Title"),
         nameof(SavedQuery) => Texts.Get("Query_Saved"),

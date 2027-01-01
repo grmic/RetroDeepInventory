@@ -454,7 +454,7 @@
     <value>Compatible peripherals in your collection</value>
   </data>
   <data name="Problem_InvalidCompatibility" xml:space="preserve">
-    <value>Each compatibility needs a machine or a model.</value>
+    <value>Each compatibility needs a machine or a model. For software, an operating system is enough.</value>
   </data>
   <data name="Hardware_Keyboard" xml:space="preserve">
     <value>Keyboard (empty if there is none)</value>
@@ -889,7 +889,7 @@
     <value>Import a CSV</value>
   </data>
   <data name="Table_ImportHint" xml:space="preserve">
-    <value>Each line creates a record of the type chosen above. Save a template first: it contains the expected headings. Only the name is required. In a cell, separate several values with “|”, for example “Mouse | 2 x Joystick | Manual (missing)”. A compatibility is written “Machine &gt; Model”.</value>
+    <value>Each line creates a record of the type chosen above. Save a template first: it contains the expected headings. Only the name is required. In a cell, separate several values with “|”, for example “Mouse | 2 x Joystick | Manual (missing)”. A compatibility is written “Machine &gt; Model” or, for software, “Machine &gt; Model &gt; Operating system”.</value>
   </data>
   <data name="Table_SaveTemplate" xml:space="preserve">
     <value>Save a template…</value>
@@ -2803,8 +2803,17 @@ Give it to this person. It will not be shown again, and they will have to replac
   <data name="Hardware_OperatingSystem" xml:space="preserve">
     <value>Operating system</value>
   </data>
-  <data name="Hardware_UsualOperatingSystems" xml:space="preserve">
-    <value>MS-DOS 3.3|MS-DOS 5.0|MS-DOS 6.22|PC-DOS|DR-DOS|FreeDOS|CP/M|MSX-DOS|TOS|AmigaOS|GEOS|RISC OS|Mac OS 7|Mac OS 8|Mac OS 9|Mac OS X|Windows 3.1|Windows 95|Windows 98|Windows Me|Windows NT 4.0|Windows 2000|Windows XP|OS/2|BeOS|NeXTSTEP|Linux|Unix</value>
+  <data name="OperatingSystems_Title" xml:space="preserve">
+    <value>Operating systems</value>
+  </data>
+  <data name="OperatingSystems_Hint" xml:space="preserve">
+    <value>MS-DOS, Windows 98, MSX-DOS…</value>
+  </data>
+  <data name="Hardware_NewOperatingSystem" xml:space="preserve">
+    <value>The operating system “{0}” does not exist yet.</value>
+  </data>
+  <data name="Software_CompatibilityNote" xml:space="preserve">
+    <value>Add one row per machine, model or operating system. Without a model, every model of this machine is compatible.</value>
   </data>
   <data name="Hardware_Personal" xml:space="preserve">
     <value>Personal record</value>

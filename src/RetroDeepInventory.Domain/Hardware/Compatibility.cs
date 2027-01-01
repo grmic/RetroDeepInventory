@@ -1,7 +1,7 @@
 namespace RetroDeepInventory.Domain.Hardware;
 
 /// <summary>
-/// Ce avec quoi un périphérique ou un logiciel fonctionne : une famille entière, ou un modèle de machine précis.
+/// Ce avec quoi un périphérique ou un logiciel fonctionne : une famille entière, un modèle de machine précis ou, pour un logiciel, un système d'exploitation.
 /// Le modèle est gardé par son nom, car il peut être absent de la collection.
 /// </summary>
 public sealed class Compatibility
@@ -21,6 +21,11 @@ public sealed class Compatibility
     public string? MachineName { get; init; }
 
     public string? NormalizedMachineName { get; init; }
+
+    /// <summary>Système nécessaire, pour un logiciel seulement.</summary>
+    public Guid? OperatingSystemId { get; init; }
+
+    public OperatingSystemName? OperatingSystem { get; init; }
 
     [PersonalData(PersonalData.FreeTexts)]
     public string? Note { get; init; }

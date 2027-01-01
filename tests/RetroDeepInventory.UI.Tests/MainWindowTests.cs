@@ -177,6 +177,7 @@ public class MainWindowTests
             new FakeList<Domain.Platform>([.. StarterLists.Platforms]),
             new FakeList<WorkType>([.. StarterLists.WorkTypes]),
             new FakeList<SoftwareMedium>([.. StarterLists.Media]),
+            new FakeList<OperatingSystemName>([.. StarterLists.OperatingSystems]),
             new FakeList<Condition>(),
             new FakeList<Domain.Location>(),
             new NoOverview(),

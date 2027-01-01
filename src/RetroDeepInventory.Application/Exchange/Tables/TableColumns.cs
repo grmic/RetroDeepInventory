@@ -142,8 +142,8 @@ public static partial class TableColumns
             draft => Join(draft.Specs.Select(spec => $"{spec.Name}: {spec.Value}")),
             (draft, text) => draft with { Specs = [.. Split(text).Select(ToSpec)] }),
         [TableColumn.Compatibilities] = new(
-            draft => Join(draft.Compatibilities.Select(row => row.Machine is null ? row.Family : $"{row.Family} > {row.Machine}".Trim())),
-            (draft, text) => draft with { Compatibilities = [.. Split(text).Select(ToCompatibility)] },
+            draft => Join(draft.Compatibilities.Select(ToText)),
+            (draft, text) => draft with { Compatibilities = [.. Split(text).Select(part => ToCompatibility(part, draft.Kind))] },
             null, Peripheral, Software, Work),
         [TableColumn.KeyboardLayout] = new(draft => draft.KeyboardLayout, (draft, text) => draft with { KeyboardLayout = text }, null, Machine, Peripheral),
         [TableColumn.GraphicsCard] = new(draft => draft.GraphicsCard, (draft, text) => draft with { GraphicsCard = text }, null, Machine),
@@ -347,10 +347,20 @@ public static partial class TableColumns
         ? new SpecDraft(text[..mark].Trim(), text[(mark + 1)..].Trim())
         : throw new FormatException();
 
-    private static CompatibilityDraft ToCompatibility(string text)
+    private static string? ToText(CompatibilityDraft row) => row switch
     {
-        var parts = text.Split('>', 2, StringSplitOptions.TrimEntries);
-        return new CompatibilityDraft(Clean(parts[0]), parts.Length > 1 ? Clean(parts[1]) : null, null);
+        { OperatingSystem: { } system, Machine: null } => $"{row.Family} > > {system}".Trim(),
+        { OperatingSystem: { } system } => $"{row.Family} > {row.Machine} > {system}".Trim(),
+        { Machine: null } => row.Family,
+        _ => $"{row.Family} > {row.Machine}".Trim(),
+    };
+
+    /// <summary>« Machine > Modèle », et pour un logiciel « Machine > Modèle > Système d'exploitation ».</summary>
+    private static CompatibilityDraft ToCompatibility(string text, HardwareKind kind)
+    {
+        var parts = text.Split('>', kind == Software ? 3 : 2, StringSplitOptions.TrimEntries);
+        return new CompatibilityDraft(
+            Clean(parts[0]), parts.Length > 1 ? Clean(parts[1]) : null, null, parts.Length > 2 ? Clean(parts[2]) : null);
     }
 
     private static StorageDraft ToStorage(string text)

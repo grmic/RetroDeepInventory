@@ -32,7 +32,7 @@ public sealed class QueryTests : IAsyncLifetime
             new() { Kind = HardwareKind.Machine, Name = "Sans date", Manufacturer = "Texas Instruments", Faults = [new(day, "Clavier", null, "Nettoyé", true)] },
             new() { Kind = HardwareKind.Machine, Name = "Vendue", Family = "MSX", Year = 1983, Sale = new(day, 60, null, "CHF", "Léo", null, null) },
             new() { Kind = HardwareKind.Software, Name = "Nemesis", Manufacturer = "Konami", Platform = "MSX", IsOriginalCopy = true },
-            new() { Kind = HardwareKind.Software, Name = "Turrican", Compatibilities = [new("Amiga", null, null)], IsOriginalCopy = false },
+            new() { Kind = HardwareKind.Software, Name = "Turrican", Compatibilities = [new("Amiga", null, null, "AmigaOS")], IsOriginalCopy = false },
             new() { Kind = HardwareKind.Software, Name = "Inconnu" },
         ];
         foreach (var draft in drafts)
@@ -103,6 +103,9 @@ public sealed class QueryTests : IAsyncLifetime
         Assert.Equal(["Turrican"], await FindAsync("? machine:amiga", HardwareKind.Software));
         Assert.Equal(["Turrican"], await FindAsync("? original:non", HardwareKind.Software));
         Assert.Equal(["Inconnu", "Turrican"], await FindAsync("? pas original", HardwareKind.Software));
+        Assert.Equal(["Turrican"], await FindAsync("? système:amigaos", HardwareKind.Software));
+        Assert.Equal(["Turrican"], await FindAsync("? os", HardwareKind.Software));
+        Assert.Equal(["Turrican"], await FindAsync("? compatible:amigaos", HardwareKind.Software));
     }
 
     [Theory]

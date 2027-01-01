@@ -47,6 +47,7 @@ public sealed partial class MainViewModel(
     IReferenceListService<Domain.Platform> platforms,
     IReferenceListService<WorkType> workTypes,
     IReferenceListService<SoftwareMedium> softwareMedia,
+    IReferenceListService<OperatingSystemName> operatingSystems,
     IReferenceListService<Condition> conditions,
     IReferenceListService<Location> locations,
     IOverviewReader overview,
@@ -165,6 +166,9 @@ public sealed partial class MainViewModel(
 
     public ReferenceListViewModel SoftwareMedia { get; } =
         new(softwareMedia, Texts.Get("SoftwareMedia_Title"), Texts.Get("SoftwareMedia_Hint"), logger);
+
+    public ReferenceListViewModel OperatingSystems { get; } =
+        new(operatingSystems, Texts.Get("OperatingSystems_Title"), Texts.Get("OperatingSystems_Hint"), logger);
 
     public ReferenceListViewModel Conditions { get; } =
         new(conditions, Texts.Get("Conditions_Title"), Texts.Get("Conditions_Hint"), logger);
@@ -363,7 +367,7 @@ public sealed partial class MainViewModel(
 
     private async Task RefreshListsAsync()
     {
-        foreach (var list in new[] { Manufacturers, Families, Categories, PeripheralTypes, SoftwareTypes, SoftwareGenres, Platforms, SoftwareMedia, WorkTypes, Conditions, Locations })
+        foreach (var list in new[] { Manufacturers, Families, Categories, PeripheralTypes, SoftwareTypes, SoftwareGenres, Platforms, SoftwareMedia, OperatingSystems, WorkTypes, Conditions, Locations })
         {
             await list.LoadAsync(list.Selected?.Id);
         }

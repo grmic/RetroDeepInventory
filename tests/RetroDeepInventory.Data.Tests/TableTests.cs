@@ -221,6 +221,21 @@ public sealed class TableTests : IAsyncLifetime
             "2 x Disquette", Assert.Single(await Hardware.SearchAsync(HardwareKind.Software, "disquette oric 170", None)).Medium);
     }
 
+    [Fact]
+    public async Task The_operating_system_of_software_is_written_and_read_again()
+    {
+        CompatibilityDraft[] rows = [new("Commodore", "C64", null, "GEOS"), new("IBM", null, null, "Windows 98"), new(null, null, null, "MS-DOS 5.0"), new("Apple", null, null)];
+        var draft = new HardwareDraft { Kind = HardwareKind.Software, Name = "Tableur", Compatibilities = rows };
+        Assert.NotNull((await Hardware.SaveAsync(draft, true, None)).Id);
+        var content = await Tables.ReadAsync(
+            new MemoryStream("Name;Compatibilities\nTableur 2;Commodore > C64 > GEOS | IBM > > Windows 98 | > > MS-DOS 5.0 | Apple\n"u8.ToArray()), HardwareKind.Software, Labels, None);
+        Assert.Equal(rows, Assert.Single(content.Rows).Compatibilities);
+        using var written = new MemoryStream();
+        await Tables.WriteAsync(
+            written, new TableRequest(HardwareKind.Software, TableFormat.Csv, [TableColumn.Name, TableColumn.Compatibilities], false, Labels), None);
+        Assert.Contains("Commodore > C64 > GEOS | IBM > > Windows 98 | > > MS-DOS 5.0 | Apple", System.Text.Encoding.UTF8.GetString(written.ToArray()), StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("MSX", "Cartouche", true)]
     [InlineData("msx2", "cartouche", true)]

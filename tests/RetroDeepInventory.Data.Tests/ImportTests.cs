@@ -234,6 +234,42 @@ public sealed class ImportTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Typed_operating_systems_become_one_list()
+    {
+        foreach (var name in new[] { "A", "B", "C" })
+        {
+            await AddAsync(_source, new HardwareDraft { Kind = HardwareKind.Machine, Name = name });
+        }
+
+        await AddAsync(_source, new HardwareDraft { Kind = HardwareKind.Software, Name = "Jeu", Compatibilities = [new("MSX", null, null)] });
+        var archive = await RewriteAsync(WithoutSystems + """
+            UPDATE HardwareItems SET OperatingSystem = ' Zéta 1 ' WHERE ModelId = (SELECT Id FROM HardwareModels WHERE Name = 'A');
+            UPDATE HardwareItems SET OperatingSystem = 'zéta 1' WHERE ModelId = (SELECT Id FROM HardwareModels WHERE Name = 'B');
+            UPDATE HardwareItems SET OperatingSystem = 'ms-dos 5.0' WHERE ModelId = (SELECT Id FROM HardwareModels WHERE Name = 'C');
+            DELETE FROM Settings WHERE Key = 'starter-operating-systems-added'
+            """);
+        using var verified = await Import.VerifyAsync(new MemoryStream(archive), null, None);
+        await Import.ReplaceCollectionAsync(verified, None);
+
+        var service = _target.Get<IHardwareService>();
+        async Task<HardwareDraft> OpenAsync(HardwareKind kind, string name) =>
+            (await service.GetAsync((await service.SearchAsync(kind, null, None)).Single(item => item.Name == name).Id, None))!;
+        var (first, second) = ((await OpenAsync(HardwareKind.Machine, "A")).OperatingSystem, (await OpenAsync(HardwareKind.Machine, "B")).OperatingSystem);
+        Assert.Equal("Zéta 1", first, ignoreCase: true);
+        Assert.Equal(first, second);
+        Assert.Equal("ms-dos 5.0", (await OpenAsync(HardwareKind.Machine, "C")).OperatingSystem);
+        Assert.Equal([new CompatibilityDraft("MSX", null, null)], (await OpenAsync(HardwareKind.Software, "Jeu")).Compatibilities);
+        var names = (await _target.Get<IReferenceListService<OperatingSystemName>>().ListAsync(None)).Select(entry => entry.Name).ToList();
+        Assert.Equal(2, names.Count);
+
+        // Au lancement suivant, la liste est complétée sans doubler les noms déjà saisis.
+        await _target.Storage.InitializeAsync(None);
+        names = [.. (await _target.Get<IReferenceListService<OperatingSystemName>>().ListAsync(None)).Select(entry => entry.Name)];
+        Assert.Single(names, name => name.Equals("MS-DOS 5.0", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains("Windows 98", names);
+    }
+
+    [Fact]
     public async Task Other_files_are_refused()
     {
         Assert.Equal(ImportProblem.NotAnExport, await ProblemAsync([]));
@@ -283,8 +319,25 @@ public sealed class ImportTests : IAsyncLifetime
         return content.ToArray();
     }
 
-    /// <summary>Défait les six dernières mises à jour. SQLite n'enlève pas une colonne liée à une autre table : le lien sort d'abord du texte de la table.</summary>
-    private const string WithoutManual = """
+    /// <summary>Défait la dernière mise à jour. SQLite n'enlève pas une colonne liée à une autre table : le lien sort d'abord du texte de la table.</summary>
+    private const string WithoutSystems = """
+        DROP INDEX IX_HardwareItems_OperatingSystemId;
+        DROP INDEX IX_Compatibilities_OperatingSystemId;
+        PRAGMA writable_schema = ON;
+        UPDATE sqlite_master SET sql = replace(replace(sql, char(13), ''), ',' || char(10) ||
+            '    CONSTRAINT "FK_' || name || '_OperatingSystems_OperatingSystemId" FOREIGN KEY ("OperatingSystemId") REFERENCES "OperatingSystems" ("Id") ON DELETE RESTRICT', '')
+            WHERE name IN ('HardwareItems', 'Compatibilities');
+        PRAGMA writable_schema = RESET;
+        ALTER TABLE Compatibilities DROP COLUMN OperatingSystemId;
+        ALTER TABLE HardwareItems RENAME COLUMN OperatingSystemId TO OperatingSystem;
+        UPDATE HardwareItems SET OperatingSystem = (SELECT Name FROM OperatingSystems WHERE Id = OperatingSystem);
+        DROP TABLE OperatingSystems;
+        DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%OperatingSystems';
+
+        """;
+
+    /// <summary>Défait toutes les mises à jour depuis celle de la notice.</summary>
+    private const string WithoutManual = WithoutSystems + """
         DROP TABLE SavedQueries;
         DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%SavedQueries';
         ALTER TABLE HardwareItems DROP COLUMN IsPersonal;

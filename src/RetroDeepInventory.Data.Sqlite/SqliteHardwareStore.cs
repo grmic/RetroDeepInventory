@@ -38,6 +38,7 @@ internal sealed class SqliteHardwareStore(IDbContextFactory<InventoryDbContext> 
             .Include(model => model.WorkType)
             .Include(model => model.Specs)
             .Include(model => model.Compatibilities).ThenInclude(row => row.Family)
+            .Include(model => model.Compatibilities).ThenInclude(row => row.OperatingSystem)
             .ToListAsync(cancellationToken);
     }
 
@@ -149,7 +150,7 @@ internal sealed class SqliteHardwareStore(IDbContextFactory<InventoryDbContext> 
             AccessoryFunctions: await DistinctAsync(context.Set<Accessory>().Select(accessory => accessory.Function)),
             KeyboardLayouts: await DistinctAsync(items.Select(item => item.KeyboardLayout)),
             GraphicsCards: await DistinctAsync(items.Select(item => item.GraphicsCard)),
-            OperatingSystems: await DistinctAsync(items.Select(item => item.OperatingSystem)),
+            OperatingSystems: await DistinctAsync(context.OperatingSystems.Select(entry => entry.Name)),
             StorageTypes: await DistinctAsync(context.Set<StorageDevice>().Select(storage => storage.Type)),
             StorageInterfaces: await DistinctAsync(context.Set<StorageDevice>().Select(storage => storage.Interface)),
             StorageCapacities: await DistinctAsync(context.Set<StorageDevice>().Select(storage => storage.Capacity)),

@@ -1,4 +1,5 @@
 using RetroDeepInventory.Domain;
+using RetroDeepInventory.Domain.Hardware;
 
 namespace RetroDeepInventory.Application.Hardware;
 
@@ -58,8 +59,8 @@ public static class HardwareValidator
 
         Require(!string.IsNullOrWhiteSpace(draft.Name), DraftProblem.NameRequired);
         Require(
-            new[] { draft.Manufacturer, draft.Family, draft.Category, draft.PeripheralType, draft.SoftwareType, draft.SoftwareGenre, draft.Platform, draft.WorkType, draft.Medium, draft.Location }
-                .Concat(draft.Compatibilities.Select(compatibility => compatibility.Family))
+            new[] { draft.Manufacturer, draft.Family, draft.Category, draft.PeripheralType, draft.SoftwareType, draft.SoftwareGenre, draft.Platform, draft.WorkType, draft.Medium, draft.OperatingSystem, draft.Location }
+                .Concat(draft.Compatibilities.SelectMany(compatibility => new[] { compatibility.Family, compatibility.OperatingSystem }))
                 .All(name => string.IsNullOrWhiteSpace(name) || ReferenceEntry.IsValidName(name)),
             DraftProblem.InvalidListName);
         Require(
@@ -67,7 +68,7 @@ public static class HardwareValidator
             {
                 draft.Name, draft.MediumFormat, draft.Authors, draft.Edition, draft.Dimensions, draft.Languages,
                 draft.SoftwareVersion, draft.SoftwareLanguage, draft.Connector, draft.Processor, draft.Memory, draft.Display,
-                draft.Sound, draft.BuiltInLanguage, draft.KeyboardLayout, draft.GraphicsCard, draft.OperatingSystem, draft.Battery, draft.SupplyVoltage, draft.SupplyConnector, draft.SupplyReference, draft.Reference, draft.SerialNumber, draft.Owner, draft.Seller,
+                draft.Sound, draft.BuiltInLanguage, draft.KeyboardLayout, draft.GraphicsCard, draft.Battery, draft.SupplyVoltage, draft.SupplyConnector, draft.SupplyReference, draft.Reference, draft.SerialNumber, draft.Owner, draft.Seller,
                 draft.Sale?.Buyer, draft.Sale?.Contact,
             }
                 .Concat(draft.Specs.Select(spec => spec.Name))
@@ -108,7 +109,8 @@ public static class HardwareValidator
             DraftProblem.InvalidSpec);
         Require(
             draft.Compatibilities.All(compatibility =>
-                !string.IsNullOrWhiteSpace(compatibility.Family) || !string.IsNullOrWhiteSpace(compatibility.Machine)),
+                !string.IsNullOrWhiteSpace(compatibility.Family) || !string.IsNullOrWhiteSpace(compatibility.Machine)
+                || (draft.Kind == HardwareKind.Software && !string.IsNullOrWhiteSpace(compatibility.OperatingSystem))),
             DraftProblem.InvalidCompatibility);
         Require((!draft.HasSccChip && !draft.IsMegaRom) || MsxCartridge.Is(draft), DraftProblem.NotAnMsxCartridge);
         Require(draft.Faults.All(fault => !string.IsNullOrWhiteSpace(fault.Problem)), DraftProblem.InvalidFault);

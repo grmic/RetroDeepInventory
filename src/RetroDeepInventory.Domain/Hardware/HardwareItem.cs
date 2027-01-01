@@ -37,7 +37,9 @@ public sealed class HardwareItem
     public string? GraphicsCard { get; set; }
 
     /// <summary>Système d'exploitation installé sur cet exemplaire : « MS-DOS 6.22 », « Workbench 1.3 ».</summary>
-    public string? OperatingSystem { get; set; }
+    public Guid? OperatingSystemId { get; set; }
+
+    public OperatingSystemName? OperatingSystem { get; set; }
 
     /// <summary>Type de pile ou de batterie de cet exemplaire : « CR2032 », « 4 × LR6 (AA) ». Il peut changer après une réparation.</summary>
     public string? Battery { get; set; }
