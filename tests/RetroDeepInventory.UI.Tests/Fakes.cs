@@ -212,6 +212,10 @@ internal sealed class NoTables : ITableExchange
     public Task<int> WriteAsync(Stream destination, TableRequest request, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
+    public Task<int> WriteAllAsync(
+        Stream destination, string title, IReadOnlyList<TableRequest> requests, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
     public Task WriteTemplateAsync(
         Stream destination, HardwareKind kind, TableTexts texts, CancellationToken cancellationToken) =>
         throw new NotSupportedException();

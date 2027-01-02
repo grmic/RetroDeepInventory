@@ -849,6 +849,12 @@
   <data name="Table_Kind" xml:space="preserve">
     <value>Records</value>
   </data>
+  <data name="Table_All" xml:space="preserve">
+    <value>All tables</value>
+  </data>
+  <data name="Table_AllHint" xml:space="preserve">
+    <value>A table with no ticked column is not in the file.</value>
+  </data>
   <data name="Table_Format" xml:space="preserve">
     <value>Format</value>
   </data>

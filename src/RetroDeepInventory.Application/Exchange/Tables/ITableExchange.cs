@@ -108,6 +108,15 @@ public interface ITableExchange
     /// <returns>Nombre de fiches personnelles laissées de côté.</returns>
     Task<int> WriteAsync(Stream destination, TableRequest request, CancellationToken cancellationToken = default);
 
+    /// <summary>Écrit plusieurs tableaux dans un seul fichier : une feuille par tableau dans Excel et LibreOffice, à la suite dans une page HTML.</summary>
+    /// <param name="destination">Fichier.</param>
+    /// <param name="title">Titre de la page HTML.</param>
+    /// <param name="requests">Tableaux, dans leur ordre. Ils ont tous le même format.</param>
+    /// <param name="cancellationToken">Annulation.</param>
+    /// <returns>Nombre de fiches personnelles laissées de côté.</returns>
+    /// <exception cref="ArgumentException">Aucun tableau, des formats différents, ou un format qui contient un seul tableau.</exception>
+    Task<int> WriteAllAsync(Stream destination, string title, IReadOnlyList<TableRequest> requests, CancellationToken cancellationToken = default);
+
     /// <summary>Écrit un CSV vide, avec les colonnes que l'import comprend.</summary>
     Task WriteTemplateAsync(
         Stream destination, HardwareKind kind, TableTexts texts, CancellationToken cancellationToken = default);

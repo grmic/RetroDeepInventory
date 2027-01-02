@@ -518,6 +518,67 @@ public sealed class TableTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task All_tables_share_one_file()
+    {
+        static AttachmentDraft Photo(SkiaSharp.SKColor color)
+        {
+            using var bitmap = new SkiaSharp.SKBitmap(400, 300);
+            bitmap.Erase(color);
+            using var content = bitmap.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+            var bytes = content.ToArray();
+            return new(Guid.CreateVersion7(), AttachmentKind.Photo, "a.png", true, null, new AttachmentSource("a.png", () => Task.FromResult<Stream>(new MemoryStream(bytes))));
+        }
+
+        async Task AddAsync(HardwareDraft draft) => Assert.NotNull((await Hardware.SaveAsync(draft, true, None)).Id);
+        await AddAsync(new() { Kind = HardwareKind.Machine, Name = "Amiga 500", Attachments = [Photo(SkiaSharp.SKColors.Red)] });
+        await AddAsync(new() { Kind = HardwareKind.Machine, Name = "Secret", IsPersonal = true });
+        await AddAsync(new() { Kind = HardwareKind.Peripheral, Name = "Lecteur 1541" });
+        await AddAsync(new() { Kind = HardwareKind.Software, Name = "Turrican", Attachments = [Photo(SkiaSharp.SKColors.Blue)] });
+        await AddAsync(new() { Kind = HardwareKind.Software, Name = "Secret 2", IsPersonal = true });
+
+        TableRequest Request(HardwareKind kind, TableFormat format) =>
+            new(kind, format, [TableColumn.Name, TableColumn.Year], false, Labels with { Title = $"<{kind}>" }) { WithPhotos = true };
+        async Task<byte[]> WriteAsync(TableFormat format)
+        {
+            using var output = new MemoryStream();
+            Assert.Equal(2, await Tables.WriteAllAsync(output, "Tous & tout", [.. Enum.GetValues<HardwareKind>().Select(kind => Request(kind, format))], None));
+            if (Environment.GetEnvironmentVariable("RETRODEEPINVENTORY_SCREENSHOTS") is { Length: > 0 } folder)
+            {
+                await File.WriteAllBytesAsync(Path.Combine(folder, $"tous.{format}"), output.ToArray(), None);
+            }
+
+            return output.ToArray();
+        }
+
+        string[] titles = [.. Enum.GetValues<HardwareKind>().Select(kind => $"<{kind}>")];
+        var excel = await WriteAsync(TableFormat.Excel);
+        Assert.Equal(titles, ReadXml(excel, "xl/workbook.xml").Descendants().Where(element => element.Name.LocalName == "sheet").Select(sheet => sheet.Attribute("name")!.Value));
+        Assert.Contains("Amiga 500", ReadXml(excel, "xl/worksheets/sheet1.xml").Root!.Value, StringComparison.Ordinal);
+        Assert.Contains("Turrican", ReadXml(excel, "xl/worksheets/sheet3.xml").Root!.Value, StringComparison.Ordinal);
+        Assert.Contains("photo3-1.jpeg", ReadXml(excel, "xl/drawings/_rels/drawing3.xml.rels").ToString(), StringComparison.Ordinal);
+
+        var sheets = ReadXml(await WriteAsync(TableFormat.OpenDocument), "content.xml").Descendants().Where(element => element.Name.LocalName == "table").ToList();
+        Assert.Equal(titles, sheets.Select(sheet => sheet.Attributes().Single(attribute => attribute.Name.LocalName == "name").Value));
+        Assert.Contains("Lecteur 1541", sheets[1].Value, StringComparison.Ordinal);
+        Assert.Contains("Pictures/photo3-1.jpeg", sheets[2].ToString(), StringComparison.Ordinal);
+
+        var page = Encoding.UTF8.GetString(await WriteAsync(TableFormat.Html));
+        Assert.Contains("<h1>Tous &amp; tout</h1>", page, StringComparison.Ordinal);
+        Assert.Equal(titles.Length, page.Split("<table>").Length - 1);
+        Assert.Contains("<h2 id=\"t3\">&lt;Software&gt;</h2>", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("Secret", page, StringComparison.Ordinal);
+
+        IReadOnlyList<TableRequest>[] refused =
+        [
+            [], [Request(HardwareKind.Machine, TableFormat.Csv)], [Request(HardwareKind.Machine, TableFormat.Excel), Request(HardwareKind.Work, TableFormat.Html)],
+        ];
+        foreach (var requests in refused)
+        {
+            await Assert.ThrowsAsync<ArgumentException>(() => Tables.WriteAllAsync(Stream.Null, "Tous", requests, None));
+        }
+    }
+
+    [Fact]
     public async Task A_record_becomes_a_pdf_with_as_many_pages_as_needed()
     {
         // La photo illisible est laissée de côté.

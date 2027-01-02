@@ -8,6 +8,9 @@ public static class TableFiles
     public static IReadOnlyList<TableFormat> Formats { get; } =
         [TableFormat.Excel, TableFormat.OpenDocument, TableFormat.Csv, TableFormat.Html, TableFormat.Text];
 
+    /// <summary>Formats qui contiennent plusieurs tableaux dans un seul fichier.</summary>
+    public static IReadOnlyList<TableFormat> CombinedFormats { get; } = [TableFormat.Excel, TableFormat.OpenDocument, TableFormat.Html];
+
     /// <summary>Une fiche a aussi le PDF, et les formats qui la contiennent entière viennent en premier.</summary>
     public static IReadOnlyList<TableFormat> RecordFormats { get; } =
         [TableFormat.Pdf, TableFormat.Html, TableFormat.Text, TableFormat.Excel, TableFormat.OpenDocument, TableFormat.Csv];

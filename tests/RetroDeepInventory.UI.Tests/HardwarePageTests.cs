@@ -1232,6 +1232,55 @@ public sealed class HardwarePageTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task All_tables_are_exported_in_one_file()
+    {
+        var (window, page) = await OpenAsync();
+        await AddAsync(page, editor => editor.Name = "Amiga 500");
+        var main = (MainViewModel)window.DataContext!;
+        var tables = main.Tables;
+        main.SelectedTab = 5;
+        tables.Format = TablesViewModel.Formats[2];
+        window.UpdateLayout();
+        var view = window.GetVisualDescendants().OfType<TablesView>().Single();
+        var lists = view.GetVisualDescendants().OfType<ComboBox>().ToList();
+
+        // Le choix se fait dans la liste déroulante. Un CSV contient un seul tableau : le format redevient Excel.
+        lists[0].SelectedItem = lists[0].Items[^1];
+        window.UpdateLayout();
+        Assert.Equal("Tous les tableaux", tables.Kind.Label);
+        Assert.Equal([TableFormat.Excel, TableFormat.OpenDocument, TableFormat.Html], tables.AvailableFormats.Select(format => format.Value));
+        Assert.Equal(TableFormat.Excel, tables.Format.Value);
+        Assert.Equal(tables.Format, lists[1].SelectedItem);
+        Assert.False(view.GetVisualDescendants().OfType<StackPanel>().Single(panel => panel.Name == "ImportPanel").IsVisible);
+        Screenshot.Save(window, "tous-les-tableaux.png");
+
+        lists[1].SelectedItem = lists[1].Items[^1];
+        foreach (var row in tables.Groups.Single(group => group.Kind == HardwareKind.Peripheral).Rows)
+        {
+            row.IsChosen = false;
+        }
+
+        await tables.ExportCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Get("Export_Done"), tables.ExportMessage);
+        var html = Encoding.UTF8.GetString(_platform.CreatedFile!.ToArray());
+        Assert.Contains("<h1>Tous les tableaux</h1>", html, StringComparison.Ordinal);
+        Assert.Contains("Amiga 500", html, StringComparison.Ordinal);
+        Assert.Contains(">Ouvrages</h2>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("riphériques</h2>", html, StringComparison.Ordinal);
+
+        tables.ChooseNoneCommand.Execute(null);
+        await tables.ExportCommand.ExecuteAsync(null);
+        Assert.Equal(Texts.Get("Table_NoColumn"), tables.ExportMessage);
+
+        // Revenir à un seul tableau garde le format et rend tous les autres.
+        lists[0].SelectedItem = lists[0].Items[0];
+        window.UpdateLayout();
+        Assert.Equal(TableFormat.Html, tables.Format.Value);
+        Assert.Equal(tables.Format, lists[1].SelectedItem);
+        Assert.Equal(5, lists[1].ItemCount);
+    }
+
+    [AvaloniaFact]
     public async Task Another_database_can_be_created_opened_and_moved()
     {
         var (window, page) = await OpenAsync();

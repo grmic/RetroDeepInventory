@@ -50,11 +50,23 @@ internal static class TableWriter
 
     public static byte[] Write(Table table, TableFormat format) => format switch
     {
-        TableFormat.Excel => WriteExcel(table),
-        TableFormat.OpenDocument => WriteOpenDocument(table),
+        TableFormat.Excel => WriteExcel([table]),
+        TableFormat.OpenDocument => WriteOpenDocument([table]),
         TableFormat.Csv => WriteCsv(table),
         TableFormat.Html => Utf8.GetBytes(WriteHtml(table)),
         TableFormat.Text => Utf8.GetBytes(WriteText(table)),
+        _ => throw new ArgumentOutOfRangeException(nameof(format)),
+    };
+
+    /// <summary>Un CSV ou un texte contient un seul tableau.</summary>
+    public static bool CanCombine(TableFormat format) => format is TableFormat.Excel or TableFormat.OpenDocument or TableFormat.Html;
+
+    /// <summary>Écrit plusieurs tableaux dans un fichier. Leurs titres doivent être différents : ce sont les noms des feuilles.</summary>
+    public static byte[] WriteAll(string title, IReadOnlyList<Table> tables, TableFormat format) => format switch
+    {
+        TableFormat.Excel => WriteExcel(tables),
+        TableFormat.OpenDocument => WriteOpenDocument(tables),
+        TableFormat.Html => Utf8.GetBytes(WriteHtml(title, tables)),
         _ => throw new ArgumentOutOfRangeException(nameof(format)),
     };
 
@@ -86,6 +98,24 @@ internal static class TableWriter
         var body = new StringBuilder();
         AppendHtmlTable(body, table.Headers, table.Rows);
         return HtmlPage(table.Title, table.Language, body);
+    }
+
+    private static string WriteHtml(string title, IReadOnlyList<Table> tables)
+    {
+        var body = new StringBuilder("<ul>\n");
+        for (var index = 0; index < tables.Count; index++)
+        {
+            body.Append(CultureInfo.InvariantCulture, $"<li><a href=\"#t{index + 1}\">{Html(tables[index].Title)}</a> ({tables[index].Rows.Count})</li>\n");
+        }
+
+        body.Append("</ul>\n");
+        for (var index = 0; index < tables.Count; index++)
+        {
+            body.Append(CultureInfo.InvariantCulture, $"<h2 id=\"t{index + 1}\">{Html(tables[index].Title)}</h2>\n");
+            AppendHtmlTable(body, tables[index].Headers, tables[index].Rows);
+        }
+
+        return HtmlPage(title, tables[0].Language, body);
     }
 
     public static byte[] Encode(string text) => Utf8.GetBytes(text);
@@ -152,40 +182,46 @@ internal static class TableWriter
         return (Math.Max(1, (int)(photo.Width * scale)), Math.Max(1, (int)(photo.Height * scale)));
     }
 
-    private static byte[] WriteExcel(Table table) => Package(archive =>
+    private static byte[] WriteExcel(IReadOnlyList<Table> tables) => Package(archive =>
     {
-        var photos = PhotosIn(table);
+        var sheets = tables.Select((table, index) => (Table: table, Number: Number(index + 1), Photos: PhotosIn(table))).ToList();
+        var drawn = sheets.Where(sheet => sheet.Photos.Count > 0).ToList();
         AddXml(archive, "[Content_Types].xml", xml =>
         {
             xml.WriteStartElement("Types", "http://schemas.openxmlformats.org/package/2006/content-types");
             WriteElement(xml, "Default", ("Extension", "rels"), ("ContentType", "application/vnd.openxmlformats-package.relationships+xml"));
-            if (photos.Count > 0)
+            if (drawn.Count > 0)
             {
                 WriteElement(xml, "Default", ("Extension", "jpeg"), ("ContentType", "image/jpeg"));
             }
 
-            foreach (var (part, type) in new[] { ("workbook", "sheet.main"), ("worksheets/sheet1", "worksheet"), ("styles", "styles") })
+            foreach (var (part, type) in sheets.Select(sheet => ($"worksheets/sheet{sheet.Number}", "worksheet")).Prepend(("workbook", "sheet.main")).Append(("styles", "styles")))
             {
                 WriteElement(
                     xml, "Override", ("PartName", $"/xl/{part}.xml"), ("ContentType", $"application/vnd.openxmlformats-officedocument.spreadsheetml.{type}+xml"));
             }
 
-            if (photos.Count > 0)
+            foreach (var sheet in drawn)
             {
                 WriteElement(
-                    xml, "Override", ("PartName", "/xl/drawings/drawing1.xml"), ("ContentType", "application/vnd.openxmlformats-officedocument.drawing+xml"));
+                    xml, "Override", ("PartName", $"/xl/drawings/drawing{sheet.Number}.xml"), ("ContentType", "application/vnd.openxmlformats-officedocument.drawing+xml"));
             }
         });
         AddXml(archive, "_rels/.rels", xml => WriteRelations(xml, ("officeDocument", "xl/workbook.xml")));
-        AddXml(archive, "xl/_rels/workbook.xml.rels", xml => WriteRelations(xml, ("worksheet", "worksheets/sheet1.xml"), ("styles", "styles.xml")));
+        AddXml(archive, "xl/_rels/workbook.xml.rels", xml => WriteRelations(
+            xml, [.. sheets.Select(sheet => ("worksheet", $"worksheets/sheet{sheet.Number}.xml")), ("styles", "styles.xml")]));
         AddXml(archive, "xl/workbook.xml", xml =>
         {
             xml.WriteStartElement("workbook", Sheet);
             xml.WriteStartElement("sheets", Sheet);
-            xml.WriteStartElement("sheet", Sheet);
-            xml.WriteAttributeString("name", table.Title);
-            xml.WriteAttributeString("sheetId", "1");
-            xml.WriteAttributeString("r", "id", OfficeRelations, "r1");
+            foreach (var sheet in sheets)
+            {
+                xml.WriteStartElement("sheet", Sheet);
+                xml.WriteAttributeString("name", sheet.Table.Title);
+                xml.WriteAttributeString("sheetId", sheet.Number);
+                xml.WriteAttributeString("r", "id", OfficeRelations, $"r{sheet.Number}");
+                xml.WriteEndElement();
+            }
         });
 
         // Styles 0 : normal, 1 : titre, 2 : date, 3 : texte sur plusieurs lignes.
@@ -195,16 +231,20 @@ internal static class TableWriter
             xml.WriteRaw($"""<numFmts count="1"><numFmt numFmtId="{DateStyle}" formatCode="{DatePattern.ToLowerInvariant()}"/></numFmts>""");
             xml.WriteRaw("""<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs>""");
         });
-        AddXml(archive, "xl/worksheets/sheet1.xml", xml => WriteSheet(xml, table, photos.Count > 0));
-        if (photos.Count > 0)
+        foreach (var (table, number, photos) in sheets)
         {
-            AddXml(archive, "xl/worksheets/_rels/sheet1.xml.rels", xml => WriteRelations(xml, ("drawing", "../drawings/drawing1.xml")));
-            AddXml(archive, "xl/drawings/_rels/drawing1.xml.rels", xml => WriteRelations(
-                xml, [.. photos.Select((_, index) => ("image", $"../media/photo{Number(index + 1)}.jpeg"))]));
-            AddXml(archive, "xl/drawings/drawing1.xml", xml => WriteExcelPhotos(xml, photos));
+            AddXml(archive, $"xl/worksheets/sheet{number}.xml", xml => WriteSheet(xml, table, photos.Count > 0));
+        }
+
+        foreach (var (_, number, photos) in drawn)
+        {
+            AddXml(archive, $"xl/worksheets/_rels/sheet{number}.xml.rels", xml => WriteRelations(xml, ("drawing", $"../drawings/drawing{number}.xml")));
+            AddXml(archive, $"xl/drawings/_rels/drawing{number}.xml.rels", xml => WriteRelations(
+                xml, [.. photos.Select((_, index) => ("image", $"../media/photo{number}-{Number(index + 1)}.jpeg"))]));
+            AddXml(archive, $"xl/drawings/drawing{number}.xml", xml => WriteExcelPhotos(xml, photos));
             for (var index = 0; index < photos.Count; index++)
             {
-                AddPicture(archive, $"xl/media/photo{Number(index + 1)}.jpeg", photos[index].Photo.Content);
+                AddPicture(archive, $"xl/media/photo{number}-{Number(index + 1)}.jpeg", photos[index].Photo.Content);
             }
         }
     });
@@ -317,16 +357,16 @@ internal static class TableWriter
         xml.WriteEndElement();
     }
 
-    private static byte[] WriteOpenDocument(Table table) => Package(archive =>
+    private static byte[] WriteOpenDocument(IReadOnlyList<Table> tables) => Package(archive =>
     {
-        var photos = PhotosIn(table);
+        var photos = tables.SelectMany((table, index) => PhotosIn(table).Select(entry => (Name: PictureName(index, entry.Line), entry.Photo))).ToList();
         AddOpenDocumentType(archive, OdsType);
 
         AddXml(archive, "META-INF/manifest.xml", xml =>
         {
             xml.WriteStartElement("manifest", "manifest", OdsManifest);
             xml.WriteAttributeString("version", OdsManifest, "1.3");
-            foreach (var (path, type) in photos.Select(entry => (PictureName(entry.Line), "image/jpeg")).Prepend(("content.xml", "text/xml")).Prepend(("/", OdsType)))
+            foreach (var (path, type) in photos.Select(entry => (entry.Name, "image/jpeg")).Prepend(("content.xml", "text/xml")).Prepend(("/", OdsType)))
             {
                 xml.WriteStartElement("file-entry", OdsManifest);
                 xml.WriteAttributeString("full-path", OdsManifest, path);
@@ -346,57 +386,70 @@ internal static class TableWriter
             xml.WriteRaw($"""<office:automatic-styles><number:date-style xmlns:number="{OdsNumber}" xmlns:style="{OdsStyle}" style:name="N1">{OdsDate()}</number:date-style><style:style xmlns:style="{OdsStyle}" style:name="date" style:family="table-cell" style:data-style-name="N1"><style:table-cell-properties style:vertical-align="top"/></style:style><style:style xmlns:style="{OdsStyle}" style:name="haut" style:family="table-cell"><style:table-cell-properties style:vertical-align="top"/></style:style><style:style xmlns:style="{OdsStyle}" xmlns:fo="{OdsFormat}" style:name="titre" style:family="table-cell"><style:text-properties fo:font-weight="bold"/></style:style><style:style xmlns:style="{OdsStyle}" style:name="colonne-photo" style:family="table-column"><style:table-column-properties style:column-width="{Inches(PhotoWidth + (2 * PhotoMargin))}"/></style:style><style:style xmlns:style="{OdsStyle}" style:name="ligne-photo" style:family="table-row"><style:table-row-properties style:row-height="{Inches(PhotoHeight + (2 * PhotoMargin))}" style:use-optimal-row-height="false"/></style:style></office:automatic-styles>""");
             xml.WriteStartElement("body", Office);
             xml.WriteStartElement("spreadsheet", Office);
-            xml.WriteStartElement("table", OdsTable);
-            xml.WriteAttributeString("name", OdsTable, table.Title);
-            var plainColumns = table.Headers.Count;
-            if (photos.Count > 0)
+            for (var index = 0; index < tables.Count; index++)
             {
-                plainColumns--;
-                xml.WriteStartElement("table-column", OdsTable);
-                xml.WriteAttributeString("style-name", OdsTable, "colonne-photo");
-                xml.WriteEndElement();
-            }
-
-            if (plainColumns > 0)
-            {
-                xml.WriteStartElement("table-column", OdsTable);
-                xml.WriteAttributeString("number-columns-repeated", OdsTable, Number(plainColumns));
-                xml.WriteAttributeString("default-cell-style-name", OdsTable, "haut");
-                xml.WriteEndElement();
-            }
-
-            var line = 0;
-            foreach (var row in table.Rows.Prepend(table.Headers))
-            {
-                xml.WriteStartElement("table-row", OdsTable);
-                if (row.Count > 0 && row[0] is ResizedPhoto)
-                {
-                    xml.WriteAttributeString("style-name", OdsTable, "ligne-photo");
-                }
-
-                foreach (var value in row)
-                {
-                    if (value is ResizedPhoto photo)
-                    {
-                        WriteOpenDocumentPhoto(xml, photo, PictureName(line));
-                    }
-                    else
-                    {
-                        WriteOpenDocumentCell(xml, value, line == 0);
-                    }
-                }
-
-                xml.WriteEndElement();
-                line++;
+                WriteOpenDocumentTable(xml, tables[index], index);
             }
         });
-        foreach (var (line, photo) in photos)
+        foreach (var (name, photo) in photos)
         {
-            AddPicture(archive, PictureName(line), photo.Content);
+            AddPicture(archive, name, photo.Content);
         }
     });
 
-    private static string PictureName(int line) => $"Pictures/photo{Number(line)}.jpeg";
+    /// <param name="xml">Fichier.</param>
+    /// <param name="table">Tableau.</param>
+    /// <param name="number">Place du tableau dans le fichier, à partir de 0.</param>
+    private static void WriteOpenDocumentTable(XmlWriter xml, Table table, int number)
+    {
+        xml.WriteStartElement("table", OdsTable);
+        xml.WriteAttributeString("name", OdsTable, table.Title);
+        var plainColumns = table.Headers.Count;
+        if (PhotosIn(table).Count > 0)
+        {
+            plainColumns--;
+            xml.WriteStartElement("table-column", OdsTable);
+            xml.WriteAttributeString("style-name", OdsTable, "colonne-photo");
+            xml.WriteEndElement();
+        }
+
+        if (plainColumns > 0)
+        {
+            xml.WriteStartElement("table-column", OdsTable);
+            xml.WriteAttributeString("number-columns-repeated", OdsTable, Number(plainColumns));
+            xml.WriteAttributeString("default-cell-style-name", OdsTable, "haut");
+            xml.WriteEndElement();
+        }
+
+        var line = 0;
+        foreach (var row in table.Rows.Prepend(table.Headers))
+        {
+            xml.WriteStartElement("table-row", OdsTable);
+            if (row.Count > 0 && row[0] is ResizedPhoto)
+            {
+                xml.WriteAttributeString("style-name", OdsTable, "ligne-photo");
+            }
+
+            foreach (var value in row)
+            {
+                if (value is ResizedPhoto photo)
+                {
+                    WriteOpenDocumentPhoto(xml, photo, PictureName(number, line));
+                }
+                else
+                {
+                    WriteOpenDocumentCell(xml, value, line == 0);
+                }
+            }
+
+            xml.WriteEndElement();
+            line++;
+        }
+
+        xml.WriteEndElement();
+    }
+
+    private static string PictureName(int table, int line) => $"Pictures/photo{Number(table + 1)}-{Number(line)}.jpeg";
 
     private static string Inches(int points) => string.Create(CultureInfo.InvariantCulture, $"{points / 96d:0.####}in");
 
