@@ -34,6 +34,7 @@ public sealed partial class HardwarePageViewModel(
     IReferenceListService<Condition> conditions,
     ITableExchange tables,
     IPreferences preferences,
+    PhotoPreparer photos,
     FillViewModel fill,
     ChatViewModel chat,
     SmartSearchViewModel smartSearch,
@@ -42,6 +43,9 @@ public sealed partial class HardwarePageViewModel(
     ILogger logger) : ObservableObject
 {
     private const int ThumbnailWidth = 320;
+
+    /// <summary>Net sur un grand écran, sans garder une photo de 48 millions de points en mémoire.</summary>
+    private const int LargePhotoSide = 2400;
     private const string TableView = "liste";
 
     /// <summary>Le PDF, la page HTML et le texte contiennent la fiche entière : ils viennent en premier.</summary>
@@ -122,6 +126,13 @@ public sealed partial class HardwarePageViewModel(
     [NotifyPropertyChangedFor(nameof(HasEditor), nameof(ShowsEditor), nameof(ShowsFill), nameof(CanBrowse), nameof(CanExportRecord), nameof(IsRecordHeldBack))]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(CancelCommand), nameof(CreateCommand), nameof(DuplicateCommand), nameof(AskDeleteCommand), nameof(EditRowCommand), nameof(CloseRowCommand))]
     private HardwareEditorViewModel? _editor;
+
+    /// <summary>Photo affichée en grand par-dessus la page, ou <see langword="null"/>.</summary>
+    [ObservableProperty]
+    private Bitmap? _largePhoto;
+
+    [ObservableProperty]
+    private string? _largePhotoTitle;
 
     [ObservableProperty]
     private string? _question;
@@ -617,6 +628,44 @@ public sealed partial class HardwarePageViewModel(
 
         await platform.OpenFileAsync(path);
     });
+
+    /// <summary>Photo de la fiche en grand, même pas encore enregistrée.</summary>
+    [RelayCommand]
+    private Task EnlargePhotoAsync(AttachmentRow row) => EnlargeAsync(
+        string.IsNullOrWhiteSpace(row.Caption) ? row.FileName : row.Caption,
+        () => photos.PrepareAsync(Editor?.Id, row.ToDraft(), LargePhotoSide));
+
+    /// <summary>Photo principale d'une ligne de la vue Liste, en grand.</summary>
+    [RelayCommand]
+    private Task EnlargeRowPhotoAsync(TableRow row) => row.MainPhoto is null
+        ? Task.CompletedTask
+        : EnlargeAsync(TableCells.Write(row.Cells[TableColumn.Name]), () => Table.ReadLargePhotoAsync(row, LargePhotoSide));
+
+    [RelayCommand]
+    private void CloseLargePhoto() => LargePhoto = null;
+
+    private async Task EnlargeAsync(string? title, Func<Task<byte[]?>> read)
+    {
+        Message = null;
+        try
+        {
+            if (await read() is { } content)
+            {
+                using var source = new MemoryStream(content);
+                LargePhotoTitle = title;
+                LargePhoto = new Bitmap(source);
+                return;
+            }
+        }
+#pragma warning disable CA1031 // Une image illisible ne doit pas fermer l'application.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            LogUnreadablePhoto(logger, exception);
+        }
+
+        Message = Texts.Get("Photo_Unreadable");
+    }
 
     [RelayCommand]
     private Task SearchPricesAsync(SearchSite site) => GuardAsync(async () =>

@@ -64,14 +64,14 @@ To go faster, open the first record and click "Duplicate": a new record opens, a
 
 **Books and documents.** Books, manuals, data sheets, magazines, posters, catalogues, schematics: enter the title, publisher, type, issue or edition, authors, ISBN or reference, pages, dimensions, format (paper or digital) and languages. "Complete" is set to Yes or No, with what is missing. The condition is not shown for a digital item. Two issues of the same magazine are two different works. If you own a paper book and its PDF, create one record and attach the PDF. With the related machines filled in, the machine's record shows the work (in the software, not in the browser). "Fill in with AI" and "Fill in from the Internet" are not available here.
 
-**Photos and documents.** A photo can be a JPEG, PNG, WebP or HEIC (iPhone) file, up to 50 MB. A HEIC photo is converted to JPEG, without the place where it was taken, and the original is not kept. A document can be a PDF, EPUB, text, Markdown, CSV, RTF, Word, Excel, LibreOffice or image file, up to 500 MB. Choose the main photo: it appears in lists and exports.
+**Photos and documents.** A photo can be a JPEG, PNG, WebP or HEIC (iPhone) file, up to 50 MB. A HEIC photo is converted to JPEG, without the place where it was taken, and the original is not kept. A document can be a PDF, EPUB, text, Markdown, CSV, RTF, Word, Excel, LibreOffice or image file, up to 500 MB. Choose the main photo: it appears in lists and exports. Click a thumbnail to see the photo larger, even before saving the record in the software; Escape or another click closes it.
 
 ## Find an item
 
 ![List view](../images/list.en.png)
 
 - **By words**: type in "Search". The list narrows as you type.
-- **"Records" or "List" view**: in the "List" view, "Columns…" chooses what is shown. Tick "Photo" to see the main photo of each item in the first column. Click a heading to sort, drag its edge to resize it, or drag the heading to move the column. To edit an item, select its row then "Edit", or double-click it: its record opens beside the list and follows the selected row. "Close record" gives the space back to the list.
+- **"Records" or "List" view**: in the "List" view, "Columns…" chooses what is shown. Tick "Photo" to see the main photo of each item in the first column, and click a photo to see it larger (in the software, the Space key shows the photo of the selected row). Click a heading to sort, drag its edge to resize it, or drag the heading to move the column. To edit an item, select its row then "Edit", or double-click it: its record opens beside the list and follows the selected row. "Close record" gives the space back to the list.
 - **Sold items**: they are hidden. Tick "Also show sold items" to see them.
 - **By sentence**: once an AI is chosen, type for example "my Commodores from before 1985 that work but have no box", then click "Search with AI". The criteria it understood are shown, and a click removes any of them. Results always come from your collection. A synonym that is not in your lists, such as "screen" for "Monitor", is not recognised.
 

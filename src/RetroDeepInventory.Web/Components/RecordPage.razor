@@ -75,7 +75,7 @@ else
       @foreach (var photo in _record.Photos)
       {
         <figure>
-          <a href="/fiche/@Id/photo/@photo.Id"><img src="/fiche/@Id/photo/@photo.Id" alt="@(photo.Caption ?? _record.Document.Title)" loading="lazy" /></a>
+          <PhotoZoom ItemId="Id" PhotoId="photo.Id" Caption="@(photo.Caption ?? _record.Document.Title)" IsReduced="false" />
           @if (!string.IsNullOrWhiteSpace(photo.Caption))
           {
             <figcaption>@photo.Caption</figcaption>

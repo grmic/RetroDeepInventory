@@ -89,6 +89,9 @@ public sealed partial class HardwareTableViewModel : ObservableObject
         return photo;
     }
 
+    /// <summary>Photo principale en grand. Elle n'est pas gardée en mémoire.</summary>
+    public Task<byte[]?> ReadLargePhotoAsync(TableRow row, int maxSide) => _tables.ReadPhotoAsync(row, maxSide);
+
     private async Task<Bitmap?> ReadPhotoAsync(TableRow row)
     {
         await PhotosAtOnce.WaitAsync();
