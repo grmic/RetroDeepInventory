@@ -265,12 +265,22 @@ public sealed class SiteTests : IAsyncLifetime
         var id = await AddAsync(new HardwareDraft { Kind = HardwareKind.Machine, Name = "Amiga 500", Attachments = [other, main] });
 
         using var browser = await _site.SignInAsync("Visiteur");
+
+        // Chaque vignette s'agrandit, dans les fiches comme dans la liste.
+        foreach (var page in new[] { "/machines", $"/fiche/{id}" })
+        {
+            Assert.Contains($"popovertarget=\"photo-{main.Id}\"", await browser.ReadAsync(page), StringComparison.Ordinal);
+        }
+
         await browser.PostAsync("/machines", "/affichage", ("vue", "liste"));
         Assert.DoesNotContain("<img", await TableAsync(), StringComparison.Ordinal);
 
         await browser.PostAsync("/machines", "/affichage", ("genre", "Machine"), ("colonnes", "Photo"), ("colonnes", "Processor"));
         var table = await TableAsync();
-        Assert.Equal(1, table.Split("<img").Length - 1);
+        // La vignette, et la même photo en grand, montrée au clic.
+        Assert.Equal(2, table.Split("<img").Length - 1);
+        Assert.Contains($"popovertarget=\"photo-{main.Id}\"", table, StringComparison.Ordinal);
+        Assert.Contains($"<img src=\"/fiche/{id}/photo/{main.Id}\" alt=\"Amiga 500\"", table, StringComparison.Ordinal);
         Assert.Contains($"/fiche/{id}/photo/{main.Id}?mini=true", table, StringComparison.Ordinal);
         Assert.True(table.IndexOf("class=\"photo\"", StringComparison.Ordinal) < table.IndexOf("tri=-Name", StringComparison.Ordinal));
         Assert.Contains("tri=Processor", table, StringComparison.Ordinal);

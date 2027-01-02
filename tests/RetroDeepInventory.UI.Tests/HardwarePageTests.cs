@@ -1081,6 +1081,31 @@ public sealed class HardwarePageTests : IDisposable
         Assert.Null(PhotoOf("Amiga 500").Source);
         Screenshot.Save(window, "liste-photo.png");
 
+        // Un clic sur la photo la montre en grand, un double-clic aussi, sans ouvrir la fiche.
+        Click(1);
+        await WaitUntilAsync(() => page.LargePhoto is not null);
+        window.UpdateLayout();
+        Assert.Equal("ZX81", page.LargePhotoTitle);
+        Assert.Equal(new PixelSize(64, 48), page.LargePhoto!.PixelSize);
+        Screenshot.Save(window, "photo-en-grand.png");
+        Dispatcher.UIThread.RunJobs();
+        window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Assert.Null(page.LargePhoto);
+
+        Click(2);
+        await WaitUntilAsync(() => page.LargePhoto is not null);
+        Assert.False(page.IsEditingRow);
+        window.UpdateLayout();
+        window.MouseDown(new Point(600, 600), MouseButton.Left);
+        window.MouseUp(new Point(600, 600), MouseButton.Left);
+        Assert.Null(page.LargePhoto);
+
+        page.Table.Selected = page.Table.Rows.Single(row => row.MainPhoto is not null);
+        grid.Focus();
+        window.KeyPressQwerty(PhysicalKey.Space, RawInputModifiers.None);
+        await WaitUntilAsync(() => page.LargePhoto is not null);
+        page.CloseLargePhotoCommand.Execute(null);
+
         // Une colonne glissée tout à gauche reste derrière la photo.
         var header = grid.GetVisualDescendants().OfType<DataGridColumnHeader>()
             .Single(item => item.Content as string == TableLabels.ColumnLabel(TableColumn.Year, HardwareKind.Machine));
@@ -1105,6 +1130,17 @@ public sealed class HardwarePageTests : IDisposable
         Assert.False(page.Table.ShowsPhoto);
         Assert.Equal(columns, page.Table.Columns);
         Assert.DoesNotContain(grid.Columns, column => column is DataGridTemplateColumn);
+
+        void Click(int count)
+        {
+            var photo = PhotoOf("ZX81");
+            var place = photo.TranslatePoint(new Point(photo.Bounds.Width / 2, photo.Bounds.Height / 2), window)!.Value;
+            for (var index = 0; index < count; index++)
+            {
+                window.MouseDown(place, MouseButton.Left);
+                window.MouseUp(place, MouseButton.Left);
+            }
+        }
 
         Image PhotoOf(string name) => grid.GetVisualDescendants().OfType<Image>()
             .Single(image => image.IsEffectivelyVisible && image.DataContext is TableRow row && (string?)row.Cells[TableColumn.Name] == name);
@@ -1504,18 +1540,39 @@ public sealed class HardwarePageTests : IDisposable
     [AvaloniaFact]
     public async Task Photos_are_saved_shown_and_opened()
     {
-        var (_, page) = await OpenAsync();
+        var (window, page) = await OpenAsync();
         await page.CreateCommand.ExecuteAsync(null);
         page.Editor!.Name = "ZX Spectrum";
         _platform.FilesToPick = [Photo("face.png")];
         await page.AddPhotosCommand.ExecuteAsync(null);
+
+        // La vignette s'agrandit même avant l'enregistrement.
+        window.UpdateLayout();
+        var thumbnail = window.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("thumbnail"));
+        Assert.True(thumbnail.IsEffectivelyEnabled);
+        thumbnail.BringIntoView();
+        window.UpdateLayout();
+        Screenshot.Save(window, "fiche-vignette.png");
+        thumbnail.Command!.Execute(thumbnail.CommandParameter);
+        await WaitUntilAsync(() => page.LargePhoto is not null);
+        Assert.Equal("face.png", page.LargePhotoTitle);
+        page.CloseLargePhotoCommand.Execute(null);
         await page.SaveCommand.ExecuteAsync(null);
 
         var photo = Assert.Single(page.Editor.Photos);
         Assert.True(photo.IsMain);
         Assert.NotNull(photo.Thumbnail);
+        await page.EnlargePhotoCommand.ExecuteAsync(photo);
+        Assert.NotNull(page.LargePhoto);
+        page.CloseLargePhotoCommand.Execute(null);
         await page.OpenAttachmentCommand.ExecuteAsync(photo);
         Assert.True(File.Exists(Assert.Single(_platform.OpenedFiles)));
+
+        // Une photo disparue du disque le dit, sans fermer l'application.
+        File.Delete(_platform.OpenedFiles[0]);
+        await page.EnlargePhotoCommand.ExecuteAsync(photo);
+        Assert.Null(page.LargePhoto);
+        Assert.Equal(Texts.Get("Photo_Unreadable"), page.Message);
     }
 
     [AvaloniaFact]

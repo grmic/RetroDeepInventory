@@ -8,6 +8,7 @@ using Avalonia.Data;
 using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using RetroDeepInventory.Application.Exchange.Tables;
@@ -41,6 +42,9 @@ public sealed partial class HardwareTableView : UserControl
 
     /// <summary>Double-clic ou touche Entrée sur une ligne.</summary>
     public event EventHandler? OpenRequested;
+
+    /// <summary>Clic sur la photo d'une ligne, ou touche Espace sur la ligne choisie.</summary>
+    public event EventHandler<TableRow>? PhotoRequested;
 
     protected override void OnDataContextChanged(EventArgs e)
     {
@@ -77,6 +81,11 @@ public sealed partial class HardwareTableView : UserControl
         {
             change.Handled = true;
             RequestOpen();
+        }
+        else if (change.Key == Key.Space && _table?.Selected is { MainPhoto: not null } row)
+        {
+            change.Handled = true;
+            PhotoRequested?.Invoke(this, row);
         }
     }
 
@@ -116,20 +125,31 @@ public sealed partial class HardwareTableView : UserControl
         }
     }
 
-    private static DataGridTemplateColumn CreatePhotoColumn(HardwareTableViewModel table) => new()
+    private DataGridTemplateColumn CreatePhotoColumn(HardwareTableViewModel table) => new()
     {
         Header = Texts.Get("Table_Photo"),
         CanUserSort = false,
         CanUserReorder = false,
         CanUserResize = false,
         Width = new DataGridLength(PhotoWidth + (2 * PhotoMargin)),
-        CellTemplate = new FuncDataTemplate<TableRow>((_, _) => new RowPhoto(table)
-        {
-            Width = PhotoWidth,
-            Height = PhotoHeight,
-            Margin = new Thickness(PhotoMargin),
-        }),
+        CellTemplate = new FuncDataTemplate<TableRow>((_, _) => CreateRowPhoto(table)),
     };
+
+    private RowPhoto CreateRowPhoto(HardwareTableViewModel table)
+    {
+        var photo = new RowPhoto(table) { Width = PhotoWidth, Height = PhotoHeight, Margin = new Thickness(PhotoMargin) };
+        photo.Tapped += (_, _) =>
+        {
+            if (photo is { Source: not null, DataContext: TableRow row })
+            {
+                PhotoRequested?.Invoke(this, row);
+            }
+        };
+
+        // Un double-clic sur la photo la montre en grand, sans ouvrir aussi la fiche.
+        photo.DoubleTapped += (_, change) => change.Handled = photo.Source is not null;
+        return photo;
+    }
 
     private void KeepLayout()
     {
@@ -142,18 +162,27 @@ public sealed partial class HardwareTableView : UserControl
     /// <summary>Photo de la ligne. La grille réutilise ses lignes : la photo suit la fiche montrée.</summary>
     private sealed class RowPhoto(HardwareTableViewModel table) : Image
     {
+        private static readonly Cursor Hand = new(StandardCursorType.Hand);
+
         protected override async void OnDataContextChanged(EventArgs e)
         {
             base.OnDataContextChanged(e);
-            Source = null;
+            Show(null);
             if (DataContext is TableRow row)
             {
                 var photo = await table.FindPhotoAsync(row);
                 if (ReferenceEquals(DataContext, row))
                 {
-                    Source = photo;
+                    Show(photo);
                 }
             }
+        }
+
+        private void Show(Bitmap? photo)
+        {
+            Source = photo;
+            Cursor = photo is null ? null : Hand;
+            ToolTip.SetTip(this, photo is null ? null : Texts.Get("Photo_Enlarge"));
         }
     }
 

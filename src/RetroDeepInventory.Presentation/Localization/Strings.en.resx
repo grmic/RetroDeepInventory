@@ -1087,7 +1087,7 @@
     <value>Close record</value>
   </data>
   <data name="List_Hint" xml:space="preserve">
-    <value>Click a heading to sort. Drag its edge to change the width, or the heading to move the column. Double-click a row to open its record beside the list.</value>
+    <value>Click a heading to sort. Drag its edge to change the width, or the heading to move the column. Double-click a row to open its record beside the list. Click its photo to see it larger.</value>
   </data>
   <data name="Record_Export" xml:space="preserve">
     <value>Export the record…</value>
@@ -2184,6 +2184,15 @@ Give it to this person. It will not be shown again, and they will have to replac
   </data>
   <data name="Role_Fixed" xml:space="preserve">
     <value>The Administration role always has all rights. It cannot be changed.</value>
+  </data>
+  <data name="Photo_Close" xml:space="preserve">
+    <value>Close photo</value>
+  </data>
+  <data name="Photo_Enlarge" xml:space="preserve">
+    <value>View larger photo</value>
+  </data>
+  <data name="Photo_Unreadable" xml:space="preserve">
+    <value>This photo is missing or cannot be read.</value>
   </data>
   <data name="Table_Photo" xml:space="preserve">
     <value>Photo</value>

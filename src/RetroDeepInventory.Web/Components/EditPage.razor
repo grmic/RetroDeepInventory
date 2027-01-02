@@ -182,7 +182,7 @@ else
           <div class="fields row">
             @if (file.Kind == AttachmentKind.Photo)
             {
-              <img src="/fiche/@Id/photo/@file.Id?mini=true" alt="" width="72" height="72" loading="lazy" />
+              <PhotoZoom ItemId="Id!.Value" PhotoId="file.Id" Caption="@(file.Caption ?? file.FileName)" />
               <label class="check"><input type="radio" name="@RecordForm.MainPhoto" value="@file.Id" checked="@(_values[RecordForm.MainPhoto] == file.Id.ToString())" />@Texts.Get("Hardware_MainPhoto")</label>
             }
             else

@@ -129,6 +129,7 @@ public sealed partial class MainViewModel(
         conditions,
         tables,
         preferences,
+        photos,
         new FillViewModel(kind, finder, photos, settings, platform, logger) { OpenAiSettings = ShowAiSettings },
         new ChatViewModel(chat, settings, platform, logger) { OpenAiSettings = ShowAiSettings },
         new SmartSearchViewModel(kind, search, settings, logger) { OpenAiSettings = ShowAiSettings },

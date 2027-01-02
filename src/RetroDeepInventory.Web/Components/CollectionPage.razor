@@ -234,7 +234,7 @@ else
               <td class="photo">
                 @if (row.MainPhotoId is { } photo)
                 {
-                  <a href="/fiche/@row.Id" tabindex="-1" aria-hidden="true"><img src="/fiche/@row.Id/photo/@photo?mini=true" alt="" loading="lazy" width="72" height="54" /></a>
+                  <PhotoZoom ItemId="row.Id" PhotoId="photo" Caption="@TableCells.Write(row.Cells[TableColumn.Name])" Height="54" />
                 }
               </td>
             }
@@ -253,15 +253,15 @@ else
   @foreach (var item in _items.Take(_shown))
   {
     <li>
+      @if (item.PhotoId is { } photo)
+      {
+        <PhotoZoom ItemId="item.Id" PhotoId="photo" Caption="@item.Name" />
+      }
+      else
+      {
+        <span class="nophoto" aria-hidden="true"></span>
+      }
       <a href="/fiche/@item.Id">
-        @if (item.PhotoId is { } photo)
-        {
-          <img src="/fiche/@item.Id/photo/@photo?mini=true" alt="" loading="lazy" width="72" height="72" />
-        }
-        else
-        {
-          <span class="nophoto" aria-hidden="true"></span>
-        }
         <span>
           <strong>@item.Name</strong>
           <small>@Details(item)</small>

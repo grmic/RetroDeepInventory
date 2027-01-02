@@ -1,0 +1,29 @@
+@* Vignette qui montre la photo en grand par-dessus la page. Le navigateur la ferme avec Échap, ou un clic. *@
+<button type="button" class="zoom" popovertarget="@_id" aria-label="@($"{Texts.Get("Photo_Enlarge")}, {Caption}")"><img src="@(IsReduced ? $"{Address}?mini=true" : Address)" alt="" loading="lazy" width="@(IsReduced ? 72 : null)" height="@(IsReduced ? Height : null)" /></button>
+<div id="@_id" popover class="large">
+  <button type="button" popovertarget="@_id" popovertargetaction="hide" aria-label="@Texts.Get("Photo_Close")"><img src="@Address" alt="@Caption" loading="lazy" /></button>
+</div>
+
+@code {
+  private string _id = string.Empty;
+
+  [Parameter, EditorRequired]
+  public Guid ItemId { get; set; }
+
+  [Parameter, EditorRequired]
+  public Guid PhotoId { get; set; }
+
+  [Parameter, EditorRequired]
+  public string? Caption { get; set; }
+
+  [Parameter]
+  public int Height { get; set; } = 72;
+
+  /// <summary>Vignette de liste. Sinon, la photo prend la place disponible.</summary>
+  [Parameter]
+  public bool IsReduced { get; set; } = true;
+
+  private string Address => $"/fiche/{ItemId}/photo/{PhotoId}";
+
+  protected override void OnParametersSet() => _id = $"photo-{PhotoId}";
+}

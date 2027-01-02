@@ -319,9 +319,13 @@
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:AttachmentRow">
             <StackPanel Width="200" Margin="0,0,12,12" Spacing="6">
-              <Border Height="140" Background="{DynamicResource SystemControlBackgroundListLowBrush}" CornerRadius="4" ClipToBounds="True">
+              <Button Classes="thumbnail" Height="140" Padding="0" CornerRadius="4" ClipToBounds="True" HorizontalAlignment="Stretch" Cursor="Hand"
+                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                      IsEnabled="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNotNull}}"
+                      ToolTip.Tip="{l:Tr Photo_Enlarge}" AutomationProperties.Name="{l:Tr Photo_Enlarge}"
+                      Command="{Binding $parent[vm:HardwarePageView].((vm:HardwarePageViewModel)DataContext).EnlargePhotoCommand}" CommandParameter="{Binding}">
                 <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
-              </Border>
+              </Button>
               <TextBox Text="{Binding Caption}" PlaceholderText="{l:Tr Hardware_Caption}" MaxLength="{x:Static vm:HardwareEditorViewModel.MaxShortText}" />
               <TextBlock Text="{l:Tr Hardware_MainPhoto}" IsVisible="{Binding IsMain}" Opacity="0.7" />
               <WrapPanel ItemSpacing="6" LineSpacing="6">

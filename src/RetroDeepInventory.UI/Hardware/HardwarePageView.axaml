@@ -117,5 +117,17 @@
         </StackPanel>
       </Grid>
     </Grid>
+
+    <Border Name="LargePhotoPanel" Grid.RowSpan="2" Background="#101010" CornerRadius="6" Padding="16" Cursor="Hand"
+            KeyboardNavigation.TabNavigation="Cycle" IsVisible="{Binding LargePhoto, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <Grid RowDefinitions="Auto,*" RowSpacing="12">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <TextBlock Text="{Binding LargePhotoTitle}" Foreground="White" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+          <Button Name="CloseLargePhotoButton" Grid.Column="1" Content="{l:Tr Photo_Close}" Command="{Binding CloseLargePhotoCommand}" Classes="accent" />
+        </Grid>
+        <Image Name="LargePhotoImage" Grid.Row="1" Source="{Binding LargePhoto}" Stretch="Uniform" StretchDirection="DownOnly"
+               RenderOptions.BitmapInterpolationMode="HighQuality" />
+      </Grid>
+    </Border>
   </Grid>
 </UserControl>

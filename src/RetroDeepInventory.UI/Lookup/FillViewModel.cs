@@ -130,7 +130,7 @@ public sealed partial class FillViewModel(
     private Func<CancellationToken, Task<byte[]?>>? PreparePhoto(HardwareEditorViewModel editor) =>
         settings.SendsPhoto && Photo is not { IsNone: true }
         && (Photo?.Row ?? editor.Photos.FirstOrDefault(row => row.IsMain) ?? editor.Photos.FirstOrDefault()) is { } row
-            ? cancellation => photos.PrepareAsync(editor.Id, row.ToDraft(), cancellation)
+            ? cancellation => photos.PrepareAsync(editor.Id, row.ToDraft(), FactFinder.PhotoSide, cancellation)
             : null;
 
     [RelayCommand(CanExecute = nameof(CanFill))]
