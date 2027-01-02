@@ -153,6 +153,7 @@ Avec l'IA intégrée, LM Studio ou Ollama sur ton ordinateur, ces demandes ne so
 |---|---|
 | Imprimer ou envoyer une fiche | « Exporter la fiche… », puis PDF. HTML et texte contiennent aussi la fiche entière |
 | Avoir un tableau de ta collection | « Export et import », « Tableaux ». Choisis Excel, LibreOffice, CSV, HTML ou texte, puis les colonnes |
+| Avoir tous les tableaux dans un seul fichier | « Tableaux », puis « Tous les tableaux » dans la liste déroulante. Excel et LibreOffice/OpenOffice ont une feuille par tableau, HTML les met à la suite |
 | Donner une liste sans rien de personnel | La même chose, avec « Sans données personnelles » |
 | Copier toute la collection | « Base de données », « Tout garder (sauvegarde) » |
 | Partager la collection | « Base de données », « Protéger mes données (partage) ». Chaque groupe de données se garde, s'anonymise ou s'exclut |

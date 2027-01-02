@@ -24,7 +24,10 @@ public sealed partial class ColumnRow(TableColumn column, string label) : Observ
     public bool IsPersonal { get; } = TableColumns.GroupOf(column) is not null;
 }
 
-/// <summary>Export d'un tableau et import d'un CSV.</summary>
+/// <summary>Colonnes d'un tableau. Le titre est affiché seulement si plusieurs tableaux sont exportés ensemble.</summary>
+public sealed record ColumnGroup(HardwareKind Kind, string? Title, IReadOnlyList<ColumnRow> Rows);
+
+/// <summary>Export d'un tableau, ou de tous dans un seul fichier, et import d'un CSV.</summary>
 public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServices platform, ILogger logger) : ObservableObject
 {
     private const int MaxShownIssues = 10;
@@ -32,8 +35,8 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
     private TableContent? _content;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Columns))]
-    private Choice<HardwareKind> _kind = Kinds[0];
+    [NotifyPropertyChangedFor(nameof(Groups), nameof(IsSingle), nameof(AvailableFormats))]
+    private Choice<HardwareKind?> _kind = Kinds[0];
 
     [ObservableProperty]
     private Choice<TableFormat> _format = Formats[0];
@@ -56,24 +59,50 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
     [ObservableProperty]
     private string? _question;
 
-    public static IReadOnlyList<Choice<HardwareKind>> Kinds { get; } =
-        [.. Enum.GetValues<HardwareKind>().Select(kind => new Choice<HardwareKind>(kind, TableLabels.TitleOf(kind)))];
+    /// <summary>Chaque tableau, puis tous ensemble, sans valeur.</summary>
+    public static IReadOnlyList<Choice<HardwareKind?>> Kinds { get; } =
+    [
+        .. Enum.GetValues<HardwareKind>().Select(kind => new Choice<HardwareKind?>(kind, TableLabels.TitleOf(kind))),
+        new(null, Texts.Get("Table_All")),
+    ];
 
     public static IReadOnlyList<Choice<TableFormat>> Formats { get; } =
         [.. TableFiles.Formats.Select(format => new Choice<TableFormat>(format, TableFiles.LabelOf(format)))];
 
+    private static readonly IReadOnlyList<Choice<TableFormat>> CombinedFormats =
+        [.. Formats.Where(format => TableFiles.CombinedFormats.Contains(format.Value))];
+
+    /// <summary>Un CSV ou un texte contient un seul tableau.</summary>
+    public IReadOnlyList<Choice<TableFormat>> AvailableFormats => IsSingle ? Formats : CombinedFormats;
+
+    /// <summary>Un seul tableau est choisi. L'import n'existe que dans ce cas.</summary>
+    public bool IsSingle => Kind.Value is not null;
+
     /// <summary>Recharge les écrans après un import.</summary>
     public Func<Task> Reload { get; init; } = () => Task.CompletedTask;
 
-    /// <summary>Colonnes du type choisi. Le choix est gardé tant que la page est ouverte.</summary>
-    public IReadOnlyList<ColumnRow> Columns => _columns[Kind.Value];
+    /// <summary>Colonnes des tableaux choisis. Le choix est gardé tant que la page est ouverte.</summary>
+    public IReadOnlyList<ColumnGroup> Groups => Kind.Value is { } kind
+        ? [.. _groups.Where(group => group.Kind == kind).Select(group => group with { Title = null })]
+        : _groups;
 
-    private readonly Dictionary<HardwareKind, IReadOnlyList<ColumnRow>> _columns = Kinds.ToDictionary(
-        kind => kind.Value,
-        kind => (IReadOnlyList<ColumnRow>)[.. TableColumns.For(kind.Value)
-            .Select(column => new ColumnRow(column, TableLabels.ColumnLabel(column, kind.Value)))]);
+    private readonly IReadOnlyList<ColumnGroup> _groups = [.. Enum.GetValues<HardwareKind>().Select(kind => new ColumnGroup(
+        kind, TableLabels.TitleOf(kind), [.. TableColumns.For(kind).Select(column => new ColumnRow(column, TableLabels.ColumnLabel(column, kind)))]))];
 
-    partial void OnKindChanged(Choice<HardwareKind> value) => CancelImport();
+    partial void OnKindChanging(Choice<HardwareKind?> value)
+    {
+        // Avant le changement de la liste des formats, qui ne contient plus forcément le format choisi.
+        if (value.Value is null && !CombinedFormats.Contains(Format))
+        {
+            Format = CombinedFormats[0];
+        }
+    }
+
+    partial void OnKindChanged(Choice<HardwareKind?> value)
+    {
+        CancelImport();
+        ExportMessage = null;
+    }
 
     [RelayCommand]
     private void ChooseAll() => Choose(_ => true);
@@ -90,7 +119,7 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
 
     private void Choose(Func<ColumnRow, bool> isChosen)
     {
-        foreach (var row in Columns)
+        foreach (var row in Groups.SelectMany(group => group.Rows))
         {
             row.IsChosen = isChosen(row);
         }
@@ -100,8 +129,16 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
     private async Task ExportAsync()
     {
         ExportMessage = null;
-        var columns = Columns.Where(row => row.IsChosen).Select(row => row.Column).ToList();
-        if (columns.Count == 0)
+        var requests = Groups
+            .Select(group => new TableRequest(
+                group.Kind, Format.Value, [.. group.Rows.Where(row => row.IsChosen).Select(row => row.Column)], IncludesSold, TableLabels.For(group.Kind))
+            {
+                WithPhotos = WithPhotos,
+                IncludesPersonal = IncludesPersonal,
+            })
+            .Where(request => request.Columns.Count > 0)
+            .ToList();
+        if (requests.Count == 0)
         {
             ExportMessage = Texts.Get("Table_NoColumn");
             return;
@@ -112,13 +149,9 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
             await using var destination = await platform.CreateFileAsync(TableFiles.NameOf($"{Kind.Label}-{DateTime.Today:yyyy-MM-dd}", Format.Value));
             if (destination is not null)
             {
-                var leftOut = await tables.WriteAsync(
-                    destination,
-                    new TableRequest(Kind.Value, Format.Value, columns, IncludesSold, TableLabels.For(Kind.Value))
-                    {
-                        WithPhotos = WithPhotos,
-                        IncludesPersonal = IncludesPersonal,
-                    });
+                var leftOut = IsSingle
+                    ? await tables.WriteAsync(destination, requests[0])
+                    : await tables.WriteAllAsync(destination, Kind.Label, requests);
                 ExportMessage = ExportViewModel.WithLeftOut(Texts.Get("Export_Done"), leftOut);
             }
         }
@@ -132,32 +165,32 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
     }
 
     [RelayCommand]
-    private Task SaveTemplateAsync() => GuardImportAsync(async () =>
+    private Task SaveTemplateAsync() => GuardImportAsync(async kind =>
     {
         await using var destination = await platform.CreateFileAsync($"{Texts.Get("Table_TemplateName")}-{Kind.Label}.csv");
         if (destination is not null)
         {
-            await tables.WriteTemplateAsync(destination, Kind.Value, TableLabels.For(Kind.Value));
+            await tables.WriteTemplateAsync(destination, kind, TableLabels.For(kind));
             ImportMessage = Texts.Get("Table_TemplateSaved");
         }
     });
 
     [RelayCommand]
-    private Task ChooseFileAsync() => GuardImportAsync(async () =>
+    private Task ChooseFileAsync() => GuardImportAsync(async kind =>
     {
         if (await platform.PickTableAsync() is not { } file)
         {
             return;
         }
 
-        var content = await ReadAsync(file);
+        var content = await ReadAsync(file, kind);
         if (content.Issues.Count > 0)
         {
             var more = content.Issues.Count - MaxShownIssues;
             ImportMessage = string.Join('\n',
             [
                 Texts.Get("Table_HasIssues"),
-                .. content.Issues.Take(MaxShownIssues).Select(Describe),
+                .. content.Issues.Take(MaxShownIssues).Select(issue => Describe(issue, kind)),
                 .. more > 0 ? new[] { Texts.Format("Table_MoreIssues", more) } : [],
             ]);
             return;
@@ -171,17 +204,17 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
     });
 
     /// <summary>Un tableau écrit dans une autre langue du logiciel est accepté aussi.</summary>
-    private async Task<TableContent> ReadAsync(AttachmentSource file)
+    private async Task<TableContent> ReadAsync(AttachmentSource file, HardwareKind kind)
     {
         async Task<TableContent> ReadWithAsync(TableTexts texts)
         {
             await using var source = await file.OpenAsync();
-            return await tables.ReadAsync(source, Kind.Value, texts);
+            return await tables.ReadAsync(source, kind, texts);
         }
 
         try
         {
-            return await ReadWithAsync(TableLabels.For(Kind.Value));
+            return await ReadWithAsync(TableLabels.For(kind));
         }
         catch (TableRejectedException exception) when (exception.Problem == TableFileProblem.NoNameColumn)
         {
@@ -189,7 +222,7 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
             {
                 try
                 {
-                    return await ReadWithAsync(AppLanguage.In(language, () => TableLabels.For(Kind.Value)));
+                    return await ReadWithAsync(AppLanguage.In(language, () => TableLabels.For(kind)));
                 }
                 catch (TableRejectedException other) when (other.Problem == TableFileProblem.NoNameColumn)
                 {
@@ -202,7 +235,7 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
     }
 
     [RelayCommand]
-    private Task ConfirmImportAsync() => GuardImportAsync(async () =>
+    private Task ConfirmImportAsync() => GuardImportAsync(async _ =>
     {
         if (_content is not { } content)
         {
@@ -223,12 +256,12 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
         ImportMessage = null;
     }
 
-    private string Describe(TableIssue issue)
+    private static string Describe(TableIssue issue, HardwareKind kind)
     {
         if (issue is { Column: { } column, Value: { } value })
         {
             var shown = value.Length > 60 ? value[..60] + "…" : value;
-            return Texts.Format("Table_InvalidValue", issue.Line, TableLabels.ColumnLabel(column, Kind.Value), shown);
+            return Texts.Format("Table_InvalidValue", issue.Line, TableLabels.ColumnLabel(column, kind), shown);
         }
 
         return Texts.Format(
@@ -237,12 +270,17 @@ public sealed partial class TablesViewModel(ITableExchange tables, IPlatformServ
             issue.Column == TableColumn.SoldOn ? Texts.Get("Table_SaleWithoutDate") : HardwareLabels.Describe(issue.Problem!.Value));
     }
 
-    private async Task GuardImportAsync(Func<Task> action)
+    private async Task GuardImportAsync(Func<HardwareKind, Task> action)
     {
+        if (Kind.Value is not { } kind)
+        {
+            return;
+        }
+
         ImportMessage = null;
         try
         {
-            await action();
+            await action(kind);
         }
         catch (TableRejectedException exception)
         {

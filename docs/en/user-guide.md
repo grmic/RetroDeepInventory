@@ -153,6 +153,7 @@ With the built-in AI, or LM Studio or Ollama on your computer, these requests do
 |---|---|
 | Print or send a record | "Export the record…", then PDF. HTML and text also contain the whole record |
 | Get a table of your collection | "Export and import", "Tables". Choose Excel, LibreOffice, CSV, HTML or text, then the columns |
+| Get all the tables in one file | "Tables", then "All tables" in the drop-down list. Excel and LibreOffice/OpenOffice have one sheet per table, HTML puts them one after the other |
 | Give a list with nothing personal | The same, with "Without personal data" |
 | Copy the whole collection | "Database", "Keep everything (backup)" |
 | Share the collection | "Database", "Protect my data (sharing)". Each group of data is kept, anonymised or excluded |

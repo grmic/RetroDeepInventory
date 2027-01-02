@@ -849,6 +849,12 @@
   <data name="Table_Kind" xml:space="preserve">
     <value>Fiches</value>
   </data>
+  <data name="Table_All" xml:space="preserve">
+    <value>Tous les tableaux</value>
+  </data>
+  <data name="Table_AllHint" xml:space="preserve">
+    <value>Un tableau sans colonne cochée n’est pas dans le fichier.</value>
+  </data>
   <data name="Table_Format" xml:space="preserve">
     <value>Format</value>
   </data>

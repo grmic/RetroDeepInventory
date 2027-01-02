@@ -38,6 +38,38 @@ internal sealed class TableExchange(
     {
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentNullException.ThrowIfNull(request);
+        var (table, leftOut) = await CreateTableAsync(request, cancellationToken);
+        await destination.WriteAsync(await Task.Run(() => TableWriter.Write(table, request.Format), cancellationToken), cancellationToken);
+        audit.Write(AuditAction.TableExported, request.Texts.Title, request.Format.ToString());
+        return leftOut;
+    }
+
+    public async Task<int> WriteAllAsync(Stream destination, string title, IReadOnlyList<TableRequest> requests, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(requests);
+        if (requests.Count == 0 || requests.Any(request => request.Format != requests[0].Format) || !TableWriter.CanCombine(requests[0].Format))
+        {
+            throw new ArgumentException("Ces tableaux ne tiennent pas dans un seul fichier.", nameof(requests));
+        }
+
+        var format = requests[0].Format;
+        var tables = new List<Table>();
+        var total = 0;
+        foreach (var request in requests)
+        {
+            var (table, leftOut) = await CreateTableAsync(request, cancellationToken);
+            tables.Add(table);
+            total += leftOut;
+        }
+
+        await destination.WriteAsync(await Task.Run(() => TableWriter.WriteAll(title, tables, format), cancellationToken), cancellationToken);
+        audit.Write(AuditAction.TableExported, title, format.ToString());
+        return total;
+    }
+
+    private async Task<(Table Table, int LeftOut)> CreateTableAsync(TableRequest request, CancellationToken cancellationToken)
+    {
         var context = await CreateContextAsync(request.Texts, cancellationToken);
         var items = (await store.ListAsync(request.Kind, cancellationToken)).Where(item => request.IncludesSold || item.Sale is null).ToList();
         var rows = items
@@ -46,12 +78,11 @@ internal sealed class TableExchange(
             .OrderBy(row => row.Draft.Name, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(row => row.Draft.Id)
             .ToList();
-        await WriteAsync(
-            destination, request.Texts, request.Columns,
+        var table = await CreateTableAsync(
+            request.Texts, request.Columns,
             [.. rows.Select(row => (IReadOnlyList<object?>)[.. request.Columns.Select(column => TableColumns.Read(column, row.Draft, context))])],
             request.WithPhotos ? [.. rows.Select(row => row.Photo)] : [], request.Format, cancellationToken);
-        audit.Write(AuditAction.TableExported, request.Texts.Title, request.Format.ToString());
-        return items.Count - rows.Count;
+        return (table, items.Count - rows.Count);
     }
 
     public async Task WriteRowsAsync(
@@ -286,6 +317,18 @@ internal sealed class TableExchange(
         TableFormat format,
         CancellationToken cancellationToken)
     {
+        var table = await CreateTableAsync(texts, columns, rows, photos, format, cancellationToken);
+        await destination.WriteAsync(await Task.Run(() => TableWriter.Write(table, format), cancellationToken), cancellationToken);
+    }
+
+    private async Task<Table> CreateTableAsync(
+        TableTexts texts,
+        IReadOnlyList<TableColumn> columns,
+        IReadOnlyList<IReadOnlyList<object?>> rows,
+        IReadOnlyList<string?> photos,
+        TableFormat format,
+        CancellationToken cancellationToken)
+    {
         var table = new Table(texts.Title, texts.Language, [.. columns.Select(column => texts.Columns[column])], rows);
         if (format is TableFormat.Excel or TableFormat.OpenDocument or TableFormat.Html && photos.Any(photo => photo is not null))
         {
@@ -297,7 +340,7 @@ internal sealed class TableExchange(
             };
         }
 
-        await destination.WriteAsync(await Task.Run(() => TableWriter.Write(table, format), cancellationToken), cancellationToken);
+        return table;
     }
 
     /// <summary>Redessine chaque photo : le lieu de prise de vue caché dans le fichier d'origine n'est pas exporté.</summary>
